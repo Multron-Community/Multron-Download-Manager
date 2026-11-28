@@ -194,14 +194,21 @@ stage_update() {
     sleep 2
   done
   if [ -n "$marker" ]; then pass "the new .app replaced the old one"; else fail "the .app was not replaced"; fi
-  if xattr -p com.apple.quarantine "$APP" > /dev/null 2>&1; then fail "quarantine flag is still set on the updated app"; else pass "quarantine flag removed from the updated app"; fi
-  if codesign --verify --deep --strict "$APP" 2> "$OUT/codesign.log"; then pass "updated app has a valid signature"; else fail "updated app signature is invalid, see codesign.log"; fi
   local back=""
   for _ in $(seq 1 30); do
     app_pids > /dev/null && { back=1; break; }
     sleep 2
   done
   if [ -n "$back" ]; then pass "app starts again after the update"; else fail "app did not start again after the update"; fi
+  sleep 3
+  if xattr -p com.apple.quarantine "$APP" > /dev/null 2>&1; then fail "quarantine flag is still set on the updated app"; else pass "quarantine flag removed from the updated app"; fi
+  if codesign --verify --deep --strict --verbose=2 "$APP" > "$OUT/codesign.log" 2>&1; then
+    pass "updated app has a valid signature"
+  else
+    fail "updated app signature is invalid"
+    head -n 8 "$OUT/codesign.log" | while read -r l; do info "codesign: $l"; done
+  fi
+  codesign -dv "$APP" 2>&1 | grep -E "^(Signature|Authority|Identifier|Format)" | while read -r l; do info "signature: $l"; done
   stop_app
 }
 
