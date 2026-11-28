@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Αρχείο πολυμέσων"
+  },
+  "Appearance": {
+    "message": "Εμφάνιση"
+  },
+  "Theme": {
+    "message": "Θέμα"
+  },
+  "System": {
+    "message": "Σύστημα"
+  },
+  "Light": {
+    "message": "Ανοιχτό"
+  },
+  "Dark": {
+    "message": "Σκούρο"
+  },
+  "Accent_color": {
+    "message": "Χρώμα έμφασης"
+  },
+  "Blue": {
+    "message": "Μπλε"
+  },
+  "Cyan": {
+    "message": "Κυανό"
+  },
+  "Green": {
+    "message": "Πράσινο"
+  },
+  "Orange": {
+    "message": "Πορτοκαλί"
+  },
+  "Purple": {
+    "message": "Μωβ"
+  },
+  "Red": {
+    "message": "Κόκκινο"
+  },
+  "Pink": {
+    "message": "Ροζ"
+  },
+  "Teal": {
+    "message": "Τιρκουάζ"
+  },
+  "Gray": {
+    "message": "Γκρι"
+  },
+  "Custom": {
+    "message": "Προσαρμοσμένο"
+  },
+  "Custom_color": {
+    "message": "Προσαρμοσμένο χρώμα"
+  },
+  "Video_button_style": {
+    "message": "Στυλ κουμπιού βίντεο"
+  },
+  "Solid": {
+    "message": "Στερεό"
+  },
+  "Follow_Multron": {
+    "message": "Όπως και στην εφαρμογή Multron"
+  },
+  "Glass": {
+    "message": "Ημιδιαφανές γυαλί"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent με το Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Λήψη με το Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Παρακολούθηση στο πρόγραμμα αναπαραγωγής του συστήματος"
+  },
+  "Watch_in_browser": {
+    "message": "Παρακολούθηση στον περιηγητή"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Αυτός ο σύνδεσμος δεν είναι σύνδεσμος magnet ή torrent."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Δεν ήταν δυνατή η προετοιμασία του βίντεο."
+  },
+  "Open_in_system_player": {
+    "message": "Άνοιγμα στο πρόγραμμα αναπαραγωγής του συστήματος"
+  },
+  "Cancel": {
+    "message": "Ακύρωση"
+  },
+  "Close": {
+    "message": "Κλείσιμο"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Ξεκινήστε ξανά από τον σύνδεσμο στη σελίδα."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Λήψη της λίστας αρχείων του torrent…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Προετοιμασία του αρχείου για αναπαραγωγή…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Αυτό το torrent περιέχει πολλά βίντεο. Επιλέξτε ένα:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Αναπαραγωγή κατά τη διάρκεια της λήψης. Διατηρήστε το Multron Download Manager σε λειτουργία."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Ανοίγει στο πρόγραμμα αναπαραγωγής πολυμέσων σας."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Δεν υπάρχει εφαρμογή ρυθμισμένη να ανοίγει λίστες αναπαραγωγής .m3u. Εμφανίστε τη λίστα αναπαραγωγής και ανοίξτε την με το πρόγραμμα αναπαραγωγής σας, για παράδειγμα το VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Η λήψη του αρχείου πραγματοποιείται παράλληλα με την αναπαραγωγή, οπότε φροντίστε να παραμείνει το Multron Download Manager σε λειτουργία."
+  },
+  "Cancelled": {
+    "message": "Ακυρώθηκε."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Ο περιηγητής σας δεν υποστηρίζει αυτή τη μορφή αρχείου. Ανοίξτε το αντί αυτού στον προεπιλεγμένο προγράμμα αναπαραγωγής του συστήματος."
   }
 }

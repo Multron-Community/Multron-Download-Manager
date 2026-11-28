@@ -3,7 +3,7 @@ import { api, errorText } from './api';
 import { setLanguage, t } from './i18n.svelte';
 import { ask, message } from '@tauri-apps/plugin-dialog';
 import { applyAppearance, resolveTheme, type Appearance } from './theme';
-import type { VtResult, CaptchaRequest, Duplicate, CloudReport, AddRequest, AppUpdate, CategoryFilter, Download, GlobalStats, PageBatch, ReadyUpdate, MandatoryUpdate, KindFilter, Settings, StatusFilter, ToolProgress, CategoryLanguage } from '../types';
+import type { PlaybackRequest, PlaybackView, VtResult, CaptchaRequest, Duplicate, CloudReport, AddRequest, AppUpdate, CategoryFilter, Download, GlobalStats, PageBatch, ReadyUpdate, MandatoryUpdate, KindFilter, Settings, StatusFilter, ToolProgress, CategoryLanguage } from '../types';
 
 export interface Notice {
   id: number;
@@ -113,6 +113,46 @@ class AppState {
   cloudEulaFor = $state<string | null>(null);
   cloudPasswordFor = $state<string | null>(null);
   startTarget = $state<Download | null>(null);
+  playback = $state<PlaybackView | null>(null);
+  private playbackRequest: PlaybackRequest | null = null;
+  private playbackTimer: ReturnType<typeof setTimeout> | undefined;
+
+  async watchTorrent(request: PlaybackRequest) {
+    this.stopWatching(false);
+    this.playbackRequest = request;
+    try {
+      this.playback = await api.playbackStart(request);
+      this.pollPlayback();
+    } catch (e) {
+      this.toast('error', errorText(e));
+    }
+  }
+
+  async choosePlaybackFile(file: number) {
+    if (!this.playbackRequest) return;
+    const old = this.playback?.id;
+    if (old) api.playbackCancel(old).catch(() => {});
+    await this.watchTorrent({ ...this.playbackRequest, file });
+  }
+
+  stopWatching(cancel = true) {
+    clearTimeout(this.playbackTimer);
+    const current = this.playback;
+    if (cancel && current && !['ready', 'failed', 'cancelled'].includes(current.state)) api.playbackCancel(current.id).catch(() => {});
+    if (cancel) this.playback = null;
+  }
+
+  private pollPlayback() {
+    clearTimeout(this.playbackTimer);
+    const current = this.playback;
+    if (!current || ['choose', 'ready', 'failed', 'cancelled'].includes(current.state)) return;
+    this.playbackTimer = setTimeout(async () => {
+      const next = await api.playbackStatus(current.id).catch(() => null);
+      if (!next || this.playback?.id !== current.id) return;
+      this.playback = next;
+      this.pollPlayback();
+    }, 700);
+  }
   loginFor = $state<Download | null>(null);
   passwordFor = $state<Download | null>(null);
   categoryDialog = $state<{ index: number | null } | null>(null);

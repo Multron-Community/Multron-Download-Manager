@@ -20,7 +20,7 @@
   }
 
   const sections: Section[] = [
-    { id: 'appearance', label: 'Appearance', icon: 'palette', keywords: 'theme dark light system windows mode color accent transparency transparent mica acrylic blur vibrancy' },
+    { id: 'appearance', label: 'Appearance', icon: 'palette', keywords: 'theme dark light system windows mode color accent transparency transparent mica acrylic blur vibrancy sidebar right-click context menu' },
     { id: 'general', label: 'Startup & Shutdown', icon: 'bolt', keywords: 'start minimized tray close notifications resume' },
     { id: 'language', label: 'Language', icon: 'globe', keywords: 'language translation locale dil sprache idioma langue lingua extension' },
     { id: 'files', label: 'Files', icon: 'folder', keywords: 'download folder directory organize category' },
@@ -179,6 +179,73 @@
   let filterStatus = $state<FilterStatus | null>(null);
   let bridge = $state<BridgeStatus | null>(null);
   let toolBusy = $state<string | null>(null);
+
+  type ToolId = 'ytdlp' | 'ffmpeg' | 'deno';
+  const PLATFORM_NAMES: Record<string, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+  type ChipTone = 'ok' | 'warn' | 'bad' | 'muted';
+  const COMPONENTS: { id: ToolId; name: string; icon: string; desc: string; setting: 'ytdlpAutoUpdate' | 'ffmpegAutoUpdate' | 'denoAutoUpdate' }[] = [
+    { id: 'ytdlp', name: 'yt-dlp', icon: 'film', desc: 'Reads videos and music from YouTube and many other sites. Sites change often, so it needs frequent updates.', setting: 'ytdlpAutoUpdate' },
+    { id: 'ffmpeg', name: 'FFmpeg', icon: 'disc', desc: 'Joins video and audio into one file and converts media formats.', setting: 'ffmpegAutoUpdate' },
+    { id: 'deno', name: 'Deno', icon: 'code', desc: 'Runs the scripts some sites need before yt-dlp can read them, for example YouTube.', setting: 'denoAutoUpdate' }
+  ];
+
+  function updateCount(r: UpdateReport) {
+    return (r.app.hasUpdate && !r.appManagedBy ? 1 : 0) + r.components.filter((c) => c.updateAvailable).length;
+  }
+
+  function appState(r: UpdateReport): [ChipTone, string] {
+    if (r.app.error) return ['bad', 'Could not check'];
+    if (app.updateReady) return ['ok', 'Ready to install'];
+    if (r.app.hasUpdate) return ['warn', 'Update available'];
+    return ['ok', 'Up to date'];
+  }
+
+  function componentState(c: UpdateReport['components'][number]): [ChipTone, string] {
+    if (!c.installed && !c.path) return ['muted', 'Not installed'];
+    if (!c.managed) return ['muted', 'From your system'];
+    if (c.error) return ['bad', 'Could not check'];
+    if (c.updateAvailable) return ['warn', 'Update available'];
+    return ['ok', 'Up to date'];
+  }
+
+  let checkingOne = $state<string | null>(null);
+  let checkedTimes = $state<Record<string, number>>({});
+
+  async function checkOne(id: 'app' | ToolId) {
+    if (!updates) return checkUpdates();
+    checkingOne = id;
+    try {
+      if (id === 'app') {
+        const appInfo = await api.checkAppUpdate();
+        updates = { ...updates, app: appInfo };
+      } else {
+        const info = await api.checkComponent(id);
+        updates = { ...updates, components: updates.components.map((x) => (x.id === id ? info : x)) };
+      }
+      checkedTimes = { ...checkedTimes, [id]: Date.now() };
+    } catch (e) {
+      app.toast('error', errorText(e));
+    } finally {
+      checkingOne = null;
+    }
+  }
+
+  function clock(ms: number | undefined) {
+    if (!ms) return '';
+    try {
+      return new Date(ms).toLocaleTimeString(i18n.lang, { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return new Date(ms).toLocaleTimeString();
+    }
+  }
+
+  let autoChecked = false;
+  $effect(() => {
+    if (current.id === 'about' && !autoChecked) {
+      autoChecked = true;
+      untrack(() => checkUpdates());
+    }
+  });
   let smartscreen = $state<'on' | 'off' | 'missing' | 'unsupported' | null>(null);
   const cloudExtensionsByPlatform: Record<string, { defaults: string[]; more: string[] }> = {
     windows: {
@@ -249,6 +316,7 @@
       backgroundImage: draft.backgroundImage,
       backgroundOpacity: draft.backgroundOpacity,
       backgroundBlur: draft.backgroundBlur,
+      backgroundBlurOn: draft.backgroundBlurOn,
       roundedCorners: draft.roundedCorners,
       transparency: draft.transparency,
       backdropMaterial: draft.backdropMaterial,
@@ -509,6 +577,7 @@
     checking = true;
     try {
       updates = await api.checkUpdates();
+      checkedTimes = Object.fromEntries(['app', 'ytdlp', 'ffmpeg', 'deno'].map((k) => [k, updates!.checkedAt]));
     } catch (e) {
       app.toast('error', errorText(e));
     } finally {
@@ -516,7 +585,7 @@
     }
   }
 
-  async function runTool(name: 'ytdlp' | 'ffmpeg' | 'deno') {
+  async function runTool(name: ToolId) {
     toolBusy = name;
     const ok = await app.run(
       () => (name === 'ytdlp' ? api.updateYtdlp() : name === 'deno' ? api.installDeno() : api.installFfmpeg()),
@@ -525,7 +594,7 @@
     toolBusy = null;
     if (ok) {
       await refreshTools();
-      if (updates) updates = { ...updates, ytdlpInstalled: tools?.ytdlpVersion ?? updates.ytdlpInstalled };
+      if (updates) await checkUpdates();
     }
   }
 
@@ -853,6 +922,37 @@
   </div>
 {/snippet}
 
+{#snippet chip(state: [string, string])}
+  <span class="text-[10.5px] px-1.5 py-[1px] rounded-full border {state[0] === 'ok' ? 'border-ok/40 text-ok bg-ok/10' : state[0] === 'warn' ? 'border-warn/40 text-warn bg-warn/10' : state[0] === 'bad' ? 'border-bad/40 text-bad bg-bad/10' : 'border-line text-muted'}">{t(state[1])}</span>
+{/snippet}
+
+{#snippet checkButton(id: 'app' | ToolId)}
+  <button class="btn !h-[28px] !px-2.5 !text-[11.5px]" disabled={checking || checkingOne !== null} title={checkedTimes[id] ? t('Last checked {time}', { time: date(checkedTimes[id], i18n.lang) }) : ''} onclick={() => checkOne(id)}><Icon name="refresh" size={12} class={checking || checkingOne === id ? 'animate-spin' : ''} />{t('Check')}</button>
+{/snippet}
+
+{#snippet autoSwitch(value: boolean, set: (v: boolean) => void, hint: string)}
+  <label class="flex items-center gap-2.5 pt-2 border-t border-line/60 cursor-pointer">
+    <input type="checkbox" class="toggle" checked={value} onchange={(e) => set(e.currentTarget.checked)} />
+    <span class="flex flex-col">
+      <span class="text-[12px]">{t('Update automatically')}</span>
+      <span class="text-[11px] text-muted leading-snug">{hint}</span>
+    </span>
+  </label>
+{/snippet}
+
+{#snippet progressBar(p: { tool: string; downloaded: number; total: number | null; speed: number })}
+  {@const pct = p.total ? percent(p.downloaded, p.total) : null}
+  <div class="space-y-1.5 text-[11.5px]">
+    <div class="w-full h-[6px] bg-line rounded-full overflow-hidden">
+      <div class="h-full bg-accent rounded-full transition-[width] duration-300 {pct === null ? 'progress-live w-full' : ''}" style={pct !== null ? `width: ${pct}%` : ''}></div>
+    </div>
+    <div class="flex items-center justify-between gap-3 mono text-muted">
+      <span>{t('Downloading')} · {bytes(p.downloaded)}{p.total ? ' / ' + bytes(p.total) : ''}</span>
+      <span>{speed(p.speed)}{p.total && p.speed > 0 ? ' · ' + t('{time} left', { time: duration((p.total - p.downloaded) / p.speed) }) : ''}</span>
+    </div>
+  </div>
+{/snippet}
+
 {#snippet group(title: string)}
   <h4 class="settings-group text-[12px] font-semibold text-white/90 mt-6 mb-1.5 pb-1.5 flex items-center gap-2"><span class="settings-group-dot"></span>{t(title)}</h4>
 {/snippet}
@@ -1050,19 +1150,23 @@
                 </p>
               {/if}
             </div>
-            <div class="grid grid-cols-[180px_minmax(0,1fr)_48px] gap-x-3 gap-y-2 items-center max-w-[560px] mt-3 {draft.backgroundImage ? '' : 'opacity-45 pointer-events-none'}">
-              <span class="text-[12.5px]">{t('Panel opacity')}</span>
-              <input type="range" min="20" max="98" bind:value={draft.backgroundOpacity} class="accent-[var(--color-accent-strong)]" />
-              <span class="text-[11.5px] text-muted text-right">{draft.backgroundOpacity}%</span>
-              <span class="text-[12.5px]">{t('Blur the image')}</span>
-              <input type="range" min="0" max="30" bind:value={draft.backgroundBlur} class="accent-[var(--color-accent-strong)]" />
-              <span class="text-[11.5px] text-muted text-right">{draft.backgroundBlur}px</span>
+            <div class="mt-3 {draft.backgroundImage ? '' : 'opacity-45 pointer-events-none'}">
+              {@render toggle('Blur the background', 'Blurs the picture behind the panels. Turn it off to see the picture sharp.', draft.backgroundBlurOn, (v) => (draft!.backgroundBlurOn = v))}
+              <div class="grid grid-cols-[180px_minmax(0,1fr)_48px] gap-x-3 gap-y-2 items-center max-w-[560px] mt-1">
+                <span class="text-[12.5px]">{t('Panel opacity')}</span>
+                <input type="range" min="20" max="98" bind:value={draft.backgroundOpacity} class="accent-[var(--color-accent-strong)]" />
+                <span class="text-[11.5px] text-muted text-right">{draft.backgroundOpacity}%</span>
+                <span class="text-[12.5px] {draft.backgroundBlurOn ? '' : 'opacity-45'}">{t('Blur strength')}</span>
+                <input type="range" min="1" max="30" bind:value={draft.backgroundBlur} disabled={!draft.backgroundBlurOn} class="accent-[var(--color-accent-strong)] {draft.backgroundBlurOn ? '' : 'opacity-45'}" />
+                <span class="text-[11.5px] text-muted text-right {draft.backgroundBlurOn ? '' : 'opacity-45'}">{draft.backgroundBlurOn ? `${draft.backgroundBlur}px` : t('Off')}</span>
+              </div>
             </div>
 
             {@render group(t('Sidebar'))}
             {@render toggle('Show Statistics', 'A page with daily and monthly totals, the most used sites and the space each category takes.', draft.showStats, (v) => (draft!.showStats = v))}
             {@render toggle('Show Download history', 'Everything you downloaded, also after it was removed from the list.', draft.showHistory, (v) => (draft!.showHistory = v))}
             {@render toggle('Show Tags', 'Your tags as filters in the sidebar.', draft.showTags, (v) => (draft!.showTags = v))}
+            {@render toggle('Right-click menu in the sidebar', 'On by default. Right-click an item, a group or a status to open, move, edit or remove it.', draft.sidebarContextMenu, (v) => (draft!.sidebarContextMenu = v))}
             {@render row(t('Search, RSS and Create torrent'), t('Show them as rows like the rest of the sidebar or as three tiles.'))}
             <div class="flex gap-2 mt-1 flex-wrap">
               {#each [{ id: 'list', label: 'Rows', icon: 'list' }, { id: 'tiles', label: 'Tiles', icon: 'app' }] as opt}
@@ -1130,7 +1234,7 @@
             <p class="text-[12px] text-muted leading-relaxed">{t('The Video, Music, Documents and other category folders are named in the app language. When you change the language, Multron Download Manager offers to rename the folders it created.')}</p>
           {:else if current.id === 'general'}
             {@render toggle('Keyboard shortcuts and command palette', 'On by default. Ctrl+K opens a search for every action and setting. Ctrl+N new download, Ctrl+F search, Ctrl+L LinkGrabber, Ctrl+H history, Ctrl+, settings, Ctrl+Shift+P pause all, Ctrl+Shift+R resume all, Space pause or resume the selection, Delete remove it.', draft.shortcutsEnabled, (v) => (draft!.shortcutsEnabled = v))}
-            {@render toggle('Keep the computer awake while downloading', 'On by default. Windows does not go to sleep while a download is running. The screen can still turn off.', draft.preventSleep, (v) => (draft!.preventSleep = v))}
+            {@render toggle('Keep the computer awake while downloading', 'On by default. The computer does not go to sleep while a download is running. The screen can still turn off.', draft.preventSleep, (v) => (draft!.preventSleep = v))}
             {@render group('Startup')}
             {@render toggle(startupLabel, startupHint, draft.launchAtStartup, (v) => (draft!.launchAtStartup = v))}
             {@render toggle('Start minimized to the tray', '', draft.startMinimized, (v) => (draft!.startMinimized = v))}
@@ -2128,67 +2232,116 @@
           {:else if current.id === 'about'}
             <div class="flex items-center gap-4 mb-4">
               <img src="/logo.png" alt="" class="w-14 h-14 rounded-full" />
-              <div>
+              <div class="flex-1 min-w-0">
                 <div class="text-[15px] font-semibold">Multron Download Manager</div>
-                <div class="text-[12px] text-muted">{t('Version')} {app.version} · {app.platform} · © 2026 Multron Community · {t('All rights reserved')}</div>
+                <div class="text-[12px] text-muted">{t('Version')} {app.version} · {PLATFORM_NAMES[app.platform] ?? app.platform} · © 2026 Multron Community · {t('All rights reserved')}</div>
               </div>
             </div>
-            <div class="flex items-start gap-2 p-3 rounded-[10px] border border-line bg-subtle/40 text-[12px] mb-2">
-              <Icon name="refresh" size={14} class="text-accent mt-[1px] flex-shrink-0" />
-              <span class="text-muted leading-relaxed">{t('Multron Download Manager updates itself when it starts: a new version is downloaded from GitHub, checked against the release’s SHA-256 list and installed before the app opens. Windows uses the setup, macOS the .dmg, Linux the AppImage or the .deb/.rpm package (asks for your password).')}</span>
+
+            {@render group('Updates')}
+            <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+              <div class="text-[12px] min-w-0">
+                {#if checking}
+                  <span class="text-muted">{t('Checking for updates…')}</span>
+                {:else if updates}
+                  {@const pending = updateCount(updates)}
+                  <span class={pending ? 'text-warn' : 'text-ok'}>{pending ? t('{count} updates available', { count: pending }) : t('Everything is up to date')}</span>
+                  <span class="text-dim"> · {t('Last checked {time}', { time: date(updates.checkedAt, i18n.lang) })}</span>
+                {:else}
+                  <span class="text-muted">{t('Not checked yet')}</span>
+                {/if}
+              </div>
+              <button class="btn btn-accent" disabled={checking} onclick={checkUpdates}><Icon name="refresh" size={13} class={checking ? 'animate-spin' : ''} />{t('Check now')}</button>
             </div>
-            {#if app.updateReady}
-              <div class="rounded-[10px] border border-ok/40 bg-ok/10 p-3 my-3 flex items-center justify-between text-[12px]">
-                <span>{t('Multron Download Manager {version} is downloaded and ready.', { version: app.updateReady.version })}</span>
-                <button class="btn btn-primary" onclick={() => app.installUpdate()}>{t('Restart and update')}</button>
+
+            <div class="space-y-2.5">
+              <div class="rounded-[12px] border border-line bg-panel p-3.5 space-y-2.5">
+                <div class="flex items-start gap-3">
+                  <img src="/logo.png" alt="" class="w-9 h-9 rounded-full flex-shrink-0" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[13px] font-semibold">Multron Download Manager</span>
+                      {#if updates}{@render chip(appState(updates))}{/if}
+                    </div>
+                    <p class="text-[11.5px] text-muted leading-snug mt-0.5">{t('The program itself. A new version is downloaded from GitHub and only installed if its signature and SHA-256 match.')}</p>
+                    <div class="text-[11.5px] mono text-dim mt-1">{t('Installed')} {app.version}{updates?.app.latest ? ` · ${t('Latest release')} ${updates.app.latest}` : ''}{checkedTimes.app ? ` · ${t('Checked at {time}', { time: clock(checkedTimes.app) })}` : ''}</div>
+                    {#if updates?.app.error}<div class="text-[11.5px] text-bad mt-1 break-words">{updates.app.error}</div>{/if}
+                  </div>
+                  <div class="flex-shrink-0 flex items-center gap-2">
+                    {@render checkButton('app')}
+                    {#if app.updateReady}
+                      <button class="btn btn-primary" onclick={() => app.installUpdate()}>{t('Restart and update')}</button>
+                    {:else if updates?.app.hasUpdate && !updates.appManagedBy}
+                      <button class="btn btn-primary" disabled={app.updateBusy} onclick={() => app.downloadUpdate()}>{app.updateBusy ? t('Downloading…') : t('Update now')}</button>
+                    {/if}
+                  </div>
+                </div>
+                {#if updateProgress}{@render progressBar(updateProgress)}{/if}
+                {#if app.updateReady}
+                  <div class="text-[11.5px] text-ok">{t('Multron Download Manager {version} is downloaded and ready.', { version: app.updateReady.version })}</div>
+                {/if}
+                {#if updates?.appManagedBy}
+                  <div class="text-[11.5px] text-muted">{updates.appManagedBy === 'flatpak' ? t('This copy is installed from Flathub, so your software center updates it.') : t('This copy is installed from the Snap Store, so snap updates it.')}</div>
+                {:else}
+                  {@render autoSwitch(draft.autoUpdate, (v) => (draft!.autoUpdate = v), draft.autoUpdate ? t('New versions are installed when the app starts or closes.') : t('You are told about new versions and install them yourself.'))}
+                {/if}
               </div>
-            {/if}
-            {#if updateProgress}
-              {@const p = updateProgress}
-              {@const pct = p.total ? percent(p.downloaded, p.total) : null}
-              <div class="rounded-[10px] border border-line bg-panel p-3 my-3 text-[12px] space-y-2">
-                <div class="flex items-center justify-between gap-3">
-                  <span>{t('Downloading')} {p.tool}</span>
-                  <span class="mono text-muted">{pct !== null ? Math.floor(pct) + '%' : ''}</span>
-                </div>
-                <div class="w-full h-[6px] bg-line rounded-full overflow-hidden">
-                  <div class="h-full bg-accent rounded-full transition-[width] duration-300 {pct === null ? 'progress-live w-full' : ''}" style={pct !== null ? `width: ${pct}%` : ''}></div>
-                </div>
-                <div class="flex items-center justify-between gap-3 mono text-[11px] text-muted">
-                  <span>{bytes(p.downloaded)}{p.total ? ' / ' + bytes(p.total) : ''}</span>
-                  <span>{speed(p.speed)}{p.total && p.speed > 0 ? ' · ' + t('{time} left', { time: duration((p.total - p.downloaded) / p.speed) }) : ''}</span>
-                </div>
-              </div>
-            {/if}
-            <button class="btn btn-accent mt-2" disabled={checking} onclick={checkUpdates}><Icon name="refresh" size={13} />{checking ? '…' : t('Check for updates')}</button>
-            {#if updates}
-              <div class="mt-4 space-y-3 text-[12px]">
-                <div class="rounded-[10px] border border-line bg-panel p-3 flex items-center justify-between">
-                  <span>
-                    Multron Download Manager {updates.app.current}
-                    {#if updates.app.error}<span class="text-bad"> · {updates.app.error}</span>
-                    {:else if updates.app.hasUpdate}<span class="text-warn"> → {updates.app.latest} {t('Update available')}</span>
-                    {:else}<span class="text-ok"> · {t('Up to date')}{updates.app.latest ? '' : ' (no releases published yet)'}</span>{/if}
-                  </span>
-                  {#if app.updateReady}
-                    <button class="btn btn-primary" onclick={() => app.installUpdate()}>{t('Restart and update')}</button>
-                  {:else if updates.app.hasUpdate}
-                    <button class="btn btn-primary" disabled={app.updateBusy} onclick={() => app.downloadUpdate()}>{app.updateBusy ? t('Downloading…') : t('Download and install')}</button>
+
+              {#each COMPONENTS as c (c.id)}
+                {@const info = updates?.components.find((x) => x.id === c.id)}
+                {@const auto = draft[c.setting]}
+                <div class="rounded-[12px] border border-line bg-panel p-3.5 space-y-2.5">
+                  <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-[10px] file-badge flex items-center justify-center flex-shrink-0"><Icon name={c.icon} size={16} /></div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-[13px] font-semibold">{c.name}</span>
+                        {#if info}{@render chip(componentState(info))}{/if}
+                      </div>
+                      <p class="text-[11.5px] text-muted leading-snug mt-0.5">{t(c.desc)}</p>
+                      {#if info && (info.installed || info.latest)}
+                        <div class="text-[11.5px] mono text-dim mt-1 truncate" title={info.path ?? ''}>{info.installed ? `${t('Installed')} ${info.installed}` : t('Not installed')}{info.latest ? ` · ${c.id === 'ffmpeg' ? t('Newest build') : t('Newest')} ${info.latest}` : ''}{checkedTimes[c.id] ? ` · ${t('Checked at {time}', { time: clock(checkedTimes[c.id]) })}` : ''}</div>
+                      {/if}
+                      {#if info?.error}<div class="text-[11.5px] text-bad mt-1 break-words">{info.error}</div>{/if}
+                    </div>
+                    <div class="flex-shrink-0 flex items-center gap-2">
+                      {@render checkButton(c.id)}
+                      {#if info && (info.updateAvailable || !info.installed)}
+                        <button class="btn {info.updateAvailable ? 'btn-primary' : ''}" disabled={toolBusy !== null} onclick={() => runTool(c.id)}>{toolBusy === c.id ? t('Downloading…') : info.updateAvailable ? t('Update now') : t('Install')}</button>
+                      {/if}
+                    </div>
+                  </div>
+                  {#if app.toolProgress && app.toolProgress.tool.startsWith(c.name)}{@render progressBar(app.toolProgress)}{/if}
+                  {#if info && !info.managed && info.installed}
+                    <div class="text-[11.5px] text-muted">{t('This copy comes from your system, so your package manager updates it.')}</div>
+                  {:else}
+                    {@render autoSwitch(auto, (v) => (draft![c.setting] = v), auto ? t('Updated in the background when nothing is downloading with it.') : t('Only updated when you press Update now.'))}
                   {/if}
                 </div>
-                <div class="rounded-[10px] border border-line bg-panel p-3 flex items-center justify-between">
-                  <span>
-                    yt-dlp {updates.ytdlpInstalled ?? t('not installed')}
-                    {#if updates.ytdlpError}<span class="text-bad"> · {updates.ytdlpError}</span>
-                    {:else if updates.ytdlpLatest && updates.ytdlpLatest !== updates.ytdlpInstalled}<span class="text-warn"> → {updates.ytdlpLatest}</span>
-                    {:else}<span class="text-ok"> · {t('Up to date')}</span>{/if}
-                  </span>
-                  {#if updates.ytdlpLatest && updates.ytdlpLatest !== updates.ytdlpInstalled}
-                    <button class="btn" disabled={toolBusy !== null} onclick={() => runTool('ytdlp')}>{toolBusy ? '…' : t('Update')}</button>
-                  {/if}
+              {/each}
+
+              <div class="rounded-[12px] border border-line bg-panel p-3.5 flex items-start gap-3">
+                <div class="w-9 h-9 rounded-[10px] file-badge flex items-center justify-center flex-shrink-0"><Icon name="puzzle" size={16} /></div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap"><span class="text-[13px] font-semibold">{t('Browser extension')}</span><span class="text-[10.5px] px-1.5 py-[1px] rounded-full border border-line text-muted">{t('With the app')}</span></div>
+                  <p class="text-[11.5px] text-muted leading-snug mt-0.5">{t('Updated together with Multron Download Manager: when the app is newer, the extension reloads itself from the updated folder. The Firefox add-on is updated by Firefox from addons.mozilla.org.')}</p>
+                  <div class="text-[11.5px] mono text-dim mt-1">{t('Version')} {app.version}</div>
                 </div>
               </div>
-            {/if}
+
+              {#if draft.ipFilterEnabled && draft.ipFilterSource.trim()}
+                <div class="rounded-[12px] border border-line bg-panel p-3.5 flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-[10px] file-badge flex items-center justify-center flex-shrink-0"><Icon name="filter" size={16} /></div>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-[13px] font-semibold">{t('IP filter list')}</div>
+                    <p class="text-[11.5px] text-muted leading-snug mt-0.5">{t('Loaded again every {days} days from the source set in Torrent → IP Filters.', { days: Number(draft.ipFilterReloadDays) || 7 })}</p>
+                    <div class="text-[11.5px] mono text-dim mt-1 truncate" title={draft.ipFilterSource}>{draft.ipFilterSource}</div>
+                  </div>
+                  <button class="btn flex-shrink-0" onclick={loadFilterNow}>{t('Reload now')}</button>
+                </div>
+              {/if}
+            </div>
+            <p class="text-[11px] text-dim mt-3">{t('Turning automatic updates off does not stop the checks: available updates are still shown here and can be installed with Update now.')}</p>
             <div class="flex gap-2 mt-5">
               <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/Multron-Download-Manager')}><Icon name="globe" size={13} />GitHub</button>
               <button class="btn" onclick={() => api.openUrl('https://discord.gg/xXmQw3MUAR')}><svg width="13" height="13" viewBox="-0.5 2 25 25" fill="#5865F2" aria-hidden="true"><path d="M17.5 4.96c-1.33-.6-2.76-1.03-4.26-1.25-.19.34-.4.75-.56 1.12-1.57-.23-3.14-.23-4.69 0-.17-.37-.38-.78-.57-1.12-1.5.22-2.93.65-4.26 1.25C.13 10.63-.4 16.2.22 21.68c1.78 1.3 3.51 2.08 5.23 2.6.43-.58.82-1.19 1.16-1.83-1.68-.62-2.31-1.65-2.31-1.65s.19.12.51.29c.14.07.28.14.41.21.32.14.65.26.98.37 2.1.72 4.31.96 6.55.96 2.23 0 4.45-.24 6.55-.96.33-.11.66-.23.98-.37.14-.07.27-.14.41-.21.32-.17.51-.29.51-.29s-.62 1.03-2.31 1.65c.34.64.73 1.25 1.16 1.83 1.72-.52 3.45-1.3 5.23-2.6.68-6.17-.43-11.64-2.92-16.72zM7.74 17.54c-1.14 0-2.07-1.04-2.07-2.31 0-1.27.92-2.31 2.07-2.31 1.16 0 2.08 1.05 2.07 2.31 0 1.27-.92 2.31-2.07 2.31zm8.52 0c-1.14 0-2.07-1.04-2.07-2.31 0-1.27.92-2.31 2.07-2.31 1.16 0 2.08 1.05 2.07 2.31 0 1.27-.92 2.31-2.07 2.31z" /></svg>Discord</button>

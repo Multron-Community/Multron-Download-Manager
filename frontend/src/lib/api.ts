@@ -1,5 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
+  TrackerAccess,
+  PlaybackRequest,
+  PlaybackView,
   ArchiveListing,
   HistoryItem,
   HistoryEntry,
@@ -33,7 +36,9 @@ import type {
   ToolStatus,
   TorrentDetails,
   TorrentPreview,
-  UpdateReport
+  UpdateReport,
+  AppUpdate,
+  ComponentUpdate
 } from '../types';
 
 export const api = {
@@ -112,6 +117,11 @@ export const api = {
   createTorrent: (source: string, trackers: string[], pieceKib: number | null, saveTo: string, seed: boolean) =>
     invoke<string>('create_torrent', { source, trackers, pieceKib, saveTo, seed }),
   torrentStreamUrl: (id: string, file: number) => invoke<string>('torrent_stream_url', { id, file }),
+  playbackStart: (request: PlaybackRequest) => invoke<PlaybackView>('playback_start', { request }),
+  playbackStatus: (id: string) => invoke<PlaybackView | null>('playback_status', { id }),
+  playbackCancel: (id: string) => invoke<void>('playback_cancel', { id }),
+  playbackOpen: (id: string) => invoke<void>('playback_open', { id }),
+  playbackReveal: (id: string) => invoke<void>('playback_reveal', { id }),
   rssFeeds: () => invoke<FeedView[]>('rss_feeds'),
   rssRefresh: () => invoke<number>('rss_refresh'),
   siteRuleTest: (rule: SiteRule, url: string) => invoke<PageScan>('site_rule_test', { rule, url }),
@@ -121,6 +131,10 @@ export const api = {
   rssDownload: (feed: string, item: string) => invoke<string>('rss_download', { feed, item }),
   rssMark: (feed: string, item: string) => invoke<void>('rss_mark', { feed, item }),
   searchSites: () => invoke<SearchSiteView[]>('search_sites'),
+  trackerAccess: () => invoke<TrackerAccess[]>('tracker_access'),
+  trackerCheck: (site: string) => invoke<TrackerAccess>('tracker_check', { site }),
+  trackerTorrent: (site: string, url: string) => invoke<string>('tracker_torrent', { site, url }),
+  trackerOpen: (site: string) => invoke<void>('tracker_open', { site }),
   torrentSearch: (query: string, sites?: string[]) => invoke<SearchOutcome>('torrent_search', { query, sites: sites ?? null }),
   moveInQueue: (id: string, to: 'up' | 'down' | 'top' | 'bottom') => invoke<void>('move_in_queue', { id, to }),
   setExpectedHash: (id: string, hash: string | null) => invoke<void>('set_expected_hash', { id, hash }),
@@ -143,6 +157,8 @@ export const api = {
   installFfmpeg: () => invoke<void>('install_ffmpeg'),
   installDeno: () => invoke<string>('install_deno'),
   checkUpdates: () => invoke<UpdateReport>('check_updates'),
+  checkAppUpdate: () => invoke<AppUpdate>('check_app_update'),
+  checkComponent: (id: string) => invoke<ComponentUpdate>('check_component', { id }),
   diskSpace: (path?: string | null) => invoke<{ free: number; total: number }>('disk_space', { path }),
   reloadIpFilter: () => invoke<FilterStatus>('reload_ip_filter'),
   ipFilterStatus: () => invoke<FilterStatus>('ip_filter_status'),

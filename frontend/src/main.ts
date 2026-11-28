@@ -1,6 +1,14 @@
 import { mount, type Component } from 'svelte'
 import './style.css'
 
+window.addEventListener('contextmenu', (e) => {
+  if (e.defaultPrevented) return
+  const target = e.target as HTMLElement | null
+  if (target?.closest('input, textarea, [contenteditable="true"]')) return
+  if (window.getSelection()?.toString().trim()) return
+  e.preventDefault()
+})
+
 const hash = location.hash
 const load: Promise<{ default: Component }> =
   hash === '#notice'

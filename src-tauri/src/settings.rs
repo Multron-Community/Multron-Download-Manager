@@ -29,6 +29,7 @@ pub struct Settings {
     pub background_image: String,
     pub background_opacity: u8,
     pub background_blur: u8,
+    pub background_blur_on: bool,
     pub sidebar_shortcuts: String,
     pub rounded_corners: bool,
     pub delete_files_by_default: bool,
@@ -72,6 +73,8 @@ pub struct Settings {
     pub fullscreen_video_button: bool,
 
     pub ytdlp_auto_update: bool,
+    pub ffmpeg_auto_update: bool,
+    pub deno_auto_update: bool,
     pub media_quality: String,
     pub media_available_qualities: bool,
     pub click_n_load: bool,
@@ -112,6 +115,8 @@ pub struct Settings {
     pub auto_backup_dir: String,
     pub auto_backup_keep: u32,
     pub sidebar_layout: Vec<SidebarGroup>,
+    pub sidebar_hidden: Vec<String>,
+    pub sidebar_context_menu: bool,
     pub shortcuts_enabled: bool,
     pub privacy_gpc: bool,
     pub privacy_hide_names: bool,
@@ -185,6 +190,7 @@ pub struct Settings {
     pub rss_rules: Vec<RssRule>,
     pub search_sites: Vec<SearchSite>,
     pub search_disabled: Vec<String>,
+    pub search_enabled: Vec<String>,
     pub on_complete_command: String,
     pub when_done: String,
     pub mark_downloads: bool,
@@ -249,7 +255,8 @@ impl Default for Settings {
             dark_brightness: 0,
             background_image: String::new(),
             background_opacity: 72,
-            background_blur: 0,
+            background_blur: 14,
+            background_blur_on: true,
             sidebar_shortcuts: "list".into(),
             rounded_corners: true,
             delete_files_by_default: false,
@@ -293,6 +300,8 @@ impl Default for Settings {
             fullscreen_video_button: true,
 
             ytdlp_auto_update: true,
+            ffmpeg_auto_update: true,
+            deno_auto_update: true,
             media_quality: "best".into(),
             media_available_qualities: true,
             click_n_load: true,
@@ -333,6 +342,8 @@ impl Default for Settings {
             auto_backup_dir: String::new(),
             auto_backup_keep: 6,
             sidebar_layout: Vec::new(),
+            sidebar_hidden: Vec::new(),
+            sidebar_context_menu: true,
             shortcuts_enabled: true,
             privacy_gpc: false,
             privacy_hide_names: false,
@@ -406,6 +417,7 @@ impl Default for Settings {
             rss_rules: Vec::new(),
             search_sites: Vec::new(),
             search_disabled: Vec::new(),
+            search_enabled: Vec::new(),
             on_complete_command: String::new(),
             when_done: "nothing".into(),
             mark_downloads: true,
@@ -454,6 +466,22 @@ impl Default for Settings {
 }
 
 impl Settings {
+    pub fn accent_hex(&self) -> String {
+        let preset = match self.accent_color.as_str() {
+            "cyan" => "#4fc3d1",
+            "green" => "#2eb85c",
+            "orange" => "#ff8c1a",
+            "purple" => "#8e5ce6",
+            "red" => "#e53935",
+            "pink" => "#e84a9b",
+            "teal" => "#14b8a6",
+            "gray" => "#808080",
+            "custom" => return self.accent_custom.clone(),
+            _ => "#2f8cf0",
+        };
+        preset.into()
+    }
+
     pub fn load(path: &Path) -> Self {
         let mut s = crate::util::read_json_or_keep::<Settings>(path).unwrap_or_default();
         for l in &mut s.site_logins {
@@ -603,6 +631,11 @@ impl Settings {
             }
             self.effects_off.sort();
         }
+        if self.settings_version < 9 {
+            let b = f32::from(self.background_blur.min(30));
+            self.background_blur = (b * b + 196.0).sqrt().round().min(30.0) as u8;
+            self.background_blur_on = true;
+        }
         self.category_folders.retain(|_, v| !v.trim().is_empty());
         for c in &mut self.custom_categories {
             if c.icon.len() > 24 || !c.icon.chars().all(|ch| ch.is_ascii_alphanumeric()) {
@@ -637,6 +670,10 @@ impl Settings {
         self.min_free_gb = self.min_free_gb.min(10_000);
         self.torrent_dir = self.torrent_dir.trim().to_string();
         self.background_opacity = self.background_opacity.clamp(20, 98);
+        if self.background_blur == 0 {
+            self.background_blur_on = false;
+            self.background_blur = 14;
+        }
         self.background_blur = self.background_blur.min(30);
         self.virustotal_key = self.virustotal_key.trim().to_string();
         self.scheduler_days.retain(|d| *d < 7);
@@ -685,9 +722,6 @@ impl Settings {
             self.sidebar_shortcuts = "list".into();
         }
         self.settings_version = SETTINGS_VERSION;
-        self.auto_update = true;
-        self.check_updates_on_startup = true;
-        self.ytdlp_auto_update = true;
         self.threads = self.threads.clamp(1, MAX_THREADS);
         self.cloud_scan_limit_mb = self
             .cloud_scan_limit_mb
@@ -783,6 +817,12 @@ impl Settings {
             .collect();
         self.search_disabled.sort();
         self.search_disabled.dedup();
+        self.search_enabled.sort();
+        self.search_enabled.dedup();
+        self.sidebar_hidden
+            .retain(|h| !h.is_empty() && h.len() <= 200 && h != "status:all");
+        self.sidebar_hidden.sort();
+        self.sidebar_hidden.dedup();
         if self.seed_ratio < 0.0 || !self.seed_ratio.is_finite() {
             self.seed_ratio = 0.0;
         }
@@ -826,7 +866,7 @@ pub struct RssRule {
     pub start_paused: bool,
 }
 
-pub const SETTINGS_VERSION: u32 = 8;
+pub const SETTINGS_VERSION: u32 = 9;
 
 const QUIET_EFFECTS: [&str; 7] = [
     "accents",
@@ -1276,6 +1316,32 @@ mod tests {
         }
         .normalized();
         assert!(chosen.effects_off.is_empty());
+    }
+
+    #[test]
+    fn background_blur_keeps_the_old_look() {
+        let s = Settings::default();
+        assert!(s.background_blur_on && s.background_blur == 14);
+        let blur = |b: u8| {
+            Settings {
+                settings_version: 8,
+                background_blur: b,
+                background_blur_on: false,
+                ..Settings::default()
+            }
+            .normalized()
+        };
+        assert_eq!(blur(0).background_blur, 14);
+        assert_eq!(blur(10).background_blur, 17);
+        assert_eq!(blur(30).background_blur, 30);
+        assert!(blur(0).background_blur_on);
+        let chosen = Settings {
+            background_blur: 0,
+            background_blur_on: false,
+            ..Settings::default()
+        }
+        .normalized();
+        assert!(!chosen.background_blur_on && chosen.background_blur == 14);
     }
 
     #[test]

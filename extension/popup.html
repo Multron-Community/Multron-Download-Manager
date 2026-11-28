@@ -84,6 +84,41 @@
     </div>
   </section>
 
+  <section class="appearance">
+    <div class="label" data-i18n>Appearance</div>
+    <div class="grid">
+      <span data-i18n>Theme</span>
+      <select id="themeMode">
+        <option value="multron" data-i18n>Follow Multron</option>
+        <option value="system" data-i18n>System</option>
+        <option value="light" data-i18n>Light</option>
+        <option value="dark" data-i18n>Dark</option>
+      </select>
+      <span data-i18n>Accent color</span>
+      <div class="row accent-row">
+        <select id="accentMode">
+          <option value="multron" data-i18n>Follow Multron</option>
+          <option value="blue" data-i18n>Blue</option>
+          <option value="cyan" data-i18n>Cyan</option>
+          <option value="green" data-i18n>Green</option>
+          <option value="orange" data-i18n>Orange</option>
+          <option value="purple" data-i18n>Purple</option>
+          <option value="red" data-i18n>Red</option>
+          <option value="pink" data-i18n>Pink</option>
+          <option value="teal" data-i18n>Teal</option>
+          <option value="gray" data-i18n>Gray</option>
+          <option value="custom" data-i18n>Custom</option>
+        </select>
+        <input id="accentCustom" type="color" value="#2f8cf0" title="Custom color" data-i18n-title hidden />
+      </div>
+      <span data-i18n>Video button style</span>
+      <select id="overlayStyle">
+        <option value="glass" data-i18n>Glass</option>
+        <option value="solid" data-i18n>Solid</option>
+      </select>
+    </div>
+  </section>
+
   <section class="opts">
     <label><input type="checkbox" id="intercept" /> <span data-i18n>Take over browser downloads</span></label>
     <label><input type="checkbox" id="interceptMagnets" /> <span data-i18n>Open magnet links in Multron Download Manager</span></label>
@@ -98,6 +133,7 @@
   </section>
 
   <footer id="msg"></footer>
+  <script src="appearance.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

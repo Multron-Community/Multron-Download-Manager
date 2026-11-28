@@ -48,6 +48,18 @@ pub struct ToolStatus {
     pub deno_auto_install: bool,
 }
 
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ComponentUpdate {
+    pub id: String,
+    pub installed: Option<String>,
+    pub latest: Option<String>,
+    pub update_available: bool,
+    pub managed: bool,
+    pub path: Option<String>,
+    pub error: Option<String>,
+}
+
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolProgress {
@@ -454,6 +466,85 @@ impl Tools {
         out.status
             .success()
             .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    }
+
+    pub async fn ytdlp_update(&self) -> ComponentUpdate {
+        let path = self.ytdlp_path();
+        let installed = if path.is_file() {
+            self.ytdlp_version().await
+        } else {
+            None
+        };
+        let (latest, error) = match self.latest_ytdlp_version().await {
+            Ok(v) => (Some(v), None),
+            Err(e) => (None, Some(format!("{e:#}"))),
+        };
+        ComponentUpdate {
+            id: "ytdlp".into(),
+            update_available: installed.is_some() && latest.is_some() && installed != latest,
+            installed,
+            latest,
+            managed: true,
+            path: Some(path.to_string_lossy().into_owned()),
+            error,
+        }
+    }
+
+    pub async fn ffmpeg_update(&self) -> ComponentUpdate {
+        let location = self.ffmpeg_location();
+        let managed = self.managed_ffmpeg().is_file();
+        let installed = match &location {
+            Some(dir) => ffmpeg_version_of(&dir.join(exe("ffmpeg"))).await,
+            None => None,
+        };
+        let mut out = ComponentUpdate {
+            id: "ffmpeg".into(),
+            installed,
+            managed,
+            path: location.map(|p| p.join(exe("ffmpeg")).to_string_lossy().into_owned()),
+            ..Default::default()
+        };
+        if !managed {
+            return out;
+        }
+        match self.latest_ffmpeg_source().await {
+            Ok(latest) => {
+                out.update_available = self
+                    .read_ffmpeg_stamp()
+                    .is_some_and(|(source, _)| source != latest);
+                out.latest = Some(latest.chars().take(10).collect());
+            }
+            Err(e) => out.error = Some(format!("{e:#}")),
+        }
+        out
+    }
+
+    pub async fn deno_update(&self) -> ComponentUpdate {
+        let location = self.deno_location();
+        let managed = self.managed_deno().is_file();
+        let installed = match &location {
+            Some(p) => deno_version_of(p).await,
+            None => None,
+        };
+        let mut out = ComponentUpdate {
+            id: "deno".into(),
+            installed,
+            managed,
+            path: location.map(|p| p.to_string_lossy().into_owned()),
+            ..Default::default()
+        };
+        if !managed {
+            return out;
+        }
+        match latest_release_tag(&self.client, DENO_REPO).await {
+            Ok(tag) => {
+                let latest = tag.trim_start_matches('v').to_string();
+                out.update_available = out.installed.as_deref() != Some(latest.as_str());
+                out.latest = Some(latest);
+            }
+            Err(e) => out.error = Some(format!("{e:#}")),
+        }
+        out
     }
 
     pub async fn latest_ytdlp_version(&self) -> Result<String> {
@@ -1022,6 +1113,27 @@ fn parse_info(v: &Value) -> MediaInfo {
             .and_then(Value::as_u64),
         sizes: quality_sizes(v),
     }
+}
+
+async fn ffmpeg_version_of(path: &Path) -> Option<String> {
+    let mut cmd = Command::new(path);
+    cmd.arg("-version").stdin(Stdio::null());
+    hide_console(&mut cmd);
+    let out = tokio::time::timeout(Duration::from_secs(20), cmd.output())
+        .await
+        .ok()?
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    parse_ffmpeg_version(&String::from_utf8_lossy(&out.stdout))
+}
+
+fn parse_ffmpeg_version(text: &str) -> Option<String> {
+    let first = text.lines().next()?;
+    let rest = first.trim().strip_prefix("ffmpeg version ")?;
+    let version = rest.split_whitespace().next()?;
+    Some(version.chars().take(40).collect())
 }
 
 async fn deno_version_of(path: &Path) -> Option<String> {
@@ -2360,6 +2472,19 @@ mod tests {
         );
         assert_eq!(parse_deno_version("node v22"), None);
         assert!(deno_auto_install() == deno_asset().is_some());
+    }
+
+    #[test]
+    fn reads_the_ffmpeg_version() {
+        assert_eq!(
+            parse_ffmpeg_version("ffmpeg version N-121234-gabc1234-20261127 Copyright (c) 2000-2026\nbuilt with gcc\n").as_deref(),
+            Some("N-121234-gabc1234-20261127")
+        );
+        assert_eq!(
+            parse_ffmpeg_version("ffmpeg version 7.1.2 Copyright").as_deref(),
+            Some("7.1.2")
+        );
+        assert_eq!(parse_ffmpeg_version("ffprobe version 7.1"), None);
     }
 
     #[test]

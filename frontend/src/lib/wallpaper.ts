@@ -1,4 +1,24 @@
+function blursOnCanvas(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 9;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx || !('filter' in ctx)) return false;
+    ctx.filter = 'blur(2px)';
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(3, 3, 3, 3);
+    const alpha = ctx.getImageData(1, 4, 1, 1).data[3];
+    canvas.width = canvas.height = 0;
+    return alpha > 0;
+  } catch {
+    return false;
+  }
+}
+
+export const canvasBlur = typeof document !== 'undefined' && blursOnCanvas();
+
 export async function prepareWallpaper(src: string, blur: number): Promise<string> {
+  if (!canvasBlur) blur = 0;
   const img = new Image();
   img.src = src;
   await img.decode();
@@ -20,7 +40,7 @@ export async function prepareWallpaper(src: string, blur: number): Promise<strin
   if (!ctx) return src;
   const radius = blur > 0 ? (blur / cover) * factor : 0;
   const margin = radius * 2;
-  if (radius) ctx.filter = `blur(${radius.toFixed(2)}px)`;
+  if (radius) ctx.filter = `blur(${radius.toFixed(2)}px) saturate(1.15)`;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, -margin, -margin, cw + margin * 2, ch + margin * 2);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.9));

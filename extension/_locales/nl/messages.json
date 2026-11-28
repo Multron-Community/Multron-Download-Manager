@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Mediabestand"
+  },
+  "Appearance": {
+    "message": "Uiterlijk"
+  },
+  "Theme": {
+    "message": "Thema"
+  },
+  "Follow_Multron": {
+    "message": "Follow Multron"
+  },
+  "System": {
+    "message": "Systeem"
+  },
+  "Light": {
+    "message": "Licht"
+  },
+  "Dark": {
+    "message": "Donker"
+  },
+  "Accent_color": {
+    "message": "Accentkleur"
+  },
+  "Blue": {
+    "message": "Blauw"
+  },
+  "Cyan": {
+    "message": "Cyaan"
+  },
+  "Green": {
+    "message": "Groen"
+  },
+  "Orange": {
+    "message": "Oranje"
+  },
+  "Purple": {
+    "message": "Paars"
+  },
+  "Red": {
+    "message": "Rood"
+  },
+  "Pink": {
+    "message": "Roze"
+  },
+  "Teal": {
+    "message": "Teal"
+  },
+  "Gray": {
+    "message": "Grijs"
+  },
+  "Custom": {
+    "message": "Aangepast"
+  },
+  "Custom_color": {
+    "message": "Aangepaste kleur"
+  },
+  "Video_button_style": {
+    "message": "Stijl van de videoknop"
+  },
+  "Glass": {
+    "message": "Glas"
+  },
+  "Solid": {
+    "message": "Volledig"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent met Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Downloaden met Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Afspelen in de systeemspeler"
+  },
+  "Watch_in_browser": {
+    "message": "Bekijken in de browser"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Deze link is geen magnet- of torrent-link."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "De video kon niet worden voorbereid."
+  },
+  "Open_in_system_player": {
+    "message": "Openen in de systeemspeler"
+  },
+  "Cancel": {
+    "message": "Annuleren"
+  },
+  "Close": {
+    "message": "Sluiten"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Begin opnieuw via de link op de pagina."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "De bestandslijst van de torrent wordt opgehaald…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Het bestand wordt voorbereid voor afspelen…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Deze torrent bevat meerdere video's. Kies er één:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Wordt afgespeeld terwijl het wordt gedownload. Zorg ervoor dat Multron Download Manager actief blijft."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Geopend in je mediaspeler."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Er is geen app ingesteld om .m3u-afspeellijsten te openen. Geef de afspeellijst weer en open deze met je eigen speler, bijvoorbeeld VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Het bestand wordt gedownload terwijl het wordt afgespeeld, dus laat Multron Download Manager actief blijven."
+  },
+  "Cancelled": {
+    "message": "Geannuleerd."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Je browser kan dit formaat niet afspelen. Open het in plaats daarvan in de systeemspeler."
   }
 }

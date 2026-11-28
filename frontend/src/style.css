@@ -385,10 +385,6 @@
 :root.wallpaper.rounded[data-theme='light'] .app-root {
   background: transparent;
 }
-:root.wallpaper .app-shell > *,
-:root.wallpaper .app-root > footer {
-  backdrop-filter: blur(14px) saturate(1.15);
-}
 :root.rounded[data-theme='light'] .app-root {
   background: color-mix(in srgb, var(--color-bg) 92%, #000);
 }

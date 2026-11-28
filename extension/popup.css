@@ -226,7 +226,7 @@ select option {
 }
 .btn.primary,
 .btn.accent {
-  color: #fff;
+  color: var(--on-accent, #fff);
   background-color: var(--accent-strong);
   background-image: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.22) 50%, transparent 60%), linear-gradient(135deg, var(--accent), var(--accent-strong));
   background-size: 300% 100%, 100% 100%;
@@ -307,6 +307,36 @@ select option {
 }
 .grid input {
   height: 27px;
+}
+.appearance .grid {
+  grid-template-columns: minmax(0, 1fr) 150px;
+  margin-top: 0;
+  padding-top: 0;
+  border-image: none;
+}
+.appearance select {
+  height: 27px;
+}
+.accent-row {
+  min-width: 0;
+}
+.accent-row input[type="color"] {
+  flex: none;
+  width: 34px;
+  height: 27px;
+  padding: 2px;
+  cursor: pointer;
+}
+.accent-row input[type="color"][hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 footer {
   min-height: 16px;

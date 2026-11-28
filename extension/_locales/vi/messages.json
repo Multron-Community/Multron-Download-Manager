@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Tệp phương tiện"
+  },
+  "Appearance": {
+    "message": "Giao diện"
+  },
+  "Theme": {
+    "message": "Chủ đề"
+  },
+  "Follow_Multron": {
+    "message": "Theo Multron"
+  },
+  "System": {
+    "message": "Hệ thống"
+  },
+  "Light": {
+    "message": "Sáng"
+  },
+  "Dark": {
+    "message": "Tối"
+  },
+  "Accent_color": {
+    "message": "Màu nhấn"
+  },
+  "Blue": {
+    "message": "Xanh dương"
+  },
+  "Cyan": {
+    "message": "Màu lục lam"
+  },
+  "Green": {
+    "message": "Màu xanh lá cây"
+  },
+  "Orange": {
+    "message": "Màu cam"
+  },
+  "Purple": {
+    "message": "Màu tím"
+  },
+  "Red": {
+    "message": "Màu đỏ"
+  },
+  "Pink": {
+    "message": "Màu hồng"
+  },
+  "Teal": {
+    "message": "Màu xanh lục lam"
+  },
+  "Gray": {
+    "message": "Màu xám"
+  },
+  "Custom": {
+    "message": "Tùy chỉnh"
+  },
+  "Custom_color": {
+    "message": "Màu tùy chỉnh"
+  },
+  "Video_button_style": {
+    "message": "Kiểu nút video"
+  },
+  "Solid": {
+    "message": "Đục"
+  },
+  "Glass": {
+    "message": "Kính mờ"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent với Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Tải xuống với Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Xem trong trình phát hệ thống"
+  },
+  "Watch_in_browser": {
+    "message": "Xem trong trình duyệt"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Liên kết này không phải là liên kết magnet hay torrent."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Không thể chuẩn bị video."
+  },
+  "Open_in_system_player": {
+    "message": "Mở trong trình phát của hệ thống"
+  },
+  "Cancel": {
+    "message": "Hủy"
+  },
+  "Close": {
+    "message": "Đóng"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Bắt đầu lại từ liên kết trên trang."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Đang lấy danh sách tệp của torrent…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Đang chuẩn bị tệp để phát…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Tệp torrent này chứa nhiều video. Hãy chọn một video:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Phát trong khi đang tải xuống. Hãy giữ cho Multron Download Manager luôn chạy."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Được mở trong trình phát đa phương tiện của bạn."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Không có ứng dụng nào được thiết lập để mở danh sách phát .m3u. Hiển thị danh sách phát và mở nó bằng trình phát của bạn, ví dụ như VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Tệp sẽ được tải xuống trong khi phát, vì vậy hãy đảm bảo ứng dụng Multron Download Manager vẫn đang chạy."
+  },
+  "Cancelled": {
+    "message": "Đã hủy."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Trình duyệt của bạn không hỗ trợ định dạng này. Vui lòng mở tệp này bằng trình phát đa phương tiện của hệ thống."
   }
 }

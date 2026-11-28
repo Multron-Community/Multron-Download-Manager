@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Mediální soubor"
+  },
+  "Appearance": {
+    "message": "Vzhled"
+  },
+  "Theme": {
+    "message": "Vzhled"
+  },
+  "System": {
+    "message": "Systém"
+  },
+  "Light": {
+    "message": "Světlý"
+  },
+  "Dark": {
+    "message": "Tmavý"
+  },
+  "Accent_color": {
+    "message": "Akcentní barva"
+  },
+  "Blue": {
+    "message": "Modrá"
+  },
+  "Green": {
+    "message": "Zelená"
+  },
+  "Orange": {
+    "message": "Oranžová"
+  },
+  "Purple": {
+    "message": "Fialová"
+  },
+  "Red": {
+    "message": "Červená"
+  },
+  "Pink": {
+    "message": "Růžová"
+  },
+  "Gray": {
+    "message": "Šedá"
+  },
+  "Custom": {
+    "message": "Vlastní"
+  },
+  "Custom_color": {
+    "message": "Vlastní barva"
+  },
+  "Video_button_style": {
+    "message": "Styl tlačítka videa"
+  },
+  "Solid": {
+    "message": "Plné"
+  },
+  "Follow_Multron": {
+    "message": "Stejně jako v aplikaci Multron"
+  },
+  "Glass": {
+    "message": "Průsvitné sklo"
+  },
+  "Cyan": {
+    "message": "Azurová"
+  },
+  "Teal": {
+    "message": "Tyrkysová"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent s aplikací Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Stáhnout pomocí Multronu"
+  },
+  "Watch_in_system_player": {
+    "message": "Přehrát v systémovém přehrávači"
+  },
+  "Watch_in_browser": {
+    "message": "Přehrát v prohlížeči"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Tento odkaz není magnetový ani torrentový odkaz."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Video se nepodařilo připravit."
+  },
+  "Open_in_system_player": {
+    "message": "Otevřít v systémovém přehrávači"
+  },
+  "Cancel": {
+    "message": "Zrušit"
+  },
+  "Close": {
+    "message": "Zavřít"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Začněte znovu z odkazu na stránce."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Načítání seznamu souborů torrentu…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Příprava souboru k přehrání…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Tento torrent obsahuje několik videí. Vyberte si jedno:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Přehrává během stahování. Nechte aplikaci Multron Download Manager spuštěnou."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Otevřeno ve vašem přehrávači médií."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Žádná aplikace není nastavena na otevírání seznamů skladeb ve formátu .m3u. Zobrazte seznam skladeb a otevřete jej ve svém přehrávači, například ve VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Soubor se stahuje během přehrávání, proto nechte aplikaci Multron Download Manager spuštěnou."
+  },
+  "Cancelled": {
+    "message": "Zrušeno."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Váš prohlížeč tento formát nepodporuje. Otevřete jej místo toho v systémovém přehrávači."
   }
 }

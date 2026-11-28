@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Mediendatei"
+  },
+  "Appearance": {
+    "message": "Darstellung"
+  },
+  "Theme": {
+    "message": "Design"
+  },
+  "System": {
+    "message": "System"
+  },
+  "Light": {
+    "message": "Hell"
+  },
+  "Dark": {
+    "message": "Dunkel"
+  },
+  "Accent_color": {
+    "message": "Akzentfarbe"
+  },
+  "Blue": {
+    "message": "Blau"
+  },
+  "Cyan": {
+    "message": "Cyan"
+  },
+  "Green": {
+    "message": "Grün"
+  },
+  "Orange": {
+    "message": "Orange"
+  },
+  "Purple": {
+    "message": "Lila"
+  },
+  "Red": {
+    "message": "Rot"
+  },
+  "Pink": {
+    "message": "Rosa"
+  },
+  "Teal": {
+    "message": "Teal"
+  },
+  "Gray": {
+    "message": "Grau"
+  },
+  "Custom": {
+    "message": "Benutzerdefiniert"
+  },
+  "Custom_color": {
+    "message": "Benutzerdefinierte Farbe"
+  },
+  "Video_button_style": {
+    "message": "Stil der Video-Schaltfläche"
+  },
+  "Glass": {
+    "message": "Glas"
+  },
+  "Follow_Multron": {
+    "message": "Wie in der Multron-App"
+  },
+  "Solid": {
+    "message": "Undurchsichtig"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent mit dem Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Mit Multron herunterladen"
+  },
+  "Watch_in_system_player": {
+    "message": "Im System-Player ansehen"
+  },
+  "Watch_in_browser": {
+    "message": "Im Browser ansehen"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Dieser Link ist kein Magnet- oder Torrent-Link."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Das Video konnte nicht bereitgestellt werden."
+  },
+  "Open_in_system_player": {
+    "message": "Im System-Player öffnen"
+  },
+  "Cancel": {
+    "message": "Abbrechen"
+  },
+  "Close": {
+    "message": "Schließen"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Über den Link auf der Seite erneut starten."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Die Dateiliste des Torrents wird abgerufen…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Die Datei wird für die Wiedergabe vorbereitet…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Dieser Torrent enthält mehrere Videos. Wähle eines aus:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Wird während des Downloads abgespielt. Lassen Sie den Multron Download Manager laufen."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Wird in Ihrem Mediaplayer geöffnet."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Es ist keine App zum Öffnen von .m3u-Playlisten festgelegt. Zeigen Sie die Playliste an und öffnen Sie sie mit Ihrem Player, zum Beispiel VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Die Datei wird während der Wiedergabe heruntergeladen; lassen Sie den Multron Download Manager daher daher laufen."
+  },
+  "Cancelled": {
+    "message": "Abgebrochen."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Ihr Browser kann dieses Format nicht wiedergeben. Öffnen Sie die Datei stattdessen im System-Player."
   }
 }

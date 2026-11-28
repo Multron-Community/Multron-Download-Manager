@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Arquivo de mídia"
+  },
+  "Appearance": {
+    "message": "Aparência"
+  },
+  "Theme": {
+    "message": "Tema"
+  },
+  "Follow_Multron": {
+    "message": "Seguir o Multron"
+  },
+  "System": {
+    "message": "Sistema"
+  },
+  "Light": {
+    "message": "Claro"
+  },
+  "Dark": {
+    "message": "Escuro"
+  },
+  "Accent_color": {
+    "message": "Cor de destaque"
+  },
+  "Blue": {
+    "message": "Azul"
+  },
+  "Cyan": {
+    "message": "Ciano"
+  },
+  "Green": {
+    "message": "Verde"
+  },
+  "Orange": {
+    "message": "Laranja"
+  },
+  "Purple": {
+    "message": "Roxo"
+  },
+  "Red": {
+    "message": "Vermelho"
+  },
+  "Pink": {
+    "message": "Rosa"
+  },
+  "Teal": {
+    "message": "Azul-petróleo"
+  },
+  "Gray": {
+    "message": "Cinza"
+  },
+  "Custom": {
+    "message": "Personalizado"
+  },
+  "Custom_color": {
+    "message": "Cor personalizada"
+  },
+  "Video_button_style": {
+    "message": "Estilo do botão de vídeo"
+  },
+  "Glass": {
+    "message": "Vidro"
+  },
+  "Solid": {
+    "message": "Sólido"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent com o Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Baixar com o Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Assistir no reprodutor do sistema"
+  },
+  "Watch_in_browser": {
+    "message": "Assistir no navegador"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Este link não é um link magnet nem um link de torrent."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Não foi possível preparar o vídeo."
+  },
+  "Open_in_system_player": {
+    "message": "Abrir no reprodutor do sistema"
+  },
+  "Cancel": {
+    "message": "Cancelar"
+  },
+  "Close": {
+    "message": "Fechar"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Comece novamente a partir do link na página."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Obtendo a lista de arquivos do torrent…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Preparando o arquivo para reprodução…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Este torrent contém vários vídeos. Escolha um:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Reproduz enquanto baixa. Mantenha o Multron Download Manager em execução."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Aberto no seu reprodutor de mídia."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Nenhum aplicativo está configurado para abrir listas de reprodução .m3u. Exiba a lista de reprodução e abra-a com seu reprodutor, por exemplo, o VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "O arquivo é baixado enquanto é reproduzido; portanto, mantenha o Multron Download Manager em execução."
+  },
+  "Cancelled": {
+    "message": "Cancelado."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Seu navegador não suporta este formato. Abra-o no reprodutor do sistema."
   }
 }

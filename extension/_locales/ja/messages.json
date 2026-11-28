@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "メディア ファイル"
+  },
+  "Appearance": {
+    "message": "外観"
+  },
+  "Theme": {
+    "message": "テーマ"
+  },
+  "System": {
+    "message": "システム"
+  },
+  "Light": {
+    "message": "ライト"
+  },
+  "Dark": {
+    "message": "ダーク"
+  },
+  "Accent_color": {
+    "message": "アクセントカラー"
+  },
+  "Blue": {
+    "message": "青"
+  },
+  "Cyan": {
+    "message": "シアン"
+  },
+  "Green": {
+    "message": "緑"
+  },
+  "Orange": {
+    "message": "オレンジ"
+  },
+  "Purple": {
+    "message": "紫"
+  },
+  "Red": {
+    "message": "赤"
+  },
+  "Pink": {
+    "message": "ピンク"
+  },
+  "Teal": {
+    "message": "ティール"
+  },
+  "Gray": {
+    "message": "グレー"
+  },
+  "Custom": {
+    "message": "カスタム"
+  },
+  "Custom_color": {
+    "message": "カスタムカラー"
+  },
+  "Video_button_style": {
+    "message": "動画ボタンのスタイル"
+  },
+  "Solid": {
+    "message": "ソリッド"
+  },
+  "Follow_Multron": {
+    "message": "Multronアプリと同じ"
+  },
+  "Glass": {
+    "message": "半透明のガラス"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager を使ったトレント"
+  },
+  "Download_with_Multron": {
+    "message": "Multronでダウンロード"
+  },
+  "Watch_in_system_player": {
+    "message": "システムプレーヤーで再生"
+  },
+  "Watch_in_browser": {
+    "message": "ブラウザで再生"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "このリンクはマグネットリンクやトレントリンクではありません。"
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "動画を準備できませんでした。"
+  },
+  "Open_in_system_player": {
+    "message": "システムプレーヤーで開く"
+  },
+  "Cancel": {
+    "message": "キャンセル"
+  },
+  "Close": {
+    "message": "閉じる"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "ページ内のリンクから再度開始します。"
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Torrentのファイル一覧を取得中…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "再生の準備中…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "このトレントには複数の動画が含まれています。いずれか1つを選択してください："
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "ダウンロード中に再生します。Multron Download Managerを起動したままにしてください。"
+  },
+  "Opened_in_your_media_player": {
+    "message": "メディアプレーヤーで開きます。"
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": ".m3uプレイリストを開くように設定されたアプリはありません。プレイリストを表示し、VLCなどのプレイヤーで開いてください。"
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "再生中はファイルのダウンロードも同時に行われるため、Multron Download Managerは起動したままにしておいてください。"
+  },
+  "Cancelled": {
+    "message": "開発中止。"
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "お使いのブラウザではこの形式を再生できません。代わりに、システムプレイヤーで開いてください。"
   }
 }

@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Médiafájl"
+  },
+  "Appearance": {
+    "message": "Megjelenés"
+  },
+  "Theme": {
+    "message": "Téma"
+  },
+  "System": {
+    "message": "Rendszer"
+  },
+  "Light": {
+    "message": "Világos"
+  },
+  "Dark": {
+    "message": "Sötét"
+  },
+  "Accent_color": {
+    "message": "Kiemelő szín"
+  },
+  "Blue": {
+    "message": "Kék"
+  },
+  "Cyan": {
+    "message": "Cián"
+  },
+  "Green": {
+    "message": "Zöld"
+  },
+  "Orange": {
+    "message": "Narancssárga"
+  },
+  "Purple": {
+    "message": "Lila"
+  },
+  "Red": {
+    "message": "Piros"
+  },
+  "Pink": {
+    "message": "Rózsaszín"
+  },
+  "Teal": {
+    "message": "Zöldes-kék"
+  },
+  "Gray": {
+    "message": "Szürke"
+  },
+  "Custom": {
+    "message": "Egyéni"
+  },
+  "Custom_color": {
+    "message": "Egyéni szín"
+  },
+  "Video_button_style": {
+    "message": "Videó gomb stílusa"
+  },
+  "Solid": {
+    "message": "Szilárd"
+  },
+  "Follow_Multron": {
+    "message": "Ugyanaz, mint a Multron alkalmazásnál"
+  },
+  "Glass": {
+    "message": "Átlátszó üveg"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent a Multron Download Managerrel"
+  },
+  "Download_with_Multron": {
+    "message": "Letöltés a Multronnal"
+  },
+  "Watch_in_system_player": {
+    "message": "Megtekintés a rendszer lejátszójában"
+  },
+  "Watch_in_browser": {
+    "message": "Megtekintés a böngészőben"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Ez a link nem magnet- vagy torrent-link."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "A videó nem készült el."
+  },
+  "Open_in_system_player": {
+    "message": "Megnyitás a rendszer lejátszójában"
+  },
+  "Cancel": {
+    "message": "Mégse"
+  },
+  "Close": {
+    "message": "Bezárás"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Indítsa el újra az oldalon található linkről."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "A torrent fájllistájának betöltése…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "A fájl lejátszásra való előkészítése…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Ez a torrent több videót is tartalmaz. Válasszon egyet:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "A letöltés közben is lejátszik. A Multron Download Manager alkalmazást futtatva kell tartani."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Megnyitva a médialejátszódban."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Nincs beállítva olyan alkalmazás, amely megnyitná az .m3u lejátszási listákat. Jelenítse meg a lejátszási listát, és nyissa meg a lejátszójával, például a VLC-vel."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "A fájl letöltése a lejátszás közben is folytatódik, ezért tartsa futtatva a Multron Download Manager alkalmazást."
+  },
+  "Cancelled": {
+    "message": "Törölve."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "A böngésző nem tudja lejátszani ezt a formátumot. Nyissa meg inkább a rendszer lejátszójában."
   }
 }

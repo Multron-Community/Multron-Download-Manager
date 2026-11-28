@@ -8,7 +8,7 @@
   import { api, errorText } from './lib/api';
   import { applyAppearance } from './lib/theme';
   import { builtinBackground } from './lib/backgrounds';
-  import { prepareWallpaper } from './lib/wallpaper';
+  import { canvasBlur, prepareWallpaper } from './lib/wallpaper';
   import { bytes, speed } from './lib/format';
   import Sidebar from './components/Sidebar.svelte';
   import CommandPalette from './components/CommandPalette.svelte';
@@ -19,6 +19,7 @@
   import StatusBar from './components/StatusBar.svelte';
   import NewTaskModal from './components/NewTaskModal.svelte';
   import Dialogs from './components/Dialogs.svelte';
+  import PlaybackDialog from './components/PlaybackDialog.svelte';
   import ExtensionSetup from './components/ExtensionSetup.svelte';
   import BatchModal from './components/BatchModal.svelte';
   import CreateTorrentModal from './components/CreateTorrentModal.svelte';
@@ -84,7 +85,11 @@
       if (wallpaperFor === path) wallpaperSource = url;
     }).catch(() => (wallpaperSource = null));
   });
-  let wallpaperBlur = $derived(Math.max(0, (app.appearancePreview ?? app.settings)?.backgroundBlur ?? 0));
+  let wallpaperBlur = $derived.by(() => {
+    const a = app.appearancePreview ?? app.settings;
+    return a?.backgroundBlurOn === false ? 0 : Math.max(0, a?.backgroundBlur ?? 0);
+  });
+  let cssBlur = $derived(canvasBlur ? 0 : wallpaperBlur);
   let viewSize = $state(0);
   let wallpaperJob = 0;
   function showWallpaper(url: string | null) {
@@ -224,7 +229,9 @@
 </script>
 
 {#if wallpaperUrl}
-  <div class="fixed inset-0 -z-10 bg-cover bg-center pointer-events-none" style="background-image: url({wallpaperUrl}); transform: translateZ(0);"></div>
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute bg-cover bg-center" style={cssBlur ? `inset: -${cssBlur * 2}px; filter: blur(${cssBlur}px) saturate(1.15); background-image: url(${wallpaperUrl}); transform: translateZ(0);` : `inset: 0; background-image: url(${wallpaperUrl}); transform: translateZ(0);`}></div>
+  </div>
 {/if}
 <div class="app-root w-screen h-screen bg-bg flex flex-col overflow-hidden {app.stats.downloadSpeed > 0 || app.stats.uploadSpeed > 0 ? 'busy' : ''}">
   {#if initError}
@@ -276,6 +283,7 @@
 <BatchModal />
 <CreateTorrentModal />
 <Dialogs />
+<PlaybackDialog />
 
 {#if app.mandatoryUpdate}
   {@const u = app.mandatoryUpdate}

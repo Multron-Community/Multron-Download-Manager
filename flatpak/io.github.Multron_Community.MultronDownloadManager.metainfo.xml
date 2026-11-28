@@ -62,6 +62,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.4" date="2026-11-27">
+      <description>
+        <p>Watch torrents in your media player or the browser while they download, from search, the file list and the browser extension. The extension gets its own theme, accent color and video button style, torrent files from sites you are signed in to are fetched with your browser session, and the window shows up again on Linux systems such as Fedora 45.</p>
+      </description>
+    </release>
     <release version="1.0.3" date="2026-11-25">
       <description>
         <p>Download single files from inside ZIP, ISO, TAR, 7z and RAR archives on the server, and pick files from RSS feed items. Internet Archive torrents now download through their web seeds. The Firefox add-on installs permanently from Mozilla Add-ons, security levels also set related protections in other sections, and text on highlighted items is readable again in the light theme.</p>

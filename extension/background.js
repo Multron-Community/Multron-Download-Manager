@@ -91,7 +91,8 @@ async function ping(force = false) {
     }
   }
   if (value?.language) syncLanguage(value.language);
-  if (typeof value?.theme === 'string') chrome.storage.local.get({ uiTheme: '' }).then(({ uiTheme }) => uiTheme !== value.theme && chrome.storage.local.set({ uiTheme: value.theme })).catch(() => {});
+  syncDesktopAppearance(value);
+  syncBrowserJobs(value);
   return value;
 }
 
@@ -289,17 +290,29 @@ chrome.storage.local.get({ uiMessages: null }).then(({ uiMessages: m }) => {
   if (m && typeof m === 'object') uiMessages = m;
 }).catch(() => {});
 
+async function syncDesktopAppearance(value) {
+  const a = value?.appearance;
+  const theme = typeof a?.theme === 'string' ? a.theme : typeof value?.theme === 'string' ? value.theme : null;
+  if (!theme) return;
+  const accent = /^#[0-9a-f]{6}$/i.test(a?.accent || '') ? a.accent : null;
+  const revision = typeof a?.revision === 'string' ? a.revision : `${theme}:${accent ?? ''}`;
+  const { desktopAppearance } = await chrome.storage.local.get({ desktopAppearance: null }).catch(() => ({ desktopAppearance: null }));
+  if (desktopAppearance?.revision === revision) return;
+  await chrome.storage.local.set({ desktopAppearance: { theme, accent, revision } }).catch(() => {});
+}
+
 async function syncLanguage(lang) {
   const dir = LOCALE_DIRS[String(lang || '').toLowerCase()];
   if (!dir) return;
+  const cacheKey = `${dir}@${chrome.runtime.getManifest().version}`;
   const { uiLang } = await chrome.storage.local.get({ uiLang: '' });
-  if (uiLang === dir && uiMessages) return;
+  if (uiLang === cacheKey && uiMessages) return;
   try {
     const raw = await (await fetch(chrome.runtime.getURL(`_locales/${dir}/messages.json`))).json();
     const flat = {};
     for (const [k, v] of Object.entries(raw)) if (v && typeof v.message === 'string') flat[k] = v.message;
     uiMessages = flat;
-    await chrome.storage.local.set({ uiLang: dir, uiMessages: flat });
+    await chrome.storage.local.set({ uiLang: cacheKey, uiMessages: flat });
     createMenus();
   } catch {
     return;
@@ -415,6 +428,11 @@ function createMenus() {
     add('multron-page', tr('Download video on this page with Multron Download Manager'), ['page']);
     add('multron-grab', tr('Download all from this page with Multron Download Manager…'), ['page']);
     add('multron-selection', tr('Download selected link with Multron Download Manager'), ['selection']);
+    add('multron-torrent', tr('Torrent with Multron Download Manager'), ['link']);
+    const child = (id, title) => chrome.contextMenus.create({ id, title, contexts: ['link'], parentId: 'multron-torrent' });
+    child('multron-torrent-download', tr('Download with Multron'));
+    child('multron-torrent-system', tr('Watch in system player'));
+    child('multron-torrent-browser', tr('Watch in browser'));
   });
 }
 
@@ -456,6 +474,16 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       break;
     case 'multron-grab':
       if (tab?.id !== undefined) await grabPage(tab.id, 0);
+      break;
+    case 'multron-torrent-download':
+      if (isTorrentLink(info.linkUrl)) await send({ url: info.linkUrl, kind: 'torrent', referrer: page });
+      else notify(tr('This link is not a magnet or torrent link.'));
+      break;
+    case 'multron-torrent-system':
+      await watchTorrent(info.linkUrl, 'system', page, info.selectionText || null);
+      break;
+    case 'multron-torrent-browser':
+      await watchTorrent(info.linkUrl, 'browser', page, info.selectionText || null);
       break;
     case 'multron-selection': {
       const text = (info.selectionText || '').trim();
@@ -503,7 +531,233 @@ async function waitForApproval(ms) {
   return false;
 }
 
+const TRACKERS = {
+  rutracker: { origin: 'https://rutracker.org', torrent: '/forum/dl.php', torrentKey: 't' },
+  nnmclub: { origin: 'https://nnmclub.to', torrent: '/forum/download.php', torrentKey: 'id' }
+};
+let jobsPolling = false;
+let jobsWanted = false;
+const ownTrackerTabs = new Map();
+
+function jobAllowed(job) {
+  const t = TRACKERS[job?.provider];
+  if (!t || job.version !== 1) return false;
+  let u;
+  try {
+    u = new URL(job.url);
+  } catch {
+    return false;
+  }
+  if (u.origin !== t.origin) return false;
+  if (job.op === 'search') return u.pathname === '/forum/tracker.php';
+  if (job.op === 'check') return u.pathname === '/forum/index.php';
+  if (job.op === 'torrent') return u.pathname === t.torrent && u.searchParams.has(t.torrentKey);
+  return false;
+}
+
+function toBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+async function workerFetch(url) {
+  const res = await fetch(url, { credentials: 'include', redirect: 'follow', signal: AbortSignal.timeout(30000) });
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength > 12 * 1024 * 1024) return { error: 'the answer from the site is too large' };
+  return {
+    status: res.status,
+    finalUrl: res.url,
+    contentType: res.headers.get('content-type'),
+    cfMitigated: res.headers.get('cf-mitigated'),
+    retryAfter: res.headers.get('retry-after'),
+    body: toBase64(buf)
+  };
+}
+
+function waitForTab(tabId, timeoutMs) {
+  return new Promise((resolve) => {
+    const done = (ok) => {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(listener);
+      chrome.tabs.onRemoved.removeListener(removed);
+      resolve(ok);
+    };
+    const listener = (id, info) => id === tabId && info.status === 'complete' && done(true);
+    const removed = (id) => id === tabId && done(false);
+    const timer = setTimeout(() => done(false), timeoutMs);
+    chrome.tabs.onUpdated.addListener(listener);
+    chrome.tabs.onRemoved.addListener(removed);
+  });
+}
+
+async function siteTab(origin, open) {
+  const tabs = await chrome.tabs.query({ url: `${origin}/*` }).catch(() => []);
+  const tab = tabs.find((t) => t.status === 'complete') || tabs[0];
+  if (tab) return tab.id;
+  if (!open) return null;
+  const own = ownTrackerTabs.get(origin);
+  if (own !== undefined) {
+    const still = await chrome.tabs.get(own).catch(() => null);
+    if (still) return own;
+  }
+  const created = await chrome.tabs.create({ url: `${origin}/forum/index.php`, active: false });
+  ownTrackerTabs.set(origin, created.id);
+  await waitForTab(created.id, 25000);
+  return created.id;
+}
+
+async function askTab(tabId, job) {
+  try {
+    return await chrome.tabs.sendMessage(tabId, { type: 'multron-fetch', url: job.url });
+  } catch {
+    return null;
+  }
+}
+
+const challenged = (r) => r && !r.error && ((r.cfMitigated || '').toLowerCase() === 'challenge' || r.status === 403 || r.status === 503);
+
+async function runJob(job) {
+  const origin = TRACKERS[job.provider].origin;
+  const existing = await siteTab(origin, false);
+  let r = existing !== null ? await askTab(existing, job) : null;
+  if (!r) r = await workerFetch(job.url).catch(() => null);
+  if (!r || challenged(r)) {
+    const tabId = await siteTab(origin, true);
+    const fromTab = tabId !== null ? await askTab(tabId, job) : null;
+    if (fromTab) r = fromTab;
+  }
+  if (!r) return { error: 'network error' };
+  return r;
+}
+
+async function handleJob(job, port) {
+  const result = { id: job.id, ok: false };
+  try {
+    if (!jobAllowed(job)) throw new Error('not_allowed');
+    const r = await runJob(job);
+    if (r.error) throw new Error(r.error);
+    Object.assign(result, r, { ok: true });
+  } catch (e) {
+    result.error = e?.message || 'network error';
+  }
+  await fetch(`http://127.0.0.1:${port}/api/jobs/result`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(result)
+  }).catch(() => {});
+}
+
+async function pollJobs() {
+  if (jobsPolling) return;
+  jobsPolling = true;
+  try {
+    while (jobsWanted) {
+      const { port } = await settings();
+      let res;
+      try {
+        res = await fetch(`http://127.0.0.1:${port}/api/jobs/next`, { signal: AbortSignal.timeout(35000) });
+      } catch {
+        await sleep(15000);
+        continue;
+      }
+      if (res.status === 204) continue;
+      if (!res.ok) {
+        await sleep(res.status === 401 ? 30000 : 10000);
+        continue;
+      }
+      const job = await res.json().catch(() => null);
+      if (job?.id) handleJob(job, port);
+    }
+  } finally {
+    jobsPolling = false;
+  }
+}
+
+function syncBrowserJobs(value) {
+  jobsWanted = !!value?.browserJobs && !!value?.paired;
+  if (jobsWanted) {
+    chrome.alarms?.create('multron-jobs', { periodInMinutes: 1 });
+    pollJobs();
+  } else {
+    chrome.alarms?.clear('multron-jobs');
+  }
+}
+
+chrome.alarms?.onAlarm.addListener((alarm) => {
+  if (alarm.name === 'multron-jobs') ping(true).catch(() => {});
+});
+
+function isOwnStream(url) {
+  try {
+    const u = new URL(url);
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname) && /^\/(play|stream)\//.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
+function isTorrentLink(url) {
+  const s = String(url || '').trim();
+  if (/^magnet:\?/i.test(s)) return /xt=urn:bt(ih|mh):/i.test(s);
+  let u;
+  try {
+    u = new URL(s);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+  const p = u.pathname.toLowerCase();
+  const q = u.search.toLowerCase();
+  return (
+    p.endsWith('.torrent') ||
+    (p.endsWith('/dl.php') && q.includes('t=')) ||
+    (p.endsWith('/download.php') && (q.includes('id=') || q.includes('t='))) ||
+    p.includes('/torrent/download/') ||
+    p.includes('/download/torrent/')
+  );
+}
+
+async function watchTorrent(url, mode, page, title) {
+  if (!isTorrentLink(url)) {
+    notify(tr('This link is not a magnet or torrent link.'));
+    return;
+  }
+  const body = {
+    source: url,
+    mode,
+    title,
+    referrer: page || null,
+    userAgent: navigator.userAgent,
+    cookies: url.startsWith('magnet:') ? [] : await cookiesFor([url, page])
+  };
+  let r;
+  try {
+    await ensureRunning();
+    r = await call('play', body, 15000);
+  } catch {
+    notify(tr('Multron Download Manager is not running and could not be started. Start the app and try again.'));
+    return;
+  }
+  if (r.status === 401) {
+    notify(tr('Approve this browser in the Multron Download Manager window, then try again.'), tr('Multron Download Manager: connection request'));
+    await ping(true);
+    return;
+  }
+  if (!r.ok || !r.data?.id) {
+    notify(r.data?.error || tr('The video could not be prepared.'));
+    return;
+  }
+  await chrome.storage.session?.set({ [`play:${r.data.id}`]: body }).catch(() => {});
+  const big = mode === 'browser';
+  await chrome.windows
+    .create({ url: chrome.runtime.getURL(`preview.html?id=${encodeURIComponent(r.data.id)}`), type: 'popup', width: big ? 980 : 460, height: big ? 640 : 380 })
+    .catch(() => chrome.tabs.create({ url: chrome.runtime.getURL(`preview.html?id=${encodeURIComponent(r.data.id)}`) }));
+}
+
 async function takeOver(item, url, giveBack) {
+  if (isOwnStream(url)) return giveBack();
   const s = await settings();
   if (!s.intercept) return giveBack();
   const host = hostOf(url);

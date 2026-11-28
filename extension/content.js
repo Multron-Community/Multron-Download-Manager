@@ -2,6 +2,45 @@
   if (window.top !== window || window.__multronLoaded) return;
   window.__multronLoaded = true;
 
+  const TRACKER_ORIGINS = ['https://rutracker.org', 'https://nnmclub.to'];
+  if (TRACKER_ORIGINS.includes(location.origin)) {
+    const toBase64 = (buf) => {
+      const bytes = new Uint8Array(buf);
+      let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(s);
+    };
+    chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+      if (msg?.type !== 'multron-fetch' || sender.id !== chrome.runtime.id) return;
+      let target;
+      try {
+        target = new URL(msg.url);
+      } catch {
+        respond({ error: 'not_allowed' });
+        return;
+      }
+      if (target.origin !== location.origin) {
+        respond({ error: 'not_allowed' });
+        return;
+      }
+      fetch(target.href, { credentials: 'include', redirect: 'follow' })
+        .then(async (res) => {
+          const buf = await res.arrayBuffer();
+          if (buf.byteLength > 12 * 1024 * 1024) return respond({ error: 'the answer from the site is too large' });
+          respond({
+            status: res.status,
+            finalUrl: res.url,
+            contentType: res.headers.get('content-type'),
+            cfMitigated: res.headers.get('cf-mitigated'),
+            retryAfter: res.headers.get('retry-after'),
+            body: toBase64(buf)
+          });
+        })
+        .catch(() => respond({ error: 'network error' }));
+      return true;
+    });
+  }
+
   const host = location.hostname.replace(/^www\./, '').replace(/^m\./, '');
   const on = (...domains) => domains.some((d) => host === d || host.endsWith('.' + d));
 
@@ -82,14 +121,14 @@
     return out || fill(text, subs);
   }
 
-  const THEME_ATTR = 'data-multron-theme';
-  function applyTheme(setting) {
-    const dark = setting === 'dark' || (setting !== 'light' && !window.matchMedia?.('(prefers-color-scheme: light)').matches);
-    document.documentElement.setAttribute(THEME_ATTR, dark ? 'dark' : 'light');
-  }
-  chrome.storage.local.get({ uiTheme: 'system' }).then(({ uiTheme }) => applyTheme(uiTheme)).catch(() => applyTheme('system'));
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.uiTheme) applyTheme(changes.uiTheme.newValue);
+  globalThis.MultronAppearance?.watch((a) => {
+    const root = document.documentElement;
+    if (!root) return;
+    root.setAttribute('data-multron-theme', a.theme);
+    root.setAttribute('data-multron-glass', a.glass ? 'on' : 'off');
+    root.style.setProperty('--multron-accent', a.accent);
+    root.style.setProperty('--multron-accent-strong', a.accentStrong);
+    root.style.setProperty('--multron-on-accent', a.onAccent);
   });
 
   chrome.storage.local.get({ uiMessages: null }).then(({ uiMessages: m }) => {

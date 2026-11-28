@@ -2,9 +2,9 @@
   import { onMount } from 'svelte';
   import { app } from '../lib/store.svelte';
   import { api, errorText } from '../lib/api';
-  import { t } from '../lib/i18n.svelte';
+  import { i18n, t } from '../lib/i18n.svelte';
   import { bytes } from '../lib/format';
-  import type { SearchOutcome, SearchResult, SearchSiteView } from '../types';
+  import type { SearchOutcome, SearchResult, SearchSiteView, TrackerAccess } from '../types';
   import Icon from './Icon.svelte';
 
   type Sort = 'seeders' | 'size' | 'name' | 'date';
@@ -47,12 +47,67 @@
     return c;
   });
 
+  let access = $state<Record<string, TrackerAccess>>({});
+  let checking = $state<string | null>(null);
+  let fetching = $state<string | null>(null);
+  let protectedSite = $derived(new Set(sites.filter((s) => s.protected).map((s) => s.id)));
+
+  const ACCESS_TEXT: Record<string, string> = {
+    ready: 'Ready',
+    signin: 'Sign-in required',
+    challenge: 'Browser check required',
+    unavailable: 'Browser not connected',
+    limited: 'Rate limited',
+    network: 'Network error',
+    unknown: 'Not checked yet'
+  };
+  const ACCESS_TONE: Record<string, string> = { ready: 'text-ok', signin: 'text-warn', challenge: 'text-warn', limited: 'text-warn', unavailable: 'text-bad', network: 'text-bad', unknown: 'text-dim' };
+
   async function load() {
     try {
       sites = await api.searchSites();
+      access = Object.fromEntries((await api.trackerAccess()).map((a) => [a.site, a]));
     } catch (e) {
       app.toast('error', errorText(e));
     }
+  }
+
+  async function checkAccess(site: string) {
+    checking = site;
+    try {
+      const a = await api.trackerCheck(site);
+      access = { ...access, [site]: a };
+    } catch (e) {
+      app.toast('error', errorText(e));
+    } finally {
+      checking = null;
+    }
+  }
+
+  function when(ms: number | null) {
+    return ms ? new Date(ms).toLocaleString(i18n.lang) : '';
+  }
+
+  async function sessionTorrent(r: SearchResult) {
+    fetching = r.download;
+    try {
+      return await api.trackerTorrent(r.site, r.download);
+    } catch (e) {
+      app.toast('error', errorText(e));
+      access = Object.fromEntries((await api.trackerAccess().catch(() => [])).map((a) => [a.site, a]));
+      return null;
+    } finally {
+      fetching = null;
+    }
+  }
+
+  async function watch(r: SearchResult) {
+    if (protectedSite.has(r.site)) {
+      const file = await sessionTorrent(r);
+      if (file) await app.watchTorrent({ torrentFile: file, source: r.download, mode: 'system', title: r.title });
+      return;
+    }
+    await app.watchTorrent({ source: r.download, mode: 'system', title: r.title });
   }
 
   async function run() {
@@ -78,7 +133,12 @@
   async function toggle(site: SearchSiteView) {
     const s = app.settings;
     if (!s) return;
-    const next = site.builtin
+    const next = site.protected
+      ? {
+          ...s,
+          searchEnabled: site.enabled ? (s.searchEnabled ?? []).filter((d) => d !== site.id) : [...(s.searchEnabled ?? []), site.id]
+        }
+      : site.builtin
       ? {
           ...s,
           searchDisabled: site.enabled ? [...s.searchDisabled, site.id] : s.searchDisabled.filter((d) => d !== site.id)
@@ -109,9 +169,14 @@
     }
   }
 
-  function download(r: SearchResult) {
-    added = [...added, r.download];
-    app.openAdd({ url: r.download, kind: 'torrent', pageTitle: r.title });
+  async function download(r: SearchResult) {
+    if (protectedSite.has(r.site)) {
+      const file = await sessionTorrent(r);
+      if (!file) return;
+      app.openAdd({ url: r.download, kind: 'torrent', pageTitle: r.title }, file, () => (added = [...added, r.download]));
+      return;
+    }
+    app.openAdd({ url: r.download, kind: 'torrent', pageTitle: r.title }, null, () => (added = [...added, r.download]));
   }
 
   onMount(() => {
@@ -142,7 +207,17 @@
           <span class="site-avatar w-[24px] h-[24px] rounded-[7px] flex items-center justify-center text-[11px] font-bold flex-shrink-0 uppercase" style="--hue: {[...s.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">{s.name.trim().charAt(0)}</span>
           <span class="flex-1 min-w-0">
             <span class="block truncate {s.enabled ? 'text-white' : 'text-muted'}">{s.name}</span>
-            <span class="block text-[10.5px] text-dim truncate" title={s.url}>{s.builtin ? t('Built in') : t('Added by you')}{counts[s.id] !== undefined ? ` · ${counts[s.id]}` : ''}</span>
+            <span class="block text-[10.5px] text-dim truncate" title={s.url}>{s.protected ? t('Uses your browser session') : s.builtin ? t('Built in') : t('Added by you')}{counts[s.id] !== undefined ? ` · ${counts[s.id]}` : ''}</span>
+            {#if s.protected && s.enabled}
+              {@const a = access[s.id]}
+              <span class="block text-[10.5px] {ACCESS_TONE[a?.state ?? 'unknown']}" title={a?.message || ''}>
+                {t(ACCESS_TEXT[a?.state ?? 'unknown'])}{a?.confirmedAt ? ` · ${t('confirmed {time}', { time: when(a.confirmedAt) })}` : ''}
+              </span>
+              <span class="flex gap-1 mt-1">
+                <button class="btn !h-[22px] !px-2 !text-[10.5px]" disabled={checking === s.id} onclick={() => checkAccess(s.id)}>{checking === s.id ? t('Checking…') : t('Check access')}</button>
+                <button class="btn !h-[22px] !px-2 !text-[10.5px]" onclick={() => app.run(() => api.trackerOpen(s.id))}>{t('Open site')}</button>
+              </span>
+            {/if}
           </span>
           {#if !s.builtin}
             <button class="icon-btn !w-6 !h-6 opacity-0 group-hover:opacity-100 hover:!text-bad" title={t('Remove')} onclick={() => removeSite(s)}><Icon name="trash" size={12} /></button>
@@ -227,7 +302,10 @@
             {#if r.page}
               <button class="icon-btn" title={t('Open page')} onclick={() => api.openUrl(r.page!)}><Icon name="globe" size={13} /></button>
             {/if}
-            <button class="btn !h-[28px] {done ? 'text-ok' : ''}" onclick={() => download(r)}>
+            <button class="btn !h-[28px]" title={t('Watch in system player')} disabled={fetching === r.download} onclick={() => watch(r)}>
+              <Icon name="play" size={12} />{t('Watch')}
+            </button>
+            <button class="btn !h-[28px] {done ? 'text-ok' : ''}" disabled={fetching === r.download} onclick={() => download(r)}>
               <Icon name={done ? 'check' : 'down'} size={12} />{done ? t('Added') : t('Download')}
             </button>
           </div>

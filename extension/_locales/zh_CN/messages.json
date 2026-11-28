@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "媒体文件"
+  },
+  "Appearance": {
+    "message": "外观"
+  },
+  "Theme": {
+    "message": "主题"
+  },
+  "Follow_Multron": {
+    "message": "遵循 Multron"
+  },
+  "System": {
+    "message": "系统"
+  },
+  "Light": {
+    "message": "浅色"
+  },
+  "Dark": {
+    "message": "深色"
+  },
+  "Accent_color": {
+    "message": "强调色"
+  },
+  "Blue": {
+    "message": "蓝色"
+  },
+  "Cyan": {
+    "message": "青色"
+  },
+  "Green": {
+    "message": "绿色"
+  },
+  "Orange": {
+    "message": "橙色"
+  },
+  "Purple": {
+    "message": "紫色"
+  },
+  "Red": {
+    "message": "红色"
+  },
+  "Pink": {
+    "message": "粉色"
+  },
+  "Teal": {
+    "message": "青绿色"
+  },
+  "Gray": {
+    "message": "灰色"
+  },
+  "Custom": {
+    "message": "自定义"
+  },
+  "Custom_color": {
+    "message": "自定义颜色"
+  },
+  "Video_button_style": {
+    "message": "视频按钮样式"
+  },
+  "Glass": {
+    "message": "玻璃"
+  },
+  "Solid": {
+    "message": "实心"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "使用 Multron 下载管理器 下载种子"
+  },
+  "Download_with_Multron": {
+    "message": "使用 Multron 下载"
+  },
+  "Watch_in_system_player": {
+    "message": "在系统播放器中观看"
+  },
+  "Watch_in_browser": {
+    "message": "在浏览器中观看"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "此链接并非磁力链接或种子链接。"
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "无法准备该视频。"
+  },
+  "Open_in_system_player": {
+    "message": "在系统播放器中打开"
+  },
+  "Cancel": {
+    "message": "取消"
+  },
+  "Close": {
+    "message": "关闭"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "从页面中的链接重新开始下载。"
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "正在获取种子文件的列表……"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "正在准备文件以供播放……"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "该种子包含多段视频。请选择其中一段："
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "下载时即可播放。请保持 Multron 下载管理器处于运行状态。"
+  },
+  "Opened_in_your_media_player": {
+    "message": "在您的媒体播放器中打开。"
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "当前未设置任何应用来打开 .m3u 播放列表。请显示播放列表，并使用您的播放器（例如 VLC）打开它。"
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "文件会在播放的同时进行下载，因此请保持 Multron 下载管理器处于运行状态。"
+  },
+  "Cancelled": {
+    "message": "已取消。"
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "您的浏览器无法播放此格式。请改用系统播放器打开。"
   }
 }

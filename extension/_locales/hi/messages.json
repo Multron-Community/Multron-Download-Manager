@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "मीडिया फ़ाइल"
+  },
+  "Appearance": {
+    "message": "दृश्यमानता"
+  },
+  "Theme": {
+    "message": "थीम"
+  },
+  "Follow_Multron": {
+    "message": "मुल्ट्रॉन का अनुसरण करें"
+  },
+  "System": {
+    "message": "सिस्टम"
+  },
+  "Light": {
+    "message": "हल्का"
+  },
+  "Dark": {
+    "message": "डार्क"
+  },
+  "Accent_color": {
+    "message": "उल्लेख रंग"
+  },
+  "Blue": {
+    "message": "नीला"
+  },
+  "Cyan": {
+    "message": "सायन"
+  },
+  "Green": {
+    "message": "हरा"
+  },
+  "Orange": {
+    "message": "नारंगी"
+  },
+  "Purple": {
+    "message": "बैंगनी"
+  },
+  "Red": {
+    "message": "लाल"
+  },
+  "Pink": {
+    "message": "गुलाबी"
+  },
+  "Teal": {
+    "message": "टील"
+  },
+  "Gray": {
+    "message": "ग्रे"
+  },
+  "Custom": {
+    "message": "कस्टम"
+  },
+  "Custom_color": {
+    "message": "कस्टम रंग"
+  },
+  "Video_button_style": {
+    "message": "वीडियो बटन शैली"
+  },
+  "Glass": {
+    "message": "ग्लास"
+  },
+  "Solid": {
+    "message": "ठोस"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "मुल्ट्रॉन डाउनलोड मैनेजर के साथ टोरेंट"
+  },
+  "Download_with_Multron": {
+    "message": "मूल्ट्रॉन के साथ डाउनलोड करें"
+  },
+  "Watch_in_system_player": {
+    "message": "सिस्टम प्लेयर में देखें"
+  },
+  "Watch_in_browser": {
+    "message": "ब्राउज़र में देखें"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "यह लिंक मैग्नेट या टोरेंट लिंक नहीं है।"
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "वीडियो तैयार नहीं किया जा सका।"
+  },
+  "Open_in_system_player": {
+    "message": "सिस्टम प्लेयर में खोलें"
+  },
+  "Cancel": {
+    "message": "रद्द करें"
+  },
+  "Close": {
+    "message": "बंद करें"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "पृष्ठ में दिए गए लिंक से फिर से शुरू करें।"
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "टोरेंट की फ़ाइल सूची प्राप्त कर रहा है…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "फ़ाइल को प्लेबैक के लिए तैयार कर रहा है…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "इस टोरेंट में कई वीडियो हैं। एक चुनें:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "डाउनलोड होते समय चलाता है। Multron Download Manager को चलता रखें।"
+  },
+  "Opened_in_your_media_player": {
+    "message": "आपके मीडिया प्लेयर में खोला गया।"
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "कोई ऐप .m3u प्लेलिस्ट खोलने के लिए सेट नहीं है। प्लेलिस्ट दिखाएँ और इसे अपने प्लेयर, उदाहरण के लिए VLC, के साथ खोलें।"
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "फ़ाइल चलने के दौरान डाउनलोड होती है, इसलिए Multron Download Manager को चलता रखें।"
+  },
+  "Cancelled": {
+    "message": "रद्द।"
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "आपका ब्राउज़र इस प्रारूप को चला नहीं सकता। इसके बजाय इसे सिस्टम प्लेयर में खोलें।"
   }
 }

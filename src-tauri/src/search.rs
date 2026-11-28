@@ -63,6 +63,7 @@ pub struct SiteView {
     pub url: String,
     pub builtin: bool,
     pub enabled: bool,
+    pub protected: bool,
 }
 
 pub fn sites(s: &Settings) -> Vec<SiteView> {
@@ -74,14 +75,28 @@ pub fn sites(s: &Settings) -> Vec<SiteView> {
             url: url.to_string(),
             builtin: true,
             enabled: !s.search_disabled.iter().any(|d| d == id),
+            protected: false,
         })
         .collect();
+    out.extend(crate::providers::ALL.iter().map(|p| SiteView {
+        id: p.id.to_string(),
+        name: p.name.to_string(),
+        url: p.origin.to_string(),
+        builtin: true,
+        enabled: if p.protected {
+            s.search_enabled.iter().any(|d| d == p.id)
+        } else {
+            !s.search_disabled.iter().any(|d| d == p.id)
+        },
+        protected: p.protected,
+    }));
     out.extend(s.search_sites.iter().map(|c| SiteView {
         id: c.url.clone(),
         name: c.name.clone(),
         url: c.url.clone(),
         builtin: false,
         enabled: c.enabled,
+        protected: false,
     }));
     out
 }
@@ -251,6 +266,7 @@ pub async fn search(
     let chosen: Vec<SiteView> = sites(s)
         .into_iter()
         .filter(|v| v.enabled && (only.is_empty() || only.contains(&v.id)))
+        .filter(|v| crate::providers::get(&v.id).is_none())
         .collect();
     let answers = join_all(chosen.iter().map(|site| query_site(client, site, query))).await;
     for (site, answer) in chosen.iter().zip(answers) {

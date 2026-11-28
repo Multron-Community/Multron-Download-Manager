@@ -1,5 +1,7 @@
+#[cfg(windows)]
 use base64::Engine;
 
+#[cfg(windows)]
 const ENTROPY: &[u8] = b"Multron-Download-Manager/secret/v1";
 pub const PREFIX: &str = "dpapi:";
 
@@ -94,11 +96,10 @@ pub fn restrict_file(path: &std::path::Path) {
     let _ = path;
 }
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 
-    #[cfg(windows)]
     #[test]
     fn seals_and_opens_a_secret_for_this_user() {
         let sealed = protect("my-api-key-123").unwrap();

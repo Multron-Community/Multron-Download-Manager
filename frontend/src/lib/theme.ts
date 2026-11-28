@@ -25,6 +25,7 @@ export interface Appearance {
   backgroundImage?: string;
   backgroundOpacity?: number;
   backgroundBlur?: number;
+  backgroundBlurOn?: boolean;
   roundedCorners?: boolean;
   transparency: boolean;
   backdropMaterial: string;
