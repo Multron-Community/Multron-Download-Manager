@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multron Download Manager</title>
+  <link rel="stylesheet" href="preview.css" />
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" alt="" />
+    <div class="head-text">
+      <h1 id="title">Multron Download Manager</h1>
+      <p id="status"><span id="spinner" class="spinner" hidden></span><span id="status-text"></span></p>
+    </div>
+  </header>
+  <main>
+    <div id="files" class="files" hidden></div>
+    <video id="video" controls playsinline hidden></video>
+    <p id="note" class="note" hidden></p>
+  </main>
+  <footer>
+    <button id="external" class="btn" hidden data-i18n>Open in system player</button>
+    <button id="cancel" class="btn" data-i18n>Cancel</button>
+    <button id="close" class="btn accent" hidden data-i18n>Close</button>
+  </footer>
+  <script src="appearance.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

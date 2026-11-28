@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "File media"
+  },
+  "Appearance": {
+    "message": "Tampilan"
+  },
+  "Theme": {
+    "message": "Tema"
+  },
+  "Follow_Multron": {
+    "message": "Ikuti Multron"
+  },
+  "System": {
+    "message": "Sistem"
+  },
+  "Light": {
+    "message": "Terang"
+  },
+  "Dark": {
+    "message": "Gelap"
+  },
+  "Accent_color": {
+    "message": "Warna aksen"
+  },
+  "Blue": {
+    "message": "Biru"
+  },
+  "Green": {
+    "message": "Hijau"
+  },
+  "Orange": {
+    "message": "Oranye"
+  },
+  "Purple": {
+    "message": "Ungu"
+  },
+  "Red": {
+    "message": "Merah"
+  },
+  "Pink": {
+    "message": "Merah muda"
+  },
+  "Gray": {
+    "message": "Abu-abu"
+  },
+  "Custom": {
+    "message": "Kustom"
+  },
+  "Custom_color": {
+    "message": "Warna Kustom"
+  },
+  "Video_button_style": {
+    "message": "Gaya tombol video"
+  },
+  "Glass": {
+    "message": "Kaca tembus pandang"
+  },
+  "Solid": {
+    "message": "Tidak transparan"
+  },
+  "Cyan": {
+    "message": "Sian"
+  },
+  "Teal": {
+    "message": "Hijau kebiruan"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent dengan Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Unduh dengan Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Tonton di pemutar sistem"
+  },
+  "Watch_in_browser": {
+    "message": "Tonton di browser"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Tautan ini bukanlah tautan magnet atau tautan torrent."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Video tidak dapat disiapkan."
+  },
+  "Open_in_system_player": {
+    "message": "Buka di pemutar sistem"
+  },
+  "Cancel": {
+    "message": "Batal"
+  },
+  "Close": {
+    "message": "Tutup"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Mulai lagi dari tautan di halaman ini."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Mendapatkan daftar file torrent…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Mempersiapkan file untuk diputar…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Torrent ini berisi beberapa video. Pilih salah satu:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Memutar video saat proses pengunduhan berlangsung. Pastikan Multron Download Manager tetap berjalan."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Dibuka di pemutar media Anda."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Tidak ada aplikasi yang diatur untuk membuka daftar putar .m3u. Tampilkan daftar putar tersebut dan buka dengan pemutar Anda, misalnya VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "File akan diunduh saat diputar, jadi pastikan Multron Download Manager tetap berjalan."
+  },
+  "Cancelled": {
+    "message": "Dibatalkan."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Browser Anda tidak dapat memutar format ini. Silakan buka file tersebut di pemutar sistem."
   }
 }

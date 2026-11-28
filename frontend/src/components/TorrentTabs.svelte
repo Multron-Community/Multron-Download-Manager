@@ -126,7 +126,7 @@
   const PLAYABLE = /\.(mp4|mkv|webm|avi|mov|m4v|wmv|flv|ts|mp3|flac|m4a|aac|ogg|opus|wav)$/i;
 
   async function play(index: number) {
-    await app.run(async () => api.openUrl(await api.torrentStreamUrl(item.id, index)));
+    await app.watchTorrent({ downloadId: item.id, file: index, mode: 'system', title: item.name });
   }
 
   async function recheck() {

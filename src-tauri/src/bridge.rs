@@ -75,6 +75,15 @@ async fn serve(mgr: Arc<Manager>, port: u16, cancel: CancellationToken) {
         .route("/api/sizes", post(sizes))
         .route("/api/batch", post(batch))
         .route("/stream/{token}/{hash}/{file}", get(stream))
+        .route("/play/{token}", get(play_stream))
+        .route("/api/play", post(play_start))
+        .route("/api/play/{id}", get(play_status))
+        .route("/api/play/{id}/cancel", post(play_cancel))
+        .route("/api/jobs/next", get(jobs_next))
+        .route(
+            "/api/jobs/result",
+            post(jobs_result).layer(axum::extract::DefaultBodyLimit::max(24 << 20)),
+        )
         .layer(middleware::from_fn(guard))
         .with_state(mgr.clone());
     let result = axum::serve(listener, app)
@@ -96,7 +105,7 @@ async fn guard(req: Request, next: Next) -> Response {
             return (StatusCode::FORBIDDEN, Json(json!({ "error": "forbidden" }))).into_response();
         }
     }
-    let (method, path) = (req.method().clone(), req.uri().path().to_string());
+    let (method, path) = (req.method().clone(), redact(req.uri().path()));
     let mut resp = if req.method() == Method::OPTIONS {
         StatusCode::NO_CONTENT.into_response()
     } else {
@@ -164,6 +173,12 @@ async fn ping(State(mgr): State<Arc<Manager>>, headers: HeaderMap) -> Json<Value
         "siteOptions": s.site_options,
         "language": crate::i18n::resolve(&s.language),
         "theme": s.theme,
+        "browserJobs": s.search_enabled.iter().any(|id| crate::providers::get(id).is_some_and(|p| p.protected)),
+        "appearance": {
+            "theme": s.theme,
+            "accent": s.accent_hex(),
+            "revision": format!("{}:{}", s.theme, s.accent_hex()),
+        },
         "extensionBuild": crate::browsers::extension_build(&mgr.app),
     }))
 }
@@ -192,11 +207,138 @@ async fn stream(
     AxPath((token, hash, file)): AxPath<(String, String, usize)>,
     headers: HeaderMap,
 ) -> Response {
-    use tokio::io::{AsyncReadExt, AsyncSeekExt};
     if token != mgr.stream_token() {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let (mut reader, len, name) = match mgr.open_stream(&hash, file).await {
+    serve_torrent_file(&mgr, &hash, file, &headers).await
+}
+
+async fn play_stream(
+    State(mgr): State<Arc<Manager>>,
+    AxPath(token): AxPath<String>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(grant) = mgr.playback_grant(&token) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    serve_torrent_file(&mgr, &grant.hash, grant.file, &headers).await
+}
+
+fn redact(path: &str) -> String {
+    for prefix in ["/stream/", "/play/"] {
+        if let Some(rest) = path.strip_prefix(prefix) {
+            let tail = rest
+                .split_once('/')
+                .map(|(_, t)| format!("/{t}"))
+                .unwrap_or_default();
+            return format!("{prefix}…{tail}");
+        }
+    }
+    path.to_string()
+}
+
+async fn play_start(
+    State(mgr): State<Arc<Manager>>,
+    headers: HeaderMap,
+    Json(mut req): Json<crate::manager::playback::PlaybackRequest>,
+) -> (StatusCode, Json<Value>) {
+    let o = origin(&headers);
+    if !paired(&mgr, o.as_deref()) {
+        if let Some(o) = o {
+            mgr.push_pending(Pending::Pair { origin: o });
+        }
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "pairing_required" })),
+        );
+    }
+    req.download_id = None;
+    req.torrent_file = None;
+    match mgr.playback_start(req) {
+        Ok(view) => (StatusCode::OK, Json(json!(view))),
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": format!("{e:#}") })),
+        ),
+    }
+}
+
+async fn play_status(
+    State(mgr): State<Arc<Manager>>,
+    headers: HeaderMap,
+    AxPath(id): AxPath<String>,
+) -> (StatusCode, Json<Value>) {
+    if !paired(&mgr, origin(&headers).as_deref()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "pairing_required" })),
+        );
+    }
+    match mgr.playback_status(&id) {
+        Some(view) => (StatusCode::OK, Json(json!(view))),
+        None => (StatusCode::NOT_FOUND, Json(json!({ "error": "not found" }))),
+    }
+}
+
+async fn play_cancel(
+    State(mgr): State<Arc<Manager>>,
+    headers: HeaderMap,
+    AxPath(id): AxPath<String>,
+) -> (StatusCode, Json<Value>) {
+    if !paired(&mgr, origin(&headers).as_deref()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "pairing_required" })),
+        );
+    }
+    mgr.playback_cancel(&id);
+    (StatusCode::OK, Json(json!({ "ok": true })))
+}
+
+async fn jobs_next(State(mgr): State<Arc<Manager>>, headers: HeaderMap) -> Response {
+    if !paired(&mgr, origin(&headers).as_deref()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "pairing_required" })),
+        )
+            .into_response();
+    }
+    let browser = headers
+        .get(axum::http::header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("browser")
+        .chars()
+        .take(200)
+        .collect::<String>();
+    match mgr.broker.next(&browser).await {
+        Some(job) => Json(json!(job)).into_response(),
+        None => StatusCode::NO_CONTENT.into_response(),
+    }
+}
+
+async fn jobs_result(
+    State(mgr): State<Arc<Manager>>,
+    headers: HeaderMap,
+    Json(result): Json<crate::browserjobs::JobResult>,
+) -> (StatusCode, Json<Value>) {
+    if !paired(&mgr, origin(&headers).as_deref()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "pairing_required" })),
+        );
+    }
+    let known = mgr.broker.complete(result);
+    (StatusCode::OK, Json(json!({ "ok": known })))
+}
+
+async fn serve_torrent_file(
+    mgr: &Arc<Manager>,
+    hash: &str,
+    file: usize,
+    headers: &HeaderMap,
+) -> Response {
+    use tokio::io::{AsyncReadExt, AsyncSeekExt};
+    let (mut reader, len, name) = match mgr.open_stream(hash, file).await {
         Ok(v) => v,
         Err(e) => return (StatusCode::NOT_FOUND, format!("{e:#}")).into_response(),
     };
@@ -207,7 +349,7 @@ async fn stream(
         .get(axum::http::header::RANGE)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("bytes="))
-        .and_then(|v| v.split(',').next())
+        .filter(|v| !v.contains(','))
         .and_then(|v| {
             let (a, b) = v.split_once('-')?;
             match (a.trim().parse::<u64>().ok(), b.trim().parse::<u64>().ok()) {

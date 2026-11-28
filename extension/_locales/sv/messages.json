@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Mediefil"
+  },
+  "Appearance": {
+    "message": "Utseende"
+  },
+  "Theme": {
+    "message": "Tema"
+  },
+  "Follow_Multron": {
+    "message": "Följ Multron"
+  },
+  "System": {
+    "message": "System"
+  },
+  "Light": {
+    "message": "Ljus"
+  },
+  "Dark": {
+    "message": "Mörkt"
+  },
+  "Accent_color": {
+    "message": "Accentfärg"
+  },
+  "Blue": {
+    "message": "Blå"
+  },
+  "Cyan": {
+    "message": "Cyan"
+  },
+  "Green": {
+    "message": "Grön"
+  },
+  "Orange": {
+    "message": "Orange"
+  },
+  "Purple": {
+    "message": "Lila"
+  },
+  "Red": {
+    "message": "Röd"
+  },
+  "Pink": {
+    "message": "Rosa"
+  },
+  "Teal": {
+    "message": "Teal"
+  },
+  "Gray": {
+    "message": "Grå"
+  },
+  "Custom": {
+    "message": "Anpassad"
+  },
+  "Custom_color": {
+    "message": "Anpassad färg"
+  },
+  "Video_button_style": {
+    "message": "Stil på videoknappen"
+  },
+  "Glass": {
+    "message": "Glas"
+  },
+  "Solid": {
+    "message": "Solid"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent med Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Ladda ner med Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Titta i systemspelaren"
+  },
+  "Watch_in_browser": {
+    "message": "Titta i webbläsaren"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Den här länken är varken en magnet- eller torrentlänk."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Videon kunde inte förberedas."
+  },
+  "Open_in_system_player": {
+    "message": "Öppna i systemspelaren"
+  },
+  "Cancel": {
+    "message": "Avbryt"
+  },
+  "Close": {
+    "message": "Stäng"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Börja om från länken på sidan."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Hämtar torrentens fillista…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Förbereder filen för uppspelning…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Denna torrent innehåller flera videor. Välj en:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Spelar upp medan nedladdningen pågår. Se till att Multron Download Manager är igång."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Öppnas i din mediaspelare."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Ingen app är inställd på att öppna .m3u-spellistor. Visa spellistan och öppna den med din spelare, till exempel VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Filen laddas ner samtidigt som den spelas upp, så se till att Multron Download Manager är igång."
+  },
+  "Cancelled": {
+    "message": "Avbruten."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Din webbläsare kan inte spela upp det här formatet. Öppna det istället i systemspelaren."
   }
 }

@@ -85,15 +85,70 @@ fn retryable(error: Option<&str>) -> bool {
 }
 
 #[cfg(windows)]
-fn keep_awake() {
+fn keep_awake(on: bool) {
     use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_SYSTEM_REQUIRED};
-    unsafe {
-        SetThreadExecutionState(ES_SYSTEM_REQUIRED);
+    if on {
+        unsafe {
+            SetThreadExecutionState(ES_SYSTEM_REQUIRED);
+        }
     }
 }
 
 #[cfg(not(windows))]
-fn keep_awake() {}
+fn inhibitor_command() -> std::process::Command {
+    let pid = std::process::id();
+    if cfg!(target_os = "macos") {
+        let mut c = std::process::Command::new("caffeinate");
+        c.args(["-i", "-w", &pid.to_string()]);
+        c
+    } else {
+        let mut c = std::process::Command::new("systemd-inhibit");
+        c.args([
+            "--what=sleep",
+            "--who=Multron Download Manager",
+            "--why=Downloading",
+            "--mode=block",
+            "/bin/sh",
+            "-c",
+            &format!(
+                "while kill -0 {pid} 2>/dev/null && kill -0 $PPID 2>/dev/null; do sleep 5; done"
+            ),
+        ]);
+        c
+    }
+}
+
+#[cfg(not(windows))]
+fn keep_awake(on: bool) {
+    use std::process::{Child, Stdio};
+    static INHIBITOR: parking_lot::Mutex<Option<Child>> = parking_lot::Mutex::new(None);
+    static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
+    let mut slot = INHIBITOR.lock();
+    if let Some(child) = slot.as_mut() {
+        let running = matches!(child.try_wait(), Ok(None));
+        if !running {
+            UNAVAILABLE.store(true, Ordering::Relaxed);
+            *slot = None;
+        } else if !on {
+            let _ = child.kill();
+            let _ = child.wait();
+            *slot = None;
+        }
+    }
+    if on && slot.is_none() && !UNAVAILABLE.load(Ordering::Relaxed) {
+        let mut cmd = inhibitor_command();
+        cmd.stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        match cmd.spawn() {
+            Ok(child) => *slot = Some(child),
+            Err(e) => {
+                tracing::debug!("cannot keep the computer awake: {e}");
+                UNAVAILABLE.store(true, Ordering::Relaxed);
+            }
+        }
+    }
+}
 
 pub fn in_schedule(s: &Settings, weekday: u8, minute: u32) -> bool {
     let (Some(from), Some(to)) = (
@@ -175,9 +230,7 @@ impl Manager {
     }
 
     fn keep_awake_tick(&self) {
-        if self.settings.read().prevent_sleep && self.busy() {
-            keep_awake();
-        }
+        keep_awake(self.settings.read().prevent_sleep && self.busy());
     }
 
     fn disk_guard_tick(self: &Arc<Self>) {

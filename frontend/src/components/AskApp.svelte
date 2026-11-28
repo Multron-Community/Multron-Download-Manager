@@ -12,13 +12,18 @@
   import { PROGRAM_FILE } from '../lib/files';
   import NewTaskModal from './NewTaskModal.svelte';
   import Icon from './Icon.svelte';
+  import SpeedGraph from './SpeedGraph.svelte';
 
   const win = getCurrentWindow();
   let id = $state<string | null>(null);
   let item = $state<Download | null>(null);
   let gone = $state(false);
   let loading = $state(true);
-  let tab = $state<'details' | 'speed' | 'finish'>('details');
+  let tab = $state<'details' | 'segments' | 'connections' | 'speed' | 'finish'>('details');
+  let history = $state<number[]>([]);
+  let graphWidth = $state(500);
+  let threads = $state(8);
+  let threadsApplied = $state(false);
   let limitOn = $state(false);
   let limitKb = $state(500);
   let limitApplied = $state(false);
@@ -28,6 +33,7 @@
   let wasDone = false;
 
   const LIMIT_PRESETS = [64, 128, 256, 512, 1024, 2048, 5120];
+  const THREAD_PRESETS = [1, 2, 4, 8, 16, 32, 64];
 
   $effect(() => {
     if (item && !limitApplied) {
@@ -36,6 +42,43 @@
       limitApplied = true;
     }
   });
+
+  $effect(() => {
+    if (item && !threadsApplied) {
+      threads = item.threads || 8;
+      threadsApplied = true;
+    }
+  });
+
+  let tabs = $derived.by(() => {
+    const list: [typeof tab, string][] = [['details', 'Details']];
+    if (item?.kind === 'http' && item.segments.length > 1) list.push(['segments', 'Segments']);
+    if (item && item.kind !== 'torrent') list.push(['connections', 'Connections']);
+    list.push(['speed', 'Speed limiter'], ['finish', 'When finished']);
+    return list;
+  });
+
+  $effect(() => {
+    if (!tabs.some(([k]) => k === tab)) tab = 'details';
+  });
+
+  let peak = $derived(Math.max(0, ...history));
+  let average = $derived.by(() => {
+    const moving = history.filter((v) => v > 0);
+    if (moving.length > 2) return moving.reduce((a, b) => a + b, 0) / moving.length;
+    if (item?.completedAt && item.createdAt && item.completedAt > item.createdAt) return item.downloaded / ((item.completedAt - item.createdAt) / 1000);
+    return 0;
+  });
+
+  function track(d: Download | null) {
+    if (d && d.status === 'active') history = [...history.slice(-119), d.speed];
+  }
+
+  async function applyThreads(value: number) {
+    if (!item) return;
+    threads = Math.min(64, Math.max(1, Math.round(Number(value) || 1)));
+    await act(() => api.setThreads(item!.id, threads));
+  }
 
   $effect(() => {
     const now = item?.status === 'completed';
@@ -78,7 +121,8 @@
     id = newId;
     await api.askStarted().catch(() => {});
     item = (await api.downloads().catch(() => [])).find((d) => d.id === newId) ?? null;
-    await win.setSize(new LogicalSize(560, 420)).catch(() => {});
+    track(item);
+    await win.setSize(new LogicalSize(600, 560)).catch(() => {});
   }
 
   async function act(fn: () => Promise<unknown>) {
@@ -140,6 +184,7 @@
         const next = e.payload.find((d) => d.id === id) ?? null;
         if (!next && item) gone = true;
         item = next;
+        track(next);
       });
       loading = false;
       if (got) app.openAdd(got[0]);
@@ -196,11 +241,52 @@
         </div>
 
         <div class="flex items-center gap-1 border-b border-line -mb-1">
-          {#each [['details', 'Details'], ['speed', 'Speed limiter'], ['finish', 'When finished']] as [k, label] (k)}
-            <button type="button" class="px-3 h-[30px] text-[12px] border-b-2 -mb-px cursor-pointer transition-colors {tab === k ? 'border-accent text-white' : 'border-transparent text-muted hover:text-white'}" onclick={() => (tab = k as typeof tab)}>{t(label)}</button>
+          {#each tabs as [k, label] (k)}
+            <button type="button" class="px-3 h-[30px] text-[12px] border-b-2 -mb-px cursor-pointer transition-colors whitespace-nowrap {tab === k ? 'border-accent text-white' : 'border-transparent text-muted hover:text-white'}" onclick={() => (tab = k)}>{t(label)}</button>
           {/each}
         </div>
-        {#if tab === 'speed'}
+        {#if tab === 'segments'}
+          <div class="download-card rounded-[10px] border border-line px-4 py-3 space-y-3 text-[12px] min-h-0 overflow-auto">
+            <div class="relative w-full h-[14px] bg-line rounded-[4px] overflow-hidden">
+              {#each item.segments as s, i (i)}
+                <div class="absolute top-0 h-full bg-accent/85 border-r border-bg" style="left: {item.total ? (s.start / item.total) * 100 : 0}%; width: {item.total ? ((s.pos - s.start) / item.total) * 100 : 0}%"></div>
+              {/each}
+            </div>
+            <div class="grid grid-cols-2 gap-x-5 gap-y-1.5">
+              {#each item.segments as s, i (i)}
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-dim mono w-[22px] text-right">{i + 1}</span>
+                  <div class="flex-1 h-[5px] bg-line rounded-full overflow-hidden">
+                    <div class="h-full rounded-full {s.pos >= s.end ? 'bg-ok' : 'bg-accent'}" style="width: {percent(s.pos - s.start, s.end - s.start)}%"></div>
+                  </div>
+                  <span class="mono text-[11px] text-muted w-[64px] text-right">{bytes(s.pos - s.start)}</span>
+                </div>
+              {/each}
+            </div>
+          </div>
+        {:else if tab === 'connections'}
+          <div class="download-card rounded-[10px] border border-line px-4 py-3 space-y-3 text-[12px]">
+            <div class="flex items-center justify-between gap-3">
+              <span>{t('Connections for this download')}</span>
+              {#if item.status === 'active' && item.kind === 'http'}
+                <span class="text-[11px] text-muted">{t('{count} open now', { count: item.connections })}</span>
+              {/if}
+            </div>
+            <div class="flex items-center gap-3">
+              <input type="range" min="1" max="64" bind:value={threads} class="flex-1 accent-[var(--color-accent-strong)]" onchange={() => applyThreads(threads)} />
+              <input type="number" min="1" max="64" class="field !h-[30px] !w-[68px] mono text-[12px] text-center" bind:value={threads} onchange={() => applyThreads(threads)} />
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              {#each THREAD_PRESETS as p (p)}
+                <button type="button" class="h-[24px] min-w-[34px] px-2 rounded-[6px] border text-[11px] cursor-pointer {threads === p ? 'border-accent/60 bg-raised text-white' : 'border-line text-muted hover:text-white'}" onclick={() => applyThreads(p)}>{p}</button>
+              {/each}
+            </div>
+            {#if item.kind === 'http' && item.total && !item.resumable}
+              <p class="text-[11px] text-warn">{t('This server does not send the file in parts, so it downloads over one connection.')}</p>
+            {/if}
+            <p class="text-[11px] text-dim">{t('Changes take effect right away. The default for new downloads is in Settings → Connection.')}</p>
+          </div>
+        {:else if tab === 'speed'}
           <div class="download-card rounded-[10px] border border-line px-4 py-3 space-y-3 text-[12px]">
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="toggle" bind:checked={limitOn} />{t('Limit the speed of this download')}</label>
             <div class="flex items-center gap-2 {limitOn ? '' : 'opacity-45 pointer-events-none'}">
@@ -236,15 +322,40 @@
             {#if done}<p class="text-[11px] text-dim">{t('This download has already finished.')}</p>{/if}
           </div>
         {:else}
-        <div class="download-card rounded-[10px] border border-line px-4 py-3 grid grid-cols-2 gap-x-6 gap-y-2 text-[12px]">
-          <div class="flex justify-between gap-2"><span class="text-muted">{t('Size')}</span><span class="mono">{bytes(item.downloaded)}{item.total ? ` / ${bytes(item.total)}` : ''}</span></div>
-          <div class="flex justify-between gap-2"><span class="text-muted">{t('Speed')}</span><span class="mono">{item.status === 'active' ? speed(item.speed) : '—'}</span></div>
-          <div class="flex justify-between gap-2"><span class="text-muted">{t('Time left')}</span><span class="mono">{item.status === 'active' && item.eta != null ? duration(item.eta) : '—'}</span></div>
-          <div class="flex justify-between gap-2"><span class="text-muted">{t('Connections')}</span><span class="mono">{item.status === 'active' ? item.connections : '—'}</span></div>
-          <div class="col-span-2 flex justify-between gap-3 min-w-0"><span class="text-muted flex-shrink-0">{t('Save to')}</span><span class="truncate" title={item.dir}>{item.dir}</span></div>
-          {#if failed && item.error}
-            <div class="col-span-2 text-bad text-[11.5px] break-words">{item.error}</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="download-card rounded-[10px] border border-line px-3 py-2">
+            <div class="text-[10.5px] text-muted uppercase tracking-wide">{t('Speed')}</div>
+            <div class="mono text-[15px] font-semibold">{item.status === 'active' ? speed(item.speed) : '—'}</div>
+          </div>
+          <div class="download-card rounded-[10px] border border-line px-3 py-2">
+            <div class="text-[10.5px] text-muted uppercase tracking-wide">{t('Time left')}</div>
+            <div class="mono text-[15px] font-semibold">{item.status === 'active' && item.eta != null ? duration(item.eta) : '—'}</div>
+          </div>
+          <div class="download-card rounded-[10px] border border-line px-3 py-2 min-w-0">
+            <div class="text-[10.5px] text-muted uppercase tracking-wide">{t('Size')}</div>
+            <div class="mono text-[13px] font-semibold truncate" title={item.total ? `${bytes(item.downloaded)} / ${bytes(item.total)}` : bytes(item.downloaded)}>{bytes(item.downloaded)}{item.total ? ` / ${bytes(item.total)}` : ''}</div>
+          </div>
+        </div>
+        <div class="download-card rounded-[10px] border border-line px-4 py-3 text-[12px] space-y-3">
+          {#if history.length > 1}
+            <div class="rounded-[8px] bg-bg/60 border border-line/60 px-2 pt-2 pb-1" bind:clientWidth={graphWidth}>
+              <SpeedGraph values={history} width={Math.max(120, graphWidth - 18)} height={64} />
+            </div>
           {/if}
+          <div class="grid grid-cols-2 gap-x-6 gap-y-2">
+            <div class="flex justify-between gap-2"><span class="text-muted">{t('Average')}</span><span class="mono">{average ? speed(average) : '—'}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-muted">{t('Peak')}</span><span class="mono">{peak ? speed(peak) : '—'}</span></div>
+            {#if item.kind !== 'torrent'}
+              <div class="flex justify-between gap-2"><span class="text-muted">{t('Connections')}</span><span class="mono">{item.status === 'active' ? `${item.connections} / ${item.threads}` : item.threads}</span></div>
+            {/if}
+            {#if item.kind === 'http'}
+              <div class="flex justify-between gap-2"><span class="text-muted">{t('Resumable')}</span><span class={item.resumable ? 'text-ok' : 'text-warn'}>{item.resumable ? t('Yes') : t('No')}</span></div>
+            {/if}
+            <div class="col-span-2 flex justify-between gap-3 min-w-0"><span class="text-muted flex-shrink-0">{t('Save to')}</span><span class="truncate" title={item.dir}>{item.dir}</span></div>
+            {#if failed && item.error}
+              <div class="col-span-2 text-bad text-[11.5px] break-words">{item.error}</div>
+            {/if}
+          </div>
         </div>
         {/if}
       {/if}
