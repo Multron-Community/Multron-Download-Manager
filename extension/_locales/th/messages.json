@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "ไฟล์สื่อ"
+  },
+  "Appearance": {
+    "message": "รูปลักษณ์"
+  },
+  "Theme": {
+    "message": "ธีม"
+  },
+  "System": {
+    "message": "System"
+  },
+  "Dark": {
+    "message": "มืด"
+  },
+  "Accent_color": {
+    "message": "สีเน้น"
+  },
+  "Blue": {
+    "message": "สีฟ้า"
+  },
+  "Green": {
+    "message": "สีเขียว"
+  },
+  "Orange": {
+    "message": "สีส้ม"
+  },
+  "Purple": {
+    "message": "สีม่วง"
+  },
+  "Red": {
+    "message": "สีแดง"
+  },
+  "Pink": {
+    "message": "สีชมพู"
+  },
+  "Teal": {
+    "message": "สีเทียล"
+  },
+  "Gray": {
+    "message": "สีเทา"
+  },
+  "Custom": {
+    "message": "กำหนดเอง"
+  },
+  "Custom_color": {
+    "message": "สีที่กำหนดเอง"
+  },
+  "Video_button_style": {
+    "message": "สไตล์ปุ่มวิดีโอ"
+  },
+  "Follow_Multron": {
+    "message": "เหมือนกับแอป Multron"
+  },
+  "Glass": {
+    "message": "แก้วโปร่งแสง"
+  },
+  "Solid": {
+    "message": "ไม่โปร่งใส"
+  },
+  "Light": {
+    "message": "ธีมสีอ่อน"
+  },
+  "Cyan": {
+    "message": "สีไซแอน"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent ด้วย Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "ดาวน์โหลดด้วย Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "ดูในเครื่องเล่นระบบ"
+  },
+  "Watch_in_browser": {
+    "message": "ดูในเบราว์เซอร์"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "ลิงก์นี้ไม่ใช่ลิงก์ magnet หรือ torrent"
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "ไม่สามารถเตรียมวิดีโอได้"
+  },
+  "Open_in_system_player": {
+    "message": "เปิดในเครื่องเล่นของระบบ"
+  },
+  "Cancel": {
+    "message": "ยกเลิก"
+  },
+  "Close": {
+    "message": "ปิด"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "เริ่มใหม่จากลิงก์ในหน้า"
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "กำลังโหลดรายชื่อไฟล์จาก torrent…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "กำลังเตรียมไฟล์เพื่อเล่น…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Torrent นี้มีวิดีโอหลายคลิป โปรดเลือกหนึ่งคลิป:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "เล่นวิดีโอขณะดาวน์โหลดอยู่ ให้ Multron Download Manager ยังคงทำงานอยู่"
+  },
+  "Opened_in_your_media_player": {
+    "message": "เปิดในโปรแกรมเล่นสื่อของคุณ"
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "ไม่มีแอปใดที่ถูกตั้งค่าให้เปิดรายชื่อเพลง .m3u แสดงรายชื่อเพลงและเปิดด้วยโปรแกรมเล่นของคุณ เช่น VLC"
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "ไฟล์จะดาวน์โหลดไปพร้อมกับการเล่น ดังนั้นโปรดให้ Multron Download Manager ยังคงทำงานอยู่"
+  },
+  "Cancelled": {
+    "message": "ถูกยกเลิกแล้ว"
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "เบราว์เซอร์ของคุณไม่สามารถเล่นรูปแบบนี้ได้ โปรดเปิดในโปรแกรมเล่นของระบบแทน"
   }
 }

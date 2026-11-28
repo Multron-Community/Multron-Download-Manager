@@ -691,6 +691,40 @@ pub fn torrent_stream_url(mgr: Mgr<'_>, id: String, file: usize) -> R<String> {
 }
 
 #[tauri::command]
+pub fn playback_start(
+    mgr: Mgr<'_>,
+    request: crate::manager::playback::PlaybackRequest,
+) -> R<crate::manager::playback::PlaybackView> {
+    mgr.inner()
+        .clone()
+        .playback_start(request)
+        .map_err(anyhow_err)
+}
+
+#[tauri::command]
+pub fn playback_status(mgr: Mgr<'_>, id: String) -> Option<crate::manager::playback::PlaybackView> {
+    mgr.playback_status(&id)
+}
+
+#[tauri::command]
+pub fn playback_cancel(mgr: Mgr<'_>, id: String) {
+    mgr.playback_cancel(&id);
+}
+
+#[tauri::command]
+pub fn playback_open(mgr: Mgr<'_>, id: String) -> R<()> {
+    mgr.open_playlist(&id).map_err(anyhow_err)
+}
+
+#[tauri::command]
+pub fn playback_reveal(app: AppHandle, mgr: Mgr<'_>, id: String) -> R<()> {
+    let path = mgr
+        .playback_playlist(&id)
+        .ok_or_else(|| "the playlist has not been created yet".to_string())?;
+    app.opener().reveal_item_in_dir(path).map_err(err)
+}
+
+#[tauri::command]
 pub fn rss_feeds(mgr: Mgr<'_>) -> Vec<crate::manager::FeedView> {
     mgr.rss_views()
 }
@@ -759,8 +793,37 @@ pub async fn torrent_search(
     query: String,
     sites: Option<Vec<String>>,
 ) -> R<crate::search::SearchOutcome> {
-    let s = mgr.settings();
-    Ok(crate::search::search(&mgr.api_client, &s, &query, &sites.unwrap_or_default()).await)
+    Ok(mgr
+        .inner()
+        .clone()
+        .search_all(&query, &sites.unwrap_or_default())
+        .await)
+}
+
+#[tauri::command]
+pub fn tracker_access(mgr: Mgr<'_>) -> Vec<crate::providers::AccessView> {
+    mgr.tracker_access_views()
+}
+
+#[tauri::command]
+pub async fn tracker_check(mgr: Mgr<'_>, site: String) -> R<crate::providers::AccessView> {
+    mgr.tracker_check(&site).await.map_err(anyhow_err)
+}
+
+#[tauri::command]
+pub async fn tracker_torrent(mgr: Mgr<'_>, site: String, url: String) -> R<String> {
+    mgr.tracker_torrent(&site, &url)
+        .await
+        .map(|p| p.to_string_lossy().into_owned())
+        .map_err(anyhow_err)
+}
+
+#[tauri::command]
+pub fn tracker_open(app: AppHandle, site: String) -> R<()> {
+    let p = crate::providers::get(&site).ok_or_else(|| "unknown site".to_string())?;
+    app.opener()
+        .open_url(crate::providers::check_url(&p), None::<&str>)
+        .map_err(err)
 }
 
 #[tauri::command]
@@ -860,28 +923,44 @@ pub async fn install_deno(app: AppHandle, mgr: Mgr<'_>) -> R<String> {
 #[serde(rename_all = "camelCase")]
 pub struct UpdateReport {
     app: AppUpdate,
-    ytdlp_installed: Option<String>,
-    ytdlp_latest: Option<String>,
-    ytdlp_error: Option<String>,
+    app_managed_by: Option<String>,
+    components: Vec<crate::media::ComponentUpdate>,
+    checked_at: i64,
 }
 
 #[tauri::command]
 pub async fn check_updates(mgr: Mgr<'_>) -> R<UpdateReport> {
-    let (app, installed, latest) = tokio::join!(
+    let (app, ytdlp, ffmpeg, deno) = tokio::join!(
         updates::check_app(&mgr.api_client),
-        mgr.tools.ytdlp_version(),
-        mgr.tools.latest_ytdlp_version()
+        mgr.tools.ytdlp_update(),
+        mgr.tools.ffmpeg_update(),
+        mgr.tools.deno_update()
     );
-    let (ytdlp_latest, ytdlp_error) = match latest {
-        Ok(v) => (Some(v), None),
-        Err(e) => (None, Some(format!("{e:#}"))),
-    };
+    let app_managed_by = crate::sandbox::current().map(|s| match s {
+        crate::sandbox::Sandbox::Flatpak(_) => "flatpak".to_string(),
+        crate::sandbox::Sandbox::Snap(_) => "snap".to_string(),
+    });
     Ok(UpdateReport {
         app,
-        ytdlp_installed: installed,
-        ytdlp_latest,
-        ytdlp_error,
+        app_managed_by,
+        components: vec![ytdlp, ffmpeg, deno],
+        checked_at: crate::util::now_ms(),
     })
+}
+
+#[tauri::command]
+pub async fn check_app_update(mgr: Mgr<'_>) -> R<AppUpdate> {
+    Ok(updates::check_app(&mgr.api_client).await)
+}
+
+#[tauri::command]
+pub async fn check_component(mgr: Mgr<'_>, id: String) -> R<crate::media::ComponentUpdate> {
+    match id.as_str() {
+        "ytdlp" => Ok(mgr.tools.ytdlp_update().await),
+        "ffmpeg" => Ok(mgr.tools.ffmpeg_update().await),
+        "deno" => Ok(mgr.tools.deno_update().await),
+        other => Err(format!("unknown component {other}")),
+    }
 }
 
 #[derive(Serialize)]

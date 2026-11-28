@@ -2,6 +2,7 @@ mod appearance;
 mod archive;
 mod askwin;
 mod bridge;
+mod browserjobs;
 mod browsers;
 mod captcha;
 mod clicknload;
@@ -23,6 +24,7 @@ pub mod nativehost;
 mod notice;
 mod portable;
 mod protection;
+mod providers;
 mod remote_archive;
 mod resolver;
 mod rss;
@@ -177,7 +179,9 @@ pub fn run() {
             {
                 let mgr2 = mgr.clone();
                 tauri::async_runtime::spawn(async move {
-                    if !cfg!(debug_assertions) || updates::test_mode() {
+                    if (!cfg!(debug_assertions) || updates::test_mode())
+                        && mgr2.settings().auto_update
+                    {
                         selfupdate::mandatory_update(&mgr2.app, &mgr2.api_client).await;
                     }
                     selfupdate::startup_check_done();
@@ -186,7 +190,7 @@ pub fn run() {
                         let info = updates::check_app(&mgr2.api_client).await;
                         if info.has_update {
                             let _ = mgr2.app.emit("app://update", info);
-                            if !cfg!(debug_assertions) {
+                            if !cfg!(debug_assertions) && mgr2.settings().auto_update {
                                 if let Err(e) =
                                     selfupdate::fetch_latest(&mgr2.app, &mgr2.api_client).await
                                 {
@@ -273,6 +277,8 @@ pub fn run() {
             commands::install_deno,
             commands::install_ffmpeg,
             commands::check_updates,
+            commands::check_app_update,
+            commands::check_component,
             commands::disk_space,
             commands::reload_ip_filter,
             commands::ip_filter_status,
@@ -339,6 +345,15 @@ pub fn run() {
             commands::rss_refresh,
             commands::rss_download,
             commands::rss_mark,
+            commands::playback_start,
+            commands::playback_status,
+            commands::playback_cancel,
+            commands::playback_open,
+            commands::playback_reveal,
+            commands::tracker_access,
+            commands::tracker_check,
+            commands::tracker_torrent,
+            commands::tracker_open,
             commands::search_sites,
             commands::torrent_search,
             commands::download_app_update,

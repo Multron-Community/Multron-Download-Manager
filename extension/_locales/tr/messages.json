@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Medya dosyası"
+  },
+  "Appearance": {
+    "message": "Görünüm"
+  },
+  "Theme": {
+    "message": "Tema"
+  },
+  "Follow_Multron": {
+    "message": "Multron'u Takip Et"
+  },
+  "System": {
+    "message": "Sistem"
+  },
+  "Light": {
+    "message": "Açık"
+  },
+  "Dark": {
+    "message": "Koyu"
+  },
+  "Accent_color": {
+    "message": "Vurgu rengi"
+  },
+  "Blue": {
+    "message": "Mavi"
+  },
+  "Cyan": {
+    "message": "Camgöbeği"
+  },
+  "Green": {
+    "message": "Yeşil"
+  },
+  "Orange": {
+    "message": "Turuncu"
+  },
+  "Purple": {
+    "message": "Mor"
+  },
+  "Red": {
+    "message": "Kırmızı"
+  },
+  "Pink": {
+    "message": "Pembe"
+  },
+  "Teal": {
+    "message": "Turkuaz"
+  },
+  "Gray": {
+    "message": "Gri"
+  },
+  "Custom": {
+    "message": "Özel"
+  },
+  "Custom_color": {
+    "message": "Özel renk"
+  },
+  "Video_button_style": {
+    "message": "Video düğmesi stili"
+  },
+  "Glass": {
+    "message": "Cam"
+  },
+  "Solid": {
+    "message": "Düz"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager ile torrent"
+  },
+  "Download_with_Multron": {
+    "message": "Multron ile indir"
+  },
+  "Watch_in_system_player": {
+    "message": "Sistem oynatıcısında izle"
+  },
+  "Watch_in_browser": {
+    "message": "Tarayıcıda izle"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Bu bağlantı bir magnet veya torrent bağlantısı değildir."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Video hazırlanamadı."
+  },
+  "Open_in_system_player": {
+    "message": "Sistem oynatıcısında aç"
+  },
+  "Cancel": {
+    "message": "İptal"
+  },
+  "Close": {
+    "message": "Kapat"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Sayfadaki bağlantıdan yeniden başlatın."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Torrent dosya listesi alınıyor…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Dosya oynatılmaya hazırlanıyor…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Bu torrent birkaç video içeriyor. Birini seçin:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "İndirme sırasında oynatır. Multron Download Manager'ı çalışır durumda tutun."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Medya oynatıcınızda açılır."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": ".m3u çalma listelerini açacak bir uygulama ayarlanmamıştır. Çalma listesini görüntüleyin ve örneğin VLC gibi kendi oynatıcınızla açın."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Dosya oynatılırken indirilmeye devam eder, bu nedenle Multron Download Manager uygulamasını çalışır durumda tutun."
+  },
+  "Cancelled": {
+    "message": "İptal edildi."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Tarayıcınız bu formatı oynatamaz. Bunun yerine sistem oynatıcısında açın."
   }
 }

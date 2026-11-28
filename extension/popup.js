@@ -40,15 +40,33 @@ function localize() {
 
 localize();
 
-const THEME_ATTR = 'data-theme';
-function applyTheme(setting) {
-  const dark = setting === 'dark' || (setting !== 'light' && !window.matchMedia?.('(prefers-color-scheme: light)').matches);
-  document.documentElement.setAttribute(THEME_ATTR, dark ? 'dark' : 'light');
-}
-chrome.storage.local.get({ uiTheme: 'system' }).then(({ uiTheme }) => applyTheme(uiTheme)).catch(() => applyTheme('system'));
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.uiTheme) applyTheme(changes.uiTheme.newValue);
+MultronAppearance.watch((a) => {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', a.theme);
+  root.style.setProperty('--accent', a.accent);
+  root.style.setProperty('--accent-strong', a.accentStrong);
+  root.style.setProperty('--on-accent', a.onAccent);
 });
+
+async function loadAppearanceControls() {
+  const s = await chrome.storage.local.get(MultronAppearance.DEFAULTS).catch(() => MultronAppearance.DEFAULTS);
+  $('themeMode').value = s.themeMode;
+  $('accentMode').value = s.accentMode;
+  $('accentCustom').value = MultronAppearance.HEX.test(s.accentCustom) ? s.accentCustom : '#2f8cf0';
+  $('overlayStyle').value = s.overlayStyle;
+  $('accentCustom').hidden = s.accentMode !== 'custom';
+}
+for (const id of ['themeMode', 'accentMode', 'overlayStyle']) {
+  $(id).addEventListener('change', () => {
+    if (id === 'accentMode') $('accentCustom').hidden = $(id).value !== 'custom';
+    chrome.storage.local.set({ [id]: $(id).value }).catch(() => {});
+  });
+}
+$('accentCustom').addEventListener('input', () => {
+  const value = $('accentCustom').value.toLowerCase();
+  if (MultronAppearance.HEX.test(value)) chrome.storage.local.set({ accentCustom: value }).catch(() => {});
+});
+loadAppearanceControls();
 
 chrome.storage.local.get({ uiMessages: null }).then(({ uiMessages: m }) => {
   if (m && typeof m === 'object') {

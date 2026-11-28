@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Fișier media"
+  },
+  "Appearance": {
+    "message": "Aspect"
+  },
+  "Theme": {
+    "message": "Tema"
+  },
+  "System": {
+    "message": "Sistem"
+  },
+  "Light": {
+    "message": "Deschis"
+  },
+  "Dark": {
+    "message": "Întunecat"
+  },
+  "Accent_color": {
+    "message": "Culoarea de accent"
+  },
+  "Blue": {
+    "message": "Albastru"
+  },
+  "Cyan": {
+    "message": "Cian"
+  },
+  "Green": {
+    "message": "Verde"
+  },
+  "Orange": {
+    "message": "Portocaliu"
+  },
+  "Purple": {
+    "message": "Violet"
+  },
+  "Red": {
+    "message": "Roșu"
+  },
+  "Pink": {
+    "message": "Roz"
+  },
+  "Teal": {
+    "message": "Albastru-verzui"
+  },
+  "Gray": {
+    "message": "Gri"
+  },
+  "Custom": {
+    "message": "Personalizat"
+  },
+  "Custom_color": {
+    "message": "Culoare personalizată"
+  },
+  "Video_button_style": {
+    "message": "Stilul butonului video"
+  },
+  "Glass": {
+    "message": "Sticlă"
+  },
+  "Solid": {
+    "message": "Opac"
+  },
+  "Follow_Multron": {
+    "message": "La fel ca în aplicația Multron"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent cu Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Descărcați cu Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Vizualizare în playerul sistemului"
+  },
+  "Watch_in_browser": {
+    "message": "Vizualizare în browser"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Acest link nu este un link magnet sau torrent."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Videoclipul nu a putut fi pregătit."
+  },
+  "Open_in_system_player": {
+    "message": "Deschide în playerul sistemului"
+  },
+  "Cancel": {
+    "message": "Anulare"
+  },
+  "Close": {
+    "message": "Închide"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Reîncepeți de la linkul din pagină."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Se încarcă lista de fișiere a torrentului…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Se pregătește fișierul pentru redare…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Acest torrent conține mai multe videoclipuri. Alegeți unul:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Redare în timpul descărcării. Mențineți aplicația Multron Download Manager pornită."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Deschis în playerul media."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Nicio aplicație nu este configurată să deschidă listele de redare .m3u. Afișați lista de redare și deschideți-o cu playerul dvs., de exemplu VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Fișierul se descarcă în timp ce este redat, așa că mențineți aplicația Multron Download Manager pornită."
+  },
+  "Cancelled": {
+    "message": "Anulat."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Browserul dvs. nu poate reda acest format. Deschideți-l în playerul sistemului."
   }
 }

@@ -1,0 +1,83 @@
+name: macOS tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-tests]
+
+concurrency:
+  group: macos-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: macOS (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Apple Silicon
+            os: macos-15
+          - name: Intel
+            os: macos-15-intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: macos-tests-${{ matrix.os }}
+          cache-on-failure: true
+
+      - name: Install ImageMagick
+        run: brew install imagemagick
+
+      - name: Install npm packages
+        run: npm ci && npm ci --prefix frontend
+
+      - name: Build the app (debug, .app bundle)
+        run: npx tauri build --debug --bundles app
+
+      - name: Run the tests
+        env:
+          OUT: ${{ runner.temp }}/macos-tests
+        run: bash .github/macos-tests/suite.sh
+
+      - name: Report
+        if: always()
+        env:
+          OUT: ${{ runner.temp }}/macos-tests
+        run: |
+          {
+            echo "## macOS tests (${{ matrix.name }})"
+            echo
+            echo '```'
+            cat "$OUT/report.txt" 2>/dev/null || echo "no report"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^FAIL' "$OUT/report.txt" 2>/dev/null; then
+            echo "::error::Some macOS tests failed, see the report and the artifact"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-tests-${{ matrix.os }}
+          path: ${{ runner.temp }}/macos-tests
+          retention-days: 14

@@ -126,8 +126,76 @@
   let layout = $derived(normalize(app.settings?.sidebarLayout));
   const acceptsItems = (g: SidebarGroup) => g.id !== 'tags';
   const titleOf = (g: SidebarGroup) => (g.id in BUILT_IN ? t(BUILT_IN[g.id]) : g.title || t('New group'));
-  const visibleRows = (g: SidebarGroup) => g.items.map((i) => rows[i]).filter(Boolean);
-  const shown = (g: SidebarGroup) => (g.id === 'tags' ? app.settings?.showTags !== false && tagCounts.length > 0 : true);
+  let editMode = $state(false);
+  let hidden = $derived(new Set(app.settings?.sidebarHidden ?? []));
+  const isHidden = (id: string) => hidden.has(id);
+  const visibleRows = (g: SidebarGroup) => g.items.map((i) => rows[i]).filter((r) => r && (editMode || !hidden.has(r.id)));
+  const shown = (g: SidebarGroup) =>
+    (editMode || !hidden.has(`group:${g.id}`)) && (g.id === 'tags' ? app.settings?.showTags !== false && tagCounts.length > 0 : true);
+
+  async function toggleHidden(id: string) {
+    if (!app.settings) return;
+    const list = app.settings.sidebarHidden ?? [];
+    await app.saveSettings({ ...app.settings, sidebarHidden: list.includes(id) ? list.filter((h) => h !== id) : [...list, id] });
+  }
+  let menu = $state<{ x: number; y: number; id: string; kind: 'item' | 'group' | 'status'; gid: string; edit: number | null } | null>(null);
+  let moveOpen = $state(false);
+
+  function openMenu(e: MouseEvent, kind: 'item' | 'group' | 'status', id: string, gid: string = '', edit: number | null = null) {
+    if (app.settings?.sidebarContextMenu === false || editMode || idrag?.moved || gdrag?.moved) return;
+    e.preventDefault();
+    e.stopPropagation();
+    moveOpen = false;
+    menu = { x: Math.min(e.clientX, window.innerWidth - 246), y: Math.min(e.clientY, window.innerHeight - 340), id, kind, gid, edit };
+  }
+
+  function menuRun(fn: () => unknown) {
+    menu = null;
+    fn();
+  }
+
+  function itemPosition(g: SidebarGroup, id: string) {
+    const vis = g.items.filter((i) => rows[i] && !hidden.has(i));
+    return { index: vis.indexOf(id), count: vis.length };
+  }
+
+  function moveItemBy(id: string, delta: number) {
+    const next = layout.map((g) => ({ ...g, items: [...g.items] }));
+    const g = next.find((x) => x.items.includes(id));
+    if (!g) return;
+    const vis = g.items.filter((i) => rows[i] && !hidden.has(i));
+    const other = vis[vis.indexOf(id) + delta];
+    if (!other) return;
+    const a = g.items.indexOf(id);
+    const b = g.items.indexOf(other);
+    [g.items[a], g.items[b]] = [g.items[b], g.items[a]];
+    saveLayout(next);
+  }
+
+  function moveItemTo(id: string, gid: string) {
+    const next = layout.map((g) => ({ ...g, items: g.items.filter((i) => i !== id) }));
+    const target = next.find((g) => g.id === gid);
+    if (!target) return;
+    target.items.push(id);
+    target.collapsed = false;
+    saveLayout(next);
+  }
+
+  function moveGroupBy(gid: string, delta: number) {
+    const i = layout.findIndex((g) => g.id === gid);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= layout.length) return;
+    const next = [...layout];
+    [next[i], next[j]] = [next[j], next[i]];
+    saveLayout(next);
+  }
+
+  async function removeFromSidebar(id: string) {
+    menu = null;
+    if (!isHidden(id)) await toggleHidden(id);
+    app.toast('info', t('Removed from the sidebar. The eye button at the bottom of the sidebar shows it again.'));
+  }
+
   let tiles = $derived(app.settings?.sidebarShortcuts === 'tiles');
   const tileGroup = (list: Row[]) => tiles && list.length > 0 && list.every((r) => r.tool);
 
@@ -300,7 +368,7 @@
   {@const lifted = idrag?.moved && idrag.id === row.id}
   {@const target = idrag?.moved && idrag.to === gid && idrag.index === i}
   {#if target && !asTile}{@render dropLine()}{/if}
-  <div class="group relative" data-item={row.id}>
+  <div class="group relative {editMode && isHidden(row.id) ? 'opacity-45' : ''}" data-item={row.id}>
     <button
       type="button"
       title={row.title || t('Drag to move it to another group')}
@@ -308,6 +376,7 @@
       onpointermove={moveItemDrag}
       onpointerup={endItemDrag}
       onpointercancel={() => (idrag = null)}
+      oncontextmenu={(e) => openMenu(e, 'item', row.id, gid, row.edit ?? null)}
       onclick={() => clickRow(row)}
       class="{asTile
         ? `sidebar-tile relative w-full h-[50px] rounded-[10px] flex flex-col items-center justify-center gap-[3px] text-[11px] font-medium cursor-pointer transition-colors min-w-0 px-1 ${row.on ? 'sidebar-tile-on' : 'text-muted hover:text-white'} ${target ? 'ring-2 ring-accent' : ''}`
@@ -325,11 +394,89 @@
         {/if}
       {/if}
     </button>
-    {#if row.edit !== undefined && !idrag?.moved && !asTile}
+    {#if editMode}
+      {@render eye(row.id, asTile ? 'absolute right-[3px] top-[3px]' : 'absolute right-[6px] top-[5px]')}
+    {:else if row.edit !== undefined && !idrag?.moved && !asTile}
       <button type="button" class="icon-btn !w-5 !h-5 absolute right-[6px] top-[5px] opacity-0 group-hover:opacity-100" title={t('Edit category')} aria-label={t('Edit category')} onclick={() => (app.categoryDialog = { index: row.edit! })}><Icon name="edit" size={11} /></button>
     {/if}
   </div>
 {/snippet}
+
+{#snippet eye(id: string, place: string)}
+  {@const off = isHidden(id)}
+  <button
+    type="button"
+    class="icon-btn !w-5 !h-5 {place} bg-panel {off ? 'text-dim' : 'text-accent'}"
+    title={off ? t('Show on the main screen') : t('Hide from the main screen')}
+    aria-label={off ? t('Show on the main screen') : t('Hide from the main screen')}
+    aria-pressed={!off}
+    onclick={(e) => {
+      e.stopPropagation();
+      toggleHidden(id);
+    }}
+  ><Icon name={off ? 'eyeOff' : 'eye'} size={11} /></button>
+{/snippet}
+
+<svelte:window
+  onpointerdown={(e) => menu && !(e.target as HTMLElement).closest('.sidebar-menu') && (menu = null)}
+  onkeydown={(e) => e.key === 'Escape' && (menu = null)}
+  onblur={() => (menu = null)}
+  onresize={() => (menu = null)}
+/>
+
+{#snippet menuItem(icon: string, label: string, run: () => void, danger: boolean = false, disabled: boolean = false)}
+  <button type="button" role="menuitem" {disabled} class="w-full h-[30px] px-2.5 rounded-[7px] flex items-center gap-2 text-left cursor-pointer disabled:opacity-40 disabled:cursor-default {danger ? 'hover:bg-bad/15 hover:text-bad' : 'hover:bg-hover'}" onclick={run}><Icon name={icon} size={13} /><span class="truncate">{label}</span></button>
+{/snippet}
+
+{#if menu}
+  {@const m = menu}
+  {@const custom = m.kind === 'group' && m.gid.startsWith('g-') ? layout.find((g) => g.id === m.gid) : null}
+  {@const gIndex = layout.findIndex((g) => g.id === m.gid)}
+  {@const grp = layout[gIndex]}
+  {@const pos = m.kind === 'item' && grp ? itemPosition(grp, m.id) : null}
+  <div class="sidebar-menu fixed z-[70] w-[236px] max-h-[80vh] overflow-y-auto bg-menu border border-line rounded-[10px] shadow-2xl p-1 text-[12px]" style="left: {m.x}px; top: {m.y}px" role="menu">
+    {#if m.kind === 'item' || m.kind === 'status'}
+      {@render menuItem('chevron', t('Open'), () => menuRun(() => (m.kind === 'status' ? pickStatus(m.id.slice(7) as StatusFilter) : rows[m.id]?.go())))}
+    {/if}
+    {#if m.kind === 'item' && grp && pos}
+      <div class="my-1 h-px bg-line"></div>
+      {@render menuItem('chevronUp', t('Move up'), () => menuRun(() => moveItemBy(m.id, -1)), false, pos.index === 0)}
+      {@render menuItem('chevronDown', t('Move down'), () => menuRun(() => moveItemBy(m.id, 1)), false, pos.index === pos.count - 1)}
+      {@render menuItem('folderOpen', t('Move to group'), () => (moveOpen = !moveOpen))}
+      {#if moveOpen}
+        <div class="ml-5 pl-1 border-l border-line">
+          {#each layout.filter((g) => acceptsItems(g) && g.id !== m.gid) as g (g.id)}
+            {@render menuItem('list', titleOf(g), () => menuRun(() => moveItemTo(m.id, g.id)))}
+          {/each}
+        </div>
+      {/if}
+      {#if m.edit !== null}
+        {@render menuItem('edit', t('Edit category'), () => menuRun(() => (app.categoryDialog = { index: m.edit })))}
+      {/if}
+    {/if}
+    {#if m.kind === 'group' && grp}
+      {@render menuItem(grp.collapsed ? 'chevronDown' : 'chevron', grp.collapsed ? t('Expand group') : t('Collapse group'), () => menuRun(() => toggleGroup(grp.id)))}
+      {@render menuItem('chevronUp', t('Move group up'), () => menuRun(() => moveGroupBy(grp.id, -1)), false, gIndex === 0)}
+      {@render menuItem('chevronDown', t('Move group down'), () => menuRun(() => moveGroupBy(grp.id, 1)), false, gIndex === layout.length - 1)}
+      {#if grp.id === 'categories'}
+        {@render menuItem('plus', t('Add category'), () => menuRun(() => (app.categoryDialog = { index: null })))}
+      {/if}
+      {#if custom}
+        {@render menuItem('edit', t('Rename group'), () => menuRun(() => startRename(custom.id, custom.title)))}
+        {@render menuItem('trash', t('Delete group'), () => menuRun(() => removeGroup(custom.id)), true)}
+      {/if}
+      {@render menuItem('plus', t('New group'), () => menuRun(newGroup))}
+    {/if}
+    <div class="my-1 h-px bg-line"></div>
+    {#if m.id !== 'status:all'}
+      {@render menuItem('eyeOff', m.kind === 'group' ? t('Remove group from the sidebar') : t('Remove from the sidebar'), () => removeFromSidebar(m.id))}
+    {/if}
+    {@render menuItem('eye', hidden.size ? t('Show hidden items ({count})', { count: hidden.size }) : t('Show or hide items'), () => menuRun(() => (editMode = true)))}
+    {#if m.kind === 'group' && app.settings?.sidebarLayout?.length}
+      {@render menuItem('refresh', t('Reset the sidebar layout'), () => menuRun(resetLayout))}
+    {/if}
+  </div>
+{/if}
 
 <aside class="w-[220px] bg-panel border-r border-line flex flex-col p-[14px_12px] flex-shrink-0 h-full">
 
@@ -337,14 +484,21 @@
     <nav class="space-y-[2px] pb-4">
       {#each statuses as s}
         {@const on = app.view === 'downloads' && app.statusFilter === s.id && app.kindFilter === 'all' && app.categoryFilter === 'all'}
+        {@const sid = `status:${s.id}`}
+        {#if editMode || s.id === 'all' || !isHidden(sid)}
+        <div class="relative {editMode && isHidden(sid) ? 'opacity-45' : ''}">
         <button
           type="button"
           onclick={() => pickStatus(s.id)}
+          oncontextmenu={(e) => openMenu(e, 'status', sid)}
           class="glow-target w-full h-[32px] px-[10px] rounded-[8px] flex items-center justify-between text-[12.5px] font-medium transition-colors cursor-pointer {on ? 'bg-line text-white' : 'text-muted hover:bg-hover hover:text-white'}"
         >
           <span class="flex items-center gap-[10px]"><Icon name={s.icon} size={15} />{t(s.label)}</span>
-          <span class="flex items-center gap-1.5 text-[11px] {on ? 'text-white' : 'text-dim'}">{#if s.id === 'active' && (app.counts.active ?? 0) > 0}<span class="live-dot"></span>{/if}{#if s.id === 'all' && (app.counts.active ?? 0) > 0}<span class="live-dot live-dot-green" title={t('Downloading')}></span>{/if}{#key app.counts[s.id] ?? 0}<span class="count-bump">{app.counts[s.id] ?? 0}</span>{/key}</span>
+          <span class="flex items-center gap-1.5 text-[11px] {on ? 'text-white' : 'text-dim'} {editMode && s.id !== 'all' ? 'opacity-0' : ''}">{#if s.id === 'active' && (app.counts.active ?? 0) > 0}<span class="live-dot"></span>{/if}{#if s.id === 'all' && (app.counts.active ?? 0) > 0}<span class="live-dot live-dot-green" title={t('Downloading')}></span>{/if}{#key app.counts[s.id] ?? 0}<span class="count-bump">{app.counts[s.id] ?? 0}</span>{/key}</span>
         </button>
+        {#if editMode && s.id !== 'all'}{@render eye(sid, 'absolute right-[6px] top-[6px]')}{/if}
+        </div>
+        {/if}
       {/each}
     </nav>
 
@@ -355,10 +509,10 @@
       {#if gdrag?.moved && gdrag.over === gi && gi !== gdrag.from && gi !== gdrag.from + 1}{@render dropLine()}{/if}
       <section
         bind:this={groupEls[gi]}
-        class="relative rounded-[10px] {shown(g) || (acceptsItems(g) && idrag?.moved) ? 'pb-3' : 'hidden'} {lifted ? 'z-20 bg-raised shadow-lg' : ''} {idrag?.moved && idrag.to === g.id && idrag.from !== g.id ? 'bg-accent/8 ring-1 ring-accent/40' : ''}"
+        class="relative rounded-[10px] {shown(g) || (acceptsItems(g) && idrag?.moved) ? 'pb-3' : 'hidden'} {editMode && isHidden(`group:${g.id}`) ? 'opacity-45' : ''} {lifted ? 'z-20 bg-raised shadow-lg' : ''} {idrag?.moved && idrag.to === g.id && idrag.from !== g.id ? 'bg-accent/8 ring-1 ring-accent/40' : ''}"
         style={lifted ? `transform: translateY(${gdrag?.dy ?? 0}px)` : ''}
       >
-        <div class="group/h flex items-center h-[26px] pr-1">
+        <div class="group/h flex items-center h-[26px] pr-1" role="presentation" oncontextmenu={(e) => openMenu(e, 'group', `group:${g.id}`, g.id)}>
           <button
             type="button"
             class="w-[14px] h-[20px] -ml-[2px] flex items-center justify-center text-dim opacity-0 group-hover/h:opacity-100 cursor-grab active:cursor-grabbing touch-none select-none {lifted ? 'opacity-100' : ''}"
@@ -390,7 +544,9 @@
               {/if}
             </button>
           {/if}
-          {#if g.id === 'categories'}
+          {#if editMode}
+            {@render eye(`group:${g.id}`, '')}
+          {:else if g.id === 'categories'}
             <button type="button" class="icon-btn !w-5 !h-5 text-dim hover:!text-white" title={t('Add category')} aria-label={t('Add category')} onclick={() => (app.categoryDialog = { index: null })}><Icon name="plus" size={12} /></button>
           {:else if g.id.startsWith('g-') && editing !== g.id}
             <button type="button" class="icon-btn !w-5 !h-5 text-dim hover:!text-white opacity-0 group-hover/h:opacity-100" title={t('Rename group')} aria-label={t('Rename group')} onclick={() => startRename(g.id, g.title)}><Icon name="edit" size={11} /></button>
@@ -428,10 +584,23 @@
       <button type="button" class="flex-1 h-[28px] px-[10px] rounded-[8px] flex items-center gap-2 text-[11.5px] text-dim hover:text-white hover:bg-hover cursor-pointer" onclick={newGroup}>
         <Icon name="plus" size={12} />{t('New group')}
       </button>
+      <button
+        type="button"
+        class="icon-btn !w-7 !h-7 {editMode ? 'text-accent' : 'text-dim'}"
+        title={editMode ? t('Done') : t('Show or hide items')}
+        aria-label={editMode ? t('Done') : t('Show or hide items')}
+        aria-pressed={editMode}
+        onclick={() => (editMode = !editMode)}
+      ><Icon name={editMode ? 'check' : 'eye'} size={12} /></button>
       {#if app.settings?.sidebarLayout?.length}
         <button type="button" class="icon-btn !w-7 !h-7 text-dim" title={t('Reset the sidebar layout')} aria-label={t('Reset the sidebar layout')} onclick={resetLayout}><Icon name="refresh" size={12} /></button>
       {/if}
     </div>
+    {#if editMode}
+      <p class="px-[10px] text-[10.5px] text-dim leading-snug">{t('Use the eye buttons to hide groups and items you do not need. Hidden ones stay here, faded, so you can show them again.')}</p>
+    {:else if hidden.size}
+      <button type="button" class="w-full px-[10px] text-left text-[10.5px] text-dim hover:text-white cursor-pointer" onclick={() => (editMode = true)}>{t('{count} hidden', { count: hidden.size })}</button>
+    {/if}
   </div>
 
   <div class="pt-3 mt-2 border-t border-line/60">

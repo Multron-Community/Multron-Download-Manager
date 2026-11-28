@@ -24,6 +24,8 @@ const WEB_SEED_AFTER_SECS: u64 = 60;
 
 pub mod automation;
 mod inside;
+pub mod playback;
+mod tracker;
 pub use automation::FeedView;
 
 pub const EVT_DOWNLOADS: &str = "downloads://changed";
@@ -174,6 +176,9 @@ pub struct Manager {
     pub uninstall_requests: Mutex<std::collections::HashSet<String>>,
     pub pair_asked: Mutex<std::collections::HashSet<String>>,
     torrent_stalled: Mutex<std::collections::HashMap<String, Instant>>,
+    playback: Mutex<playback::PlaybackState>,
+    pub broker: crate::browserjobs::Broker,
+    tracker_access: Mutex<std::collections::HashMap<String, crate::providers::AccessView>>,
     pub cloud_reports: Mutex<std::collections::HashMap<String, automation::CloudReport>>,
     pub cloud_stops: Mutex<std::collections::HashMap<String, Arc<AtomicBool>>>,
     pub filter_status: Mutex<FilterStatus>,
@@ -435,6 +440,9 @@ impl Manager {
             uninstall_requests: Mutex::new(std::collections::HashSet::new()),
             pair_asked: Mutex::new(std::collections::HashSet::new()),
             torrent_stalled: Mutex::new(std::collections::HashMap::new()),
+            playback: Mutex::new(playback::PlaybackState::default()),
+            broker: crate::browserjobs::Broker::default(),
+            tracker_access: Mutex::new(std::collections::HashMap::new()),
             cloud_reports: Mutex::new(std::collections::HashMap::new()),
             cloud_stops: Mutex::new(std::collections::HashMap::new()),
             filter_status: Mutex::new(FilterStatus::default()),
@@ -1320,6 +1328,27 @@ impl Manager {
         };
         if req.archive.is_some() {
             kind = Kind::Http;
+        }
+        if kind == Kind::Torrent
+            && req.torrent_file.is_none()
+            && !req.cookies.is_empty()
+            && (url.starts_with("http://") || url.starts_with("https://"))
+        {
+            let bytes = playback::fetch_torrent_bytes(
+                &self.api_client,
+                &url,
+                &req.cookies,
+                req.referrer.as_deref(),
+                req.user_agent.as_deref(),
+            )
+            .await?;
+            std::fs::create_dir_all(&self.paths.torrents)?;
+            let file = self.paths.torrents.join(format!(
+                "incoming-{}.torrent",
+                uuid::Uuid::new_v4().simple()
+            ));
+            std::fs::write(&file, &bytes)?;
+            req.torrent_file = Some(file.to_string_lossy().into_owned());
         }
         if settings.click_n_load
             && kind != Kind::Torrent
@@ -3738,27 +3767,32 @@ impl Manager {
                 if self.media_busy() {
                     retry_soon = true;
                 } else {
-                    self.clone().auto_update_ytdlp().await;
+                    let s = self.settings();
+                    if s.ytdlp_auto_update {
+                        self.clone().auto_update_ytdlp().await;
+                    }
                     if self.media_busy() {
                         retry_soon = true;
                     } else {
                         let app = self.app.clone();
-                        match self
-                            .tools
-                            .update_ffmpeg(move |p| {
-                                let _ = app.emit(EVT_TOOLS, p);
-                            })
-                            .await
-                        {
-                            Ok(true) => tracing::info!("FFmpeg updated"),
-                            Ok(false) => {}
-                            Err(e) => {
-                                tracing::info!("FFmpeg update skipped: {e:#}");
-                                retry_soon = true;
+                        if s.ffmpeg_auto_update {
+                            match self
+                                .tools
+                                .update_ffmpeg(move |p| {
+                                    let _ = app.emit(EVT_TOOLS, p);
+                                })
+                                .await
+                            {
+                                Ok(true) => tracing::info!("FFmpeg updated"),
+                                Ok(false) => {}
+                                Err(e) => {
+                                    tracing::info!("FFmpeg update skipped: {e:#}");
+                                    retry_soon = true;
+                                }
                             }
                         }
                         let app = self.app.clone();
-                        if !self.media_busy() {
+                        if s.deno_auto_update && !self.media_busy() {
                             match self
                                 .tools
                                 .update_deno(move |p| {

@@ -244,5 +244,125 @@
   },
   "Media_file": {
     "message": "Медиафайл"
+  },
+  "Appearance": {
+    "message": "Внешний вид"
+  },
+  "Theme": {
+    "message": "Тема"
+  },
+  "System": {
+    "message": "Система"
+  },
+  "Light": {
+    "message": "Светлый"
+  },
+  "Dark": {
+    "message": "Тёмный"
+  },
+  "Accent_color": {
+    "message": "Цвет акцента"
+  },
+  "Blue": {
+    "message": "Синий"
+  },
+  "Cyan": {
+    "message": "Голубой"
+  },
+  "Green": {
+    "message": "Зелёный"
+  },
+  "Orange": {
+    "message": "Оранжевый"
+  },
+  "Purple": {
+    "message": "Фиолетовый"
+  },
+  "Red": {
+    "message": "Красный"
+  },
+  "Pink": {
+    "message": "Розовый"
+  },
+  "Teal": {
+    "message": "Бирюзовый"
+  },
+  "Gray": {
+    "message": "Серый"
+  },
+  "Custom": {
+    "message": "Пользовательский"
+  },
+  "Custom_color": {
+    "message": "Пользовательский цвет"
+  },
+  "Video_button_style": {
+    "message": "Стиль кнопки видео"
+  },
+  "Solid": {
+    "message": "Сплошной"
+  },
+  "Follow_Multron": {
+    "message": "Так же, как в приложении Multron"
+  },
+  "Glass": {
+    "message": "Прозрачное стекло"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Торрент с Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Скачать с помощью Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Просмотр в системном проигрывателе"
+  },
+  "Watch_in_browser": {
+    "message": "Просмотр в браузере"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Эта ссылка не является магнитной или торрент-ссылкой."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Видео не удалось подготовить."
+  },
+  "Open_in_system_player": {
+    "message": "Открыть в системном проигрывателе"
+  },
+  "Cancel": {
+    "message": "Отмена"
+  },
+  "Close": {
+    "message": "Закрыть"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Начните заново по ссылке на странице."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Получение списка файлов торрента…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Подготовка файла к воспроизведению…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Этот торрент содержит несколько видео. Выберите одно:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Воспроизведение во время загрузки. Оставьте приложение Multron Download Manager запущенным."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Открывается в вашем медиаплеере."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Ни одно приложение не настроено на открытие плейлистов в формате .m3u. Отобразите плейлист и откройте его в своем проигрывателе, например, в VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Файл загружается во время воспроизведения, поэтому не закрывайте приложение Multron Download Manager."
+  },
+  "Cancelled": {
+    "message": "Проект закрыт."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Ваш браузер не поддерживает этот формат. Откройте файл в системном проигрывателе."
   }
 }

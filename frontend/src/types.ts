@@ -124,6 +124,7 @@ export interface Settings {
   backgroundImage: string;
   backgroundOpacity: number;
   backgroundBlur: number;
+  backgroundBlurOn: boolean;
   mediaAvailableQualities: boolean;
   clickNLoad: boolean;
   clickNLoadKnownOnly: boolean;
@@ -161,6 +162,8 @@ export interface Settings {
   showHistory: boolean;
   showTags: boolean;
   sidebarLayout: SidebarGroup[];
+  sidebarHidden: string[];
+  sidebarContextMenu: boolean;
   progressWindow: boolean;
   siteOptions: boolean;
   siteRules: SiteRule[];
@@ -220,6 +223,8 @@ export interface Settings {
   bridgePort: number;
   confirmBrowserDownloads: boolean;
   ytdlpAutoUpdate: boolean;
+  ffmpegAutoUpdate: boolean;
+  denoAutoUpdate: boolean;
   mediaQuality: string;
   mediaContainer: string;
   cookiesFromBrowser: string;
@@ -254,6 +259,7 @@ export interface Settings {
   rssRules: RssRule[];
   searchSites: SearchSite[];
   searchDisabled: string[];
+  searchEnabled: string[];
   onCompleteCommand: string;
   markDownloads: boolean;
   cloudScan: boolean;
@@ -528,6 +534,29 @@ export interface MediaInfo {
   sizes: Record<string, { size: number; exact: boolean }>;
 }
 
+export interface PlaybackRequest {
+  source?: string;
+  downloadId?: string | null;
+  torrentFile?: string | null;
+  file?: number | null;
+  mode: 'system' | 'browser' | 'none';
+  title?: string | null;
+}
+
+export interface PlaybackView {
+  id: string;
+  state: 'resolving' | 'choose' | 'adding' | 'ready' | 'failed' | 'cancelled';
+  mode: string;
+  title: string;
+  files: { index: number; name: string; size: number }[];
+  file: number | null;
+  url: string | null;
+  downloadId: string | null;
+  reused: boolean;
+  opened: boolean;
+  error: string | null;
+}
+
 export interface TorrentPreview {
   infoHash: string;
   name: string;
@@ -640,11 +669,21 @@ export interface AppUpdate {
   error: string | null;
 }
 
+export interface ComponentUpdate {
+  id: 'ytdlp' | 'ffmpeg' | 'deno';
+  installed: string | null;
+  latest: string | null;
+  updateAvailable: boolean;
+  managed: boolean;
+  path: string | null;
+  error: string | null;
+}
+
 export interface UpdateReport {
   app: AppUpdate;
-  ytdlpInstalled: string | null;
-  ytdlpLatest: string | null;
-  ytdlpError: string | null;
+  appManagedBy: 'flatpak' | 'snap' | null;
+  components: ComponentUpdate[];
+  checkedAt: number;
 }
 
 export interface FilterStatus {
@@ -736,6 +775,7 @@ export interface SearchSiteView {
   url: string;
   builtin: boolean;
   enabled: boolean;
+  protected: boolean;
 }
 
 export interface SearchResult {
@@ -838,4 +878,13 @@ export interface Duplicate {
   status: Status;
   previous?: boolean;
   at?: number | null;
+}
+
+export interface TrackerAccess {
+  site: string;
+  state: 'ready' | 'signin' | 'challenge' | 'unavailable' | 'limited' | 'network' | 'unknown';
+  message: string;
+  checkedAt: number | null;
+  confirmedAt: number | null;
+  browser: string | null;
 }
