@@ -3,7 +3,7 @@ name: macOS tests
 on:
   workflow_dispatch:
   push:
-    branches: [macos-tests]
+    branches: [macos-tests, mac-os-tests]
 
 concurrency:
   group: macos-tests-${{ github.ref }}
