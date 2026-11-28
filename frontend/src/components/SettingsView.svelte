@@ -175,7 +175,16 @@
   let tools = $state<ToolStatus | null>(null);
   let updates = $state<UpdateReport | null>(null);
   let checking = $state(false);
-  let updateProgress = $derived(app.toolProgress?.tool.startsWith('Multron Download Manager') ? app.toolProgress : null);
+  let updateProgress = $derived(app.appUpdateProgress && !app.appUpdateProgress.done ? app.appUpdateProgress : null);
+  let appStatus = $derived.by((): { text: string; tone: 'ok' | 'warn' | 'bad' | 'muted'; busy: boolean } | null => {
+    const m = app.mandatoryUpdate;
+    if (m?.phase === 'installing') return { text: t('Installing Multron Download Manager {version}. The app restarts by itself.', { version: m.version }), tone: 'muted', busy: true };
+    if (m?.phase === 'failed') return { text: t('The update to {version} could not be installed: {error}', { version: m.version, error: m.error ?? '' }), tone: 'bad', busy: false };
+    if (updateProgress) return { text: t('Downloading {name}', { name: updateProgress.tool }), tone: 'muted', busy: true };
+    if (app.updateBusy || m?.phase === 'downloading') return { text: app.appUpdateProgress?.done ? t('Checking the signature and SHA-256 of the download…') : t('Starting the download…'), tone: 'muted', busy: true };
+    if (app.updateReady) return { text: t('Multron Download Manager {version} is downloaded and ready.', { version: app.updateReady.version }), tone: 'ok', busy: false };
+    return null;
+  });
   let filterStatus = $state<FilterStatus | null>(null);
   let bridge = $state<BridgeStatus | null>(null);
   let toolBusy = $state<string | null>(null);
@@ -940,15 +949,19 @@
   </label>
 {/snippet}
 
-{#snippet progressBar(p: { tool: string; downloaded: number; total: number | null; speed: number })}
+{#snippet progressBar(p: { tool: string; downloaded: number; total: number | null; speed: number }, label: string = '')}
   {@const pct = p.total ? percent(p.downloaded, p.total) : null}
   <div class="space-y-1.5 text-[11.5px]">
-    <div class="w-full h-[6px] bg-line rounded-full overflow-hidden">
+    <div class="flex items-center justify-between gap-3">
+      <span class="text-white/90 truncate">{label || t('Downloading {name}', { name: p.tool })}</span>
+      <span class="mono font-semibold text-[12px]">{pct !== null ? `${Math.floor(pct)}%` : ''}</span>
+    </div>
+    <div class="w-full h-[8px] bg-line rounded-full overflow-hidden">
       <div class="h-full bg-accent rounded-full transition-[width] duration-300 {pct === null ? 'progress-live w-full' : ''}" style={pct !== null ? `width: ${pct}%` : ''}></div>
     </div>
     <div class="flex items-center justify-between gap-3 mono text-muted">
-      <span>{t('Downloading')} · {bytes(p.downloaded)}{p.total ? ' / ' + bytes(p.total) : ''}</span>
-      <span>{speed(p.speed)}{p.total && p.speed > 0 ? ' · ' + t('{time} left', { time: duration((p.total - p.downloaded) / p.speed) }) : ''}</span>
+      <span>{bytes(p.downloaded)}{p.total ? ' / ' + bytes(p.total) : ''}</span>
+      <span>{p.speed > 0 ? speed(p.speed) : '—'}{p.total && p.speed > 0 ? ' · ' + t('{time} left', { time: duration((p.total - p.downloaded) / p.speed) }) : ''}</span>
     </div>
   </div>
 {/snippet}
@@ -2245,7 +2258,7 @@
                   <span class="text-muted">{t('Checking for updates…')}</span>
                 {:else if updates}
                   {@const pending = updateCount(updates)}
-                  <span class={pending ? 'text-warn' : 'text-ok'}>{pending ? t('{count} updates available', { count: pending }) : t('Everything is up to date')}</span>
+                  <span class={pending ? 'text-warn' : 'text-ok'}>{pending === 1 ? t('1 update available') : pending ? t('{count} updates available', { count: pending }) : t('Everything is up to date')}</span>
                   <span class="text-dim"> · {t('Last checked {time}', { time: date(updates.checkedAt, i18n.lang) })}</span>
                 {:else}
                   <span class="text-muted">{t('Not checked yet')}</span>
@@ -2276,9 +2289,13 @@
                     {/if}
                   </div>
                 </div>
-                {#if updateProgress}{@render progressBar(updateProgress)}{/if}
-                {#if app.updateReady}
-                  <div class="text-[11.5px] text-ok">{t('Multron Download Manager {version} is downloaded and ready.', { version: app.updateReady.version })}</div>
+                {#if updateProgress}
+                  {@render progressBar(updateProgress)}
+                {:else if appStatus}
+                  <div class="flex items-center gap-2 text-[11.5px] rounded-[8px] px-2.5 py-2 {appStatus.tone === 'ok' ? 'bg-ok/10 text-ok' : appStatus.tone === 'bad' ? 'bg-bad/10 text-bad' : 'bg-subtle/60 text-muted'}">
+                    {#if appStatus.busy}<Icon name="refresh" size={12} class="animate-spin flex-shrink-0" />{:else}<Icon name={appStatus.tone === 'bad' ? 'alert' : 'check'} size={12} class="flex-shrink-0" />{/if}
+                    <span class="break-words">{appStatus.text}</span>
+                  </div>
                 {/if}
                 {#if updates?.appManagedBy}
                   <div class="text-[11.5px] text-muted">{updates.appManagedBy === 'flatpak' ? t('This copy is installed from Flathub, so your software center updates it.') : t('This copy is installed from the Snap Store, so snap updates it.')}</div>
@@ -2311,7 +2328,11 @@
                       {/if}
                     </div>
                   </div>
-                  {#if app.toolProgress && app.toolProgress.tool.startsWith(c.name)}{@render progressBar(app.toolProgress)}{/if}
+                  {#if app.toolProgress && app.toolProgress.tool.startsWith(c.name)}
+                    {@render progressBar(app.toolProgress)}
+                  {:else if toolBusy === c.id}
+                    <div class="flex items-center gap-2 text-[11.5px] rounded-[8px] px-2.5 py-2 bg-subtle/60 text-muted"><Icon name="refresh" size={12} class="animate-spin flex-shrink-0" />{t('Starting the download…')}</div>
+                  {/if}
                   {#if info && !info.managed && info.installed}
                     <div class="text-[11.5px] text-muted">{t('This copy comes from your system, so your package manager updates it.')}</div>
                   {:else}
