@@ -46,14 +46,14 @@
 <Program_Install_Support>Install and Uninstall</Program_Install_Support>
 <Program_OS_Support>Windows 10,Windows 11,Mac OS X,Linux</Program_OS_Support>
 <Program_Language>English,Turkish,German,French,Spanish,Italian,Portuguese,Russian,Japanese,Korean,ChineseSimplified,ChineseTraditional</Program_Language>
-<Program_Change_Info>Watch torrents while they download, in your media player or in the browser, and give the browser extension your own look. New: watch torrents in your media player, torrent links in the browser, hide what you do not use in the sidebar, more in the download window, clearer updates page, extension appearance settings, rutracker, nnm-club and rutor in torrent search, torrent files from sites you are signed in to. Fixes: linux: the window shows up on newer systems, extension texts after an update, background image blur, keep the computer awake on linux and macos, no browser menu on right-click, search results say added only when added, private playback links.</Program_Change_Info>
+<Program_Change_Info>Watch torrents while they download, in your media player or in the browser, and give the browser extension your own look. New: watch torrents in your media player, torrent links in the browser, hide what you do not use in the sidebar, more in the download window, clearer updates page, right-click menu in the sidebar, extension appearance settings, rutracker, nnm-club and rutor in torrent search, torrent files from sites you are signed in to. Fixes: linux: the window shows up on newer systems, extension texts after an update, background image blur, keep the computer awake on linux and macos, no browser menu on right-click, search results say added only when added, private playback links.</Program_Change_Info>
 <Program_Specific_Category>Download Managers</Program_Specific_Category>
 <Program_Category_Class>Internet::Download Managers</Program_Category_Class>
 <Program_System_Requirements>Windows 10 or 11 (x64), macOS 11 or later (Apple Silicon or Intel), or Linux with glibc 2.35 or newer, such as Ubuntu 22.04+ (x86_64 or arm64). WebView2 on Windows is installed automatically.</Program_System_Requirements>
 <File_Info>
-<File_Size_Bytes>12305904</File_Size_Bytes>
-<File_Size_K>12017</File_Size_K>
-<File_Size_MB>11.74</File_Size_MB>
+<File_Size_Bytes>12315917</File_Size_Bytes>
+<File_Size_K>12027</File_Size_K>
+<File_Size_MB>11.75</File_Size_MB>
 </File_Info>
 <Expire_Info>
 <Has_Expire_Info>N</Has_Expire_Info>
