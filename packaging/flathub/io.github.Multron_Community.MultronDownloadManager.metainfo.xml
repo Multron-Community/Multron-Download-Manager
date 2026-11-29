@@ -49,6 +49,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.0.6" date="2026-11-29">
+      <description>
+        <p>The download window remembers the folder you choose, what to do when a download finishes and, if you like, the video quality and format. Its tabs scroll when they do not fit, and the first video download explains that FFmpeg and Deno are being set up, shows their progress and tries again when the download fails.</p>
+      </description>
+    </release>
     <release version="1.0.5" date="2026-11-28">
       <description>
         <p>The Updates page shows what an update is doing: a progress bar with percentage, download speed and time left, and a status line while it is checked and installed.</p>
