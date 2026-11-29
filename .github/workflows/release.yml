@@ -735,6 +735,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: main
+          ssh-key: ${{ secrets.FLATHUB_DEPLOY_KEY }}
       - name: Point the Flathub manifest at the release
         env:
           VERSION: ${{ needs.create-release.outputs.version }}
@@ -755,4 +756,4 @@ jobs:
             if git push origin HEAD:main; then exit 0; fi
             git pull --rebase origin main
           done
-          echo "::warning::Could not push the Flathub update to main (branch protection?). Run node scripts/flathub-update.mjs $VERSION and commit packaging/flathub by hand."
+          echo "::warning::Could not push the Flathub update to main. Check the FLATHUB_DEPLOY_KEY secret, its write access and the Deploy keys bypass on the main ruleset, or run node scripts/flathub-update.mjs $VERSION and commit packaging/flathub by hand."
