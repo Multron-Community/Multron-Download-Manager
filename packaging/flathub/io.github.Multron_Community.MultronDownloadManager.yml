@@ -27,16 +27,16 @@ modules:
         filename: multron-download-manager.deb
         only-arches:
           - x86_64
-        url: https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.0.5/Multron.Download.Manager_1.0.5_amd64.deb
-        sha256: 915ba7d58095bb8329373582184bd94b748bd068dda1a88f192d81f641504a13
+        url: https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.0.6/Multron.Download.Manager_1.0.6_amd64.deb
+        sha256: feff23f405805652591213842edb0530f8e1f5f8347a5b0303e98be5b18c5c19
         size: 14051104
 
       - type: extra-data
         filename: multron-download-manager.deb
         only-arches:
           - aarch64
-        url: https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.0.5/Multron.Download.Manager_1.0.5_arm64.deb
-        sha256: 285c03bb30c1e4b235ae2ad307ffcae1e5572988f512fe1ab189b07b5714aba8
+        url: https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.0.6/Multron.Download.Manager_1.0.6_arm64.deb
+        sha256: c335c2f1786052c645ce4bdbcef1ef299166741b1d972b7df984fb70a40aedc8
         size: 13498060
 
       - type: script
