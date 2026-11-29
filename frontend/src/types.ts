@@ -164,6 +164,12 @@ export interface Settings {
   sidebarLayout: SidebarGroup[];
   sidebarHidden: string[];
   sidebarContextMenu: boolean;
+  rememberDir: boolean;
+  rememberedDir: string;
+  askRememberFinish: boolean;
+  askOpenFile: boolean;
+  askOpenFolder: boolean;
+  askCloseWindow: boolean;
   progressWindow: boolean;
   siteOptions: boolean;
   siteRules: SiteRule[];

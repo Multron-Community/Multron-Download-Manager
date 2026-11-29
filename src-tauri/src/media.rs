@@ -246,6 +246,7 @@ pub struct Tools {
     pub dir: PathBuf,
     client: reqwest::Client,
     install_lock: tokio::sync::Mutex<()>,
+    ytdlp_lock: tokio::sync::Mutex<()>,
 }
 
 fn exe(name: &str) -> String {
@@ -333,6 +334,7 @@ impl Tools {
             dir,
             client,
             install_lock: tokio::sync::Mutex::new(()),
+            ytdlp_lock: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -401,7 +403,18 @@ impl Tools {
             g = self.install_lock.lock() => g,
             _ = cancel.cancelled() => bail!("cancelled"),
         };
-        self.fetch_deno(&on_progress, cancel).await
+        let mut attempt = 1;
+        loop {
+            match self.fetch_deno(&on_progress, cancel).await {
+                Ok(v) => return Ok(v),
+                Err(e) if attempt < INSTALL_ATTEMPTS && !cancel.is_cancelled() => {
+                    tracing::warn!("Deno install attempt {attempt} failed: {e:#}");
+                    retry_pause(attempt, cancel).await?;
+                    attempt += 1;
+                }
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     pub async fn update_deno(&self, on_progress: impl Fn(ToolProgress)) -> Result<bool> {
@@ -552,7 +565,11 @@ impl Tools {
     }
 
     pub async fn install_ytdlp(&self, on_progress: impl Fn(ToolProgress)) -> Result<String> {
-        let _guard = self.install_lock.lock().await;
+        let _guard = self.ytdlp_lock.lock().await;
+        self.fetch_ytdlp(&on_progress).await
+    }
+
+    async fn fetch_ytdlp(&self, on_progress: &impl Fn(ToolProgress)) -> Result<String> {
         tokio::fs::create_dir_all(&self.dir).await?;
         let url = format!(
             "https://github.com/{YTDLP_REPO}/releases/latest/download/{}",
@@ -563,7 +580,7 @@ impl Tools {
             &url,
             &tmp,
             "yt-dlp",
-            &on_progress,
+            on_progress,
             &CancellationToken::new(),
         )
         .await?;
@@ -588,8 +605,12 @@ impl Tools {
 
     pub async fn ensure_ytdlp(&self, on_progress: impl Fn(ToolProgress)) -> Result<PathBuf> {
         let path = self.ytdlp_path();
+        if path.is_file() {
+            return Ok(path);
+        }
+        let _guard = self.ytdlp_lock.lock().await;
         if !path.is_file() {
-            self.install_ytdlp(on_progress).await?;
+            self.fetch_ytdlp(&on_progress).await?;
         }
         Ok(path)
     }
@@ -606,7 +627,18 @@ impl Tools {
         if self.managed_ffmpeg().is_file() {
             return Ok(());
         }
-        self.fetch_ffmpeg(&on_progress, cancel).await
+        let mut attempt = 1;
+        loop {
+            match self.fetch_ffmpeg(&on_progress, cancel).await {
+                Ok(()) => return Ok(()),
+                Err(e) if attempt < INSTALL_ATTEMPTS && !cancel.is_cancelled() => {
+                    tracing::warn!("FFmpeg install attempt {attempt} failed: {e:#}");
+                    retry_pause(attempt, cancel).await?;
+                    attempt += 1;
+                }
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     fn ffmpeg_stamp_path(&self) -> PathBuf {
@@ -1112,6 +1144,15 @@ fn parse_info(v: &Value) -> MediaInfo {
             .or_else(|| v.get("filesize_approx"))
             .and_then(Value::as_u64),
         sizes: quality_sizes(v),
+    }
+}
+
+const INSTALL_ATTEMPTS: u32 = 3;
+
+async fn retry_pause(attempt: u32, cancel: &CancellationToken) -> Result<()> {
+    tokio::select! {
+        _ = tokio::time::sleep(Duration::from_secs(5 * u64::from(attempt))) => Ok(()),
+        _ = cancel.cancelled() => bail!("cancelled"),
     }
 }
 
@@ -2741,6 +2782,19 @@ mod tests {
         assert!(tools.managed_deno().is_file());
         let status = tools.status().await;
         assert_eq!(status.deno_version.as_deref(), Some(version.as_str()));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "downloads FFmpeg from GitHub"]
+    async fn live_installs_ffmpeg() {
+        let dir = PathBuf::from(std::env::var("MULTRON_TOOLS_DIR").expect("MULTRON_TOOLS_DIR"));
+        let tools = Tools::new(dir, reqwest::Client::new());
+        tools
+            .install_ffmpeg(|_| {}, &CancellationToken::new())
+            .await
+            .unwrap();
+        assert!(tools.managed_ffmpeg().is_file());
+        assert!(ffmpeg_version_of(&tools.managed_ffmpeg()).await.is_some());
     }
 
     #[tokio::test(flavor = "multi_thread")]

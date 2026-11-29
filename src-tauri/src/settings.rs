@@ -117,6 +117,12 @@ pub struct Settings {
     pub sidebar_layout: Vec<SidebarGroup>,
     pub sidebar_hidden: Vec<String>,
     pub sidebar_context_menu: bool,
+    pub remember_dir: bool,
+    pub remembered_dir: String,
+    pub ask_remember_finish: bool,
+    pub ask_open_file: bool,
+    pub ask_open_folder: bool,
+    pub ask_close_window: bool,
     pub shortcuts_enabled: bool,
     pub privacy_gpc: bool,
     pub privacy_hide_names: bool,
@@ -344,6 +350,12 @@ impl Default for Settings {
             sidebar_layout: Vec::new(),
             sidebar_hidden: Vec::new(),
             sidebar_context_menu: true,
+            remember_dir: false,
+            remembered_dir: String::new(),
+            ask_remember_finish: false,
+            ask_open_file: false,
+            ask_open_folder: false,
+            ask_close_window: false,
             shortcuts_enabled: true,
             privacy_gpc: false,
             privacy_hide_names: false,
@@ -823,6 +835,15 @@ impl Settings {
             .retain(|h| !h.is_empty() && h.len() <= 200 && h != "status:all");
         self.sidebar_hidden.sort();
         self.sidebar_hidden.dedup();
+        self.remembered_dir = self.remembered_dir.trim().chars().take(1024).collect();
+        if !self.remember_dir {
+            self.remembered_dir.clear();
+        }
+        if !self.ask_remember_finish {
+            self.ask_open_file = false;
+            self.ask_open_folder = false;
+            self.ask_close_window = false;
+        }
         if self.seed_ratio < 0.0 || !self.seed_ratio.is_finite() {
             self.seed_ratio = 0.0;
         }
@@ -1316,6 +1337,32 @@ mod tests {
         }
         .normalized();
         assert!(chosen.effects_off.is_empty());
+    }
+
+    #[test]
+    fn remembered_folder_is_kept_only_while_the_option_is_on() {
+        let on = Settings {
+            remember_dir: true,
+            remembered_dir: "  D:\\Videos  ".into(),
+            ..Settings::default()
+        }
+        .normalized();
+        assert!(on.remember_dir);
+        assert_eq!(on.remembered_dir, "D:\\Videos");
+        let off = Settings {
+            remember_dir: false,
+            remembered_dir: "D:\\Videos".into(),
+            ..Settings::default()
+        }
+        .normalized();
+        assert!(!off.remember_dir && off.remembered_dir.is_empty());
+        let empty = Settings {
+            remember_dir: true,
+            remembered_dir: " ".into(),
+            ..Settings::default()
+        }
+        .normalized();
+        assert!(empty.remember_dir && empty.remembered_dir.is_empty());
     }
 
     #[test]

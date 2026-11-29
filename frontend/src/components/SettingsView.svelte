@@ -27,7 +27,7 @@
     { id: 'connection', label: 'Connection', icon: 'link', keywords: 'threads connections parallel concurrent retries user agent' },
     { id: 'transfer', label: 'Transfer', icon: 'down', keywords: 'speed limit bandwidth queue' },
     { id: 'integrity', label: 'Integrity (SHA-256)', icon: 'hash', keywords: 'sha256 hash checksum verify' },
-    { id: 'browser', label: 'Browser Integration', icon: 'globe', keywords: 'extension bridge port chrome firefox edge' },
+    { id: 'browser', label: 'Browser Integration', icon: 'globe', keywords: 'extension bridge port chrome firefox edge download window remember folder save to open file open folder close window finished' },
     { id: 'media', label: 'Media (yt-dlp)', icon: 'film', keywords: 'youtube reddit instagram yt-dlp ffmpeg quality cookies' },
     { id: 'torrent', label: 'Torrent', icon: 'magnet', keywords: 'port listen tcp udp utp upnp dht lsd peers' },
     { id: 'trackers', label: 'Trackers', icon: 'list', parent: 'torrent', keywords: 'tracker announce scrape public' },
@@ -1633,6 +1633,21 @@
             {@render toggle('Ask before every download', 'On by default. Every download the browser extension sends opens its own small window, separate from the main window, where you can change the folder, the file name, the quality or the SHA-256. The download then starts in that window with its progress and details, and also appears in the main list.', draft.confirmBrowserDownloads, (v) => (draft!.confirmBrowserDownloads = v))}
             {@render toggle('Show only the options the site needs', 'On by default. On sites that only have sound, such as SoundCloud or Bandcamp, the extension menu and the new download window show only the audio formats, without video qualities or video formats.', draft.siteOptions, (v) => (draft!.siteOptions = v))}
             {@render toggle('Show the download icon in fullscreen videos', 'On by default. When a video plays in fullscreen, the browser extension shows a small download icon in the top-left corner. Its × button hides it on that page only; turn this off to hide it everywhere.', draft.fullscreenVideoButton, (v) => (draft!.fullscreenVideoButton = v))}
+            {@render group('Download window')}
+            {@render toggle('Remember the folder I choose', 'The new download window opens with the folder you saved to last time. Turn this off to forget it and use the default download folder again.', draft.rememberDir, (v) => { draft!.rememberDir = v; if (!v) draft!.rememberedDir = ''; })}
+            {#if draft.rememberDir && draft.rememberedDir}
+              <div class="pl-[42px] flex items-center gap-2 text-[11.5px] text-muted min-w-0">
+                <Icon name="folder" size={12} class="flex-shrink-0" />
+                <span class="truncate" title={draft.rememberedDir}>{draft.rememberedDir}</span>
+                <button type="button" class="btn !py-0.5 !px-2 !text-[11px] flex-shrink-0" onclick={() => (draft!.rememberedDir = '')}>{t('Forget')}</button>
+              </div>
+            {/if}
+            {@render toggle('Remember what to do when a download finishes', 'The choices on the When finished tab of the download window are kept for the next downloads.', draft.askRememberFinish, (v) => { draft!.askRememberFinish = v; if (!v) { draft!.askOpenFile = false; draft!.askOpenFolder = false; draft!.askCloseWindow = false; } })}
+            <div class="pl-[42px] {draft.askRememberFinish ? '' : 'opacity-45 pointer-events-none'}">
+              {@render toggle('Open the file when this download finishes', '', draft.askOpenFile, (v) => (draft!.askOpenFile = v))}
+              {@render toggle('Open its folder when this download finishes', '', draft.askOpenFolder, (v) => (draft!.askOpenFolder = v))}
+              {@render toggle('Close this window when this download finishes', '', draft.askCloseWindow, (v) => (draft!.askCloseWindow = v))}
+            </div>
             {@render group('Install the extension')}
             <p class="text-[12px] text-muted leading-relaxed">
               {t('The setup assistant finds your browsers, prepares the extension folder, opens the extensions page and connects the extension automatically.')}

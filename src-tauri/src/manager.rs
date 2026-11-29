@@ -606,6 +606,21 @@ impl Manager {
         let _ = self.app.emit(EVT_DOWNLOADS, self.views());
     }
 
+    fn tool_notice(&self, id: &str, key: &str) {
+        let message = self.word(key);
+        self.toast("info", message.clone());
+        if self.in_background() && self.settings().notifications {
+            crate::notice::push(
+                &self.app,
+                "tool",
+                self.word("tool_title"),
+                &message,
+                Some(id),
+                true,
+            );
+        }
+    }
+
     pub fn toast(&self, kind: &str, message: impl Into<String>) {
         let _ = self.app.emit(
             EVT_TOAST,
@@ -2354,6 +2369,7 @@ impl Manager {
 
         let mut ffmpeg = self.tools.ffmpeg_location();
         if ffmpeg.is_none() && crate::media::ffmpeg_auto_install() {
+            self.tool_notice(id, "need_ffmpeg");
             self.with_entry(id, |e| e.live.phase = Some("installing FFmpeg".into()));
             self.dirty.store(true, Ordering::Relaxed);
             let installed = self
@@ -2377,6 +2393,7 @@ impl Manager {
         }
         let mut js_runtime = self.tools.deno_location();
         if js_runtime.is_none() && media::is_youtube(&rec.url) && media::deno_auto_install() {
+            self.tool_notice(id, "need_deno");
             self.with_entry(id, |e| e.live.phase = Some("installing Deno".into()));
             self.dirty.store(true, Ordering::Relaxed);
             let installed = self

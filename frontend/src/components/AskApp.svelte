@@ -30,7 +30,18 @@
   let openFileWhenDone = $state(false);
   let openFolderWhenDone = $state(false);
   let closeWhenDone = $state(false);
+  let rememberFinish = $state(false);
   let wasDone = false;
+
+  async function saveFinish() {
+    const s = app.settings;
+    if (!s) return;
+    if (rememberFinish) {
+      await act(() => app.saveSettings({ ...s, askRememberFinish: true, askOpenFile: openFileWhenDone, askOpenFolder: openFolderWhenDone, askCloseWindow: closeWhenDone }));
+    } else if (s.askRememberFinish) {
+      await act(() => app.saveSettings({ ...s, askRememberFinish: false, askOpenFile: false, askOpenFolder: false, askCloseWindow: false }));
+    }
+  }
 
   const LIMIT_PRESETS = [64, 128, 256, 512, 1024, 2048, 5120];
   const THREAD_PRESETS = [1, 2, 4, 8, 16, 32, 64];
@@ -103,13 +114,29 @@
     await act(() => app.saveSettings({ ...app.settings!, whenDone: v as typeof app.settings.whenDone }));
   }
 
-  let pct = $derived(item ? percent(item.downloaded, item.total) : 0);
+  let tool = $derived(item?.status === 'active' && item.toolName ? item.toolName : null);
+  let pct = $derived(item ? (tool ? percent(item.toolDownloaded, item.toolTotal) : percent(item.downloaded, item.total)) : 0);
+  let barTotal = $derived(item ? (tool ? item.toolTotal : item.total) : 0);
+  const PHASES: Record<string, string> = {
+    preparing: 'Preparing',
+    metadata: 'Fetching metadata',
+    'installing FFmpeg': 'Installing FFmpeg',
+    'extracting FFmpeg': 'Extracting FFmpeg',
+    'installing Deno': 'Installing Deno',
+    'extracting Deno': 'Extracting Deno',
+    merging: 'Merging',
+    converting: 'Converting',
+    finishing: 'Finishing',
+    'waiting for network': 'Waiting for the network',
+    retrying: 'Reconnecting'
+  };
   let done = $derived(item?.status === 'completed');
   let failed = $derived(item?.status === 'failed');
   let statusText = $derived.by(() => {
     if (!item) return '';
     if (item.status === 'active' && item.phase === 'waiting for host') return t('Waiting (the site asks to wait)');
     if (item.status === 'active' && item.phase === 'refreshing link') return t('Refreshing the link');
+    if (item.status === 'active' && item.phase && PHASES[item.phase]) return t(PHASES[item.phase]);
     return { queued: t('Queued'), active: t('Downloading'), paused: t('Paused'), completed: t('Completed'), failed: t('Failed') }[item.status];
   });
 
@@ -173,6 +200,10 @@
       }
       const settings = got ? got[1] : watch![1];
       app.settings = settings;
+      rememberFinish = !!settings.askRememberFinish;
+      openFileWhenDone = rememberFinish && !!settings.askOpenFile;
+      openFolderWhenDone = rememberFinish && !!settings.askOpenFolder;
+      closeWhenDone = rememberFinish && !!settings.askCloseWindow;
       await setLanguage(settings.language);
       await applyAppearance(settings, true);
       if (document.documentElement.dataset.transparent !== 'true') {
@@ -213,8 +244,9 @@
         </div>
       </div>
 
+      <div class="ask-scroll flex-1 min-h-0 overflow-y-auto flex flex-col gap-4 -mr-3 pr-3">
       {#if item && (item.cloudState === 'threat' || item.cloudState === 'suspicious')}
-        <div class="rounded-[10px] overflow-hidden border border-bad/50">
+        <div class="rounded-[10px] overflow-hidden border border-bad/50 flex-shrink-0">
           <div class="px-3 py-2 flex items-center gap-2 text-[#fff] text-[12.5px] font-semibold" style="background: linear-gradient(135deg, #c62828, #ff5a4f)">
             <Icon name="shield" size={15} />{item.cloudState === 'threat' ? t('Threat found in a download') : t('Suspicious file')}
           </div>
@@ -230,14 +262,17 @@
         <div class="space-y-1.5">
           <div class="flex items-baseline justify-between text-[12px]">
             <span class={done ? 'text-ok' : failed ? 'text-bad' : 'text-muted'}>{statusText}</span>
-            <span class="mono text-[18px] font-semibold">{item.total ? `${pct.toFixed(pct >= 100 ? 0 : 1)}%` : ''}</span>
+            <span class="mono text-[18px] font-semibold">{barTotal ? `${pct.toFixed(pct >= 100 ? 0 : 1)}%` : ''}</span>
           </div>
           <div class="progress-track w-full h-[8px] rounded-full overflow-hidden">
             <div
-              class="h-full rounded-full transition-[width] duration-500 ease-out {done ? 'bg-ok' : failed ? 'bg-bad/70' : item.status === 'active' ? 'bg-accent progress-active' : 'bg-dim'} {item.status === 'active' && !item.total ? 'progress-live w-full' : ''}"
-              style={item.total || done ? `width: ${done ? 100 : pct}%` : ''}
+              class="h-full rounded-full transition-[width] duration-500 ease-out {done ? 'bg-ok' : failed ? 'bg-bad/70' : item.status === 'active' ? 'bg-accent progress-active' : 'bg-dim'} {item.status === 'active' && !barTotal ? 'progress-live w-full' : ''}"
+              style={barTotal || done ? `width: ${done ? 100 : pct}%` : ''}
             ></div>
           </div>
+          {#if tool}
+            <div class="text-[11.5px] text-accent">{t('{name} is downloaded once for video downloads: {size}', { name: tool, size: `${bytes(item.toolDownloaded)}${item.toolTotal ? ' / ' + bytes(item.toolTotal) : ''}` })}</div>
+          {/if}
         </div>
 
         <div class="flex items-center gap-1 border-b border-line -mb-1">
@@ -246,7 +281,7 @@
           {/each}
         </div>
         {#if tab === 'segments'}
-          <div class="download-card rounded-[10px] border border-line px-4 py-3 space-y-3 text-[12px] min-h-0 overflow-auto">
+          <div class="download-card rounded-[10px] border border-line px-4 py-3 space-y-3 text-[12px]">
             <div class="relative w-full h-[14px] bg-line rounded-[4px] overflow-hidden">
               {#each item.segments as s, i (i)}
                 <div class="absolute top-0 h-full bg-accent/85 border-r border-bg" style="left: {item.total ? (s.start / item.total) * 100 : 0}%; width: {item.total ? ((s.pos - s.start) / item.total) * 100 : 0}%"></div>
@@ -307,9 +342,10 @@
           </div>
         {:else if tab === 'finish'}
           <div class="download-card rounded-[10px] border border-line px-4 py-3 space-y-2 text-[12px]">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="check" bind:checked={openFileWhenDone} />{t('Open the file when this download finishes')}</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="check" bind:checked={openFolderWhenDone} />{t('Open its folder when this download finishes')}</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="check" bind:checked={closeWhenDone} />{t('Close this window when this download finishes')}</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="check" bind:checked={openFileWhenDone} onchange={saveFinish} />{t('Open the file when this download finishes')}</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="check" bind:checked={openFolderWhenDone} onchange={saveFinish} />{t('Open its folder when this download finishes')}</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="check" bind:checked={closeWhenDone} onchange={saveFinish} />{t('Close this window when this download finishes')}</label>
+            <label class="flex items-center gap-2 cursor-pointer pt-1.5 mt-0.5 border-t border-line/60 text-muted"><input type="checkbox" class="check" bind:checked={rememberFinish} onchange={saveFinish} />{t('Remember these choices for the next downloads')}</label>
             <div class="pt-2 mt-1 border-t border-line/60 flex items-center gap-2">
               <span class="text-muted">{t('When all downloads finish')}</span>
               <select class="field !h-[30px] !w-auto text-[12px]" value={app.settings?.whenDone ?? 'nothing'} onchange={(e) => setWhenDone(e.currentTarget.value)}>
@@ -359,9 +395,9 @@
         </div>
         {/if}
       {/if}
+      </div>
 
-      <div class="flex-1"></div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-shrink-0">
         {#if item && done}
           <button class="btn" onclick={() => act(() => api.showInFolder(item!.id))}><Icon name="folder" size={13} />{t('Show in folder')}</button>
           <div class="flex-1"></div>
