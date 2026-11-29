@@ -576,14 +576,8 @@ impl Tools {
             ytdlp_asset()
         );
         let tmp = self.dir.join(format!("{}.download", exe("yt-dlp")));
-        self.fetch_to(
-            &url,
-            &tmp,
-            "yt-dlp",
-            on_progress,
-            &CancellationToken::new(),
-        )
-        .await?;
+        self.fetch_to(&url, &tmp, "yt-dlp", on_progress, &CancellationToken::new())
+            .await?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
