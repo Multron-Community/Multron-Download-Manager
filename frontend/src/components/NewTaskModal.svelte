@@ -29,6 +29,7 @@
   let url = $state('');
   let filename = $state('');
   let dir = $state('');
+  let rememberDir = $state(false);
   let threads = $state(8);
   let speedLimit = $state(0);
   let sha256 = $state('');
@@ -80,6 +81,7 @@
     app.addOpen = false;
   }
   let container = $state('mp4-h264');
+  let keepQuality = $state(false);
   let playlist = $state(false);
 
   let preview = $state<TorrentPreview | null>(null);
@@ -112,7 +114,8 @@
     extra = p ?? {};
     url = p?.url ?? '';
     filename = p?.filename ?? '';
-    dir = p?.dir ?? s?.downloadDir ?? '';
+    rememberDir = !!s?.rememberDir;
+    dir = p?.dir || (s?.rememberDir ? s.rememberedDir : '') || s?.downloadDir || '';
     threads = p?.threads ?? s?.threads ?? 8;
     speedLimit = 0;
     sha256 = p?.sha256 ?? '';
@@ -126,6 +129,7 @@
     rememberLogin = true;
     quality = p?.quality ?? s?.mediaQuality ?? 'best';
     container = s?.mediaContainer ?? 'mp4-h264';
+    keepQuality = false;
     playlist = p?.playlist ?? false;
     probe = null;
     media = null;
@@ -213,6 +217,19 @@
     }
   }
 
+  async function keepFolderChoice() {
+    const s = app.settings;
+    if (!s) return;
+    let next = { ...s };
+    const folder = dir.trim();
+    if (rememberDir) next = { ...next, rememberDir: true, rememberedDir: folder || s.rememberedDir };
+    else if (!rememberDir) next = { ...next, rememberDir: false, rememberedDir: '' };
+    if (mode === 'media' && keepQuality) next = { ...next, mediaQuality: quality, mediaContainer: container };
+    if (next.rememberDir !== s.rememberDir || next.rememberedDir !== s.rememberedDir || next.mediaQuality !== s.mediaQuality || next.mediaContainer !== s.mediaContainer) {
+      await app.saveSettings(next);
+    }
+  }
+
   async function chooseDir() {
     const res = await openDialog({ directory: true, defaultPath: dir || undefined });
     if (typeof res === 'string') dir = res;
@@ -294,6 +311,7 @@
       const first = await addFromArchive(base, later);
       busy = false;
       if (first !== null) {
+        await keepFolderChoice();
         app.addOpen = false;
         if (first) onAdded?.(first);
         else onClose?.();
@@ -320,6 +338,7 @@
     const id = await app.addChecked(req);
     busy = false;
     if (id !== null) {
+      await keepFolderChoice();
       app.addOpen = false;
       if (id) onAdded?.(id);
       else onClose?.();
@@ -462,6 +481,9 @@
             <label class="flex items-center gap-2 text-[12px] col-span-2">
               <input type="checkbox" class="check" bind:checked={playlist} />{t('Download whole playlist')}
             </label>
+            <label class="flex items-center gap-2 text-[12px] col-span-2 text-muted">
+              <input type="checkbox" class="check" bind:checked={keepQuality} />{t('Use this quality and format for the next videos too')}
+            </label>
           </div>
         {:else}
           <div class="flex items-center gap-2">
@@ -520,9 +542,13 @@
         <div class="space-y-1.5">
           <label for="dir" class="label">{t('Save to')}</label>
           <div class="flex gap-2">
-            <input id="dir" class="field" bind:value={dir} />
+            <input id="dir" class="field" bind:value={dir} placeholder={app.settings?.downloadDir || t('Default download folder')} />
             <button type="button" class="btn" onclick={chooseDir}><Icon name="folder" size={13} />{t('Browse')}</button>
           </div>
+          <label class="flex items-center gap-2 text-[12px] text-muted cursor-pointer select-none pt-0.5">
+            <input type="checkbox" class="check" bind:checked={rememberDir} />
+            <span>{t('Remember this folder for the next downloads')}</span>
+          </label>
         </div>
 
         {#if mode === 'link' && !browsing && (app.settings?.askSha256 || showAdvanced)}

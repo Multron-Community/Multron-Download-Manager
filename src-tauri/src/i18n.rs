@@ -250,6 +250,9 @@ fn english(key: &str) -> &'static str {
         "partly_scanned" => "Partly scanned",
         "scan_not_finished" => "Scan not finished",
         "suspicious" => "Suspicious file",
+        "tool_title" => "Getting ready for video downloads",
+        "need_ffmpeg" => "FFmpeg is being downloaded once (about 200 MB). It joins video and audio for the best quality. Your download starts right after.",
+        "need_deno" => "Deno is being downloaded once (about 40 MB). YouTube needs it to read videos. Your download starts right after.",
         _ => "",
     }
 }
