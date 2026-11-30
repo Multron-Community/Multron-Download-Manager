@@ -469,16 +469,48 @@ impl Tools {
     }
 
     pub async fn ytdlp_version(&self) -> Option<String> {
+        self.run_ytdlp_version().await.ok()
+    }
+
+    async fn run_ytdlp_version(&self) -> Result<String> {
         let mut cmd = Command::new(self.ytdlp_path());
-        cmd.arg("--version").stdin(Stdio::null());
+        cmd.args(["--ignore-config", "--version"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .env("PYTHONIOENCODING", "utf-8")
+            .kill_on_drop(true);
         hide_console(&mut cmd);
-        let out = tokio::time::timeout(Duration::from_secs(20), cmd.output())
+        let out = tokio::time::timeout(Duration::from_secs(60), cmd.output())
             .await
-            .ok()?
-            .ok()?;
-        out.status
-            .success()
-            .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+            .map_err(|_| anyhow!("yt-dlp did not answer within 60 seconds"))?
+            .context("could not start yt-dlp")?;
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        if out.status.success() {
+            if let Some(v) = parse_ytdlp_version(&stdout).or_else(|| parse_ytdlp_version(&stderr)) {
+                return Ok(v);
+            }
+        }
+        let detail = stderr
+            .lines()
+            .chain(stdout.lines())
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .take(3)
+            .collect::<Vec<_>>()
+            .join(" | ");
+        tracing::warn!(
+            "yt-dlp --version gave no version (exit {:?}): {detail}",
+            out.status.code()
+        );
+        if detail.is_empty() {
+            bail!(
+                "yt-dlp started but printed nothing (exit code {}). Security software may be blocking it.",
+                out.status.code().map_or("unknown".to_string(), |c| c.to_string())
+            )
+        }
+        bail!("yt-dlp does not run on this system: {detail}")
     }
 
     pub async fn ytdlp_update(&self) -> ComponentUpdate {
@@ -590,11 +622,13 @@ impl Tools {
                 .context("yt-dlp is in use; wait for media downloads to finish and try again")?;
         }
         tokio::fs::rename(&tmp, &target).await?;
-        let version = self
-            .ytdlp_version()
-            .await
-            .ok_or_else(|| anyhow!("downloaded yt-dlp does not run on this system"))?;
-        Ok(version)
+        match self.run_ytdlp_version().await {
+            Ok(version) => Ok(version),
+            Err(e) => {
+                let _ = tokio::fs::remove_file(&target).await;
+                Err(e)
+            }
+        }
     }
 
     pub async fn ensure_ytdlp(&self, on_progress: impl Fn(ToolProgress)) -> Result<PathBuf> {
@@ -874,7 +908,7 @@ impl Tools {
     ) -> Result<MediaInfo> {
         let exe = self.ensure_ytdlp(|_| {}).await?;
         let mut cmd = Command::new(exe);
-        cmd.args(["--encoding", "utf-8"]);
+        cmd.args(["--ignore-config", "--encoding", "utf-8"]);
         cmd.args(["-J", "--flat-playlist", "--no-warnings", "--skip-download"]);
         apply_cookies(&mut cmd, cookies, browser);
         if let Some(referer) = referer.filter(|r| r.starts_with("http")) {
@@ -1164,6 +1198,19 @@ async fn ffmpeg_version_of(path: &Path) -> Option<String> {
     parse_ffmpeg_version(&String::from_utf8_lossy(&out.stdout))
 }
 
+fn parse_ytdlp_version(text: &str) -> Option<String> {
+    text.lines().map(str::trim).find_map(|line| {
+        let word = line.split_whitespace().next()?;
+        let parts: Vec<&str> = word.split('.').collect();
+        let ok = parts.len() >= 3
+            && parts[0].len() == 4
+            && parts
+                .iter()
+                .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()));
+        ok.then(|| word.to_string())
+    })
+}
+
 fn parse_ffmpeg_version(text: &str) -> Option<String> {
     let first = text.lines().next()?;
     let rest = first.trim().strip_prefix("ffmpeg version ")?;
@@ -1351,6 +1398,7 @@ fn output_template(job: &MediaJob) -> String {
 pub async fn extract(job: &MediaJob) -> Result<Value> {
     let mut cmd = Command::new(&job.exe);
     cmd.args([
+        "--ignore-config",
         "--encoding",
         "utf-8",
         "-J",
@@ -2107,7 +2155,7 @@ pub async fn run(
     mut on_event: impl FnMut(MediaEvent),
 ) -> Result<bool> {
     let mut cmd = Command::new(&job.exe);
-    cmd.args(["--encoding", "utf-8"]);
+    cmd.args(["--ignore-config", "--encoding", "utf-8"]);
     let template = output_template(&job);
     cmd.args(["--newline", "--no-quiet", "--progress", "--no-colors", "--continue", "--no-mtime", "--windows-filenames"])
         .args(["--progress-template", &format!(
@@ -2520,6 +2568,40 @@ mod tests {
             Some("7.1.2")
         );
         assert_eq!(parse_ffmpeg_version("ffprobe version 7.1"), None);
+    }
+
+    #[test]
+    fn reads_ytdlp_version_and_rejects_empty_output() {
+        assert_eq!(
+            parse_ytdlp_version(
+                "2026.11.23
+"
+            )
+            .as_deref(),
+            Some("2026.11.23")
+        );
+        assert_eq!(
+            parse_ytdlp_version("2026.11.23.235000 (nightly)").as_deref(),
+            Some("2026.11.23.235000")
+        );
+        assert_eq!(
+            parse_ytdlp_version(
+                "[debug] note
+2026.01.02
+"
+            )
+            .as_deref(),
+            Some("2026.01.02")
+        );
+        assert_eq!(parse_ytdlp_version(""), None);
+        assert_eq!(
+            parse_ytdlp_version(
+                "   
+"
+            ),
+            None
+        );
+        assert_eq!(parse_ytdlp_version("Usage: yt-dlp [OPTIONS]"), None);
     }
 
     #[test]

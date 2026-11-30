@@ -25,8 +25,8 @@
   --color-fg-soft: #dbe2eb;
   --color-primary-hover: #e2e2e6;
   --color-bad-soft: #ff8a84;
-  --color-scroll: #2c2c2e;
-  --color-scroll-hover: #48484a;
+  --color-scroll: #4a5466;
+  --color-scroll-hover: #6a768b;
 }
 
 @layer base {
@@ -215,7 +215,8 @@
   .grid-table th {
     position: sticky;
     top: 0;
-    background: var(--color-panel);
+    z-index: 1;
+    background: var(--color-panel-solid, var(--color-panel));
     color: var(--color-muted);
     font-weight: 500;
     text-align: left;

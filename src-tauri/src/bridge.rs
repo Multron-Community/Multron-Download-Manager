@@ -458,7 +458,7 @@ async fn sizes(
 async fn download(
     State(mgr): State<Arc<Manager>>,
     headers: HeaderMap,
-    Json(req): Json<AddRequest>,
+    Json(mut req): Json<AddRequest>,
 ) -> (StatusCode, Json<Value>) {
     let o = origin(&headers);
     if !paired(&mgr, o.as_deref()) {
@@ -482,6 +482,12 @@ async fn download(
             Json(
                 json!({ "error": "links to your local network are blocked in Settings → Security" }),
             ),
+        );
+    }
+    if mgr.check_browser_link(&mut req).await == crate::manager::LinkCheck::Browser {
+        return (
+            StatusCode::OK,
+            Json(json!({ "ok": false, "browser": true })),
         );
     }
     if let Some(existing) = mgr.find_duplicate(&req) {

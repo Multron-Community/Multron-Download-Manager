@@ -867,6 +867,52 @@ impl Manager {
         }
     }
 
+    pub async fn check_browser_link(&self, req: &mut AddRequest) -> LinkCheck {
+        let url = req.url.trim().to_string();
+        if req
+            .kind
+            .as_deref()
+            .is_some_and(|k| k != "auto" && k != "http")
+            || req.archive.is_some()
+            || detect_kind(&url) != Kind::Http
+            || !util::web_link(&url)
+            || resolver::service_name(&url).is_some()
+        {
+            return LinkCheck::Keep;
+        }
+        let rec = DownloadRecord {
+            referrer: req.referrer.clone(),
+            user_agent: req.user_agent.clone(),
+            cookie_header: cookie_header(&req.cookies, &url),
+            ..blank_record(&url)
+        };
+        let mut headers = self.request_headers(&rec);
+        let client = self.http.read().clone();
+        let check = async {
+            match engine::probe_with_fallback(&client, &url, &mut headers).await {
+                Ok(p) if !is_html(p.content_type.as_deref()) => Ok(None),
+                Ok(_) => match follow_download_page(&client, &url, &mut headers).await {
+                    Some((target, _)) => Ok(Some(target)),
+                    None => Err(()),
+                },
+                Err(e) => {
+                    tracing::info!("could not open {url} for the browser: {e:#}");
+                    Err(())
+                }
+            }
+        };
+        match tokio::time::timeout(Duration::from_secs(10), check).await {
+            Ok(Ok(Some(target))) => {
+                tracing::info!("browser link {url} leads to {target}");
+                req.referrer = Some(url);
+                req.url = target;
+                LinkCheck::Keep
+            }
+            Ok(Err(())) if req.browser_fallback => LinkCheck::Browser,
+            _ => LinkCheck::Keep,
+        }
+    }
+
     pub async fn check_link(
         &self,
         url: &str,
@@ -904,19 +950,29 @@ impl Manager {
         let result: Result<()> = async {
             let resolved = resolver::resolve(&client, &url).await?;
             let probe = engine::probe_with_fallback(&client, &resolved.url, &mut headers).await?;
+            if resolved.service.is_none() && is_html(probe.content_type.as_deref()) {
+                if let Some((target, file)) =
+                    follow_download_page(&client, &resolved.url, &mut headers).await
+                {
+                    info.url = target;
+                    info.filename = file.filename.or_else(|| util::filename_from_url(&info.url));
+                    info.total = file.total;
+                    info.resumable = file.resumable;
+                    info.content_type = file.content_type;
+                    return Ok(());
+                }
+                info.content_type = probe.content_type.clone();
+                if resolver::wanted_file_name(&url).is_some() {
+                    info.filename = util::filename_from_url(&url);
+                    bail!("this link opens a web page instead of the file");
+                }
+                info.kind = "media".into();
+                return Ok(());
+            }
             info.filename = resolved.filename.or(probe.filename);
             info.total = resolved.size.or(probe.total);
             info.resumable = probe.resumable;
             info.content_type = probe.content_type.clone();
-            if resolved.service.is_none()
-                && probe
-                    .content_type
-                    .as_deref()
-                    .map(|c| c.starts_with("text/html"))
-                    .unwrap_or(false)
-            {
-                info.kind = "media".into();
-            }
             Ok(())
         }
         .await;
@@ -1471,13 +1527,40 @@ impl Manager {
             rec.cookie_header = cookie_header(&req.cookies, &url);
             let mut headers = self.request_headers(&rec);
             let client = self.http.read().clone();
+            let mut page_instead_of_file = false;
             let probed = async {
                 let resolved = resolver::resolve(&client, &url).await?;
                 let probe =
                     engine::probe_with_fallback(&client, &resolved.url, &mut headers).await?;
+                if resolved.service.is_none() && is_html(probe.content_type.as_deref()) {
+                    if let Some((target, file)) =
+                        follow_download_page(&client, &resolved.url, &mut headers).await
+                    {
+                        tracing::info!("download page {url} leads to {target}");
+                        if rec.referrer.is_none() {
+                            rec.referrer = Some(url.clone());
+                        }
+                        rec.url = target.clone();
+                        let filename = file
+                            .filename
+                            .clone()
+                            .or_else(|| util::filename_from_url(&target));
+                        return anyhow::Ok((
+                            resolver::Resolved {
+                                filename,
+                                ..resolver::Resolved::direct(target, None)
+                            },
+                            file,
+                        ));
+                    }
+                    page_instead_of_file = resolver::wanted_file_name(&url).is_some();
+                }
                 anyhow::Ok((resolved, probe))
             }
             .await;
+            if page_instead_of_file {
+                bail!("this link opens a web page instead of the file; open it in the browser and start the download there");
+            }
             if headers.get(USER_AGENT).and_then(|v| v.to_str().ok()) == Some(engine::APP_USER_AGENT)
             {
                 rec.user_agent = Some(engine::APP_USER_AGENT.to_string());
@@ -4181,6 +4264,91 @@ fn restrict_to_user(dir: &Path) {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkCheck {
+    Keep,
+    Browser,
+}
+
+fn is_html(content_type: Option<&str>) -> bool {
+    content_type.is_some_and(|c| c.trim_start().to_ascii_lowercase().starts_with("text/html"))
+}
+
+const DOWNLOAD_PAGE_HOPS: usize = 4;
+const DOWNLOAD_PAGE_LIMIT: usize = 2 * 1024 * 1024;
+
+async fn read_page(client: &reqwest::Client, url: &str, headers: &HeaderMap) -> Option<String> {
+    let mut res = tokio::time::timeout(
+        Duration::from_secs(20),
+        client.get(url).headers(headers.clone()).send(),
+    )
+    .await
+    .ok()?
+    .ok()?
+    .error_for_status()
+    .ok()?;
+    if !is_html(
+        res.headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok()),
+    ) {
+        return None;
+    }
+    let mut body = Vec::new();
+    while let Ok(Ok(Some(chunk))) = tokio::time::timeout(Duration::from_secs(20), res.chunk()).await
+    {
+        body.extend_from_slice(&chunk);
+        if body.len() >= DOWNLOAD_PAGE_LIMIT {
+            break;
+        }
+    }
+    Some(String::from_utf8_lossy(&body).into_owned())
+}
+
+async fn follow_download_page(
+    client: &reqwest::Client,
+    url: &str,
+    headers: &mut HeaderMap,
+) -> Option<(String, engine::ProbeResult)> {
+    let wanted = resolver::wanted_file_name(url);
+    let mut page = url.to_string();
+    let mut seen = vec![page.clone()];
+    for _ in 0..DOWNLOAD_PAGE_HOPS {
+        let html = read_page(client, &page, headers).await?;
+        let mut next_page = None;
+        for target in resolver::download_page_targets(&html, &page, wanted.as_deref()) {
+            if seen.contains(&target) {
+                continue;
+            }
+            seen.push(target.clone());
+            let mut next = headers.clone();
+            if let Ok(v) = HeaderValue::from_str(&page) {
+                next.insert(REFERER, v);
+            }
+            match engine::probe_with_fallback(client, &target, &mut next).await {
+                Ok(probe) if !is_html(probe.content_type.as_deref()) => {
+                    *headers = next;
+                    let file = if util::web_link(&probe.final_url) {
+                        probe.final_url.clone()
+                    } else {
+                        target
+                    };
+                    return Some((file, probe));
+                }
+                Ok(_) => {
+                    next_page.get_or_insert(target);
+                }
+                Err(e) => {
+                    tracing::debug!("download page link {target} did not answer as a file: {e:#}");
+                    next_page.get_or_insert(target);
+                }
+            }
+        }
+        page = next_page?;
+    }
+    None
+}
+
 fn cookie_header(cookies: &[BrowserCookie], url: &str) -> Option<String> {
     let host = url::Url::parse(url).ok()?.host_str()?.to_ascii_lowercase();
     let parts: Vec<String> = cookies
@@ -4264,6 +4432,39 @@ pub async fn find_sha256(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "opens real download pages (VideoLAN, Eclipse, Apache)"]
+    async fn live_download_pages_lead_to_files() {
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::limited(10))
+            .build()
+            .unwrap();
+        let ua = Settings::default().user_agent;
+        let pages = [
+            ("https://get.videolan.org/vlc/3.0.24/win64/vlc-3.0.24-win64.exe", "vlc-3.0.24-win64.exe"),
+            ("https://get.videolan.org/vlc/3.0.24/macosx/vlc-3.0.24-universal.dmg", "vlc-3.0.24-universal.dmg"),
+            ("https://www.eclipse.org/downloads/download.php?file=/oomph/epp/2025-09/R/eclipse-inst-jre-win64.exe", "eclipse-inst-jre-win64.exe"),
+            ("https://www.apache.org/dyn/closer.lua/maven/maven-3/3.9.11/binaries/apache-maven-3.9.11-bin.zip", "apache-maven-3.9.11-bin.zip"),
+            ("https://www.gezginler.net/indir/i/1740/x64/", ".exe"),
+            ("https://www.gezginler.net/indir/i/2247/", ".exe"),
+            ("https://www.gezginler.net/indir/i/4182/", ".exe"),
+        ];
+        for (page, name) in pages {
+            let mut headers = HeaderMap::new();
+            headers.insert(USER_AGENT, HeaderValue::from_str(&ua).unwrap());
+            let (target, file) = follow_download_page(&client, page, &mut headers)
+                .await
+                .unwrap_or_else(|| panic!("no file found behind {page}"));
+            println!(
+                "{page}\n  -> {target} {:?} {:?} resumable={}",
+                file.total, file.content_type, file.resumable
+            );
+            assert!(target.ends_with(name), "{target}");
+            assert!(!is_html(file.content_type.as_deref()));
+            assert!(file.total.unwrap_or(0) > 1_000_000);
+        }
+    }
 
     #[test]
     fn sha_normalization() {

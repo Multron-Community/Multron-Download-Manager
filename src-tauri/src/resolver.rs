@@ -20,7 +20,7 @@ pub struct Resolved {
 }
 
 impl Resolved {
-    fn direct(url: impl Into<String>, service: Option<&'static str>) -> Self {
+    pub(crate) fn direct(url: impl Into<String>, service: Option<&'static str>) -> Self {
         Self {
             url: url.into(),
             filename: None,
@@ -190,6 +190,134 @@ fn attr(tag: &str, name: &str) -> Option<String> {
     let start = tag.find(&needle)? + needle.len();
     let end = tag[start..].find('"')? + start;
     Some(tag[start..end].to_string())
+}
+
+const PAGE_EXTENSIONS: &[&str] = &[
+    "php", "html", "htm", "shtml", "asp", "aspx", "jsp", "cgi", "lua", "pl", "py",
+];
+
+fn file_like(name: &str) -> bool {
+    match name.rsplit_once('.') {
+        Some((stem, ext)) => {
+            !stem.is_empty()
+                && !ext.is_empty()
+                && ext.len() <= 10
+                && ext.chars().all(|c| c.is_ascii_alphanumeric())
+                && !PAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str())
+        }
+        None => false,
+    }
+}
+
+fn last_segment(path: &str) -> &str {
+    path.trim_end_matches('/').rsplit('/').next().unwrap_or("")
+}
+
+fn percent_decode(s: &str) -> String {
+    url::form_urlencoded::parse(format!("x={}", s.replace('+', "%2B")).as_bytes())
+        .next()
+        .map(|(_, v)| v.into_owned())
+        .unwrap_or_else(|| s.to_string())
+}
+
+fn path_name(url: &Url) -> String {
+    percent_decode(last_segment(url.path()))
+}
+
+pub fn wanted_file_name(url: &str) -> Option<String> {
+    let parsed = Url::parse(url).ok()?;
+    let from_path = path_name(&parsed);
+    if file_like(&from_path) {
+        return Some(from_path);
+    }
+    parsed.query_pairs().find_map(|(_, v)| {
+        let name = last_segment(&v).to_string();
+        file_like(&name).then_some(name)
+    })
+}
+
+fn names_file(url: &Url, wanted: Option<&str>) -> bool {
+    match wanted {
+        Some(w) => {
+            path_name(url).eq_ignore_ascii_case(w)
+                || url
+                    .query_pairs()
+                    .any(|(_, v)| last_segment(&v).eq_ignore_ascii_case(w))
+        }
+        None => file_like(&path_name(url)),
+    }
+}
+
+fn absolute_link(page: &Url, raw: &str) -> Option<Url> {
+    let raw = html_unescape(raw.trim().trim_matches(|c| c == '\'' || c == '"'));
+    let mut u = page.join(&raw).ok()?;
+    u.set_fragment(None);
+    let mut here = page.clone();
+    here.set_fragment(None);
+    (matches!(u.scheme(), "http" | "https") && u != here).then_some(u)
+}
+
+fn meta_refresh_target(html: &str) -> Option<String> {
+    let tag = regex::Regex::new(r#"(?is)<meta[^>]*http-equiv\s*=\s*["']?refresh[^>]*>"#).ok()?;
+    let content = regex::Regex::new(r#"(?is)content\s*=\s*("([^"]*)"|'([^']*)')"#).ok()?;
+    let target = regex::Regex::new(r"(?is)url\s*=\s*(.+)$").ok()?;
+    let found = tag.find_iter(html).find_map(|t| {
+        let c = content.captures(t.as_str())?;
+        let value = c.get(2).or_else(|| c.get(3))?.as_str();
+        Some(target.captures(value)?.get(1)?.as_str().trim().to_string())
+    });
+    found
+}
+
+#[cfg(test)]
+fn download_page_target(html: &str, page: &str, wanted: Option<&str>) -> Option<String> {
+    download_page_targets(html, page, wanted).into_iter().next()
+}
+
+pub fn download_page_targets(html: &str, page: &str, wanted: Option<&str>) -> Vec<String> {
+    let Ok(page) = Url::parse(page) else {
+        return Vec::new();
+    };
+    let mut out: Vec<Url> = Vec::new();
+    let mut push = |u: Url| {
+        if !out.contains(&u) {
+            out.push(u);
+        }
+    };
+    if let Some(u) = meta_refresh_target(html).and_then(|t| absolute_link(&page, &t)) {
+        if wanted.is_none() || names_file(&u, wanted) || file_like(&path_name(&u)) {
+            push(u);
+        }
+    }
+    let attr = |pattern: &str| regex::Regex::new(pattern).ok();
+    if let Some(script) =
+        attr(r#"(?i)location(?:\.href)?\s*(?:=|\.replace\(|\.assign\()\s*["']([^"']+)["']"#)
+    {
+        script
+            .captures_iter(html)
+            .filter_map(|c| absolute_link(&page, c.get(1)?.as_str()))
+            .filter(|u| names_file(u, wanted))
+            .for_each(&mut push);
+    }
+    if let Some(frame) = attr(r#"(?is)<iframe[^>]*\bsrc\s*=\s*("([^"]*)"|'([^']*)')"#) {
+        frame
+            .captures_iter(html)
+            .filter_map(|c| absolute_link(&page, c.get(2).or_else(|| c.get(3))?.as_str()))
+            .filter(|u| u.host_str() == page.host_str())
+            .for_each(&mut push);
+    }
+    if wanted.is_some() {
+        if let Some(href) = attr(r#"(?i)\bhref\s*=\s*("([^"]*)"|'([^']*)')"#) {
+            let mut links: Vec<Url> = href
+                .captures_iter(html)
+                .filter_map(|c| absolute_link(&page, c.get(2).or_else(|| c.get(3))?.as_str()))
+                .filter(|u| names_file(u, wanted))
+                .collect();
+            links.sort_by_key(|u| !file_like(&path_name(u)));
+            links.into_iter().for_each(&mut push);
+        }
+    }
+    out.into_iter().take(6).map(|u| u.to_string()).collect()
 }
 
 fn html_unescape(s: &str) -> String {
@@ -399,6 +527,97 @@ mod tests {
         assert_eq!(
             url,
             "https://drive.usercontent.google.com/download?id=abc&confirm=t&uuid=u-1"
+        );
+    }
+
+    #[test]
+    fn follows_download_iframes_on_the_same_site() {
+        let page = "https://www.gezginler.net/indir/i/1740/x64/";
+        let html = r#"<a href="https://www.gezginler.net/indir/git.php?lid=1740&amp;x64=1&amp;token=abc">buraya tıklayın</a>
+            <iframe src="https://ads.example.com/frame"></iframe>
+            <iframe src="https://www.gezginler.net/indir/git.php?lid=1740&amp;x64=1&amp;token=abc" style="display:none"></iframe>"#;
+        assert_eq!(wanted_file_name(page), None);
+        assert_eq!(
+            download_page_targets(html, page, None),
+            vec!["https://www.gezginler.net/indir/git.php?lid=1740&x64=1&token=abc".to_string()]
+        );
+        let softpedia = r#"<meta http-equiv="refresh" content="5; url=https://files2.codecguide.com/K-Lite_Codec_Pack_2020_Standard.exe">
+            <script>function broken(){ location='https://www.softpedia.com/dyn-brokenlink.php?p=1'; }</script>"#;
+        assert_eq!(
+            download_page_target(
+                softpedia,
+                "https://www.softpedia.com/dyn-postdownload.php/2405/6b0d/354fe/0/1",
+                None
+            )
+            .as_deref(),
+            Some("https://files2.codecguide.com/K-Lite_Codec_Pack_2020_Standard.exe")
+        );
+    }
+
+    #[test]
+    fn finds_the_file_behind_download_pages() {
+        let vlc = "https://get.videolan.org/vlc/3.0.24/win64/vlc-3.0.24-win64.exe";
+        assert_eq!(
+            wanted_file_name(vlc).as_deref(),
+            Some("vlc-3.0.24-win64.exe")
+        );
+        let html = r#"<meta http-equiv="refresh" content="5;URL='https://mirror.example.org/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.exe'" />
+            <a href="https://other.example.org/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.exe">mirror</a>"#;
+        assert_eq!(
+            download_page_target(html, vlc, wanted_file_name(vlc).as_deref()).as_deref(),
+            Some("https://mirror.example.org/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.exe")
+        );
+
+        let eclipse = "https://www.eclipse.org/downloads/download.php?file=/oomph/epp/R/eclipse-inst-jre-win64.exe";
+        assert_eq!(
+            wanted_file_name(eclipse).as_deref(),
+            Some("eclipse-inst-jre-win64.exe")
+        );
+        let first = r#"<a href="/">Home</a><a href="download.php?file=/oomph/epp/R/eclipse-inst-jre-win64.exe&amp;mirror_id=1324">Download</a>"#;
+        assert_eq!(
+            download_page_target(first, eclipse, Some("eclipse-inst-jre-win64.exe")).as_deref(),
+            Some("https://www.eclipse.org/downloads/download.php?file=/oomph/epp/R/eclipse-inst-jre-win64.exe&mirror_id=1324")
+        );
+        let second = r#"<META HTTP-EQUIV="Refresh" CONTENT="0;URL=https://mirror.example.de/eclipse//oomph/epp/R/eclipse-inst-jre-win64.exe">"#;
+        assert_eq!(
+            download_page_target(
+                second,
+                "https://www.eclipse.org/downloads/download.php?file=/x&mirror_id=1",
+                Some("eclipse-inst-jre-win64.exe")
+            )
+            .as_deref(),
+            Some("https://mirror.example.de/eclipse//oomph/epp/R/eclipse-inst-jre-win64.exe")
+        );
+
+        let apache = "https://www.apache.org/dyn/closer.lua/maven/apache-maven-3.9.11-bin.zip";
+        let page = r#"<a href="https://www.apache.org/">ASF</a><a href="https://dlcdn.apache.org/maven/apache-maven-3.9.11-bin.zip">link</a>"#;
+        assert_eq!(
+            download_page_target(page, apache, wanted_file_name(apache).as_deref()).as_deref(),
+            Some("https://dlcdn.apache.org/maven/apache-maven-3.9.11-bin.zip")
+        );
+
+        let js = r#"<script>setTimeout(function(){ window.location.href = "/files/tool-2.1.msi"; }, 3000)</script>"#;
+        assert_eq!(
+            download_page_target(
+                js,
+                "https://example.org/get/tool-2.1.msi",
+                Some("tool-2.1.msi")
+            )
+            .as_deref(),
+            Some("https://example.org/files/tool-2.1.msi")
+        );
+
+        assert_eq!(wanted_file_name("https://example.org/watch?v=abc"), None);
+        assert_eq!(wanted_file_name("https://example.org/index.php"), None);
+        let sf = r#"<meta http-equiv="refresh" content="360"><a href="/">x</a>"#;
+        assert_eq!(
+            download_page_target(sf, "https://example.org/a/b/download", None),
+            None
+        );
+        let unrelated = r#"<a href="https://example.org/other-file.exe">other</a>"#;
+        assert_eq!(
+            download_page_target(unrelated, vlc, Some("vlc-3.0.24-win64.exe")),
+            None
         );
     }
 }

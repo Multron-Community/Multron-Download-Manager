@@ -84,13 +84,13 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/downloads-dark.png" alt="Multron Download Manager: downloads list with the live 8-connection segment view" width="900" />
+  <img src="docs/screenshots/downloads-dark.png" alt="Multron Download Manager: downloads list with the live 32-connection segment view" width="900" />
 </p>
 ---
 
 | | |
 |---|---|
-| <img src="docs/screenshots/downloads-dark.png" alt="Downloads with the segment view" /> | <img src="docs/screenshots/torrent-dark.png" alt="Torrent seeding with tracker, DHT and LSD sources" /> |
+| <img src="docs/screenshots/downloads-dark.png" alt="Downloads with the segment view" /> | <img src="docs/screenshots/torrent-dark.png" alt="Torrent download with tracker, DHT and LSD sources" /> |
 | **Downloads** — every connection writes to its own range; the progress bar fills from start to end, and the *Segments* tab shows each connection’s range live. | **Torrents** — seeding with tracker, DHT and LSD sources, peers, pieces and more. |
 | <img src="docs/screenshots/settings-light.png" alt="Appearance settings in the light theme" /> | <img src="docs/screenshots/security-dark.png" alt="Security settings with the security level, SmartScreen and safer download options" /> |
 | **Appearance** — light, dark or system theme, brightness for each theme, accent colours and transparency. | **Security** — security level from Basic to Strict, SmartScreen mark, safer downloads, safe opening of programs, extension approval, TLS and redirect rules. |
@@ -353,6 +353,7 @@ cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ig
 | Google Drive files and Docs/Sheets/Slides | Resolved to the direct download (large-file warning handled) |
 | MEGA file links (`mega.nz/file/…#key`) | Downloaded with the multi-connection engine and decrypted on the fly |
 | Dropbox, MediaFire, Pixeldrain, GitHub blob links | Rewritten to their direct download URLs |
+| "Your download starts in a few seconds" pages (VideoLAN, SourceForge-style mirrors, Softpedia, download portals, Eclipse, Apache, …) | The app follows the page (redirect, script, download frame or mirror link) to the real file; if a site blocks apps, the browser opens the page and the extension catches the file |
 | Magnet links and `.torrent` files/URLs | Built-in BitTorrent client |
 | Anything else your browser can download | The extension hands the final URL + cookies to the app |
 
