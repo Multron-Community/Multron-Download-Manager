@@ -584,6 +584,7 @@ export interface SourceRow {
   completed: number | null;
   next: number | null;
   interval: number | null;
+  error?: string | null;
 }
 
 export interface PeerRow {

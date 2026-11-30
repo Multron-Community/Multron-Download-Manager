@@ -111,6 +111,7 @@ pub struct SourceRow {
     pub completed: Option<u32>,
     pub next: Option<u64>,
     pub interval: Option<u64>,
+    pub error: Option<String>,
     #[serde(skip)]
     next_at: i64,
     #[serde(skip)]
@@ -912,6 +913,7 @@ impl TorrentEngine {
         match result {
             Ok(s) => {
                 row.status = "OK".into();
+                row.error = None;
                 row.seeds = Some(s.seeds);
                 row.leechers = Some(s.leechers);
                 row.completed = Some(s.completed);
@@ -919,7 +921,8 @@ impl TorrentEngine {
                 row.next_at = now_ms() + (SCRAPE_INTERVAL_SECS * 1000) as i64;
             }
             Err(e) => {
-                row.status = format!("Error: {e}");
+                row.status = "No statistics from this tracker".into();
+                row.error = Some(format!("{e:#}"));
                 row.next_at = now_ms() + (SCRAPE_INTERVAL_SECS * 2000) as i64;
             }
         }

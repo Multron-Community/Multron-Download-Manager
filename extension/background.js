@@ -377,6 +377,7 @@ async function send(req) {
     pingCache.at = 0;
     return false;
   }
+  if (r.ok && r.data?.browser) return 'browser';
   if (!r.ok) {
     notify(r.data?.error ?? tr('The app rejected the download (HTTP $1).', r.status));
     return false;
@@ -794,9 +795,10 @@ async function takeOver(item, url, giveBack) {
     kind: url.toLowerCase().split('?')[0].endsWith('.torrent') ? 'torrent' : 'auto',
     filename,
     referrer: item.referrer || null,
-    total: item.totalBytes > 0 ? item.totalBytes : null
+    total: item.totalBytes > 0 ? item.totalBytes : null,
+    browserFallback: true
   });
-  if (!ok) {
+  if (ok !== true) {
     ownDownloads.add(url);
     chrome.downloads.download({ url }).catch(() => ownDownloads.delete(url));
   }
@@ -931,13 +933,14 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         reply(await grabPage(msg.tabId, msg.pages));
         break;
       case 'link-download': {
-        const payload = { referrer: sender?.tab?.url ?? null, ...msg.payload };
+        const payload = { referrer: sender?.tab?.url ?? null, ...msg.payload, browserFallback: true };
         if (!(await ensureRunning())) {
           ownDownloads.add(payload.url);
           chrome.downloads.download({ url: payload.url }).catch(() => ownDownloads.delete(payload.url));
           reply('browser');
         } else {
-          reply(await send(payload));
+          const result = await send(payload);
+          reply(result === 'browser' ? 'navigate' : result);
         }
         break;
       }

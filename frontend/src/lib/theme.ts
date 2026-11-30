@@ -79,8 +79,8 @@ const PALETTES: Record<ThemeName, Palette> = {
     bad: '#ff5a52',
     'bad-soft': '#ff8a84',
     seed: '#7d8cff',
-    scroll: '#2c2c2e',
-    'scroll-hover': '#48484a'
+    scroll: '#4a5466',
+    'scroll-hover': '#6a768b'
   },
   light: {
     bg: '#e3e7ed',
@@ -105,8 +105,8 @@ const PALETTES: Record<ThemeName, Palette> = {
     bad: '#d70015',
     'bad-soft': '#d70015',
     seed: '#5856d6',
-    scroll: '#c8c8ce',
-    'scroll-hover': '#a8a8ae'
+    scroll: '#a3a8b2',
+    'scroll-hover': '#7f8591'
   }
 };
 
@@ -366,6 +366,7 @@ export async function applyAppearance(a: Appearance, windowEffect = true) {
       if (name === 'bg' && a.motion !== 'off') alpha = 0.9;
     }
     root.style.setProperty(`--color-${name}`, css(color, alpha));
+    if ((SURFACES as readonly string[]).includes(name)) root.style.setProperty(`--color-${name}-solid`, css(color));
   }
   const windowColor = mix(rgb(palette.bg), accent, level.tint);
   root.style.setProperty('--color-window', css(windowColor, effectActive ? level.window : 1));

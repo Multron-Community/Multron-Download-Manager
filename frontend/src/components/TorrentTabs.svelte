@@ -232,7 +232,7 @@
           <tr>
             <td>{kindLabel[row.kind] ?? row.kind}</td>
             <td class="mono" title={row.details}>{row.details}</td>
-            <td class={row.status.startsWith('Error') ? 'text-bad' : row.status === 'OK' || row.status.startsWith('Online') || row.status === 'Enabled' ? 'text-ok' : 'text-muted'} title={row.status}>{row.status}</td>
+            <td class={row.status.startsWith('Error') ? 'text-bad' : row.status === 'OK' || row.status.startsWith('Online') || row.status === 'Enabled' ? 'text-ok' : 'text-muted'} title={row.error ?? row.status}>{row.status}</td>
             <td>{row.peers ?? ''}</td>
             <td>{row.seeds ?? ''}</td>
             <td>{row.leechers ?? ''}</td>

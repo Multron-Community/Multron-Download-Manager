@@ -83,13 +83,13 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/downloads-dark.png" alt="Multron Download Manager: canlı 8 bağlantılı parça görünümüyle indirme listesi" width="900" />
+  <img src="docs/screenshots/downloads-dark.png" alt="Multron Download Manager: canlı 32 bağlantılı parça görünümüyle indirme listesi" width="900" />
 </p>
 ---
 
 | | |
 |---|---|
-| <img src="docs/screenshots/downloads-dark.png" alt="Parça görünümü ile indirmeler" /> | <img src="docs/screenshots/torrent-dark.png" alt="Tracker, DHT ve LSD kaynaklarıyla torrent gönderme" /> |
+| <img src="docs/screenshots/downloads-dark.png" alt="Parça görünümü ile indirmeler" /> | <img src="docs/screenshots/torrent-dark.png" alt="Tracker, DHT ve LSD kaynaklarıyla torrent indirme" /> |
 | **İndirmeler** — her bağlantı kendi aralığına yazar; ilerleme çubuğu baştan sona dolar ve *Parçalar* sekmesi her bağlantının aralığını canlı olarak gösterir. | **Torrentler** — izleyici (tracker), DHT ve LSD kaynakları, eşler (peers), parçalar (pieces) ve daha fazlasıyla besleme (seeding). |
 | <img src="docs/screenshots/settings-light.png" alt="Açık temada görünüm ayarları" /> | <img src="docs/screenshots/security-dark.png" alt="Güvenlik düzeyi, SmartScreen ve daha güvenli indirme seçenekleriyle güvenlik ayarları" /> |
 | **Görünüm** — açık, koyu veya sistem teması, her tema için parlaklık, vurgu renkleri ve saydamlık. | **Güvenlik** — Temel'den Katı'ya güvenlik düzeyi, SmartScreen işareti, daha güvenli indirmeler, programların güvenli açılması, eklenti onayı, TLS ve yönlendirme kuralları. |
@@ -352,6 +352,7 @@ cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ig
 | Google Drive dosyaları ve Docs/Sheets/Slides | Doğrudan indirmeye dönüştürülür (büyük dosya uyarısı işlenir) |
 | MEGA dosya bağlantıları (`mega.nz/file/…#key`) | Çoklu bağlantı motoru ile indirilir ve anında şifresi çözülür |
 | Dropbox, MediaFire, Pixeldrain, GitHub blob bağlantıları | Doğrudan indirme URL'lerine dönüştürülür |
+| "İndirmeniz birkaç saniye içinde başlayacak" sayfaları (VideoLAN, ayna listeleri, Softpedia, Gezginler gibi program siteleri, Eclipse, Apache, …) | Uygulama sayfayı (yönlendirme, betik, indirme çerçevesi veya ayna bağlantısı) gerçek dosyaya kadar izler; site uygulamaları engelliyorsa sayfayı tarayıcı açar ve eklenti dosyayı yakalar |
 | Magnet bağlantıları ve `.torrent` dosyaları/URL'leri | Yerleşik BitTorrent istemcisi |
 | Tarayıcınızın indirebileceği diğer her şey | Eklenti, nihai URL + çerezleri uygulamaya teslim eder |
 
