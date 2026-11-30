@@ -281,13 +281,13 @@
           {/each}
         </div>
         {#if tab === 'segments'}
-          <div class="download-card rounded-[10px] border border-line px-4 py-3 space-y-3 text-[12px]">
-            <div class="relative w-full h-[14px] bg-line rounded-[4px] overflow-hidden">
+          <div class="download-card rounded-[10px] border border-line px-4 py-3 text-[12px] flex flex-col gap-3 flex-1 min-h-[150px]">
+            <div class="relative w-full h-[14px] bg-line rounded-[4px] overflow-hidden flex-shrink-0">
               {#each item.segments as s, i (i)}
                 <div class="absolute top-0 h-full bg-accent/85 border-r border-bg" style="left: {item.total ? (s.start / item.total) * 100 : 0}%; width: {item.total ? ((s.pos - s.start) / item.total) * 100 : 0}%"></div>
               {/each}
             </div>
-            <div class="grid grid-cols-2 gap-x-5 gap-y-1.5">
+            <div class="segment-list grid grid-cols-2 gap-x-5 gap-y-1.5 content-start flex-1 min-h-0 overflow-y-auto -mr-2 pr-2">
               {#each item.segments as s, i (i)}
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="text-dim mono w-[22px] text-right">{i + 1}</span>

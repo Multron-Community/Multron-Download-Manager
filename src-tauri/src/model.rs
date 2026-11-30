@@ -283,6 +283,7 @@ pub struct AddRequest {
     pub stream: bool,
     pub archive: Option<crate::remote_archive::Pick>,
     pub archive_folders: bool,
+    pub browser_fallback: bool,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]

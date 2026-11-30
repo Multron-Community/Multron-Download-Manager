@@ -1349,7 +1349,14 @@
               type: 'link-download',
               payload: { url: a.href, kind: 'auto', filename: a.getAttribute('download') || null, pageTitle: document.title }
             })
-            .then((r) => toast(r === 'browser' ? tr('Multron Download Manager is not running: downloading in the browser') : r ? tr('Sent to Multron Download Manager') : tr('Multron Download Manager did not accept the download'), !!r));
+            .then((r) => {
+              if (r === 'navigate') {
+                if (a.target === '_blank' && window.open(a.href, '_blank', 'noopener')) return;
+                location.assign(a.href);
+                return;
+              }
+              toast(r === 'browser' ? tr('Multron Download Manager is not running: downloading in the browser') : r ? tr('Sent to Multron Download Manager') : tr('Multron Download Manager did not accept the download'), !!r);
+            });
         },
         true
       );

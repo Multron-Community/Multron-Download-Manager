@@ -77,7 +77,7 @@
       <button class="icon-btn" aria-label={t('Close')} onclick={() => (app.selectedId = null)}><Icon name="x" size={13} /></button>
     </div>
 
-    <div class="flex-1 overflow-auto p-4 min-h-0 text-[12px]">
+    <div class="flex-1 overflow-auto min-h-0 text-[12px] {tab === 'segments' && item.total && item.segments.length ? '' : 'p-4'}">
       {#if tab === 'general'}
         <div class="details-grid grid grid-cols-[150px_1fr] max-w-[980px] rounded-[10px] border border-line overflow-hidden">
           <span class="text-muted">URL</span>
@@ -143,11 +143,14 @@
         </div>
       {:else if tab === 'segments'}
         {#if item.total && item.segments.length}
-          <div class="relative w-full h-[18px] bg-line rounded-[4px] overflow-hidden mb-3">
-            {#each item.segments as s}
-              <div class="absolute top-0 h-full bg-accent/85 border-r border-bg" style="left: {(s.start / item.total) * 100}%; width: {((s.pos - s.start) / item.total) * 100}%"></div>
-            {/each}
+          <div class="px-4 pt-4 pb-3">
+            <div class="relative w-full h-[18px] bg-line rounded-[4px] overflow-hidden">
+              {#each item.segments as s}
+                <div class="absolute top-0 h-full bg-accent/85 border-r border-bg" style="left: {(s.start / item.total) * 100}%; width: {((s.pos - s.start) / item.total) * 100}%"></div>
+              {/each}
+            </div>
           </div>
+          <div class="px-4 pb-3">
           <table class="grid-table">
             <thead><tr><th>#</th><th>{t('Start')}</th><th>{t('End')}</th><th>{t('Downloaded')}</th><th>{t('Progress')}</th></tr></thead>
             <tbody>
@@ -166,6 +169,7 @@
               {/each}
             </tbody>
           </table>
+          </div>
         {:else}
           <p class="text-muted">{t('This download uses a single connection (the server does not support byte ranges or has not been probed yet).')}</p>
         {/if}
