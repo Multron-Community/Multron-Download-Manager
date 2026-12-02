@@ -16,6 +16,8 @@
   let tool = $derived(item.status === 'active' && item.toolName ? item.toolName : null);
   let pct = $derived(tool ? percent(item.toolDownloaded, item.toolTotal) : percent(item.downloaded, item.total));
   let barTotal = $derived(tool ? item.toolTotal : item.total);
+  let extracting = $derived(item.extractState === 'extracting');
+  let extractPct = $derived(item.extractTotal ? Math.min(100, ((item.extractDone ?? 0) / item.extractTotal) * 100) : 0);
   let checked = $derived(app.checked.includes(item.id));
   let flash = $state<'' | 'done' | 'fail'>('');
   let lastStatus: string | null = null;
@@ -143,34 +145,69 @@
     } else await app.run(() => api.resume(item.id));
   }
 
-  let dragFrom: { x: number; y: number } | null = null;
+  let dragFrom: { x: number; y: number; pointer: number } | null = null;
   let dragged = false;
+  let dragEl: HTMLElement | null = null;
+  let dragging = false;
   function dragDown(e: PointerEvent) {
     dragged = false;
     dragFrom = null;
-    if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey || item.status !== 'completed' || app.platform !== 'windows') return;
+    if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) return;
     if ((e.target as Element | null)?.closest('button, a, input, select, textarea')) return;
-    dragFrom = { x: e.clientX, y: e.clientY };
+    dragFrom = { x: e.clientX, y: e.clientY, pointer: e.pointerId };
+    dragEl = e.currentTarget as HTMLElement;
+  }
+  function dragIds() {
+    return app.checked.includes(item.id) ? [...app.checked] : [item.id];
+  }
+  function categoryAt(x: number, y: number): string | null {
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-item^="cat:"]');
+    return el?.dataset.item?.slice(4) ?? null;
+  }
+  function outside(e: PointerEvent) {
+    return e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth - 1 || e.clientY >= window.innerHeight - 1;
   }
   function dragMove(e: PointerEvent) {
-    if (!dragFrom) return;
+    if (dragging && app.itemDrag) {
+      if ((e.buttons & 1) === 0) return dragEnd();
+      if (outside(e) && app.platform === 'windows') {
+        const files = app.downloads.filter((d) => app.itemDrag!.ids.includes(d.id) && d.status === 'completed').map((d) => d.id);
+        if (files.length) {
+          app.itemDrag = null;
+          dragging = false;
+          api
+            .dragOut(files)
+            .then((n) => n === 0 && app.toast('warning', t('This file cannot be dragged out: it is missing, in quarantine or marked as a threat.')))
+            .catch((err) => app.toast('error', String(err)));
+          return;
+        }
+      }
+      app.itemDrag = { ...app.itemDrag, x: e.clientX, y: e.clientY, over: categoryAt(e.clientX, e.clientY) };
+      return;
+    }
+    if (!dragFrom || e.type !== 'pointermove') return;
     if ((e.buttons & 1) === 0) {
       dragFrom = null;
       return;
     }
-    if (e.type === 'pointermove' && Math.hypot(e.clientX - dragFrom.x, e.clientY - dragFrom.y) < 6) return;
-    dragFrom = null;
+    if (Math.hypot(e.clientX - dragFrom.x, e.clientY - dragFrom.y) < 6) return;
     dragged = true;
+    dragging = true;
     window.getSelection()?.removeAllRanges();
-    const ids = app.checked.includes(item.id) ? app.checkedItems.filter((d) => d.status === 'completed').map((d) => d.id) : [item.id];
-    api
-      .dragOut(ids)
-      .then((n) => n === 0 && app.toast('warning', t('This file cannot be dragged out: it is missing, in quarantine or marked as a threat.')))
-      .catch((err) => app.toast('error', String(err)));
+    dragFrom = null;
+    const ids = dragIds();
+    app.itemDrag = { ids, label: ids.length > 1 ? t('{count} downloads', { count: ids.length }) : item.name, x: e.clientX, y: e.clientY, over: categoryAt(e.clientX, e.clientY) };
+  }
+  function dragEnd() {
+    const drag = app.itemDrag;
+    dragFrom = null;
+    dragging = false;
+    app.itemDrag = null;
+    if (drag?.over) app.dropOnCategory(drag.ids, drag.over);
   }
 </script>
 
-<svelte:window onclick={() => (speedMenu = false)} />
+<svelte:window onclick={() => (speedMenu = false)} onpointermove={(e) => (dragFrom || dragging) && dragMove(e)} onpointerup={() => { dragFrom = null; if (dragging) dragEnd(); }} />
 
 <div
   role="button"
@@ -184,9 +221,8 @@
   }}
   onmousedown={(e) => e.shiftKey && e.preventDefault()}
   onpointerdown={dragDown}
-  onpointermove={dragMove}
-  onpointerleave={dragMove}
-  ondragstart={(e) => item.status === 'completed' && e.preventDefault()}
+  onpointercancel={() => { dragFrom = null; dragging = false; app.itemDrag = null; }}
+  ondragstart={(e) => e.preventDefault()}
   onkeydown={(e) => e.key === 'Enter' && (app.selectedId = item.id)}
   ondblclick={openOnDoubleClick}
   data-state={item.cloudState === 'threat' || item.quarantined ? 'threat' : item.status}
@@ -280,7 +316,7 @@
             <button type="button" class="flex items-center gap-1 text-warn hover:underline cursor-pointer" title={t('This file is in quarantine. You can restore it in Settings → Multron Cloud.')} onclick={(e) => { e.stopPropagation(); app.settingsSection = 'cloud'; app.view = 'settings'; }} ondblclick={(e) => e.stopPropagation()}><Icon name="lock" size={11} />{t('In quarantine')}</button>
           {/if}
           {#if item.extractState === 'extracting'}
-            <span class="flex items-center gap-1 text-accent"><Icon name="archive" size={11} />{t('Extracting…')}</span>
+            <span class="flex items-center gap-1 text-accent whitespace-nowrap"><Icon name="archive" size={11} />{item.extractTotal ? t('Extracting {percent}%', { percent: extractPct.toFixed(extractPct >= 10 ? 0 : 1) }) : t('Extracting…')}</span>
           {:else if item.extractState === 'waiting'}
             <span class="flex items-center gap-1 text-dim" title={t('The archive is extracted when all of its parts have finished.')}><Icon name="archive" size={11} />{t('Waiting for the other parts')}</span>
           {:else if item.extractState === 'done'}
@@ -404,6 +440,21 @@
     </div>
   </div>
 
+  {#if extracting}
+    <div class="flex flex-col gap-1.5 -mt-1">
+      <div class="progress-track relative w-full h-[5px] rounded-[3px] overflow-hidden">
+        <div class="h-full rounded-[3px] transition-[width] duration-500 ease-out bg-accent progress-active {item.extractTotal ? '' : 'progress-live w-full'}" style={item.extractTotal ? `width: ${extractPct}%` : ''}></div>
+      </div>
+      <div class="flex items-center gap-2 text-[11px] text-dim min-w-0">
+        {#if item.extractTotal}<span class="mono whitespace-nowrap">{bytes(item.extractDone ?? 0)} / {bytes(item.extractTotal)}</span>{/if}
+        {#if item.extractFilesTotal}<span class="whitespace-nowrap">· {t('{done} / {total} files', { done: item.extractFiles ?? 0, total: item.extractFilesTotal })}</span>{:else if item.extractFiles}<span class="whitespace-nowrap">· {t('{count} files', { count: item.extractFiles })}</span>{/if}
+        {#if item.extractSpeed}<span class="whitespace-nowrap">· {speed(item.extractSpeed)}</span>{/if}
+        {#if item.extractEta}<span class="whitespace-nowrap">· {t('{time} left', { time: duration(item.extractEta) })}</span>{/if}
+        {#if (item.extractCount ?? 0) > 1}<span class="whitespace-nowrap">· {t('Archive {index} of {count}', { index: item.extractIndex ?? 1, count: item.extractCount ?? 1 })}</span>{/if}
+        {#if item.extractFile}<span class="truncate min-w-0" title={item.extractFile}>· {item.extractFile}</span>{/if}
+      </div>
+    </div>
+  {/if}
   {#if item.status !== 'completed'}
     <div class="progress-track relative w-full h-[5px] rounded-[3px] overflow-hidden">
       <div

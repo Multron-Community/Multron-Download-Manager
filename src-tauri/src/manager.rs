@@ -1149,6 +1149,49 @@ impl Manager {
         }
     }
 
+    pub fn set_download_category(&self, ids: &[String], category: Option<String>) -> Result<()> {
+        let category = category
+            .map(|c| c.trim().to_string())
+            .filter(|c| !c.is_empty());
+        if let Some(c) = &category {
+            let builtin = [
+                "video",
+                "music",
+                "documents",
+                "archives",
+                "programs",
+                "images",
+                "other",
+            ]
+            .contains(&c.as_str());
+            let custom = c.strip_prefix("custom:").is_some_and(|name| {
+                self.settings()
+                    .custom_categories
+                    .iter()
+                    .any(|x| x.name == name)
+            });
+            if !builtin && !custom {
+                bail!("this category does not exist");
+            }
+        }
+        let mut changed = 0;
+        for id in ids {
+            if self
+                .with_entry(id, |e| e.rec.category_override = category.clone())
+                .is_some()
+            {
+                changed += 1;
+            }
+        }
+        if changed == 0 {
+            bail!("download not found");
+        }
+        self.mark_dirty();
+        self.save_needed.store(true, Ordering::Relaxed);
+        self.emit_now();
+        Ok(())
+    }
+
     pub fn set_download_meta(&self, id: &str, tags: Vec<String>, note: String) -> Result<()> {
         self.record(id)?;
         let tags: Vec<String> = tags
@@ -4192,6 +4235,7 @@ fn blank_record(url: &str) -> DownloadRecord {
         hash_state: HashState::None,
         validator: None,
         archive: None,
+        category_override: None,
     }
 }
 

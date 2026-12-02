@@ -453,6 +453,12 @@ pub fn set_download_meta(mgr: Mgr<'_>, id: String, tags: Vec<String>, note: Stri
 }
 
 #[tauri::command]
+pub fn set_download_category(mgr: Mgr<'_>, ids: Vec<String>, category: Option<String>) -> R<()> {
+    mgr.set_download_category(&ids, category)
+        .map_err(anyhow_err)
+}
+
+#[tauri::command]
 pub fn set_download_mirrors(mgr: Mgr<'_>, id: String, mirrors: Vec<String>) -> R<()> {
     mgr.set_download_mirrors(&id, mirrors).map_err(anyhow_err)
 }
@@ -542,11 +548,6 @@ pub fn captcha_dismiss(mgr: Mgr<'_>, id: u64) {
 #[tauri::command]
 pub fn extract_download(mgr: Mgr<'_>, id: String) -> R<()> {
     mgr.inner().clone().extract_download(&id).map_err(err)
-}
-
-#[tauri::command]
-pub fn extract_tool_available() -> bool {
-    crate::unpack::tool_available()
 }
 
 #[tauri::command]

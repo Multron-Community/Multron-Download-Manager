@@ -52,7 +52,7 @@ pub fn start(mgr: Arc<Manager>) {
         let listener = match tokio::net::TcpListener::bind(("127.0.0.1", PORT)).await {
             Ok(l) => l,
             Err(e) => {
-                tracing::warn!("Click'n'Load could not listen on 127.0.0.1:{PORT} (is JDownloader running?): {e}");
+                tracing::debug!("Click'n'Load port {PORT} is already in use: {e}");
                 return;
             }
         };

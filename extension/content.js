@@ -637,6 +637,7 @@
 
   let onlyAvailable = true;
   let siteOptions = true;
+  let preloadSizes = true;
   const AUDIO_SITES = ['soundcloud.com', 'bandcamp.com', 'mixcloud.com', 'audiomack.com'];
   const audioSite = () => AUDIO_SITES.some((d) => location.hostname === d || location.hostname.endsWith('.' + d));
 
@@ -687,7 +688,7 @@
       const url = item?.kind === 'media' ? item.url : null;
       if (!url || sizesFor === url) return;
       sizesFor = url;
-      showStatus(tr('Checking sizes…'), true);
+      showStatus(preloadSizes ? '' : tr('Checking sizes…'), true);
       for (const cell of sizeCells.values()) {
         cell.textContent = '';
         cell.classList.add('loading');
@@ -765,6 +766,7 @@
     streamMenus.add(renderStreams);
     renderStreams();
     shape(null);
+    if (preloadSizes) setTimeout(() => wrap.isConnected && loadSizes(), 300);
     main.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -1309,6 +1311,7 @@
     enabled = s?.mediaButton !== false;
     fullscreenEnabled = s?.fullscreenButton !== false;
     onlyAvailable = s?.availableQualities !== false;
+    preloadSizes = s?.preloadSizes !== false;
     siteOptions = s?.siteOptions !== false;
     qualityShapers.forEach((f) => f());
     refresh();
@@ -1317,6 +1320,7 @@
       if (changes.mediaButton) enabled = changes.mediaButton.newValue !== false;
       if (changes.fullscreenButton) fullscreenEnabled = changes.fullscreenButton.newValue !== false;
       if (changes.availableQualities) onlyAvailable = changes.availableQualities.newValue !== false;
+      if (changes.preloadSizes) preloadSizes = changes.preloadSizes.newValue !== false;
       if (changes.siteOptions) siteOptions = changes.siteOptions.newValue !== false;
       if (changes.availableQualities || changes.siteOptions) qualityShapers.forEach((f) => f());
       if (changes.mediaButton || changes.fullscreenButton) refresh();

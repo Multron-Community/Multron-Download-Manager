@@ -170,6 +170,7 @@ async fn ping(State(mgr): State<Arc<Manager>>, headers: HeaderMap) -> Json<Value
         "torrentEnabled": s.torrent_enabled,
         "fullscreenButton": s.fullscreen_video_button,
         "availableQualities": s.media_available_qualities,
+        "preloadSizes": s.media_preload_sizes,
         "siteOptions": s.site_options,
         "language": crate::i18n::resolve(&s.language),
         "theme": s.theme,
