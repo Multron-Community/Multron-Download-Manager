@@ -48,6 +48,7 @@ export const api = {
   askStarted: () => invoke<void>('ask_started'),
   askProgress: () => invoke<[string, Settings] | null>('ask_progress'),
   setDownloadMeta: (id: string, tags: string[], note: string) => invoke<void>('set_download_meta', { id, tags, note }),
+  setDownloadCategory: (ids: string[], category: string | null) => invoke<void>('set_download_category', { ids, category }),
   setDownloadMirrors: (id: string, mirrors: string[]) => invoke<void>('set_download_mirrors', { id, mirrors }),
   downloadHistory: () => invoke<HistoryItem[]>('download_history'),
   downloadHistoryRemove: (id: string) => invoke<void>('download_history_remove', { id }),
@@ -75,7 +76,6 @@ export const api = {
   captchaDismiss: (id: number) => invoke<void>('captcha_dismiss', { id }),
   extractDownload: (id: string) => invoke<void>('extract_download', { id }),
   extractWithPassword: (id: string, password: string | null) => invoke<void>('extract_with_password', { id, password }),
-  extractToolAvailable: () => invoke<boolean>('extract_tool_available'),
   globalStats: () => invoke<GlobalStats>('get_global_stats'),
   scanPage: (url: string, timeout?: number, referrer?: string | null, cookies?: BrowserCookie[]) =>
     invoke<PageScan>('scan_page', { url, referrer, cookies, timeout }),

@@ -42,6 +42,13 @@
       <span class="font-medium">{t('{count} selected', { count: app.checked.length })}</span>
       <button class="btn !h-[26px]" onclick={() => app.checkAll()}>{t('Select all')}</button>
       <div class="flex-1"></div>
+      <select class="field !h-[26px] !w-auto !py-0 text-[12px]" title={t('Show the selected downloads in another category, regardless of their file type')} onchange={(e) => { const v = e.currentTarget.value; e.currentTarget.value = '#'; if (v !== '#') app.setCategory([...app.checked], v === 'auto' ? null : v); }}>
+        <option value="#">{t('Category…')}</option>
+        {#each app.categoryChoices() as c (c.id)}
+          <option value={c.id}>{c.label}</option>
+        {/each}
+        <option value="auto">{t('Back to automatic')}</option>
+      </select>
       <button class="btn !h-[26px]" onclick={() => each((id) => api.pause(id))}><Icon name="pause" size={12} />{t('Pause')}</button>
       <button class="btn !h-[26px]" onclick={() => each((id) => api.resume(id))}><Icon name="play" size={12} />{t('Resume')}</button>
       <button class="btn btn-danger !h-[26px]" onclick={() => app.askRemove(app.checkedItems)}><Icon name="trash" size={12} />{t('Remove')}</button>

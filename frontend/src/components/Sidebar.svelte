@@ -213,6 +213,24 @@
   let editText = $state('');
   let editInput = $state<HTMLInputElement>();
 
+  let newCategory = $state<Record<string, string>>({});
+
+  async function createCategoryIn(gid: string) {
+    const name = (newCategory[gid] ?? '').trim().slice(0, 40);
+    const s = app.settings;
+    if (!name || !s) return;
+    const builtIn = categories.some((c) => t(c.label).toLowerCase() === name.toLowerCase() || c.id === name.toLowerCase());
+    if (builtIn || s.customCategories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+      app.toast('error', t('A category with this name already exists'));
+      return;
+    }
+    const id = `cat:custom:${name}`;
+    const next = layout.map((g) => ({ ...g, items: g.id === gid ? [...g.items.filter((i) => i !== id), id] : g.items.filter((i) => i !== id) }));
+    await app.saveSettings({ ...s, customCategories: [...s.customCategories, { name, extensions: [], folder: '', icon: 'folder' }], sidebarLayout: next });
+    newCategory = { ...newCategory, [gid]: '' };
+    app.toast('success', t('Category {name} added. Drag downloads onto it.', { name }));
+  }
+
   async function newGroup() {
     const id = 'g-' + Date.now().toString(36);
     await saveLayout([...layout, { id, title: t('New group'), items: [], collapsed: false }]);
@@ -367,6 +385,7 @@
 {#snippet itemRow(row: Row, gid: string, i: number, asTile: boolean)}
   {@const lifted = idrag?.moved && idrag.id === row.id}
   {@const target = idrag?.moved && idrag.to === gid && idrag.index === i}
+  {@const dropHere = !!app.itemDrag?.over && row.id === 'cat:' + app.itemDrag.over}
   {#if target && !asTile}{@render dropLine()}{/if}
   <div class="group relative {editMode && isHidden(row.id) ? 'opacity-45' : ''}" data-item={row.id}>
     <button
@@ -380,7 +399,7 @@
       onclick={() => clickRow(row)}
       class="{asTile
         ? `sidebar-tile relative w-full h-[50px] rounded-[10px] flex flex-col items-center justify-center gap-[3px] text-[11px] font-medium cursor-pointer transition-colors min-w-0 px-1 ${row.on ? 'sidebar-tile-on' : 'text-muted hover:text-white'} ${target ? 'ring-2 ring-accent' : ''}`
-        : rowClass(row.on)} select-none touch-none {lifted ? 'opacity-30' : ''}"
+        : rowClass(row.on)} select-none touch-none {lifted ? 'opacity-30' : ''} {dropHere ? 'ring-2 ring-accent bg-accent/20 text-white' : ''}"
     >
       {#if asTile}
         <Icon name={row.icon} size={16} /><span class="truncate max-w-full">{row.short}</span>
@@ -571,7 +590,23 @@
               {/each}
               {#if idrag?.moved && idrag.to === g.id && idrag.index >= list.filter((r) => r.id !== idrag?.id).length && !asTiles}{@render dropLine()}{/if}
               {#if !list.length}
-                <div class="h-[34px] rounded-[8px] border border-dashed border-line text-[11px] text-dim flex items-center justify-center">{t('Drag items here')}</div>
+                <div class="rounded-[8px] border border-dashed border-line px-2 py-1.5">
+                  <div class="flex items-center gap-1.5">
+                    <Icon name="plus" size={12} class="text-dim flex-shrink-0" />
+                    <input
+                      class="flex-1 min-w-0 h-[24px] bg-transparent outline-none text-[12px] placeholder:text-dim"
+                      placeholder={t('New category name…')}
+                      maxlength="40"
+                      value={newCategory[g.id] ?? ''}
+                      oninput={(e) => (newCategory = { ...newCategory, [g.id]: e.currentTarget.value })}
+                      onkeydown={(e) => {
+                        if (e.key === 'Enter') createCategoryIn(g.id);
+                        else if (e.key === 'Escape') newCategory = { ...newCategory, [g.id]: '' };
+                      }}
+                    />
+                  </div>
+                  <div class="text-[10.5px] text-dim mt-0.5 leading-snug">{t('Press Enter to add it here, or drag items into this group')}</div>
+                </div>
               {/if}
             </div>
           {/if}
