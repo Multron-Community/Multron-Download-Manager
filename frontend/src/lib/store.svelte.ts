@@ -177,14 +177,61 @@ class AppState {
   disk = $state<{ free: number; total: number } | null>(null);
   itemSpeeds = $state<Record<string, { down: number[]; up: number[] }>>({});
   logs = $state<Record<string, string[]>>({});
+  itemDrag = $state<{ ids: string[]; label: string; x: number; y: number; over: string | null } | null>(null);
 
   private toastSeq = 0;
 
-  categoryOf(d: Download): CategoryFilter {
+  autoCategoryOf(d: Download): CategoryFilter {
     const dot = d.name.lastIndexOf('.');
     const ext = dot > 0 ? d.name.slice(dot + 1).toLowerCase() : '';
     const custom = ext ? this.settings?.customCategories.find((c) => c.extensions.includes(ext)) : undefined;
     return custom ? `custom:${custom.name}` : d.category;
+  }
+
+  categoryChoices(): { id: CategoryFilter; label: string }[] {
+    const builtIn: [CategoryFilter, string][] = [
+      ['video', 'Video'],
+      ['music', 'Music'],
+      ['documents', 'Documents'],
+      ['archives', 'Archives'],
+      ['programs', 'Programs'],
+      ['images', 'Images'],
+      ['other', 'Other']
+    ];
+    return [
+      ...builtIn.map(([id, label]) => ({ id, label: t(label) })),
+      ...(this.settings?.customCategories ?? []).map((c) => ({ id: `custom:${c.name}` as CategoryFilter, label: c.name }))
+    ];
+  }
+
+  categoryLabel(id: CategoryFilter): string {
+    return this.categoryChoices().find((c) => c.id === id)?.label ?? String(id);
+  }
+
+  categoryOf(d: Download): CategoryFilter {
+    const chosen = d.categoryOverride;
+    if (chosen && this.categoryChoices().some((c) => c.id === chosen)) return chosen as CategoryFilter;
+    return this.autoCategoryOf(d);
+  }
+
+  async dropOnCategory(ids: string[], category: string) {
+    const auto = ids.filter((id) => {
+      const d = this.downloads.find((x) => x.id === id);
+      return d && this.autoCategoryOf(d) === category;
+    });
+    const chosen = ids.filter((id) => !auto.includes(id));
+    if (chosen.length) await this.setCategory(chosen, category);
+    if (auto.length) await this.setCategory(auto, null);
+    this.toast('success', t('{count} moved to {name}', { count: ids.length, name: this.categoryLabel(category as CategoryFilter) }));
+  }
+
+  async setCategory(ids: string[], category: string | null) {
+    if (!ids.length) return;
+    try {
+      await api.setDownloadCategory(ids, category || null);
+    } catch (e) {
+      this.toast('error', errorText(e));
+    }
   }
 
   filtered = $derived.by(() => {

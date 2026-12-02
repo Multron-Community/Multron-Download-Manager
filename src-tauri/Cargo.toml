@@ -1,6 +1,6 @@
 [package]
 name = "multron-download-manager"
-version = "1.0.7"
+version = "1.0.8"
 description = "Multron Download Manager - fast multi-connection, media and torrent downloader"
 authors = ["Multron Community"]
 license-file = "../LICENSE"
@@ -63,11 +63,17 @@ crc32fast = "1.5"
 deflate64 = "0.1"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64", "aes-crypto"] }
 sevenz-rust2 = { version = "0.20", default-features = false, features = ["aes256", "ppmd"] }
+tar = { version = "0.4", default-features = false }
+bzip2 = "0.6"
+ruzstd = "0.9"
+lzma-rust2 = { version = "0.16", default-features = false, features = ["std", "xz", "lzip"] }
+unrar-ng = { version = "0.7", default-features = false }
 fs4 = { version = "0.13", features = ["sync"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [dev-dependencies]
+lzma-rust2 = { version = "0.16", default-features = false, features = ["std", "xz", "lzip", "encoder"] }
 sevenz-rust2 = { version = "0.20", default-features = false, features = ["aes256", "compress", "util"] }
 
 [profile.dev]

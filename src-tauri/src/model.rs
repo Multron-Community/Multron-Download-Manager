@@ -196,6 +196,8 @@ pub struct DownloadRecord {
     pub validator: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archive: Option<crate::remote_archive::Pick>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category_override: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug, Default)]
@@ -213,6 +215,15 @@ pub struct Live {
     pub tool_name: Option<String>,
     pub tool_downloaded: u64,
     pub tool_total: Option<u64>,
+    pub extract_done: u64,
+    pub extract_total: u64,
+    pub extract_files: u64,
+    pub extract_files_total: u64,
+    pub extract_file: Option<String>,
+    pub extract_speed: u64,
+    pub extract_eta: Option<u64>,
+    pub extract_index: u32,
+    pub extract_count: u32,
 }
 
 #[derive(Serialize, Clone, Debug)]

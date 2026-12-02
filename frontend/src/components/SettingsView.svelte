@@ -437,8 +437,6 @@
   const stateTone: Record<string, string> = { threat: 'text-bad', suspicious: 'text-warn', clean: 'text-ok', unknown: 'text-ok' };
   const stateLabel: Record<string, string> = { threat: 'Threat', suspicious: 'Suspicious', clean: 'Clean', unknown: 'Clean' };
 
-  let extractTool = $state<boolean | null>(null);
-  api.extractToolAvailable().then((v) => (extractTool = v)).catch(() => {});
 
   onMount(() => {
     refreshTools();
@@ -1306,13 +1304,10 @@
             </div>
 
             {@render group('Archives')}
-            {@render toggle('Extract archives automatically', 'On by default. Finished ZIP, 7z and RAR downloads are unpacked by themselves. Split archives (name.part1.rar, name.7z.001) are unpacked when all of their parts have finished.', draft.autoExtract, (v) => (draft!.autoExtract = v))}
+            {@render toggle('Extract archives automatically', 'On by default. Finished archives are unpacked by themselves: ZIP, 7z, RAR, tar and compressed files (.gz, .tgz, .bz2, .xz, .zst, .lz), also when they are larger than 50 GB. Split archives (name.part1.rar, name.7z.001, name.zip.001) are unpacked when all of their parts have finished. No other program is needed.', draft.autoExtract, (v) => (draft!.autoExtract = v))}
             <div class="pl-[42px] {draft.autoExtract ? '' : 'opacity-45 pointer-events-none'}">
               {@render toggle('Extract into a folder named after the archive', 'On by default, so the files of different archives do not mix.', draft.extractSubfolder, (v) => (draft!.extractSubfolder = v))}
               {@render toggle('Delete the archive after extracting', 'The archive and all of its parts are deleted once everything was extracted without errors.', draft.extractDeleteArchives, (v) => (draft!.extractDeleteArchives = v))}
-              {#if extractTool === false}
-                <p class="text-[11px] text-warn mt-1 leading-snug">{t('ZIP and 7z are extracted by Multron Download Manager itself. RAR and split archives need 7-Zip (Windows) or 7z / unrar (Linux and macOS), which was not found.')}</p>
-              {/if}
             </div>
             {@render row('Passwords for archives', 'With one saved password, locked archives use it by themselves. With several, you choose which one to use, or they are tried one after another. Passwords that link-protection sites send with Click\'n\'Load are added here by themselves.')}
             <div class="mt-2 max-w-[560px] rounded-[10px] border border-line overflow-hidden">
@@ -1748,6 +1743,7 @@
               {/each}
             </select>
             {@render toggle('Show only the qualities the video has', 'On by default. The quality list in the new download window and in the browser extension goes up to the highest quality of the video, and Best shows which one that is. A default quality the video does not have becomes Best.', draft.mediaAvailableQualities, (v) => (draft!.mediaAvailableQualities = v))}
+            {@render toggle('Load video sizes in advance', 'On by default. The browser extension finds out the size of each quality as soon as its download button appears on a video page, so the quality menu opens right away with the sizes already there instead of showing Checking sizes. Turn it off to look the sizes up only when you open the menu.', draft.mediaPreloadSizes, (v) => (draft!.mediaPreloadSizes = v))}
             {@render row('Video container')}
             <select class="field !w-[220px] mt-1" bind:value={draft.mediaContainer}>
               {#each CONTAINERS as c}<option value={c.id}>{c.label}</option>{/each}

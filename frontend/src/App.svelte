@@ -256,6 +256,11 @@
         <div class="flex-1 flex flex-col min-w-0 min-h-0">
           <Header />
           <DownloadList />
+          {#if app.itemDrag}
+            <div class="fixed z-[200] pointer-events-none px-2.5 py-1.5 rounded-[8px] border text-[12px] shadow-lg max-w-[320px] truncate {app.itemDrag.over ? 'border-accent bg-accent text-white' : 'border-line bg-menu'}" style="left: {app.itemDrag.x + 14}px; top: {app.itemDrag.y + 10}px">
+              {app.itemDrag.over ? t('Move to {name}', { name: app.categoryLabel(app.itemDrag.over as never) }) : app.itemDrag.label}
+            </div>
+          {/if}
           {#if app.selected}
             <DetailsPane item={app.selected} />
           {/if}

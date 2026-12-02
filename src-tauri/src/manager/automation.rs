@@ -1261,9 +1261,52 @@ impl Manager {
             let mut files = 0usize;
             let mut error: Option<(String, String)> = None;
             let mut dests: Vec<String> = Vec::new();
-            for archive in &ready {
+            let count = ready.len() as u32;
+            for (index, archive) in ready.iter().enumerate() {
                 let dest = crate::unpack::target_dir(archive, s.extract_subfolder);
-                match crate::unpack::extract(archive, &dest, &passwords) {
+                let progress = Arc::new(crate::unpack::Progress::default());
+                let finished = Arc::new(AtomicBool::new(false));
+                let ticker = {
+                    let (progress, finished, this, id) =
+                        (progress.clone(), finished.clone(), this.clone(), id.clone());
+                    std::thread::spawn(move || {
+                        let mut last = (0u64, std::time::Instant::now());
+                        let mut speed = 0f64;
+                        while !finished.load(Ordering::Relaxed) {
+                            std::thread::sleep(std::time::Duration::from_millis(500));
+                            let done = progress.done.load(Ordering::Relaxed);
+                            let total = progress.total.load(Ordering::Relaxed);
+                            let secs = last.1.elapsed().as_secs_f64().max(0.001);
+                            let now = done.saturating_sub(last.0) as f64 / secs;
+                            speed = if speed == 0.0 {
+                                now
+                            } else {
+                                speed * 0.7 + now * 0.3
+                            };
+                            last = (done, std::time::Instant::now());
+                            let eta = (total > done && speed > 1.0)
+                                .then(|| ((total - done) as f64 / speed) as u64);
+                            let file = progress.current();
+                            this.with_entry(&id, |e| {
+                                e.live.extract_done = done;
+                                e.live.extract_total = total;
+                                e.live.extract_files = progress.files.load(Ordering::Relaxed);
+                                e.live.extract_files_total =
+                                    progress.files_total.load(Ordering::Relaxed);
+                                e.live.extract_file = (!file.is_empty()).then_some(file);
+                                e.live.extract_speed = speed as u64;
+                                e.live.extract_eta = eta;
+                                e.live.extract_index = index as u32 + 1;
+                                e.live.extract_count = count;
+                            });
+                            this.mark_dirty();
+                        }
+                    })
+                };
+                let result = crate::unpack::extract(archive, &dest, &passwords, &progress);
+                finished.store(true, Ordering::Relaxed);
+                let _ = ticker.join();
+                match result {
                     Ok(out) => {
                         files += out.files;
                         dests.push(dest.to_string_lossy().into_owned());
@@ -1285,6 +1328,17 @@ impl Manager {
                     Err(e) => error = Some(("failed".into(), format!("{e:#}"))),
                 }
             }
+            this.with_entry(&id, |e| {
+                e.live.extract_done = 0;
+                e.live.extract_total = 0;
+                e.live.extract_files = 0;
+                e.live.extract_files_total = 0;
+                e.live.extract_file = None;
+                e.live.extract_speed = 0;
+                e.live.extract_eta = None;
+                e.live.extract_index = 0;
+                e.live.extract_count = 0;
+            });
             this.with_entry(&id, |e| match &error {
                 Some((state, why)) => {
                     e.rec.extract_state = state.clone();

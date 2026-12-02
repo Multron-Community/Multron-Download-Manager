@@ -68,6 +68,7 @@ export interface Download {
   loginUser?: string;
   tags?: string[];
   note?: string;
+  categoryOverride?: string | null;
   mirrors?: string[];
   signature?: string;
   extractState?: '' | 'waiting' | 'extracting' | 'done' | 'password' | 'choose' | 'failed';
@@ -86,6 +87,15 @@ export interface Download {
   toolName: string | null;
   toolDownloaded: number;
   toolTotal: number | null;
+  extractDone?: number;
+  extractTotal?: number;
+  extractFiles?: number;
+  extractFilesTotal?: number;
+  extractFile?: string | null;
+  extractSpeed?: number;
+  extractEta?: number | null;
+  extractIndex?: number;
+  extractCount?: number;
 }
 
 export interface Settings {
@@ -126,6 +136,7 @@ export interface Settings {
   backgroundBlur: number;
   backgroundBlurOn: boolean;
   mediaAvailableQualities: boolean;
+  mediaPreloadSizes: boolean;
   clickNLoad: boolean;
   clickNLoadKnownOnly: boolean;
   checkRealType: boolean;

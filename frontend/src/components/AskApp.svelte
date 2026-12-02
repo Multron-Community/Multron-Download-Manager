@@ -273,6 +273,25 @@
           {#if tool}
             <div class="text-[11.5px] text-accent">{t('{name} is downloaded once for video downloads: {size}', { name: tool, size: `${bytes(item.toolDownloaded)}${item.toolTotal ? ' / ' + bytes(item.toolTotal) : ''}` })}</div>
           {/if}
+          {#if item.extractState === 'extracting'}
+            {@const ep = item.extractTotal ? Math.min(100, ((item.extractDone ?? 0) / item.extractTotal) * 100) : 0}
+            <div class="download-card rounded-[10px] border border-line px-3 py-2.5 mt-2 space-y-1.5 text-[11.5px]">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="flex items-center gap-1.5 text-accent"><Icon name="archive" size={12} />{item.extractTotal ? t('Extracting {percent}%', { percent: ep.toFixed(ep >= 10 ? 0 : 1) }) : t('Extracting…')}</span>
+                {#if item.extractTotal}<span class="mono text-muted">{bytes(item.extractDone ?? 0)} / {bytes(item.extractTotal)}</span>{/if}
+              </div>
+              <div class="progress-track w-full h-[6px] rounded-full overflow-hidden">
+                <div class="h-full rounded-full bg-accent progress-active transition-[width] duration-500 ease-out {item.extractTotal ? '' : 'progress-live w-full'}" style={item.extractTotal ? `width: ${ep}%` : ''}></div>
+              </div>
+              <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-dim">
+                {#if item.extractFilesTotal}<span>{t('{done} / {total} files', { done: item.extractFiles ?? 0, total: item.extractFilesTotal })}</span>{:else if item.extractFiles}<span>{t('{count} files', { count: item.extractFiles })}</span>{/if}
+                {#if item.extractSpeed}<span>{speed(item.extractSpeed)}</span>{/if}
+                {#if item.extractEta}<span>{t('{time} left', { time: duration(item.extractEta) })}</span>{/if}
+                {#if (item.extractCount ?? 0) > 1}<span>{t('Archive {index} of {count}', { index: item.extractIndex ?? 1, count: item.extractCount ?? 1 })}</span>{/if}
+              </div>
+              {#if item.extractFile}<div class="truncate text-muted" title={item.extractFile}>{item.extractFile}</div>{/if}
+            </div>
+          {/if}
         </div>
 
         <div class="flex items-center gap-1 border-b border-line -mb-1">

@@ -269,6 +269,90 @@ fn ytdlp_asset() -> &'static str {
     }
 }
 
+fn migrate_tool_folders(dir: &Path) {
+    let old_ytdlp = dir.join(exe("yt-dlp"));
+    if ytdlp_bundle_asset().is_none() && old_ytdlp.is_file() {
+        let moving = dir.join("yt-dlp.moving");
+        if std::fs::rename(&old_ytdlp, &moving).is_ok() {
+            let folder = dir.join("yt-dlp");
+            let _ = std::fs::create_dir_all(&folder);
+            if std::fs::rename(&moving, folder.join(exe("yt-dlp"))).is_err() {
+                let _ = std::fs::rename(&moving, &old_ytdlp);
+            }
+        }
+    }
+    let moves = [
+        (exe("ffmpeg"), "ffmpeg"),
+        (exe("ffprobe"), "ffmpeg"),
+        ("ffmpeg-version.json".to_string(), "ffmpeg"),
+        (exe("deno"), "deno"),
+    ];
+    for (name, folder) in moves {
+        let from = dir.join(&name);
+        let to = dir.join(folder).join(&name);
+        if from.is_file() && !to.exists() {
+            let _ = std::fs::create_dir_all(dir.join(folder));
+            if let Err(e) = std::fs::rename(&from, &to) {
+                tracing::warn!("could not move {} into its folder: {e}", from.display());
+            }
+        }
+    }
+}
+
+fn ytdlp_bundle_asset() -> Option<&'static str> {
+    if cfg!(all(windows, target_arch = "x86_64")) {
+        Some("yt-dlp_win.zip")
+    } else if cfg!(all(windows, target_arch = "aarch64")) {
+        Some("yt-dlp_win_arm64.zip")
+    } else {
+        None
+    }
+}
+
+fn parse_checksum(list: &str, name: &str) -> Option<String> {
+    list.lines().find_map(|line| {
+        let mut parts = line.split_whitespace();
+        let hash = parts.next()?;
+        let file = parts.next()?.trim_start_matches('*');
+        (file == name && hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit()))
+            .then(|| hash.to_ascii_lowercase())
+    })
+}
+
+fn sha256_file(path: &Path) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut file = std::fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    std::io::copy(&mut file, &mut hasher)?;
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
+fn extract_zip_tree(archive: &Path, dest: &Path) -> Result<()> {
+    let file = std::fs::File::open(archive)?;
+    let mut zip = zip::ZipArchive::new(file)?;
+    std::fs::create_dir_all(dest)?;
+    for i in 0..zip.len() {
+        let mut entry = zip.by_index(i)?;
+        let Some(rel) = entry.enclosed_name() else {
+            bail!("the archive contains an unsafe path");
+        };
+        let out = dest.join(rel);
+        if entry.is_dir() {
+            std::fs::create_dir_all(&out)?;
+            continue;
+        }
+        if let Some(parent) = out.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let mut target = std::fs::File::create(&out)?;
+        std::io::copy(&mut entry, &mut target)?;
+    }
+    if !dest.join(exe("yt-dlp")).is_file() {
+        bail!("yt-dlp was not found in the downloaded archive");
+    }
+    Ok(())
+}
+
 fn ffmpeg_build_asset() -> Option<&'static str> {
     if cfg!(windows) {
         Some("ffmpeg-master-latest-win64-gpl.zip")
@@ -330,6 +414,7 @@ pub fn hide_console(cmd: &mut Command) {
 
 impl Tools {
     pub fn new(dir: PathBuf, client: reqwest::Client) -> Self {
+        migrate_tool_folders(&dir);
         Self {
             dir,
             client,
@@ -339,16 +424,20 @@ impl Tools {
     }
 
     pub fn ytdlp_path(&self) -> PathBuf {
-        self.dir.join(exe("yt-dlp"))
+        self.dir.join("yt-dlp").join(exe("yt-dlp"))
+    }
+
+    fn ffmpeg_dir(&self) -> PathBuf {
+        self.dir.join("ffmpeg")
     }
 
     fn managed_ffmpeg(&self) -> PathBuf {
-        self.dir.join(exe("ffmpeg"))
+        self.ffmpeg_dir().join(exe("ffmpeg"))
     }
 
     pub fn ffmpeg_location(&self) -> Option<PathBuf> {
         if self.managed_ffmpeg().is_file() {
-            return Some(self.dir.clone());
+            return Some(self.ffmpeg_dir());
         }
         util::which("ffmpeg").and_then(|p| p.parent().map(Path::to_path_buf))
     }
@@ -383,7 +472,7 @@ impl Tools {
     }
 
     fn managed_deno(&self) -> PathBuf {
-        self.dir.join(exe("deno"))
+        self.dir.join("deno").join(exe("deno"))
     }
 
     pub fn deno_location(&self) -> Option<PathBuf> {
@@ -459,6 +548,9 @@ impl Tools {
             }
         };
         let target = self.managed_deno();
+        if let Some(parent) = target.parent() {
+            tokio::fs::create_dir_all(parent).await?;
+        }
         if target.exists() {
             tokio::fs::remove_file(&target)
                 .await
@@ -473,7 +565,11 @@ impl Tools {
     }
 
     async fn run_ytdlp_version(&self) -> Result<String> {
-        let mut cmd = Command::new(self.ytdlp_path());
+        self.run_ytdlp_version_at(&self.ytdlp_path()).await
+    }
+
+    async fn run_ytdlp_version_at(&self, path: &Path) -> Result<String> {
+        let mut cmd = Command::new(path);
         cmd.args(["--ignore-config", "--version"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -506,8 +602,9 @@ impl Tools {
         );
         if detail.is_empty() {
             bail!(
-                "yt-dlp started but printed nothing (exit code {}). Security software may be blocking it.",
-                out.status.code().map_or("unknown".to_string(), |c| c.to_string())
+                "yt-dlp started but printed nothing (exit code {}). Security software may be running it in a sandbox or blocking it; allow {} in your security software and try again.",
+                out.status.code().map_or("unknown".to_string(), |c| c.to_string()),
+                path.parent().unwrap_or(path).display()
             )
         }
         bail!("yt-dlp does not run on this system: {detail}")
@@ -603,12 +700,15 @@ impl Tools {
 
     async fn fetch_ytdlp(&self, on_progress: &impl Fn(ToolProgress)) -> Result<String> {
         tokio::fs::create_dir_all(&self.dir).await?;
-        let url = format!(
-            "https://github.com/{YTDLP_REPO}/releases/latest/download/{}",
-            ytdlp_asset()
-        );
+        let base = format!("https://github.com/{YTDLP_REPO}/releases/latest/download");
+        if let Some(asset) = ytdlp_bundle_asset() {
+            return self.fetch_ytdlp_bundle(&base, asset, on_progress).await;
+        }
         let tmp = self.dir.join(format!("{}.download", exe("yt-dlp")));
+        let url = format!("{base}/{}", ytdlp_asset());
         self.fetch_to(&url, &tmp, "yt-dlp", on_progress, &CancellationToken::new())
+            .await?;
+        self.verify_ytdlp_download(&base, ytdlp_asset(), &tmp)
             .await?;
         #[cfg(unix)]
         {
@@ -616,19 +716,102 @@ impl Tools {
             std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
         }
         let target = self.ytdlp_path();
+        if let Some(parent) = target.parent() {
+            tokio::fs::create_dir_all(parent).await?;
+        }
         if target.exists() {
             tokio::fs::remove_file(&target)
                 .await
                 .context("yt-dlp is in use; wait for media downloads to finish and try again")?;
         }
         tokio::fs::rename(&tmp, &target).await?;
-        match self.run_ytdlp_version().await {
+        match self.run_ytdlp_version_at(&target).await {
             Ok(version) => Ok(version),
             Err(e) => {
                 let _ = tokio::fs::remove_file(&target).await;
                 Err(e)
             }
         }
+    }
+
+    async fn fetch_ytdlp_bundle(
+        &self,
+        base: &str,
+        asset: &str,
+        on_progress: &impl Fn(ToolProgress),
+    ) -> Result<String> {
+        let archive = self.dir.join(format!("{asset}.download"));
+        self.fetch_to(
+            &format!("{base}/{asset}"),
+            &archive,
+            "yt-dlp",
+            on_progress,
+            &CancellationToken::new(),
+        )
+        .await?;
+        self.verify_ytdlp_download(base, asset, &archive).await?;
+        let staged = self.dir.join("yt-dlp.new");
+        let _ = tokio::fs::remove_dir_all(&staged).await;
+        let (from, to) = (archive.clone(), staged.clone());
+        let extracted = tokio::task::spawn_blocking(move || extract_zip_tree(&from, &to)).await;
+        let _ = tokio::fs::remove_file(&archive).await;
+        if let Err(e) = extracted.map_err(anyhow::Error::from).and_then(|r| r) {
+            let _ = tokio::fs::remove_dir_all(&staged).await;
+            return Err(e.context("could not unpack yt-dlp"));
+        }
+        let version = match self.run_ytdlp_version_at(&staged.join(exe("yt-dlp"))).await {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = tokio::fs::remove_dir_all(&staged).await;
+                return Err(e);
+            }
+        };
+        let target = self.dir.join("yt-dlp");
+        let old = self.dir.join("yt-dlp.old");
+        let _ = tokio::fs::remove_dir_all(&old).await;
+        if target.exists() {
+            if let Err(e) = tokio::fs::rename(&target, &old).await {
+                let _ = tokio::fs::remove_dir_all(&staged).await;
+                return Err(anyhow::Error::from(e).context(
+                    "yt-dlp is in use; wait for media downloads to finish and try again",
+                ));
+            }
+        }
+        tokio::fs::rename(&staged, &target).await?;
+        let _ = tokio::fs::remove_dir_all(&old).await;
+        let _ = tokio::fs::remove_file(self.dir.join(exe("yt-dlp"))).await;
+        Ok(version)
+    }
+
+    async fn verify_ytdlp_download(&self, base: &str, asset: &str, file: &Path) -> Result<()> {
+        let sums = async {
+            self.client
+                .get(format!("{base}/SHA2-256SUMS"))
+                .send()
+                .await?
+                .error_for_status()?
+                .text()
+                .await
+        }
+        .await;
+        let expected = match sums {
+            Ok(text) => parse_checksum(&text, asset),
+            Err(e) => {
+                tracing::warn!("yt-dlp checksum list could not be loaded: {e:#}");
+                return Ok(());
+            }
+        };
+        let Some(expected) = expected else {
+            tracing::warn!("{asset} is not in the yt-dlp checksum list");
+            return Ok(());
+        };
+        let path = file.to_path_buf();
+        let actual = tokio::task::spawn_blocking(move || sha256_file(&path)).await??;
+        if !actual.eq_ignore_ascii_case(&expected) {
+            let _ = tokio::fs::remove_file(file).await;
+            bail!("the downloaded yt-dlp is damaged (its checksum does not match); try again");
+        }
+        Ok(())
     }
 
     pub async fn ensure_ytdlp(&self, on_progress: impl Fn(ToolProgress)) -> Result<PathBuf> {
@@ -670,7 +853,7 @@ impl Tools {
     }
 
     fn ffmpeg_stamp_path(&self) -> PathBuf {
-        self.dir.join("ffmpeg-version.json")
+        self.ffmpeg_dir().join("ffmpeg-version.json")
     }
 
     fn read_ffmpeg_stamp(&self) -> Option<(String, i64)> {
@@ -811,10 +994,11 @@ impl Tools {
             let _ = tokio::fs::remove_dir_all(&staging).await;
             bail!("ffmpeg was not found in the downloaded archive");
         }
+        tokio::fs::create_dir_all(self.ffmpeg_dir()).await?;
         for name in [exe("ffmpeg"), exe("ffprobe")] {
             let from = staging.join(&name);
             if from.is_file() {
-                let to = self.dir.join(&name);
+                let to = self.ffmpeg_dir().join(&name);
                 if to.exists() {
                     tokio::fs::remove_file(&to)
                         .await
@@ -2570,6 +2754,72 @@ mod tests {
         assert_eq!(parse_ffmpeg_version("ffprobe version 7.1"), None);
     }
 
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "downloads yt-dlp from GitHub"]
+    async fn live_installs_and_updates_ytdlp() {
+        let dir = std::env::temp_dir().join(format!("multron-ytdlp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let tools = Tools::new(dir.clone(), reqwest::Client::new());
+        let first = tools.install_ytdlp(|_| {}).await.expect("first install");
+        assert!(tools.ytdlp_path().is_file());
+        assert_eq!(tools.ytdlp_version().await.as_deref(), Some(first.as_str()));
+        let again = tools
+            .install_ytdlp(|_| {})
+            .await
+            .expect("update over the old copy");
+        assert_eq!(first, again);
+        assert!(!dir.join("yt-dlp.new").exists() && !dir.join("yt-dlp.old").exists());
+        println!("yt-dlp {first} at {}", tools.ytdlp_path().display());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn moves_old_tools_into_their_own_folders() {
+        let dir = std::env::temp_dir().join(format!("multron-tools-move-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in [exe("ffmpeg"), exe("ffprobe"), exe("deno"), exe("yt-dlp")] {
+            std::fs::write(dir.join(&name), name.as_bytes()).unwrap();
+        }
+        std::fs::write(dir.join("ffmpeg-version.json"), b"{}").unwrap();
+        let tools = Tools::new(dir.clone(), reqwest::Client::new());
+        assert_eq!(
+            std::fs::read(tools.managed_ffmpeg()).unwrap(),
+            exe("ffmpeg").as_bytes()
+        );
+        assert!(dir.join("ffmpeg").join(exe("ffprobe")).is_file());
+        assert!(dir.join("ffmpeg").join("ffmpeg-version.json").is_file());
+        assert_eq!(
+            std::fs::read(tools.managed_deno()).unwrap(),
+            exe("deno").as_bytes()
+        );
+        assert_eq!(tools.ffmpeg_location(), Some(dir.join("ffmpeg")));
+        if ytdlp_bundle_asset().is_none() {
+            assert_eq!(
+                std::fs::read(tools.ytdlp_path()).unwrap(),
+                exe("yt-dlp").as_bytes()
+            );
+        } else {
+            assert!(!tools.ytdlp_path().exists());
+        }
+        Tools::new(dir.clone(), reqwest::Client::new());
+        assert!(tools.managed_ffmpeg().is_file());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn finds_a_file_in_a_checksum_list() {
+        let list = "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c  yt-dlp.exe
+824860984b96ca01de09f98f7bfd74ed7bbdce72a3340b51af8b9dc5ee037a5f  yt-dlp_win.zip
+";
+        assert_eq!(
+            parse_checksum(list, "yt-dlp_win.zip").as_deref(),
+            Some("824860984b96ca01de09f98f7bfd74ed7bbdce72a3340b51af8b9dc5ee037a5f")
+        );
+        assert_eq!(parse_checksum(list, "yt-dlp_win_arm64.zip"), None);
+        assert_eq!(parse_checksum("ABC  yt-dlp.exe", "yt-dlp.exe"), None);
+    }
+
     #[test]
     fn reads_ytdlp_version_and_rejects_empty_output() {
         assert_eq!(
@@ -2635,6 +2885,7 @@ mod tests {
                     .join("com.multron.downloadmanager")
                     .join("tools")
             })
+            .map(|d| d.join("ffmpeg"))
             .filter(|d| d.join(exe("ffmpeg")).is_file());
         managed.or_else(|| util::which("ffmpeg").and_then(|p| p.parent().map(Path::to_path_buf)))
     }
@@ -2670,7 +2921,7 @@ mod tests {
             let dir = out.join(format!("engine-{quality}"));
             std::fs::create_dir_all(&dir).unwrap();
             let mut job = MediaJob {
-                exe: tools.join(exe("yt-dlp")),
+                exe: tools.join("yt-dlp").join(exe("yt-dlp")),
                 url: url.clone(),
                 dir: dir.clone(),
                 quality: quality.into(),
@@ -2678,13 +2929,13 @@ mod tests {
                 playlist: false,
                 fragments: 8,
                 rate_limit: 0,
-                ffmpeg: Some(tools.clone()),
+                ffmpeg: Some(tools.join("ffmpeg")),
                 cookies_file: None,
                 cookies_browser: String::new(),
                 embed_metadata: true,
                 embed_thumbnail: false,
                 filename: None,
-                js_runtime: Some(tools.join(exe("deno"))),
+                js_runtime: Some(tools.join("deno").join(exe("deno"))),
                 local_info: None,
                 referer: None,
                 user_agent: None,
@@ -2767,7 +3018,7 @@ mod tests {
             let dir = out.join(quality);
             std::fs::create_dir_all(&dir).unwrap();
             let job = MediaJob {
-                exe: tools.join(exe("yt-dlp")),
+                exe: tools.join("yt-dlp").join(exe("yt-dlp")),
                 url: url.clone(),
                 dir: dir.clone(),
                 quality: quality.into(),
@@ -2775,13 +3026,13 @@ mod tests {
                 playlist: false,
                 fragments: 8,
                 rate_limit: 0,
-                ffmpeg: Some(tools.clone()),
+                ffmpeg: Some(tools.join("ffmpeg")),
                 cookies_file: None,
                 cookies_browser: String::new(),
                 embed_metadata: true,
                 embed_thumbnail: false,
                 filename: None,
-                js_runtime: Some(tools.join(exe("deno"))),
+                js_runtime: Some(tools.join("deno").join(exe("deno"))),
                 local_info: None,
                 referer: None,
                 user_agent: None,
@@ -2875,7 +3126,14 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn downloads_a_caught_stream_with_the_page_address() {
-        let Some(tools) = test_ffmpeg().filter(|d| d.join(exe("yt-dlp")).is_file()) else {
+        let Some(tools) = test_ffmpeg() else {
+            return;
+        };
+        let ytdlp = tools
+            .parent()
+            .map(|root| root.join("yt-dlp").join(exe("yt-dlp")))
+            .filter(|p| p.is_file());
+        let Some(ytdlp) = ytdlp else {
             return;
         };
         let dir = std::env::temp_dir().join(format!("mdm-stream-{}", std::process::id()));
@@ -2949,7 +3207,7 @@ mod tests {
         let url = format!("http://{}/live.m3u8", listener.local_addr().unwrap());
         tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let job = |out: &str, headers: bool| MediaJob {
-            exe: tools.join(exe("yt-dlp")),
+            exe: ytdlp.clone(),
             url: url.clone(),
             dir: dir.join(out),
             quality: "best".into(),

@@ -153,6 +153,19 @@ pub fn run() {
             app.manage(mgr.clone());
             selfupdate::init(&mgr.paths.data);
             let settings = mgr.settings();
+            if portable::dir().is_none() {
+                use tauri_plugin_autostart::ManagerExt;
+                if let Ok(on) = handle.autolaunch().is_enabled() {
+                    if on != settings.launch_at_startup {
+                        let mut synced = settings.clone();
+                        synced.launch_at_startup = on;
+                        let m = mgr.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = m.save_settings(synced).await;
+                        });
+                    }
+                }
+            }
             tray::create(&handle, &settings.language)?;
             tray::start_animation(&handle);
             let refresh = handle.clone();
@@ -309,6 +322,7 @@ pub fn run() {
             commands::cloud_history,
             commands::set_download_meta,
             commands::set_download_mirrors,
+            commands::set_download_category,
             commands::download_history,
             commands::download_history_remove,
             commands::download_history_clear,
@@ -327,7 +341,6 @@ pub fn run() {
             commands::quarantine_delete,
             commands::captcha_open,
             commands::captcha_dismiss,
-            commands::extract_tool_available,
             commands::ask_started,
             commands::ask_progress,
             commands::ask_confirm,

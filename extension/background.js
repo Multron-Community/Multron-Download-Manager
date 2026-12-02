@@ -7,6 +7,7 @@ const DEFAULTS = {
   mediaButton: true,
   fullscreenButton: true,
   availableQualities: true,
+  preloadSizes: true,
   siteOptions: true,
   interceptMagnets: true,
   skipDomains: '',
@@ -85,7 +86,7 @@ async function ping(force = false) {
   if (value?.version) reloadIfUpdated(value.version);
   if (value?.extensionBuild) reloadIfRebuilt(value.extensionBuild);
   if (typeof value?.fullscreenButton === 'boolean') syncFullscreenButton(value.fullscreenButton);
-  for (const key of ['availableQualities', 'siteOptions']) {
+  for (const key of ['availableQualities', 'siteOptions', 'preloadSizes']) {
     if (typeof value?.[key] === 'boolean') {
       chrome.storage.local.get({ [key]: true }).then((s) => s[key] !== value[key] && chrome.storage.local.set({ [key]: value[key] })).catch(() => {});
     }

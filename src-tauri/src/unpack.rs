@@ -1,11 +1,16 @@
 use std::fs::File;
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 
 use anyhow::{anyhow, bail, Context, Result};
 
 const MIN_BUDGET: u64 = 4 * 1024 * 1024 * 1024;
 const BUDGET_FACTOR: u64 = 60;
+const STREAM_EXTS: &[&str] = &[
+    "tar", "tgz", "tbz", "tbz2", "txz", "tzst", "tlz", "gz", "bz2", "xz", "zst", "lz",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Volume {
@@ -46,7 +51,7 @@ pub fn volume(name: &str) -> Option<Volume> {
         {
             return numbered(stem, ext);
         }
-        if ext == "zip" || ext == "7z" {
+        if ext == "zip" || ext == "7z" || STREAM_EXTS.contains(&ext) {
             return Some(Volume {
                 set: lower.clone(),
                 first: true,
@@ -99,7 +104,8 @@ pub fn target_dir(archive: &Path, subfolder: bool) -> PathBuf {
         let numeric = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
         let archive_ext = numeric(last)
             || (last.len() == 3 && last.starts_with('r') && numeric(&last[1..]))
-            || matches!(last, "rar" | "zip" | "7z");
+            || matches!(last, "rar" | "zip" | "7z")
+            || STREAM_EXTS.contains(&last);
         if archive_ext {
             let cut = base.len();
             stem.truncate(cut);
@@ -109,7 +115,7 @@ pub fn target_dir(archive: &Path, subfolder: bool) -> PathBuf {
                     stem.truncate(b.len());
                 }
             }
-            for ext in [".rar", ".zip", ".7z"] {
+            for ext in [".rar", ".zip", ".7z", ".tar"] {
                 if stem.to_ascii_lowercase().ends_with(ext) {
                     stem.truncate(stem.len() - ext.len());
                     break;
@@ -173,47 +179,310 @@ fn safe_join(dest: &Path, name: &str) -> Option<PathBuf> {
     any.then_some(out)
 }
 
-struct Budget {
-    left: u64,
+const BOMB: &str =
+    "the archive unpacks to far more than its own size, so it was stopped (possible archive bomb)";
+
+#[derive(Default)]
+pub struct Progress {
+    pub done: AtomicU64,
+    pub total: AtomicU64,
+    pub files: AtomicU64,
+    pub files_total: AtomicU64,
+    current: Mutex<String>,
 }
 
-impl Budget {
-    fn for_archive(parts: &[PathBuf]) -> Self {
-        let size: u64 = parts
-            .iter()
-            .filter_map(|p| std::fs::metadata(p).ok())
-            .map(|m| m.len())
-            .sum();
-        Budget {
-            left: size.saturating_mul(BUDGET_FACTOR).max(MIN_BUDGET),
+impl Progress {
+    fn add(&self, n: u64) {
+        self.done.fetch_add(n, Ordering::Relaxed);
+    }
+
+    fn file(&self, name: &str) {
+        if let Ok(mut c) = self.current.lock() {
+            name.clone_into(&mut c);
         }
+    }
+
+    fn file_done(&self) {
+        self.files.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn current(&self) -> String {
+        self.current.lock().map(|c| c.clone()).unwrap_or_default()
+    }
+}
+
+struct Budget<'a> {
+    left: u64,
+    progress: &'a Progress,
+    count_output: bool,
+}
+
+impl<'a> Budget<'a> {
+    fn new(archive_size: u64, progress: &'a Progress, count_output: bool) -> Self {
+        Budget {
+            left: archive_size.saturating_mul(BUDGET_FACTOR).max(MIN_BUDGET),
+            progress,
+            count_output,
+        }
+    }
+
+    fn check(&self, unpacked: u64) -> Result<()> {
+        if unpacked > self.left {
+            bail!("{BOMB}");
+        }
+        Ok(())
     }
 
     fn copy(&mut self, mut from: impl Read, to: &Path) -> Result<()> {
         if let Some(parent) = to.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let mut file = File::create(to)?;
-        let mut buf = vec![0u8; 256 * 1024];
+        let mut file = std::io::BufWriter::with_capacity(1024 * 1024, File::create(to)?);
+        let mut buf = vec![0u8; 1024 * 1024];
         loop {
-            let n = from.read(&mut buf)?;
-            if n == 0 {
-                return Ok(());
-            }
+            let n = match from.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => n,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(e) => {
+                    drop(file);
+                    let _ = std::fs::remove_file(to);
+                    return Err(e.into());
+                }
+            };
             if n as u64 > self.left {
                 drop(file);
                 let _ = std::fs::remove_file(to);
-                bail!("the archive unpacks to far more than its own size, so it was stopped (possible archive bomb)");
+                bail!("{BOMB}");
             }
             self.left -= n as u64;
             file.write_all(&buf[..n])?;
+            if self.count_output {
+                self.progress.add(n as u64);
+            }
         }
+        file.flush()?;
+        Ok(())
     }
 }
 
-fn zip_native(path: &Path, password: &str, dest: &Path) -> Result<usize> {
-    let mut zip = zip::ZipArchive::new(File::open(path)?).context("the ZIP archive is damaged")?;
-    let mut budget = Budget::for_archive(&[path.to_path_buf()]);
+struct Counted<'a, R> {
+    inner: R,
+    progress: &'a Progress,
+}
+
+impl<R: Read> Read for Counted<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.progress.add(n as u64);
+        Ok(n)
+    }
+}
+
+struct Parts {
+    files: Vec<(File, u64)>,
+    len: u64,
+    pos: u64,
+}
+
+impl Parts {
+    fn open(paths: &[PathBuf]) -> Result<Self> {
+        let mut files = Vec::with_capacity(paths.len());
+        let mut len = 0u64;
+        for p in paths {
+            let f = File::open(p).with_context(|| format!("cannot open {}", p.display()))?;
+            let size = f.metadata()?.len();
+            len += size;
+            files.push((f, size));
+        }
+        Ok(Parts { files, len, pos: 0 })
+    }
+}
+
+impl Read for Parts {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let mut start = 0u64;
+        for (file, size) in &mut self.files {
+            if self.pos < start + *size {
+                let offset = self.pos - start;
+                file.seek(SeekFrom::Start(offset))?;
+                let want = buf.len().min((*size - offset) as usize);
+                let n = file.read(&mut buf[..want])?;
+                self.pos += n as u64;
+                return Ok(n);
+            }
+            start += *size;
+        }
+        Ok(0)
+    }
+}
+
+impl Seek for Parts {
+    fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
+        let next = match pos {
+            SeekFrom::Start(n) => n as i128,
+            SeekFrom::End(n) => self.len as i128 + n as i128,
+            SeekFrom::Current(n) => self.pos as i128 + n as i128,
+        };
+        if next < 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "seek before the start",
+            ));
+        }
+        self.pos = next as u64;
+        Ok(self.pos)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Codec {
+    Plain,
+    Gzip,
+    Bzip2,
+    Xz,
+    Zstd,
+    Lzip,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Format {
+    Zip,
+    SevenZip,
+    Rar,
+    Tar(Codec),
+    Stream(Codec),
+}
+
+fn codec_of(head: &[u8]) -> Option<Codec> {
+    if head.starts_with(&[0x1f, 0x8b]) {
+        Some(Codec::Gzip)
+    } else if head.starts_with(b"BZh") {
+        Some(Codec::Bzip2)
+    } else if head.starts_with(&[0xfd, b'7', b'z', b'X', b'Z', 0]) {
+        Some(Codec::Xz)
+    } else if head.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
+        Some(Codec::Zstd)
+    } else if head.starts_with(b"LZIP") {
+        Some(Codec::Lzip)
+    } else {
+        None
+    }
+}
+
+fn is_tar(block: &[u8]) -> bool {
+    block.len() >= 262 && &block[257..262] == b"ustar"
+}
+
+fn decoder<'a>(codec: Codec, input: Box<dyn Read + 'a>) -> Result<Box<dyn Read + 'a>> {
+    Ok(match codec {
+        Codec::Plain => input,
+        Codec::Gzip => Box::new(flate2::read::MultiGzDecoder::new(input)),
+        Codec::Bzip2 => Box::new(bzip2::read::MultiBzDecoder::new(input)),
+        Codec::Xz => Box::new(lzma_rust2::XzReader::new(input, true)),
+        Codec::Lzip => Box::new(lzma_rust2::LzipReader::new(input)),
+        Codec::Zstd => Box::new(
+            ruzstd::decoding::StreamingDecoder::new(input)
+                .map_err(|e| anyhow!("the zstd stream is damaged: {e}"))?,
+        ),
+    })
+}
+
+fn read_head(mut r: impl Read, len: usize) -> Vec<u8> {
+    let mut head = vec![0u8; len];
+    let mut got = 0;
+    while got < len {
+        match r.read(&mut head[got..]) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => got += n,
+        }
+    }
+    head.truncate(got);
+    head
+}
+
+fn detect(path: &Path) -> Result<Format> {
+    let head = read_head(File::open(path)?, 512);
+    if head.starts_with(b"PK\x03\x04") || head.starts_with(b"PK\x05\x06") {
+        return Ok(Format::Zip);
+    }
+    if head.starts_with(b"7z\xBC\xAF\x27\x1C") {
+        return Ok(Format::SevenZip);
+    }
+    if head.starts_with(b"Rar!\x1A\x07") {
+        return Ok(Format::Rar);
+    }
+    if is_tar(&head) {
+        return Ok(Format::Tar(Codec::Plain));
+    }
+    let Some(codec) = codec_of(&head) else {
+        bail!("this file is not an archive format Multron Download Manager can extract");
+    };
+    let inner = decoder(codec, Box::new(File::open(path)?))
+        .map(|d| read_head(d, 512))
+        .unwrap_or_default();
+    Ok(if is_tar(&inner) {
+        Format::Tar(codec)
+    } else {
+        Format::Stream(codec)
+    })
+}
+
+fn size_text(n: u64) -> String {
+    const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
+    let mut v = n as f64;
+    let mut i = 0;
+    while v >= 1024.0 && i < UNITS.len() - 1 {
+        v /= 1024.0;
+        i += 1;
+    }
+    if i == 0 {
+        format!("{n} B")
+    } else {
+        format!("{v:.1} {}", UNITS[i])
+    }
+}
+
+fn ensure_space(dest: &Path, need: u64) -> Result<()> {
+    if need == 0 {
+        return Ok(());
+    }
+    let Ok(free) = fs4::available_space(dest) else {
+        return Ok(());
+    };
+    if need > free {
+        bail!(
+            "not enough free space: the archive unpacks to {} but only {} is free on that drive",
+            size_text(need),
+            size_text(free)
+        );
+    }
+    Ok(())
+}
+
+fn zip_native(
+    parts: &[PathBuf],
+    password: &str,
+    dest: &Path,
+    progress: &Progress,
+) -> Result<usize> {
+    let source = Parts::open(parts)?;
+    let archive_size = source.len;
+    let mut zip = zip::ZipArchive::new(source).context("the ZIP archive is damaged")?;
+    let mut total = 0u64;
+    let mut files = 0u64;
+    for i in 0..zip.len() {
+        let raw = zip.by_index_raw(i)?;
+        if !raw.is_dir() {
+            total = total.saturating_add(raw.size());
+            files += 1;
+        }
+    }
+    let mut budget = Budget::new(archive_size, progress, true);
+    budget.check(total)?;
+    ensure_space(dest, total)?;
+    progress.total.store(total, Ordering::Relaxed);
+    progress.files_total.store(files, Ordering::Relaxed);
     let mut count = 0;
     for i in 0..zip.len() {
         let (is_dir, encrypted, name) = {
@@ -231,6 +500,7 @@ fn zip_native(path: &Path, password: &str, dest: &Path) -> Result<usize> {
             std::fs::create_dir_all(&out)?;
             continue;
         }
+        progress.file(&name);
         let entry = if encrypted {
             match zip.by_index_decrypt(i, password.as_bytes()) {
                 Ok(e) => e,
@@ -241,7 +511,10 @@ fn zip_native(path: &Path, password: &str, dest: &Path) -> Result<usize> {
             zip.by_index(i)?
         };
         match budget.copy(entry, &out) {
-            Ok(()) => count += 1,
+            Ok(()) => {
+                count += 1;
+                progress.file_done();
+            }
             Err(_) if encrypted => {
                 let _ = std::fs::remove_file(&out);
                 return Err(WrongPassword.into());
@@ -252,7 +525,12 @@ fn zip_native(path: &Path, password: &str, dest: &Path) -> Result<usize> {
     Ok(count)
 }
 
-fn seven_zip_native(path: &Path, password: &str, dest: &Path) -> Result<usize> {
+fn seven_zip_native(
+    parts: &[PathBuf],
+    password: &str,
+    dest: &Path,
+    progress: &Progress,
+) -> Result<usize> {
     let wrong = |e: &sevenz_rust2::Error| {
         let s = e.to_string().to_ascii_lowercase();
         matches!(
@@ -260,13 +538,25 @@ fn seven_zip_native(path: &Path, password: &str, dest: &Path) -> Result<usize> {
             sevenz_rust2::Error::PasswordRequired | sevenz_rust2::Error::MaybeBadPassword(_)
         ) || s.contains("password")
     };
+    let source = Parts::open(parts)?;
+    let archive_size = source.len;
     let mut reader =
-        match sevenz_rust2::ArchiveReader::open(path, sevenz_rust2::Password::from(password)) {
+        match sevenz_rust2::ArchiveReader::new(source, sevenz_rust2::Password::from(password)) {
             Ok(r) => r,
             Err(e) if wrong(&e) => return Err(WrongPassword.into()),
             Err(e) => return Err(anyhow!("the 7z archive cannot be opened: {e}")),
         };
-    let mut budget = Budget::for_archive(&[path.to_path_buf()]);
+    let (total, files) = reader
+        .archive()
+        .files
+        .iter()
+        .filter(|f| !f.is_directory && f.has_stream)
+        .fold((0u64, 0u64), |(t, n), f| (t.saturating_add(f.size), n + 1));
+    let mut budget = Budget::new(archive_size, progress, true);
+    budget.check(total)?;
+    ensure_space(dest, total)?;
+    progress.total.store(total, Ordering::Relaxed);
+    progress.files_total.store(files, Ordering::Relaxed);
     let mut count = 0;
     let mut failure: Option<anyhow::Error> = None;
     let result = reader.for_each_entries(|entry, data| {
@@ -281,9 +571,11 @@ fn seven_zip_native(path: &Path, password: &str, dest: &Path) -> Result<usize> {
         if !entry.has_stream {
             return Ok(true);
         }
+        progress.file(&entry.name);
         match budget.copy(data, &out) {
             Ok(()) => {
                 count += 1;
+                progress.file_done();
                 Ok(true)
             }
             Err(e) => {
@@ -298,7 +590,10 @@ fn seven_zip_native(path: &Path, password: &str, dest: &Path) -> Result<usize> {
         Ok(()) => {}
     }
     if let Some(e) = failure {
-        if !password.is_empty() || e.to_string().contains("archive bomb") {
+        if !password.is_empty()
+            || e.to_string().contains("archive bomb")
+            || e.to_string().contains("free space")
+        {
             return Err(e);
         }
         return Err(WrongPassword.into());
@@ -306,249 +601,222 @@ fn seven_zip_native(path: &Path, password: &str, dest: &Path) -> Result<usize> {
     Ok(count)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Tool {
-    SevenZip,
-    Unrar,
-}
-
-fn find_tool() -> Option<(PathBuf, Tool)> {
-    if cfg!(windows) {
-        for var in ["ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"] {
-            if let Some(dir) = std::env::var_os(var) {
-                let p = PathBuf::from(dir).join("7-Zip").join("7z.exe");
-                if p.is_file() {
-                    return Some((p, Tool::SevenZip));
-                }
-            }
-        }
-    }
-    for name in ["7zz", "7z", "7za"] {
-        if let Some(p) = crate::util::which(name) {
-            return Some((p, Tool::SevenZip));
-        }
-    }
-    crate::util::which("unrar").map(|p| (p, Tool::Unrar))
-}
-
-pub fn tool_available() -> bool {
-    find_tool().is_some()
-}
-
-const BOMB: &str =
-    "the archive unpacks to far more than its own size, so it was stopped (possible archive bomb)";
-
-fn tool_command(exe: &Path) -> std::process::Command {
-    let mut cmd = std::process::Command::new(exe);
-    cmd.stdin(std::process::Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
-    }
-    cmd
-}
-
-fn password_arg(tool: Tool, password: &str) -> String {
-    match tool {
-        Tool::Unrar if password.is_empty() => "-p-".to_string(),
-        _ => format!("-p{password}"),
-    }
-}
-
-pub fn listed_size(text: &str, tool: Tool) -> Option<u64> {
-    let body = match tool {
-        Tool::SevenZip => text.split_once("\n----------").map(|(_, rest)| rest)?,
-        Tool::Unrar => text,
-    };
-    let key = match tool {
-        Tool::SevenZip => "Size = ",
-        Tool::Unrar => "Size: ",
-    };
-    let mut total = 0u64;
-    let mut any = false;
-    for line in body.lines() {
-        if let Some(v) = line.trim().strip_prefix(key) {
-            if let Ok(n) = v.trim().parse::<u64>() {
-                total = total.saturating_add(n);
-                any = true;
-            }
-        }
-    }
-    any.then_some(total)
-}
-
-fn list_size(exe: &Path, tool: Tool, path: &Path, password: &str) -> Option<u64> {
-    let mut cmd = tool_command(exe);
-    match tool {
-        Tool::SevenZip => cmd.arg("l").arg("-slt"),
-        Tool::Unrar => cmd.arg("lt"),
-    };
-    cmd.arg(password_arg(tool, password)).arg("--").arg(path);
-    let out = cmd.output().ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    listed_size(
-        &String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"),
-        tool,
+fn rar_wrong(e: &unrar_ng::error::UnrarError) -> bool {
+    matches!(
+        e.code,
+        unrar_ng::error::Code::MissingPassword | unrar_ng::error::Code::BadPassword
     )
 }
 
-fn snapshot(dir: &Path) -> (std::collections::HashSet<PathBuf>, u64) {
-    let mut seen = std::collections::HashSet::new();
+fn rar_native(first: &Path, password: &str, dest: &Path, progress: &Progress) -> Result<usize> {
+    let archive_size: u64 = parts_of(first)
+        .iter()
+        .filter_map(|p| std::fs::metadata(p).ok())
+        .map(|m| m.len())
+        .sum();
+    let archive = || {
+        if password.is_empty() {
+            unrar_ng::Archive::new(first)
+        } else {
+            unrar_ng::Archive::with_password(first, password)
+        }
+    };
+    let listing = match archive().open_for_listing() {
+        Ok(l) => l,
+        Err(e) if rar_wrong(&e) => return Err(WrongPassword.into()),
+        Err(e) => return Err(anyhow!("the RAR archive cannot be opened: {e}")),
+    };
     let mut total = 0u64;
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&d) else {
+    let mut files = 0u64;
+    for entry in listing {
+        match entry {
+            Ok(h) if h.is_file() => {
+                total = total.saturating_add(h.unpacked_size);
+                files += 1;
+            }
+            Ok(_) => {}
+            Err(e) if rar_wrong(&e) => return Err(WrongPassword.into()),
+            Err(e) => return Err(anyhow!("the RAR archive cannot be read: {e}")),
+        }
+    }
+    Budget::new(archive_size, progress, false).check(total)?;
+    ensure_space(dest, total)?;
+    progress.total.store(total, Ordering::Relaxed);
+    progress.files_total.store(files, Ordering::Relaxed);
+    let mut cursor = match archive().open_for_processing() {
+        Ok(p) => p,
+        Err(e) if rar_wrong(&e) => return Err(WrongPassword.into()),
+        Err(e) => return Err(anyhow!("the RAR archive cannot be opened: {e}")),
+    };
+    let watching: std::sync::Arc<Mutex<Option<(PathBuf, u64)>>> = Default::default();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    std::thread::scope(move |scope| {
+        let (w, s) = (watching.clone(), stop.clone());
+        scope.spawn(move || {
+            while !s.load(Ordering::Relaxed) {
+                if let Some((path, base)) = w.lock().ok().and_then(|g| g.clone()) {
+                    if let Ok(m) = std::fs::metadata(&path) {
+                        progress.done.store(base + m.len(), Ordering::Relaxed);
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(400));
+            }
+        });
+        let mut count = 0usize;
+        let mut written = 0u64;
+        let result: Result<usize> = loop {
+            let header = match cursor.read_header() {
+                Ok(Some(h)) => h,
+                Ok(None) => break Ok(count),
+                Err(e) if rar_wrong(&e) => break Err(WrongPassword.into()),
+                Err(e) => break Err(anyhow!("the RAR archive cannot be read: {e}")),
+            };
+            let (name, size, is_file, encrypted) = {
+                let entry = header.entry();
+                (
+                    entry.filename.to_string_lossy().into_owned(),
+                    entry.unpacked_size,
+                    entry.is_file(),
+                    entry.is_encrypted(),
+                )
+            };
+            let next = match safe_join(dest, &name) {
+                Some(out) if is_file => {
+                    if let Some(parent) = out.parent() {
+                        let _ = std::fs::create_dir_all(parent);
+                    }
+                    progress.file(&name);
+                    if let Ok(mut g) = watching.lock() {
+                        *g = Some((out.clone(), written));
+                    }
+                    let r = header.extract_to(&out);
+                    if let Ok(mut g) = watching.lock() {
+                        *g = None;
+                    }
+                    if r.is_err() {
+                        let _ = std::fs::remove_file(&out);
+                    } else {
+                        written = written.saturating_add(size);
+                        progress.done.store(written, Ordering::Relaxed);
+                        progress.file_done();
+                        count += 1;
+                    }
+                    r
+                }
+                Some(out) => {
+                    let _ = std::fs::create_dir_all(&out);
+                    header.skip()
+                }
+                None => header.skip(),
+            };
+            cursor = match next {
+                Ok(c) => c,
+                Err(e) if rar_wrong(&e) => break Err(WrongPassword.into()),
+                Err(e) if encrypted && e.code == unrar_ng::error::Code::BadData => {
+                    break Err(WrongPassword.into())
+                }
+                Err(e) => break Err(anyhow!("the RAR archive cannot be extracted: {e}")),
+            };
+        };
+        stop.store(true, Ordering::Relaxed);
+        result
+    })
+}
+
+fn stream_name(path: &Path) -> String {
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("archive");
+    let lower = name.to_ascii_lowercase();
+    for (ext, keep) in [
+        (".tgz", ".tar"),
+        (".tbz2", ".tar"),
+        (".tbz", ".tar"),
+        (".txz", ".tar"),
+        (".tzst", ".tar"),
+        (".tlz", ".tar"),
+        (".gz", ""),
+        (".bz2", ""),
+        (".xz", ""),
+        (".zst", ""),
+        (".lz", ""),
+    ] {
+        if lower.ends_with(ext) && lower.len() > ext.len() {
+            return format!("{}{keep}", &name[..name.len() - ext.len()]);
+        }
+    }
+    format!("{name}.out")
+}
+
+fn tar_native(path: &Path, codec: Codec, dest: &Path, progress: &Progress) -> Result<usize> {
+    let size = std::fs::metadata(path)?.len();
+    progress.total.store(size, Ordering::Relaxed);
+    let input = Counted {
+        inner: std::io::BufReader::with_capacity(1024 * 1024, File::open(path)?),
+        progress,
+    };
+    let mut archive = tar::Archive::new(decoder(codec, Box::new(input))?);
+    let mut budget = Budget::new(size, progress, false);
+    let mut count = 0;
+    for entry in archive.entries().context("the tar archive is damaged")? {
+        let mut entry = entry.context("the tar archive is damaged")?;
+        let name = entry.path()?.to_string_lossy().into_owned();
+        let Some(out) = safe_join(dest, &name) else {
             continue;
         };
-        for e in rd.flatten() {
-            let p = e.path();
-            match e.metadata() {
-                Ok(m) if m.is_dir() => stack.push(p),
-                Ok(m) => {
-                    total = total.saturating_add(m.len());
-                    seen.insert(p);
-                }
-                Err(_) => {}
+        match entry.header().entry_type() {
+            tar::EntryType::Directory => {
+                std::fs::create_dir_all(&out)?;
             }
-            if seen.len() > 200_000 {
-                return (seen, total);
+            tar::EntryType::Regular | tar::EntryType::Continuous | tar::EntryType::GNUSparse => {
+                progress.file(&name);
+                budget.copy(&mut entry, &out)?;
+                progress.file_done();
+                count += 1;
             }
+            _ => {}
         }
     }
-    (seen, total)
+    progress.done.store(size, Ordering::Relaxed);
+    Ok(count)
 }
 
-fn remove_new(dir: &Path, before: &std::collections::HashSet<PathBuf>) {
-    let (now, _) = snapshot(dir);
-    for p in now.difference(before) {
-        let _ = std::fs::remove_file(p);
-    }
-}
-
-fn external(path: &Path, password: &str, dest: &Path) -> Result<usize> {
-    let Some((exe, tool)) = find_tool() else {
-        bail!("RAR and split archives need 7-Zip (or unrar on Linux and macOS). Install it and the archive is extracted the next time");
+fn stream_native(path: &Path, codec: Codec, dest: &Path, progress: &Progress) -> Result<usize> {
+    let size = std::fs::metadata(path)?.len();
+    progress.total.store(size, Ordering::Relaxed);
+    progress.files_total.store(1, Ordering::Relaxed);
+    let name = stream_name(path);
+    let out = safe_join(dest, &name).ok_or_else(|| anyhow!("the file name is not usable"))?;
+    let input = Counted {
+        inner: std::io::BufReader::with_capacity(1024 * 1024, File::open(path)?),
+        progress,
     };
+    progress.file(&name);
+    Budget::new(size, progress, false).copy(decoder(codec, Box::new(input))?, &out)?;
+    progress.file_done();
+    progress.done.store(size, Ordering::Relaxed);
+    Ok(1)
+}
+
+fn extract_with(path: &Path, password: &str, dest: &Path, progress: &Progress) -> Result<usize> {
     std::fs::create_dir_all(dest)?;
-    let budget = Budget::for_archive(&parts_of(path)).left;
-    if list_size(&exe, tool, path, password).is_some_and(|n| n > budget) {
-        bail!("{BOMB}");
+    let parts = parts_of(path);
+    match detect(path)? {
+        Format::Zip => zip_native(&parts, password, dest, progress),
+        Format::SevenZip => seven_zip_native(&parts, password, dest, progress),
+        Format::Rar => rar_native(path, password, dest, progress),
+        Format::Tar(codec) => tar_native(path, codec, dest, progress),
+        Format::Stream(codec) => stream_native(path, codec, dest, progress),
     }
-    let (before, before_size) = snapshot(dest);
-    let mut cmd = tool_command(&exe);
-    match tool {
-        Tool::SevenZip => {
-            cmd.arg("x")
-                .arg("-y")
-                .arg("-aoa")
-                .arg(password_arg(tool, password));
-            cmd.arg(format!("-o{}", dest.display())).arg("--").arg(path);
-        }
-        Tool::Unrar => {
-            cmd.arg("x")
-                .arg("-o+")
-                .arg("-y")
-                .arg(password_arg(tool, password));
-            cmd.arg("--")
-                .arg(path)
-                .arg(format!("{}{}", dest.display(), std::path::MAIN_SEPARATOR));
-        }
-    }
-    cmd.stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped());
-    let mut child = cmd.spawn().context("could not start the extraction tool")?;
-    let read = |pipe: Option<Box<dyn Read + Send>>| {
-        std::thread::spawn(move || {
-            let mut text = String::new();
-            if let Some(mut p) = pipe {
-                let mut buf = Vec::new();
-                let _ = p.read_to_end(&mut buf);
-                text = String::from_utf8_lossy(&buf).into_owned();
-            }
-            text
-        })
-    };
-    let out_thread = read(
-        child
-            .stdout
-            .take()
-            .map(|p| Box::new(p) as Box<dyn Read + Send>),
-    );
-    let err_thread = read(
-        child
-            .stderr
-            .take()
-            .map(|p| Box::new(p) as Box<dyn Read + Send>),
-    );
-    let status = loop {
-        if let Some(status) = child.try_wait()? {
-            break status;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(700));
-        let (_, now) = snapshot(dest);
-        if now.saturating_sub(before_size) > budget {
-            let _ = child.kill();
-            let _ = child.wait();
-            remove_new(dest, &before);
-            bail!("{BOMB}");
-        }
-    };
-    let text = format!(
-        "{}\n{}",
-        out_thread.join().unwrap_or_default(),
-        err_thread.join().unwrap_or_default()
-    )
-    .to_ascii_lowercase();
-    if !status.success() {
-        if text.contains("wrong password")
-            || text.contains("incorrect password")
-            || text.contains("password is incorrect")
-            || text.contains("encrypted") && text.contains("password")
-        {
-            remove_new(dest, &before);
-            return Err(WrongPassword.into());
-        }
-        let line = text
-            .lines()
-            .rev()
-            .find(|l| l.contains("error") || l.contains("missing") || l.contains("unexpected"))
-            .unwrap_or("the extraction tool reported an error")
-            .trim()
-            .to_string();
-        bail!("{line}");
-    }
-    let (after, after_size) = snapshot(dest);
-    if after_size.saturating_sub(before_size) > budget {
-        remove_new(dest, &before);
-        bail!("{BOMB}");
-    }
-    Ok(after.difference(&before).count().max(1))
 }
 
-fn magic(path: &Path) -> [u8; 6] {
-    let mut head = [0u8; 6];
-    if let Ok(mut f) = File::open(path) {
-        let _ = f.read(&mut head);
-    }
-    head
-}
-
-fn extract_with(path: &Path, password: &str, dest: &Path, split: bool) -> Result<usize> {
-    let head = magic(path);
-    if !split && head.starts_with(b"PK\x03\x04") {
-        return zip_native(path, password, dest);
-    }
-    if !split && head.starts_with(b"7z\xBC\xAF\x27\x1C") {
-        return seven_zip_native(path, password, dest);
-    }
-    external(path, password, dest)
-}
-
-pub fn extract(path: &Path, dest: &Path, passwords: &[String]) -> Result<Outcome> {
-    let split = parts_of(path).len() > 1;
+pub fn extract(
+    path: &Path,
+    dest: &Path,
+    passwords: &[String],
+    progress: &Progress,
+) -> Result<Outcome> {
     let mut tried: Vec<&str> = vec![""];
     for p in passwords {
         let p = p.trim();
@@ -558,7 +826,10 @@ pub fn extract(path: &Path, dest: &Path, passwords: &[String]) -> Result<Outcome
     }
     let mut last: Option<anyhow::Error> = None;
     for pw in tried {
-        match extract_with(path, pw, dest, split) {
+        for counter in [&progress.done, &progress.files] {
+            counter.store(0, Ordering::Relaxed);
+        }
+        match extract_with(path, pw, dest, progress) {
             Ok(files) => {
                 return Ok(Outcome {
                     files,
@@ -588,15 +859,6 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_unpacked_size_from_the_listing() {
-        let seven = "Path = big.rar\nType = Rar5\nPhysical Size = 1000\n\n----------\nPath = a.bin\nSize = 5000000000\nPacked Size = 400\n\nPath = b.bin\nSize = 7\n";
-        assert_eq!(listed_size(seven, Tool::SevenZip), Some(5_000_000_007));
-        let unrar = "Archive: big.rar\n        Name: a.bin\n        Size: 300\n        Name: b.bin\n        Size: 12\n";
-        assert_eq!(listed_size(unrar, Tool::Unrar), Some(312));
-        assert_eq!(listed_size("nothing here", Tool::SevenZip), None);
-    }
-
-    #[test]
     fn recognizes_archive_volumes() {
         assert_eq!(
             volume("Movie.part1.rar"),
@@ -623,6 +885,10 @@ mod tests {
         assert_eq!(volume("a.7z.002").map(|v| v.first), Some(false));
         assert_eq!(volume("a.zip").map(|v| v.first), Some(true));
         assert_eq!(volume("a.mp4"), None);
+        assert_eq!(volume("linux-6.12.tar.xz").map(|v| v.first), Some(true));
+        assert_eq!(volume("data.tgz").map(|v| v.first), Some(true));
+        assert_eq!(volume("dump.sql.gz").map(|v| v.first), Some(true));
+        assert_eq!(volume("ubuntu.iso"), None);
         assert_eq!(volume("a.001"), None);
     }
 
@@ -638,6 +904,11 @@ mod tests {
             base.join("Big.Show")
         );
         assert_eq!(target_dir(&base.join("x.7z.001"), true), base.join("x"));
+        assert_eq!(
+            target_dir(&base.join("linux-6.12.tar.xz"), true),
+            base.join("linux-6.12")
+        );
+        assert_eq!(target_dir(&base.join("site.tgz"), true), base.join("site"));
         assert_eq!(target_dir(&base.join("x.zip"), false), base.to_path_buf());
     }
 
@@ -648,6 +919,230 @@ mod tests {
         assert_eq!(safe_join(d, "../evil.txt"), None);
         assert_eq!(safe_join(d, "/etc/passwd"), None);
         assert_eq!(safe_join(d, "a\\..\\..\\evil"), None);
+    }
+
+    fn write_parts(path: &Path, bytes: &[u8], ext: &str) -> PathBuf {
+        let half = bytes.len() / 2;
+        let first = PathBuf::from(format!("{}{ext}.001", path.display()));
+        std::fs::write(&first, &bytes[..half]).unwrap();
+        std::fs::write(format!("{}{ext}.002", path.display()), &bytes[half..]).unwrap();
+        first
+    }
+
+    fn tar_bytes() -> Vec<u8> {
+        let mut b = tar::Builder::new(Vec::new());
+        let body = "hello from tar\n".repeat(2000);
+        let mut h = tar::Header::new_gnu();
+        h.set_size(body.len() as u64);
+        h.set_mode(0o644);
+        h.set_cksum();
+        b.append_data(&mut h, "inner/hello.txt", body.as_bytes())
+            .unwrap();
+        b.into_inner().unwrap()
+    }
+
+    #[test]
+    fn extracts_every_supported_format() {
+        let dir = scratch("formats");
+        let tar = tar_bytes();
+        let expect = "hello from tar\n".repeat(2000);
+        let gz = {
+            let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+            e.write_all(&tar).unwrap();
+            e.finish().unwrap()
+        };
+        let bz = {
+            let mut e = bzip2::write::BzEncoder::new(Vec::new(), bzip2::Compression::fast());
+            e.write_all(&tar).unwrap();
+            e.finish().unwrap()
+        };
+        let xz = {
+            let mut e =
+                lzma_rust2::XzWriter::new(Vec::new(), lzma_rust2::XzOptions::with_preset(1))
+                    .unwrap();
+            e.write_all(&tar).unwrap();
+            e.finish().unwrap()
+        };
+        let lz = {
+            let mut e =
+                lzma_rust2::LzipWriter::new(Vec::new(), lzma_rust2::LzipOptions::with_preset(1));
+            e.write_all(&tar).unwrap();
+            e.finish().unwrap()
+        };
+        let zst = ruzstd::encoding::compress_to_vec(
+            &tar[..],
+            ruzstd::encoding::CompressionLevel::Fastest,
+        );
+        for (name, bytes) in [
+            ("plain.tar", &tar),
+            ("site.tar.gz", &gz),
+            ("site.tgz", &gz),
+            ("data.tar.bz2", &bz),
+            ("data.tar.xz", &xz),
+            ("data.tar.lz", &lz),
+            ("data.tar.zst", &zst),
+        ] {
+            let archive = dir.join(name);
+            std::fs::write(&archive, bytes).unwrap();
+            assert!(
+                volume(name).is_some_and(|v| v.first),
+                "{name} not recognized"
+            );
+            let dest = target_dir(&archive, true);
+            let progress = Progress::default();
+            let out = extract(&archive, &dest, &[], &progress)
+                .unwrap_or_else(|e| panic!("{name}: {e:#}"));
+            assert_eq!(out.files, 1, "{name}");
+            assert_eq!(
+                std::fs::read_to_string(dest.join("inner").join("hello.txt")).unwrap(),
+                expect,
+                "{name}"
+            );
+            assert_eq!(progress.files.load(Ordering::Relaxed), 1);
+            assert_eq!(
+                progress.done.load(Ordering::Relaxed),
+                bytes.len() as u64,
+                "{name} progress"
+            );
+        }
+
+        let single = dir.join("notes.txt.xz");
+        let xz_single = {
+            let mut e =
+                lzma_rust2::XzWriter::new(Vec::new(), lzma_rust2::XzOptions::with_preset(1))
+                    .unwrap();
+            e.write_all(b"just one file").unwrap();
+            e.finish().unwrap()
+        };
+        std::fs::write(&single, xz_single).unwrap();
+        let dest = target_dir(&single, false);
+        extract(&single, &dest, &[], &Progress::default()).unwrap();
+        assert_eq!(
+            std::fs::read(dir.join("notes.txt")).unwrap(),
+            b"just one file"
+        );
+
+        let src = dir.join("seven-src");
+        std::fs::create_dir_all(src.join("a")).unwrap();
+        std::fs::write(src.join("a").join("big.bin"), vec![7u8; 300_000]).unwrap();
+        let seven = dir.join("whole.7z");
+        sevenz_rust2::compress_to_path(&src, &seven).unwrap();
+        let first = write_parts(&dir.join("split"), &std::fs::read(&seven).unwrap(), ".7z");
+        assert_eq!(parts_of(&first).len(), 2);
+        let progress = Progress::default();
+        let dest = target_dir(&first, true);
+        extract(&first, &dest, &[], &progress).unwrap();
+        assert_eq!(
+            std::fs::read(dest.join("a").join("big.bin")).unwrap().len(),
+            300_000
+        );
+        assert_eq!(progress.total.load(Ordering::Relaxed), 300_000);
+        assert_eq!(progress.done.load(Ordering::Relaxed), 300_000);
+
+        let zip_path = dir.join("whole.zip");
+        {
+            let mut w = zip::ZipWriter::new(File::create(&zip_path).unwrap());
+            w.start_file("z/one.txt", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            w.write_all(&vec![b'z'; 200_000]).unwrap();
+            w.finish().unwrap();
+        }
+        let first = write_parts(
+            &dir.join("pack"),
+            &std::fs::read(&zip_path).unwrap(),
+            ".zip",
+        );
+        let dest = target_dir(&first, true);
+        extract(&first, &dest, &[], &Progress::default()).unwrap();
+        assert_eq!(
+            std::fs::read(dest.join("z").join("one.txt")).unwrap().len(),
+            200_000
+        );
+
+        let rar = dir.join("version.rar");
+        std::fs::write(&rar, include_bytes!("../tests/fixtures/rar/version.rar")).unwrap();
+        let progress = Progress::default();
+        let dest = target_dir(&rar, true);
+        extract(&rar, &dest, &[], &progress).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dest.join("VERSION")).unwrap(),
+            "unrar-0.4.0"
+        );
+        assert_eq!(progress.files.load(Ordering::Relaxed), 1);
+
+        let locked = dir.join("crypted.rar");
+        std::fs::write(&locked, include_bytes!("../tests/fixtures/rar/crypted.rar")).unwrap();
+        let dest = target_dir(&locked, true);
+        let wrong = extract(&locked, &dest, &["nope".into()], &Progress::default()).unwrap_err();
+        assert!(is_wrong_password(&wrong), "{wrong:#}");
+        let out = extract(
+            &locked,
+            &dest,
+            &["nope".into(), "unrar".into()],
+            &Progress::default(),
+        )
+        .unwrap();
+        assert_eq!(out.password.as_deref(), Some("unrar"));
+        assert!(dest.join(".gitignore").is_file());
+
+        let not_archive = dir.join("movie.gz");
+        std::fs::write(&not_archive, b"this is not compressed").unwrap();
+        assert!(extract(&not_archive, &dir.join("x"), &[], &Progress::default()).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    #[ignore = "writes and extracts a 6 GB ZIP64 archive"]
+    fn extracts_a_zip64_archive_larger_than_4_gb() {
+        const SIZE: u64 = 6 * 1024 * 1024 * 1024;
+        let dir = std::env::var("MULTRON_BIG_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| scratch("zip64"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let archive = dir.join("big.zip");
+        let mut state = 0x2545_f491_4f6c_dd1du64;
+        let mut chunk = vec![0u8; 4 * 1024 * 1024];
+        {
+            let mut w =
+                zip::ZipWriter::new(std::io::BufWriter::new(File::create(&archive).unwrap()));
+            let opts = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored)
+                .large_file(true);
+            w.start_file("huge/payload.bin", opts).unwrap();
+            let mut left = SIZE;
+            while left > 0 {
+                for b in chunk.chunks_mut(8) {
+                    state ^= state << 13;
+                    state ^= state >> 7;
+                    state ^= state << 17;
+                    b.copy_from_slice(&state.to_le_bytes()[..b.len()]);
+                }
+                let n = left.min(chunk.len() as u64) as usize;
+                w.write_all(&chunk[..n]).unwrap();
+                left -= n as u64;
+            }
+            w.finish().unwrap();
+        }
+        let progress = Progress::default();
+        let dest = target_dir(&archive, true);
+        let started = std::time::Instant::now();
+        let out = extract(&archive, &dest, &[], &progress).unwrap();
+        let got = std::fs::metadata(dest.join("huge").join("payload.bin"))
+            .unwrap()
+            .len();
+        println!("extracted {got} bytes in {:?}", started.elapsed());
+        assert_eq!(out.files, 1);
+        assert_eq!(got, SIZE);
+        assert_eq!(progress.total.load(Ordering::Relaxed), SIZE);
+        assert_eq!(progress.done.load(Ordering::Relaxed), SIZE);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn refuses_to_extract_without_enough_free_space() {
+        let err = ensure_space(&std::env::temp_dir(), u64::MAX / 2).unwrap_err();
+        assert!(err.to_string().contains("not enough free space"), "{err}");
+        assert!(ensure_space(&std::env::temp_dir(), 1).is_ok());
     }
 
     #[test]
@@ -664,9 +1159,16 @@ mod tests {
             w.finish().unwrap();
         }
         let dest = target_dir(&archive, true);
-        let wrong = extract(&archive, &dest, &["nope".into()]).unwrap_err();
+        let progress = Progress::default();
+        let wrong = extract(&archive, &dest, &["nope".into()], &progress).unwrap_err();
         assert!(is_wrong_password(&wrong));
-        let out = extract(&archive, &dest, &["nope".into(), "secret".into()]).unwrap();
+        let out = extract(
+            &archive,
+            &dest,
+            &["nope".into(), "secret".into()],
+            &progress,
+        )
+        .unwrap();
         assert_eq!(
             out,
             Outcome {

@@ -64,6 +64,18 @@
 </script>
 
 <div class="grid grid-cols-[130px_minmax(0,1fr)] gap-x-4 gap-y-3 max-w-[980px] text-[12px]">
+  <span class="text-muted pt-1.5">{t('Category')}</span>
+  <div class="flex items-center gap-2 flex-wrap">
+    <select class="field !h-[30px] !w-auto min-w-[220px]" value={item.categoryOverride ?? ''} onchange={(e) => app.setCategory([item.id], e.currentTarget.value)}>
+      <option value="">{t('Automatic ({name})', { name: app.categoryLabel(app.autoCategoryOf(item)) })}</option>
+      {#each app.categoryChoices() as c (c.id)}
+        <option value={c.id}>{c.label}</option>
+      {/each}
+    </select>
+    {#if item.categoryOverride}
+      <span class="text-[11px] text-dim">{t('Chosen by you, regardless of the file type. It stays until you change it.')}</span>
+    {/if}
+  </div>
   <span class="text-muted pt-1.5">{t('Tags')}</span>
   <div class="space-y-1.5">
     <div class="field !h-auto min-h-[34px] py-1 flex flex-wrap items-center gap-1.5">
