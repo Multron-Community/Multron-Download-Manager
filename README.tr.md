@@ -1,91 +1,77 @@
-<p align="center">
-  <img src=".github/assets/Multron_Download_Manager_logo.png" alt="Multron Download Manager logosu" width="160" />
-</p>
-
-<h1 align="center">Multron Download Manager</h1>
-
-<p align="center">
-  Rust ile yazılmış hızlı, çoklu bağlantılı bir indirme yöneticisi — doğrudan bağlantılar, YouTube / Reddit / Instagram ve 1.800'den fazla diğer siteden videolar, Google Drive ve MEGA dosyaları ile tam özellikli bir BitTorrent istemcisi, hepsi tek bir hafif masaüstü uygulamasında.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Rust-2021-000000?logo=rust&logoColor=white" alt="Rust" />
-  <img src="https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white" alt="Tauri v2" />
-  <img src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white" alt="Svelte 5" />
-  <img src="https://img.shields.io/badge/TailwindCSS-v4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
-  <img src="https://img.shields.io/badge/Platformlar-Windows%20%7C%20macOS%20%7C%20Linux-555" alt="Platformlar" />
-  <img src="https://img.shields.io/badge/Lisans-Kaynak_Koda_Eri%C5%9Filebilir-red" alt="Kaynak koda erişilebilir lisans" />
-</p>
 <div align="center">
 
----
+<img src=".github/assets/Multron_Download_Manager_logo.png" alt="Multron Download Manager logosu" width="140" />
 
-[![En Son Sürüm](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=for-the-badge&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
-[![İndirmeler](https://img.shields.io/github/downloads/Multron-Community/Multron-Download-Manager/total?style=for-the-badge&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+# Multron Download Manager
 
-[![Windows İndir](https://img.shields.io/badge/İNDİR-Windows_x64-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=1a1a1a)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
-[![macOS İndir](https://img.shields.io/badge/İNDİR-macOS-000000?style=for-the-badge&logo=apple&logoColor=white&labelColor=1a1a1a)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
-[![Linux İndir](https://img.shields.io/badge/İNDİR-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black&labelColor=1a1a1a)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
+### Dosyalar, videolar ve torrentler için hızlı indirme — tek ve hafif bir uygulamada
 
----
+Çoklu bağlantılı indirme · YouTube ve 1.800'den fazla siteden 12K'ya kadar video · yerleşik BitTorrent istemcisi<br>
+Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Windows, macOS ve Linux · 35 dil
 
-## Lütfen Bir Dil Seçin
-<div align="center">
+[![Son sürüm](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=flat-square&label=s%C3%BCr%C3%BCm&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
+[![İndirmeler](https://img.shields.io/github/downloads/Multron-Community/Multron-Download-Manager/total?style=flat-square&label=indirme&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+[![Snap Store](https://img.shields.io/snapcraft/v/multron-download-manager/latest/stable?style=flat-square&logo=snapcraft&logoColor=white&label=snap)](https://snapcraft.io/multron-download-manager)
+[![Platformlar](https://img.shields.io/badge/platformlar-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#kurulum)
+[![Diller](https://img.shields.io/badge/diller-35-8250df?style=flat-square)](#çeviri-yapma)
+[![Discord](https://img.shields.io/badge/Discord-kat%C4%B1l-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/xXmQw3MUAR)
 
-[![English](https://img.shields.io/badge/Language-English-blue.svg?style=for-the-badge)](README.md)
-[![Türkçe](https://img.shields.io/badge/Dil-T%C3%BCrk%C3%A7e-red.svg?style=for-the-badge)](README.tr.md)
+<br>
+
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows için indir" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Linux için indir" height="38"></a>
+
+<a href="https://snapcraft.io/multron-download-manager"><img src="https://snapcraft.io/en/dark/install.svg" alt="Snap Store'dan edinin" height="46"></a>&nbsp;
+<a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src="https://img.shields.io/badge/Firefox-Eklentiyi_edinin-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Firefox eklentisi" height="38"></a>&nbsp;
+<a href="#mağazalar-ve-paket-yöneticileri"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-kur-2b2b2b?style=for-the-badge" alt="Paket yöneticileri" height="38"></a>
+
+[English](README.md) · **Türkçe**
+
+<br>
+
+<img src="docs/screenshots/downloads-light-tr.png" alt="Multron Download Manager: Türkçe arayüz ve canlı bağlantı görünümü" width="900" />
+
+<br>
+
+**[Kurulum](#kurulum)** &nbsp;·&nbsp; **[Özellikler](#özellikler)** &nbsp;·&nbsp; **[Tarayıcı eklentisi](#tarayıcı-eklentisi)** &nbsp;·&nbsp; **[Güvenlik ve gizlilik](#güvenlik-ve-gizlilik)** &nbsp;·&nbsp; **[Perde arkası](#perde-arkası)** &nbsp;·&nbsp; **[Geliştiriciler için](#geliştiriciler-için)** &nbsp;·&nbsp; **[Çeviri yapma](#çeviri-yapma)** &nbsp;·&nbsp; **[Lisans](#lisans)**
 
 </div>
 
----
-
-<div align="center">
-  <a href="https://www.youtube.com/watch?v=4Bk3NDFmTy4" target="_blank"><img src=".github/assets/DownloadManager_Preview_TR.webp" width="700" alt="Kurulum ve tanıtım videosu"></a>
-  <p><i>Videonun tamamını YouTube'da izlemek için görsele tıklayın.</i></p>
-</div>
-
----
-
-<div align="center">
-
-## İçindekiler
+<br>
 
 <table>
   <tr>
-    <td align="left">
-      <a href="#ekran-görüntüleri"><img src="https://img.shields.io/badge/01-Ekran_G%C3%B6r%C3%BCnt%C3%BCleri-000000?style=for-the-badge" alt="Ekran Görüntüleri" /></a><br>
-      <a href="#özellikler"><img src="https://img.shields.io/badge/02-%C3%96zellikler-1F2228?style=for-the-badge" alt="Özellikler" /></a><br>
-      <a href="#kurulum"><img src="https://img.shields.io/badge/03-Kurulum-000000?style=for-the-badge" alt="Kurulum" /></a><br>
-      <a href="#paket-yöneticileri"><img src="https://img.shields.io/badge/04-Paket_Y%C3%B6neticileri-1F2228?style=for-the-badge" alt="Paket Yöneticileri" /></a><br>
-      <a href="#tarayıcı-eklentisi"><img src="https://img.shields.io/badge/05-Taray%C4%B1c%C4%B1_Eklentisi-000000?style=for-the-badge" alt="Tarayıcı Eklentisi" /></a><br>
-      <a href="#indirme-motoru-nasıl-çalışır"><img src="https://img.shields.io/badge/06-%C4%B0ndirme_Motoru-1F2228?style=for-the-badge" alt="İndirme Motoru" /></a><br>
-      <a href="#desteklenen-kaynaklar"><img src="https://img.shields.io/badge/07-Desteklenen_Kaynaklar-000000?style=for-the-badge" alt="Desteklenen Kaynaklar" /></a><br>
-      <a href="#torrentler"><img src="https://img.shields.io/badge/08-Torrentler-1F2228?style=for-the-badge" alt="Torrentler" /></a><br>
-      <a href="#sha-256-doğrulaması"><img src="https://img.shields.io/badge/09-SHA--256_Do%C4%9Frulamas%C4%B1-000000?style=for-the-badge" alt="SHA-256 Doğrulaması" /></a><br>
-      <a href="#ayarlara-genel-bakış"><img src="https://img.shields.io/badge/10-Ayarlara_Genel_Bak%C4%B1%C5%9F-1F2228?style=for-the-badge" alt="Ayarlara Genel Bakış" /></a><br>
-      <a href="#kaynaktan-derleme"><img src="https://img.shields.io/badge/11-Kaynaktan_Derleme-000000?style=for-the-badge" alt="Kaynaktan Derleme" /></a><br>
-      <a href="#sürüm-yayınlama"><img src="https://img.shields.io/badge/12-S%C3%BCr%C3%BCm_Yay%C4%B1nlama-1F2228?style=for-the-badge" alt="Sürüm Yayınlama" /></a><br>
-      <a href="#proje-yapısı"><img src="https://img.shields.io/badge/13-Proje_Yap%C4%B1s%C4%B1-000000?style=for-the-badge" alt="Proje Yapısı" /></a><br>
-      <a href="#çeviri-yapma"><img src="https://img.shields.io/badge/14-%C3%87eviri_Yapma-1F2228?style=for-the-badge" alt="Çeviri Yapma" /></a><br>
-      <a href="#güvenlik-ve-gizlilik"><img src="https://img.shields.io/badge/15-G%C3%BCvenlik_ve_Gizlilik-000000?style=for-the-badge" alt="Güvenlik ve Gizlilik" /></a><br>
-      <a href="#lisans"><img src="https://img.shields.io/badge/16-Lisans-1F2228?style=for-the-badge" alt="Lisans" /></a>
+    <td width="33%" valign="top">
+      <h3>⚡ Hızlı</h3>
+      Her dosya varsayılan olarak 8 bağlantıya bölünür (64'e kadar). Erken biten bağlantılar en yavaş parçaları devralır, takılan bağlantılar yeniden açılır ve indirmeler duraklatma, çökme ya da ağ değişikliğinden sonra kaldığı yerden devam eder.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🎬 Her video</h3>
+      YouTube, Instagram, X, TikTok, Reddit, Twitch, SoundCloud ve 1.800'den fazla site; 12K'ya kadar her kalitede MP4, MKV, WebM veya MOV olarak ya da yalnızca ses olarak MP3, FLAC ve daha fazlası — her kalitenin boyutu önceden gösterilir.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🧲 Yerleşik torrent</h3>
+      Magnet bağlantıları ve .torrent dosyaları, dosya seçimi, torrent arama, RSS akışları, paylaşım kuralları, IP filtreleri, indirirken izleme ve izleyicilerin, eşlerin ve parçaların ayrıntılı görünümü.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🧩 Tarayıcı eklentisi</h3>
+      Chrome, Edge, Brave, Opera, Vivaldi ve Firefox'taki indirmeleri devralır, videolara indirme butonu ekler ve bir sayfadaki tüm dosyaları tek tıkla toplar.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🛡️ Varsayılan olarak güvenli</h3>
+      SHA-256 kontrolü, SmartScreen / Gatekeeper işareti, indirilen programlar açılmadan önce soru, isteğe bağlı Multron Cloud kötü amaçlı yazılım taraması ve yalnızca imzası doğrulanınca kurulan güncellemeler.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🎨 Size göre</h3>
+      Açık ve koyu tema, dokuz vurgu rengi veya kendi renginiz, Mica ve Acrylic, arka plan görselleri, yaygın tüm arşivleri otomatik açma ve 35 dil.
     </td>
   </tr>
 </table>
 
-</div>
-
----
-
 ## Ekran Görüntüleri
-
----
-</div>
-
-<p align="center">
-  <img src="docs/screenshots/downloads-dark.png" alt="Multron Download Manager: canlı 32 bağlantılı parça görünümüyle indirme listesi" width="900" />
-</p>
----
 
 | | |
 |---|---|
@@ -98,89 +84,30 @@
 | <img src="docs/screenshots/downloads-light-tr.png" alt="Açık tema ile Türkçe dilinde uygulama" /> | |
 | **35 dil seçeneği** — sistem dilini otomatik takip eder (burada Türkçe gösterilmektedir). | |
 
-
----
-
-## Özellikler
-
-**Hız**
-- **Çoklu bağlantılı indirme** — her dosya paralel bayt aralıklarına bölünür; **varsayılan olarak 8 bağlantı** kullanılır, indirme çalışırken bile genel veya indirme bazında 1'den 64'e kadar ayarlanabilir.
-- **Hıza göre iş çalma (Work stealing)** — bir bağlantı kendi aralığını bitirdiğinde, tamamlanması en uzun sürecek aralığın bir kısmını devralır. Bölünme her bağlantının ölçülen hızına göre yapılır: yavaş bir bağlantı yalnızca yaklaşık bir saniyede bitirebileceği kadarını tutar, hızlı olan ise geri kalanını alır. Böylece son bayta kadar tüm bağlantılar meşgul kalır ve yavaş sunucular indirmeyi geciktirmez.
-- **Duran bağlantılar yenilenir** — diğerleri indirmeye devam ederken 3 saniye boyunca hiçbir şey almayan bir bağlantı, 30 saniyelik zaman aşımını beklemek yerine kaldığı yerden tekrar açılır.
-- **Doğrudan diske yazma** — dosya önceden tahsis edilir (NTFS'de sparse/seyrek olarak oluşturulur, böylece sıfırla doldurma gecikmeleri yaşanmaz; Linux ve macOS'ta `fallocate` / `F_PREALLOCATE` ile gerçek alan ayrılır) ve her bağlantı doğrudan nihai konumuna yazar. Birleştirme adımı yoktur: son bayt diske indiğinde dosya hazırdır.
-- **Disk alanı kontrolü** — sürücüye sığmayan bir indirme, sona yakın başarısız olmak yerine net bir mesajla başlamadan önce durur.
-- **Güvenli devam etme** — sunucunun ETag / Last-Modified bilgisi saklanır ve her aralık isteğinde `If-Range` ile gönderilir. Dosya sunucuda değiştiyse, Multron Download Manager iki sürümü karıştırmak yerine baştan başlar; her aralık yanıtı ayrıca istenen konum ve toplam boyuta göre kontrol edilir.
-- **Aralık başına tek TCP bağlantısı** — indirmeler için HTTP/1.1 zorunlu kılınır, böylece aralıklar tek bir HTTP/2 soketine sıkıştırılmaz.
-- Duraklatma, çökme veya yeniden başlatma sonrasında devam edebilme; kademeli bekleme süresiyle otomatik yeniden denemeler; indirme bazlı ve genel hız sınırları (varsayılan olarak sınırsız).
-- **Ağ değişikliklerine dayanıklı** — bağlantı koptuğunda (VPN veya GoodbyeDPI açılıp kapatıldığında, Wi-Fi değiştirildiğinde), indirme *Ağ bekleniyor* durumuna geçer, siteye tekrar erişilene kadar bekler ve taze bağlantılarla devam eder (*Yeniden bağlanılıyor*). Parçaları bozuk gelen video akışları FFmpeg hatasıyla başarısız olmak yerine atılır ve tekrar çekilir.
-
-**İndirme ekleme (JDownloader tarzı)**
-- **Bağlantı yakalayıcı** — *Ayarlar → Dosyalar → Bağlantı yakalayıcı* açıldığında kopyaladığınız her bağlantı (http, https ve magnet, aynı anda birden çok da olabilir) toplanır; pencerenin altındaki çubuk bunları, indireceklerinizi seçtiğiniz bir listede açar. Listede zaten olan bağlantılar atlanır. Varsayılan olarak kapalıdır.
-- **Birden çok bağlantıyı aynı anda ekleme** — yeni indirme penceresindeki *Birden çok bağlantıyı aynı anda ekle…* her satıra bir bağlantı alır; `dosya[01-20].zip` gibi bir sayı aralığı her numarayı ekler (baştaki sıfırlar korunur, en fazla 1.000 bağlantı).
-- **Seçimlerinizi hatırlar** — *Kayıt yeri* alanının altındaki *Sonraki indirmeler için bu klasörü hatırla*, seçtiğiniz klasörü tiki kaldırana kadar saklar; *Bitince* sekmesi dosyayı açma, klasörünü açma ve pencereyi kapatma seçimlerini sonraki indirmeler için tutabilir, videolarda seçtiğiniz kalite ve biçim de saklanabilir. *Ayarlar → Tarayıcı Entegrasyonu → İndirme penceresi* neyin hatırlandığını *Unut* düğmesiyle gösterir.
-- **Arşivin içinden tek tek dosya** — kısmi indirmeye izin veren bir sunucudaki ZIP (ayrıca `.jar`, `.apk`, `.docx`, `.epub` ve ZIP tabanlı diğer dosyalar), ISO 9660 veya UDF disk görüntüsü, TAR, 7z ya da RAR için yeni indirme penceresindeki *Arşivin içine göz at*, yalnızca arşivin dizinini okuyarak içindeki dosyaları listeler (klasörler, boyutlar, tarihler, arama, onay kutuları). İşaretlediğiniz her dosya kendi indirmesi olur; çok bağlantılı motorla yalnızca o dosyanın baytlarını indirir ve açar (Deflate, Deflate64, LZMA/LZMA2, PPMd), isterseniz klasörleriyle birlikte. Tek başına çıkarılamayan dosyalar — şifreli olanlar, sıkıştırılmış RAR, katı bir 7z bloğundaki dosyalar (gerektirdikleri blok boyutuyla gösterilir) veya `.tar.gz` gibi tek akış hâlinde sıkıştırılmış arşivler — işaretlenir ve arşivin tamamı her zamanki gibi indirilebilir.
-- **Beklemenizi isteyen siteler** — HTTP 429 veya 503 yanıtında indirme, sitenin istediği kadar (`Retry-After`, en fazla 15 dakika) geri sayımla bekler ve sonra kendiliğinden devam eder.
-- **Süresi dolan bağlantılar yenilenir** — bir bağlantı HTTP 403 veya 410 ile sona erdiğinde indirme siteden yeni bir bağlantı ister (*Bağlantı yenileniyor*) ve kaldığı yerden devam eder.
-- **Her indirmeden önce sorma** — *Ayarlar → Tarayıcı Entegrasyonu → Her indirmeden önce sor*, tarayıcıdan gelen her indirme için ana pencereden ayrı küçük bir pencere açar. Klasörü, dosya adını, kaliteyi ya da SHA-256 değerini orada değiştirirsiniz; indirme sonra o pencerede sürer ve ana listede de görünür: canlı hız grafiği, kalan süre, ortalama ve en yüksek hız, bölünmüş indirmenin parçaları ve indirme sürerken değiştirebileceğiniz bağlantı sayısı.
-
-**Kuyruk ve hız kontrolü**
-- **Sıralı mod** — araç çubuğundaki **Paralel / Teker teker** butonuna tek bir tıklama, dosyaların yan yana yerine sırayla indirilmesini sağlar.
-- **Kuyruğu yeniden sıralama** — kuyruktaki her indirme kendi sırasını gösterir (`#1`, `#2`…); ↑ / ↓ butonları indirmeyi taşır (çift tıklama: en üste / en alta).
-- **İndirme başına hız sınırı** — indirme üzerindeki gösterge butonu Sınırsız, 256 KB/s, 512 KB/s, 1, 2, 5 veya 10 MB/s seçenekleri sunar, böylece bant genişliğinizi indirmeler arasında bölebilirsiniz. Sınırlandırılmış bir indirme `≤ 1 MB/s` rozeti gösterir.
-
-**Listeyi yönetme**
-- **Yanlışlıkla yinelenen indirme yok** — listede zaten bulunan bir bağlantıyı veya torrenti eklemek, öncelikle tekrar indirilip indirilmeyeceğini soran bir sistem uyarısı açar ve ona gitmek için *Mevcut olanı göster* seçeneği sunar.
-- **Birden fazla indirme seçme** — Ctrl+tıklama (macOS'ta ⌘+tıklama) tekil indirmeleri seçer, Shift+tıklama bir aralığı seçer ve Ctrl+A geçerli görünümdeki her şeyi seçer. Listenin üzerindeki çubuk hepsi için *Duraklat*, *Devam Et* ve *Kaldır* seçenekleri sunar; **Delete** seçimi kaldırır ve **Esc** seçimi temizler.
-- **Kendi dilinizde kategori klasörleri ve kendi kategorileriniz** — *Kategori klasörlerine ayır* klasörleri uygulama dilinde adlandırır (örneğin Rusçada *Видео*) ve dili değiştirdiğinizde klasörlerin yeniden adlandırılıp adlandırılmayacağını sorar; içlerindeki indirmeler de taşınır. Her kategorinin kendi klasörü olabilir; kendi kategorileriniz (örneğin `epub mobi` için *E-kitaplar*) de kendi klasörlerini alır.
-- **Sadece kullandıklarınızı gösteren kenar çubuğu** — ögeleri gruplar arasında sürükleyin, kendi gruplarınızı oluşturun ve alttaki göz butonuyla bütün grupları (Kaynaklar, Kategoriler, Araçlar, Etiketler), içlerindeki tek tek ögeleri veya üstteki durum girişlerini gizleyin. Düzenlerken gizlenenler soluk görünür, böylece tekrar gösterebilirsiniz; *Tüm İndirmeler* her zaman kalır. Bir ögeye, gruba veya durum girişine sağ tıklamak; açma, yukarı-aşağı ya da başka gruba taşıma, kategoriyi düzenleme, grubu daraltma veya sıralama, kategori ya da grup ekleme ve kenar çubuğundan kaldırma seçenekleri olan bir menü açar; bu menü *Ayarlar → Görünüm* içinden kapatılabilir.
-- **Dosyaları varsayılan olarak silme** — bir seçenek, kaldırma penceresindeki *İndirilen dosyaları da sil* kutusunu varsayılan olarak işaretler.
-- **Listeyi temizleme** — araç çubuğundaki ✓ butonu *Bitenleri temizle*, *Başarısız olanları temizle* ve *Tümünü temizle…* seçeneklerini açar. Birden fazla indirmeyi kaldırmak bir kez onay ister ve indirilen dosyaları da silebilir.
-- **Diskten silme kapsamlıdır** — tamamlanmamış medya indirmeleri yt-dlp'nin geçici parçalarını da (`.part`, fragmentler, ayrı video ve ses akışları) kaybeder ve başka bir programda hala açık olan veya taranan bir dosya birkaç saniye boyunca silinmek üzere yeniden denenir. Hala silinemiyorsa Multron Download Manager hangi dosyanın kaldığını bildirir.
-
-**Her şey tek bir uygulamada**
-- Kuyruklama özellikli doğrudan HTTP/HTTPS indirmeleri (eşzamanlı indirme sayısı yapılandırılabilir).
-- **yt-dlp** aracılığıyla medya indirmeleri — YouTube (Shorts ve oynatma listeleri dahil), Reddit, Instagram, X/Twitter, TikTok, Facebook, Vimeo, Twitch, SoundCloud ve çok daha fazlası. 4K / 1080p / 720p / … veya yalnızca ses MP3/M4A seçin.
-  - YouTube, YouTube kopyalanan oturum çerezlerini reddettiği için ("Sayfanın yeniden yüklenmesi gerekiyor") önce **tarayıcı çerezleriniz olmadan** indirilir. Çerezler yalnızca YouTube oturum açılmasını istediğinde kullanılır (yaş kısıtlamalı, gizli veya yalnızca üyelere özel videolar). Diğer siteler önce çerezleri kullanır ve site bunları reddederse çerezsiz tekrar dener.
-  - Sayfada yalnızca "YouTube" yazsa bile gerçek video başlığı hemen gösterilir.
-  - **MP4 her yerde çalışır** — MP4 kapsayıcısı ile *En iyi kalite*, her oynatıcının ve Windows Film ve TV'nin gösterebildiği H.264 video ve AAC sesi (YouTube'da genellikle 1080p'ye kadar) seçer. YouTube, 1440p ve 4K'yı yalnızca VP9/AV1 olarak sunar; bunları elde etmek için bu çözünürlükleri açıkça seçin (VP9/AV1 destekli bir oynatıcıya veya MKV'ye ihtiyaç duyarlar).
-- **Google Drive** (büyük dosya onayı ve Docs/Sheets/Slides dışa aktarma dahil), **MEGA** (AES-128-CTR ile anında şifresi çözülür), **Dropbox**, **MediaFire**, **Pixeldrain** ve **GitHub** için paylaşım bağlantısı çözücüler.
-- **Torrent arama** — Torrents-CSV, Internet Archive, RuTor, RuTracker ve NNM-Club (son ikisi tarayıcı oturumunuzla) ve eklediğiniz sitelerde (`{query}` içeren herhangi bir RSS, Atom veya Torznab arama adresi, örneğin Jackett veya Prowlarr) aynı anda arar; seeder, leecher, boyut ve tarihi gösterir.
-- Yerleşik **BitTorrent istemcisi** (librqbit): magnet bağlantıları, .torrent dosyaları, dosya seçimi, DHT, uTP, UPnP, LSD, izleyiciler, besleme (seeding) kuralları, IP filtreleri, SOCKS5 vekil sunucusu ve BiglyBT tarzı ayrıntı görünümü (Hız, Dosyalar, Seçenekler, Kaynaklar, Eşler, Parçalar, Bilgi, Gizlilik, Günlük).
-- **SHA-256 doğrulaması** — isteğe bağlı olarak her dosyanın beklenen karmasını (hash) sorar ve indirme bittiğinde otomatik olarak doğrular.
-
-**Görünüm**
-- **Açık ve koyu temalar** veya **Sistem temasına uy** (Windows, macOS ve Linux'u takip eder ve onlarla birlikte geçiş yapar). Araç çubuğundaki güneş/ay butonu manuel olarak geçiş sağlar.
-- **Dokuz vurgu rengi ve kendi renginiz** — Mavi (varsayılan), Camgöbeği, Yeşil, Turuncu, Mor, Kırmızı, Pembe, Camgöbeği Yeşili ve Gri ya da *Özel renk* ile istediğiniz herhangi bir renk — butonlar, ilerleme çubukları ve saydam arka planların tonu için kullanılır.
-- **Cam efekti** (varsayılan olarak açık) — kartlar, butonlar ve alanlar Multron Win Cleaner'daki gibi yumuşak bir parlaklık ve açık renkli bir üst kenar kazanır.
-- Üç yoğunlukta (Hafif, Orta, Güçlü) **Saydamlık efektleri**: Windows 11'de **Acrylic** veya **Mica**, Windows 10'da Bulanıklık, macOS'ta canlanma (vibrancy). Linux düz arka planları korur; tema ve renkler yine de geçerlidir.
-- **Parlaklık** — açık tema ve koyu tema için ayrı birer kaydırıcı arka planları koyulaştırır veya açar, örneğin açık tema ekranınız için fazla parlaksa; yazıların okunurluğu korunur.
-- **Arka plan resmi** — pencerenin arkasında kendi resminiz veya beş yerleşik arka plandan biri (Karem Adem'in [Unsplash](https://unsplash.com/license) fotoğrafları); panel saydamlığı ayarlanabilir, bulanıklık kapatılabilir veya 1–30 px arasında ayarlanabilir.
-
-**Güvenlik**
-- **Güvenlik düzeyi** — *Ayarlar → Güvenlik*'in başında Windows'taki Kullanıcı Hesabı Denetimi gibi bir kaydırıcı: Temel, Standart (varsayılan), Yüksek veya Katı; bunlar tüm güvenlik seçeneklerini, diğer bölümlerdeki korumalarla birlikte (uygulama ve yt-dlp güncellemeleri, indirme sayfasındaki sağlama toplamı kontrolü, Multron Cloud tehdit engelleme, karantina ve yeniden kontrol; Standart’tan itibaren tarayıcı indirmelerinden önce sorma, Yüksek’ten itibaren uygulama kapanınca kayıtlı tarayıcı çerezlerini silme, Katı’da arşivleri kendiliğinden açmama) tek seferde ayarlar, birini kendiniz değiştirirseniz *Özel* görünür. Yüksek ayrıca `http://` bağlantılarından gelen programları ve tarayıcının gönderdiği yerel ağ bağlantılarını reddeder, Katı ise ek olarak her `http://` bağlantısını reddeder ve indirilen her dosya açılmadan önce sorar.
-- **SmartScreen / Gatekeeper** — tamamlanan dosyalar "internet üzerinden indirildi" işaretini alır, böylece sistem açıldıklarında bunları kontrol eder ve indirme bir **SmartScreen** (veya **Gatekeeper**) rozeti gösterir; antivirüsünüz bir indirmeyi engellediğinde veya kaldırdığında bir uyarı ile işaretlenir. Bkz. [Güvenlik ve gizlilik](#güvenlik-ve-gizlilik).
-- **Multron Cloud ile bulut tabanlı kötü amaçlı yazılım koruması (test aşamasında)** — tamamlanan her indirme, antivirüsünüzden ayrı olarak bulutta kontrol eden ve kendine ait bir **Multron Cloud** rozeti bulunan bir **Kötü amaçlı yazılım tara** butonuna sahiptir. Tamamlanan programların ve betiklerin otomatik taranması varsayılan olarak açıktır; sözleşme Multron Download Manager başladığında bir kez sorulur ve reddetmek otomatik taramayı kapatır. Hangi dosya türlerini kontrol edeceğini siz seçersiniz (varsayılan olarak programlar ve betikler veya tüm dosyalar).
-- **İndirmeye özel kategori** — indirmeleri (her durumda, birden çok seçili olanlar da) kenar çubuğundaki bir kategorinin üzerine sürükleyin ya da *Etiketler ve notlar* sekmesini veya *Kategori…*'yi kullanın; bir indirme, dosya türünden bağımsız olarak herhangi bir kategoride (yerleşik ya da kendi kategorileriniz) gösterilebilir. Siz başka birini veya *Otomatiğe döndür*'ü seçene kadar orada kalır; dosyanın kendisi taşınmaz.
-- **Otomatik çıkarma** — biten arşivler 7-Zip veya WinRAR olmadan Multron Download Manager tarafından açılır: ZIP, 7z, RAR/RAR5, tar ve sıkıştırılmış dosyalar (`.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.lz`), bölünmüş arşivler (`ad.part1.rar`, `ad.7z.001`, `ad.zip.001`) ve 50 GB'tan büyük arşivler. İlerleme çubuğu yüzdeyi, boyutu, dosya sayısını, hızı, kalan süreyi ve açılan dosyayı gösterir; önce boş disk alanı denetlenir, kayıtlı arşiv parolaları sırayla denenir ve arşiv bombaları durdurulur.
-- **Parola korumalı arşivler** — bir ZIP veya 7z arşivi kilitli olduğunda, Multron Download Manager parolasını sorar, özel bir klasörde açar ve içindeki dosyaları tarar.
-- **Tarama sonuçlarını temizleme** — her indirme kendi Multron Cloud sonucunu (örneğin *Multron Cloud: taranmadı*) ve antivirüsünüz durdurduğunda *Antivirüsünüz tarafından engellendi* bilgisini gösterir; bir dosyanın neden taranmadığını veya ne bulunduğunu görmek için bir rozete tıklayın.
-- **İndirme ve tarama bildirimleri** — bir indirme başladığında, bittiğinde (*Aç* ve *Klasörde göster* ile) veya başarısız olduğunda, bir indirmenin Multron Cloud taraması bittiğinde ve antivirüsünüz bir indirmeyi engellediğinde, Multron Download Manager'ın kendi kartları ekranın köşesinde, diğer pencerelerin üzerinde ve uygulama arka plandayken veya simge durumundayken açılır. Windows, macOS veya Linux bildirim ayarlarına bağlı değildirler. Her iki tür de *Ayarlar → Başlangıç ve Kapatma* bölümünden kapatılabilir; *Bildirimleri pencere içinde de göster* seçeneği, ön plandayken bunları pencere içinde gösterir.
-- **Yanlışlıkla program çalıştırma yok** — indirilen bir programa çift tıklamak veya aç butonuna basmak, bu seçeneği kapatmadığınız sürece, çalıştırmadan önce dosyayı, nereden geldiğini, Multron Cloud sonucunu ve SmartScreen'in kontrol edip etmeyeceğini göstererek ve henüz taranmamış dosyalar için *Önce tara* seçeneğiyle onay ister. İndirme penceresinden veya bir bildirimden açtığınızda indirme penceresi kapanır ve soru, ana pencereyi öne getirmeden kendi küçük penceresinde çıkar.
-
-**Masaüstü entegrasyonu**
-- Sistem tepsisi (sistem çekmecesi) simgesiyle **arka planda** çalışır; pencereyi kapatmak indirmeleri, beslemeyi (seeding) ve tarayıcı köprüsünü canlı tutar.
-- **Tasınabilir (Portable) Windows sürümü** — taşınabilir zip dosyasını herhangi bir yere (USB bellek dahil) çıkarın; ayarlar ve indirme listesi `data` klasöründe kalır ve kendi kendini bulunduğu yerde günceller.
-- **Sistemle birlikte başlat** — tepside gizli olarak başlayacak şekilde *Windows ile başlat*, macOS'ta *Oturum açıldığında aç* (Giriş Öğeleri) veya Linux'ta (GNOME, KDE, Xfce…) bir otomatik başlatma girdisi.
-- **Görev çubuğunda ilerleme** — dosyalar indirilirken, Windows görev çubuğundaki Multron Download Manager butonu (macOS'taki Dock simgesi) genel ilerleme ile dolar ve sağ alt köşesinde (vurgu renginizde) dönen bir halka alır; tepsi simgesi aynı halkayı alır ve ipucu yüzdeyi ve hızı gösterir. Multron Download Manager arka plandayken bir indirme bittiğinde, başarısız olduğunda veya bir tehdit bulunduğunda görev çubuğu butonu yanıp söner.
-- Bildirimler, .torrent dosyalarını sürükleyip bırakma, eklemek için herhangi bir yere bağlantı yapıştırma.
-- **Zorunlu güncellemeler** — Multron Download Manager başladığında GitHub Releases'i kontrol eder; yeni bir sürüm varsa indirme ilerlemesiyle birlikte *Multron Download Manager x.y.z sürümüne güncelleniyor* gösterir, sürümün imzalı `update.json` dosyasını ve dosyanın SHA-256 karmasını kontrol eder (bkz. [Güncellemeler nasıl doğrulanır](#güncellemeler-nasıl-doğrulanır)), uygulama kullanılmadan önce kurar ve yeniden başlatır. İnternet bağlantısı olmadığında Multron Download Manager normal şekilde başlar ve bir sonraki sefer tekrar dener; indirme üç kez başarısız olursa devam etmenize izin verir ve bir sonraki başlangıçta tekrar dener. Multron Download Manager çalışırken bulunan sürümler arka planda indirilir ve kapatıldığında kurulur. Geliştirme sürümleri asla kendilerini güncellemez.
-- **Güncellemeler tek yerde** — *Ayarlar → Güncellemeler ve Hakkında*, uygulamayı, yt-dlp'yi, FFmpeg'i, Deno'yu, tarayıcı eklentisini ve IP filtre listesini; her birinin ne işe yaradığı, kurulu ve en yeni sürümü ve durumuyla (güncel, güncelleme var, kurulu değil, sistemden) listeler. Her birinin kendi *Otomatik güncelle* anahtarı ve *Şimdi güncelle* butonu vardır; sayfa her açıldığında yeniden kontrol eder.
-- **Topluluk bağlantıları** — *Ayarlar → Güncellemeler ve Hakkında* içindeki Discord ve Patreon butonları [Multron Download Manager Discord sunucusunu](https://discord.gg/xXmQw3MUAR) ve [Patreon üzerindeki Multron Download Manager sayfasını](https://www.patreon.com/cw/multron) açar.
-- **Dil dosyalarından diller** — varsayılan olarak Windows / macOS / Linux dilini takip eder (çeviri olmadığında İngilizce) — 35 dil: İngilizce, Türkçe, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce (Brezilya), Rusça, Japonca, Çince (Basitleştirilmiş), Çince (Geleneksel), Korece, Lehçe, Felemenkçe, Ukraynaca, Çekçe, İsveççe, Rumence, Macarca, Yunanca, Endonezce, Vietnamca, Tayca, Hintçe, Bengalce, Malayca, Danca, Fince, Norveççe (Bokmål), Bulgarca, Slovakça, Hırvatça, Sırpça, Litvanca ve Katalanca; bir dil elle de seçilebilir. Çeviriler programın yanındaki düz `lang/<code>.ini` dosyalarıdır, bu yüzden yeniden derlemeden dil eklenebilir (bkz. [Çeviri yapma](#çeviri-yapma)).
-
----
+<div align="center">
+  <a href="https://www.youtube.com/watch?v=4Bk3NDFmTy4"><img src=".github/assets/DownloadManager_Preview_TR.webp" width="700" alt="Kurulum ve tanıtım videosu"></a>
+  <br>
+  <sub>▶ Kurulum ve tanıtım videosunu YouTube'da izlemek için görsele tıklayın.</sub>
+</div>
 
 ## Kurulum
+
+En kolay yol bir mağaza veya paket yöneticisidir: Multron Download Manager'ı tek adımda kurar ve güncel tutar. Doğrudan indirilen sürümler de kendini günceller.
+
+### Mağazalar ve paket yöneticileri
+
+| | Nereden | Kurulum komutu |
+| :---: | --- | --- |
+| 🪟 | **Windows — winget** | `winget install MultronCommunity.MultronDownloadManager` |
+| 🪟 | **Windows — [Scoop](https://github.com/Multron-Community/scoop-bucket)** | `scoop bucket add multron https://github.com/Multron-Community/scoop-bucket`<br>`scoop install multron/multron-download-manager` |
+| <img src="https://cdn.simpleicons.org/chocolatey/80B5E3" width="20" alt=""> | **Windows — [Chocolatey](https://community.chocolatey.org/packages/multron-download-manager)** | `choco install multron-download-manager` |
+| <img src="https://cdn.simpleicons.org/homebrew/FBB040" width="20" alt=""> | **macOS — [Homebrew](https://github.com/Multron-Community/homebrew-tap)** | `brew tap multron-community/tap`<br>`brew trust multron-community/tap`<br>`brew install --cask multron-download-manager` |
+| <img src="https://cdn.simpleicons.org/snapcraft/82BEA0" width="20" alt=""> | **Linux — [Snap Store](https://snapcraft.io/multron-download-manager)** | `sudo snap install multron-download-manager` |
+| <img src="https://cdn.simpleicons.org/flathub/4A86CF" width="20" alt=""> | **Linux — Flathub** *(yakında)* | `flatpak install flathub io.github.Multron_Community.MultronDownloadManager` |
+
+Snap ve Flatpak sürümlerinde güncellemeler uygulamanın kendisinden değil, Snap Store ve Flathub'dan gelir.
+
+### Doğrudan indirme
 
 Sisteminiz için uygun dosyayı [en son sürümden](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest) indirin. Her sürüm tüm platformları içerir:
 
@@ -197,6 +124,9 @@ Sisteminiz için uygun dosyayı [en son sürümden](https://github.com/Multron-C
 | Ubuntu 22.04+ / Linux Mint 21+ / glibc 2.35+ olan her Linux | `*_amd64.AppImage` (veya `*_aarch64.AppImage`) | `chmod +x <dosya>.AppImage && ./<dosya>.AppImage` |
 | Tarayıcı eklentisi | `multron-browser-extension-chromium-v<sürüm>.zip` (Chrome, Edge, Brave, Opera, Vivaldi). Firefox: [Mozilla Eklentileri](https://addons.mozilla.org/firefox/addon/multron-download-manager/) veya imzalı `multron-browser-extension-firefox-v<sürüm>.xpi` (kalıcı kurulur) / `-firefox-v<sürüm>.zip` | Bkz. [Tarayıcı eklentisi](#tarayıcı-eklentisi). |
 
+<details>
+<summary><b>İndirmeyi doğrulama, Linux ve macOS notları ve yardımcı araçlar (yt-dlp, FFmpeg, Deno)</b></summary>
+
 Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.json` dosyasına sahiptir. Bu depodan `node scripts/verify-update.mjs update.json update.json.sig <dosya>` komutuyla bir indirmeyi kontrol edin veya `gh attestation verify <dosya> --repo Multron-Community/Multron-Download-Manager` komutuyla nerede derlendiğini doğrulayın (bkz. [Güncellemeler nasıl doğrulanır](#güncellemeler-nasıl-doğrulanır)).
 
 > **Linux:** her paket amaçlandığı dağıtım üzerinde derlenir. Düz `.deb` ve AppImage Ubuntu 22.04 üzerinde derlenir, bu yüzden glibc 2.35 veya daha yenisinde çalışır: Ubuntu 22.04+, Linux Mint 21+, Debian 13+ ve 2022 sonrası çoğu dağıtım. Debian 12 (bookworm) ve LMDE 6, Debian 12 üzerinde derlenen kendi `.deb` paketine sahiptir; Fedora, Fedora 43 üzerinde derlenen kendi `.rpm` paketine sahiptir ve openSUSE, Leap 16 üzerinde derlenen kendi `.rpm` paketine sahiptir (Tumbleweed üzerinde de çalışır). Otomatik güncellemeler her kurulumu kendi dağıtımı için derlenen pakette tutar. Ubuntu 22.04 ve Linux Mint 21'den eski sürümler desteklenmez.
@@ -212,63 +142,116 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 - **Deno** (yt-dlp'nin YouTube'un hız kontrolünü yanıtlamak için ihtiyaç duyduğu JavaScript çalışma zamanı; o olmadan YouTube indirmeleri yaklaşık 100 KB/s'ye yavaşlatır) Windows (x86_64), macOS ve Linux (x86_64 ve ARM64) üzerinde bir YouTube videosunu ilk indirdiğinizde otomatik olarak kurulur. Sisteminizde zaten var olan bir Deno kullanılır. yt-dlp ve FFmpeg ile güncel tutulur.
 - Dosyalarınızla aynı çoklu bağlantı motoruyla indirilirler. FFmpeg kurulurken indirme kendi durumunu gösterir (`FFmpeg: 61 MB / 142 MB · FFmpeg Kuruluyor · %43`, ardından *FFmpeg Çıkarılıyor*); duraklatma veya kaldırma kurulumu durdurur. Kurulum başarısız olursa bir uyarı nedenini belirtir ve video daha düşük bir kalitede kaydedilir.
 
----
+</details>
 
-## Paket Yöneticileri
+## Özellikler
 
-[![Homebrew](https://img.shields.io/badge/Homebrew-macOS-FBB040?style=flat-square&logo=homebrew&logoColor=white)](https://github.com/Multron-Community/homebrew-tap)
-[![Winget](https://img.shields.io/badge/Winget-Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/microsoft/winget-pkgs)
-[![Scoop](https://img.shields.io/badge/Scoop-Windows-4B8BBE?style=flat-square&logo=scoop&logoColor=white)](https://github.com/Multron-Community/scoop-bucket)
-[![Chocolatey](https://img.shields.io/badge/Chocolatey-Windows-80B5E3?style=flat-square&logo=chocolatey&logoColor=white)](https://community.chocolatey.org/packages/multron-download-manager)
-[![Snap Store](https://img.shields.io/badge/Snap_Store-Linux-82BEA0?style=flat-square&logo=snapcraft&logoColor=white)](https://snapcraft.io/multron-download-manager)
-[![Flathub](https://img.shields.io/badge/Flathub-Linux-4A86CF?style=flat-square&logo=flathub&logoColor=white)](https://flathub.org/apps/io.github.Multron_Community.MultronDownloadManager)
+<details open>
+<summary><b>Hız</b></summary>
 
-**macOS (Homebrew):**
+- **Çoklu bağlantılı indirme** — her dosya paralel bayt aralıklarına bölünür; **varsayılan olarak 8 bağlantı** kullanılır, indirme çalışırken bile genel veya indirme bazında 1'den 64'e kadar ayarlanabilir.
+- **Hıza göre iş çalma (Work stealing)** — bir bağlantı kendi aralığını bitirdiğinde, tamamlanması en uzun sürecek aralığın bir kısmını devralır. Bölünme her bağlantının ölçülen hızına göre yapılır: yavaş bir bağlantı yalnızca yaklaşık bir saniyede bitirebileceği kadarını tutar, hızlı olan ise geri kalanını alır. Böylece son bayta kadar tüm bağlantılar meşgul kalır ve yavaş sunucular indirmeyi geciktirmez.
+- **Duran bağlantılar yenilenir** — diğerleri indirmeye devam ederken 3 saniye boyunca hiçbir şey almayan bir bağlantı, 30 saniyelik zaman aşımını beklemek yerine kaldığı yerden tekrar açılır.
+- **Doğrudan diske yazma** — dosya önceden tahsis edilir (NTFS'de sparse/seyrek olarak oluşturulur, böylece sıfırla doldurma gecikmeleri yaşanmaz; Linux ve macOS'ta `fallocate` / `F_PREALLOCATE` ile gerçek alan ayrılır) ve her bağlantı doğrudan nihai konumuna yazar. Birleştirme adımı yoktur: son bayt diske indiğinde dosya hazırdır.
+- **Disk alanı kontrolü** — sürücüye sığmayan bir indirme, sona yakın başarısız olmak yerine net bir mesajla başlamadan önce durur.
+- **Güvenli devam etme** — sunucunun ETag / Last-Modified bilgisi saklanır ve her aralık isteğinde `If-Range` ile gönderilir. Dosya sunucuda değiştiyse, Multron Download Manager iki sürümü karıştırmak yerine baştan başlar; her aralık yanıtı ayrıca istenen konum ve toplam boyuta göre kontrol edilir.
+- **Aralık başına tek TCP bağlantısı** — indirmeler için HTTP/1.1 zorunlu kılınır, böylece aralıklar tek bir HTTP/2 soketine sıkıştırılmaz.
+- Duraklatma, çökme veya yeniden başlatma sonrasında devam edebilme; kademeli bekleme süresiyle otomatik yeniden denemeler; indirme bazlı ve genel hız sınırları (varsayılan olarak sınırsız).
+- **Ağ değişikliklerine dayanıklı** — bağlantı koptuğunda (VPN veya GoodbyeDPI açılıp kapatıldığında, Wi-Fi değiştirildiğinde), indirme *Ağ bekleniyor* durumuna geçer, siteye tekrar erişilene kadar bekler ve taze bağlantılarla devam eder (*Yeniden bağlanılıyor*). Parçaları bozuk gelen video akışları FFmpeg hatasıyla başarısız olmak yerine atılır ve tekrar çekilir.
 
-```bash
-brew tap multron-community/tap
-brew trust multron-community/tap
-brew install --cask multron-download-manager
-```
+</details>
 
-**Windows (Winget):**
+<details>
+<summary><b>İndirme ekleme (JDownloader tarzı)</b></summary>
 
-```powershell
-winget install MultronCommunity.MultronDownloadManager
-```
+- **Bağlantı yakalayıcı** — *Ayarlar → Dosyalar → Bağlantı yakalayıcı* açıldığında kopyaladığınız her bağlantı (http, https ve magnet, aynı anda birden çok da olabilir) toplanır; pencerenin altındaki çubuk bunları, indireceklerinizi seçtiğiniz bir listede açar. Listede zaten olan bağlantılar atlanır. Varsayılan olarak kapalıdır.
+- **Birden çok bağlantıyı aynı anda ekleme** — yeni indirme penceresindeki *Birden çok bağlantıyı aynı anda ekle…* her satıra bir bağlantı alır; `dosya[01-20].zip` gibi bir sayı aralığı her numarayı ekler (baştaki sıfırlar korunur, en fazla 1.000 bağlantı).
+- **Seçimlerinizi hatırlar** — *Kayıt yeri* alanının altındaki *Sonraki indirmeler için bu klasörü hatırla*, seçtiğiniz klasörü tiki kaldırana kadar saklar; *Bitince* sekmesi dosyayı açma, klasörünü açma ve pencereyi kapatma seçimlerini sonraki indirmeler için tutabilir, videolarda seçtiğiniz kalite ve biçim de saklanabilir. *Ayarlar → Tarayıcı Entegrasyonu → İndirme penceresi* neyin hatırlandığını *Unut* düğmesiyle gösterir.
+- **Arşivin içinden tek tek dosya** — kısmi indirmeye izin veren bir sunucudaki ZIP (ayrıca `.jar`, `.apk`, `.docx`, `.epub` ve ZIP tabanlı diğer dosyalar), ISO 9660 veya UDF disk görüntüsü, TAR, 7z ya da RAR için yeni indirme penceresindeki *Arşivin içine göz at*, yalnızca arşivin dizinini okuyarak içindeki dosyaları listeler (klasörler, boyutlar, tarihler, arama, onay kutuları). İşaretlediğiniz her dosya kendi indirmesi olur; çok bağlantılı motorla yalnızca o dosyanın baytlarını indirir ve açar (Deflate, Deflate64, LZMA/LZMA2, PPMd), isterseniz klasörleriyle birlikte. Tek başına çıkarılamayan dosyalar — şifreli olanlar, sıkıştırılmış RAR, katı bir 7z bloğundaki dosyalar (gerektirdikleri blok boyutuyla gösterilir) veya `.tar.gz` gibi tek akış hâlinde sıkıştırılmış arşivler — işaretlenir ve arşivin tamamı her zamanki gibi indirilebilir.
+- **Beklemenizi isteyen siteler** — HTTP 429 veya 503 yanıtında indirme, sitenin istediği kadar (`Retry-After`, en fazla 15 dakika) geri sayımla bekler ve sonra kendiliğinden devam eder.
+- **Süresi dolan bağlantılar yenilenir** — bir bağlantı HTTP 403 veya 410 ile sona erdiğinde indirme siteden yeni bir bağlantı ister (*Bağlantı yenileniyor*) ve kaldığı yerden devam eder.
+- **Her indirmeden önce sorma** — *Ayarlar → Tarayıcı Entegrasyonu → Her indirmeden önce sor*, tarayıcıdan gelen her indirme için ana pencereden ayrı küçük bir pencere açar. Klasörü, dosya adını, kaliteyi ya da SHA-256 değerini orada değiştirirsiniz; indirme sonra o pencerede sürer ve ana listede de görünür: canlı hız grafiği, kalan süre, ortalama ve en yüksek hız, bölünmüş indirmenin parçaları ve indirme sürerken değiştirebileceğiniz bağlantı sayısı.
 
-**Windows (Scoop):**
+</details>
 
-```powershell
-scoop bucket add multron https://github.com/Multron-Community/scoop-bucket
-scoop install multron/multron-download-manager
-```
+<details>
+<summary><b>Kuyruk ve hız kontrolü</b></summary>
 
-**Windows (Chocolatey):**
+- **Sıralı mod** — araç çubuğundaki **Paralel / Teker teker** butonuna tek bir tıklama, dosyaların yan yana yerine sırayla indirilmesini sağlar.
+- **Kuyruğu yeniden sıralama** — kuyruktaki her indirme kendi sırasını gösterir (`#1`, `#2`…); ↑ / ↓ butonları indirmeyi taşır (çift tıklama: en üste / en alta).
+- **İndirme başına hız sınırı** — indirme üzerindeki gösterge butonu Sınırsız, 256 KB/s, 512 KB/s, 1, 2, 5 veya 10 MB/s seçenekleri sunar, böylece bant genişliğinizi indirmeler arasında bölebilirsiniz. Sınırlandırılmış bir indirme `≤ 1 MB/s` rozeti gösterir.
 
-```powershell
-choco install multron-download-manager
-```
+</details>
 
-**Linux (Snap)** — yakında:
+<details>
+<summary><b>Listeyi yönetme</b></summary>
 
-```bash
-sudo snap install multron-download-manager
-```
+- **Yanlışlıkla yinelenen indirme yok** — listede zaten bulunan bir bağlantıyı veya torrenti eklemek, öncelikle tekrar indirilip indirilmeyeceğini soran bir sistem uyarısı açar ve ona gitmek için *Mevcut olanı göster* seçeneği sunar.
+- **Birden fazla indirme seçme** — Ctrl+tıklama (macOS'ta ⌘+tıklama) tekil indirmeleri seçer, Shift+tıklama bir aralığı seçer ve Ctrl+A geçerli görünümdeki her şeyi seçer. Listenin üzerindeki çubuk hepsi için *Duraklat*, *Devam Et* ve *Kaldır* seçenekleri sunar; **Delete** seçimi kaldırır ve **Esc** seçimi temizler.
+- **Kendi dilinizde kategori klasörleri ve kendi kategorileriniz** — *Kategori klasörlerine ayır* klasörleri uygulama dilinde adlandırır (örneğin Rusçada *Видео*) ve dili değiştirdiğinizde klasörlerin yeniden adlandırılıp adlandırılmayacağını sorar; içlerindeki indirmeler de taşınır. Her kategorinin kendi klasörü olabilir; kendi kategorileriniz (örneğin `epub mobi` için *E-kitaplar*) de kendi klasörlerini alır.
+- **Sadece kullandıklarınızı gösteren kenar çubuğu** — ögeleri gruplar arasında sürükleyin, kendi gruplarınızı oluşturun ve alttaki göz butonuyla bütün grupları (Kaynaklar, Kategoriler, Araçlar, Etiketler), içlerindeki tek tek ögeleri veya üstteki durum girişlerini gizleyin. Düzenlerken gizlenenler soluk görünür, böylece tekrar gösterebilirsiniz; *Tüm İndirmeler* her zaman kalır. Bir ögeye, gruba veya durum girişine sağ tıklamak; açma, yukarı-aşağı ya da başka gruba taşıma, kategoriyi düzenleme, grubu daraltma veya sıralama, kategori ya da grup ekleme ve kenar çubuğundan kaldırma seçenekleri olan bir menü açar; bu menü *Ayarlar → Görünüm* içinden kapatılabilir.
+- **Dosyaları varsayılan olarak silme** — bir seçenek, kaldırma penceresindeki *İndirilen dosyaları da sil* kutusunu varsayılan olarak işaretler.
+- **Listeyi temizleme** — araç çubuğundaki ✓ butonu *Bitenleri temizle*, *Başarısız olanları temizle* ve *Tümünü temizle…* seçeneklerini açar. Birden fazla indirmeyi kaldırmak bir kez onay ister ve indirilen dosyaları da silebilir.
+- **Diskten silme kapsamlıdır** — tamamlanmamış medya indirmeleri yt-dlp'nin geçici parçalarını da (`.part`, fragmentler, ayrı video ve ses akışları) kaybeder ve başka bir programda hala açık olan veya taranan bir dosya birkaç saniye boyunca silinmek üzere yeniden denenir. Hala silinemiyorsa Multron Download Manager hangi dosyanın kaldığını bildirir.
 
-[![Get it from the Snap Store](https://snapcraft.io/en/dark/install.svg)](https://snapcraft.io/multron-download-manager)
+</details>
 
-**Linux (Flathub)** — yakında:
+<details>
+<summary><b>Her şey tek bir uygulamada</b></summary>
 
-```bash
-flatpak install flathub io.github.Multron_Community.MultronDownloadManager
-```
+- Kuyruklama özellikli doğrudan HTTP/HTTPS indirmeleri (eşzamanlı indirme sayısı yapılandırılabilir).
+- **yt-dlp** aracılığıyla medya indirmeleri — YouTube (Shorts ve oynatma listeleri dahil), Reddit, Instagram, X/Twitter, TikTok, Facebook, Vimeo, Twitch, SoundCloud ve çok daha fazlası. 4K / 1080p / 720p / … veya yalnızca ses MP3/M4A seçin.
+  - YouTube, YouTube kopyalanan oturum çerezlerini reddettiği için ("Sayfanın yeniden yüklenmesi gerekiyor") önce **tarayıcı çerezleriniz olmadan** indirilir. Çerezler yalnızca YouTube oturum açılmasını istediğinde kullanılır (yaş kısıtlamalı, gizli veya yalnızca üyelere özel videolar). Diğer siteler önce çerezleri kullanır ve site bunları reddederse çerezsiz tekrar dener.
+  - Sayfada yalnızca "YouTube" yazsa bile gerçek video başlığı hemen gösterilir.
+  - **MP4 her yerde çalışır** — MP4 kapsayıcısı ile *En iyi kalite*, her oynatıcının ve Windows Film ve TV'nin gösterebildiği H.264 video ve AAC sesi (YouTube'da genellikle 1080p'ye kadar) seçer. YouTube, 1440p ve 4K'yı yalnızca VP9/AV1 olarak sunar; bunları elde etmek için bu çözünürlükleri açıkça seçin (VP9/AV1 destekli bir oynatıcıya veya MKV'ye ihtiyaç duyarlar).
+- **Google Drive** (büyük dosya onayı ve Docs/Sheets/Slides dışa aktarma dahil), **MEGA** (AES-128-CTR ile anında şifresi çözülür), **Dropbox**, **MediaFire**, **Pixeldrain** ve **GitHub** için paylaşım bağlantısı çözücüler.
+- **Torrent arama** — Torrents-CSV, Internet Archive, RuTor, RuTracker ve NNM-Club (son ikisi tarayıcı oturumunuzla) ve eklediğiniz sitelerde (`{query}` içeren herhangi bir RSS, Atom veya Torznab arama adresi, örneğin Jackett veya Prowlarr) aynı anda arar; seeder, leecher, boyut ve tarihi gösterir.
+- Yerleşik **BitTorrent istemcisi** (librqbit): magnet bağlantıları, .torrent dosyaları, dosya seçimi, DHT, uTP, UPnP, LSD, izleyiciler, besleme (seeding) kuralları, IP filtreleri, SOCKS5 vekil sunucusu ve BiglyBT tarzı ayrıntı görünümü (Hız, Dosyalar, Seçenekler, Kaynaklar, Eşler, Parçalar, Bilgi, Gizlilik, Günlük).
+- **SHA-256 doğrulaması** — isteğe bağlı olarak her dosyanın beklenen karmasını (hash) sorar ve indirme bittiğinde otomatik olarak doğrular.
 
-[![Get it on Flathub](https://flathub.org/api/badge?locale=tr)](https://flathub.org/apps/io.github.Multron_Community.MultronDownloadManager)
+</details>
 
-Snap ve Flatpak sürümlerinde güncellemeler uygulamanın kendisinden değil, Snap Store ve Flathub'dan gelir.
+<details>
+<summary><b>Görünüm</b></summary>
 
----
+- **Açık ve koyu temalar** veya **Sistem temasına uy** (Windows, macOS ve Linux'u takip eder ve onlarla birlikte geçiş yapar). Araç çubuğundaki güneş/ay butonu manuel olarak geçiş sağlar.
+- **Dokuz vurgu rengi ve kendi renginiz** — Mavi (varsayılan), Camgöbeği, Yeşil, Turuncu, Mor, Kırmızı, Pembe, Camgöbeği Yeşili ve Gri ya da *Özel renk* ile istediğiniz herhangi bir renk — butonlar, ilerleme çubukları ve saydam arka planların tonu için kullanılır.
+- **Cam efekti** (varsayılan olarak açık) — kartlar, butonlar ve alanlar Multron Win Cleaner'daki gibi yumuşak bir parlaklık ve açık renkli bir üst kenar kazanır.
+- Üç yoğunlukta (Hafif, Orta, Güçlü) **Saydamlık efektleri**: Windows 11'de **Acrylic** veya **Mica**, Windows 10'da Bulanıklık, macOS'ta canlanma (vibrancy). Linux düz arka planları korur; tema ve renkler yine de geçerlidir.
+- **Parlaklık** — açık tema ve koyu tema için ayrı birer kaydırıcı arka planları koyulaştırır veya açar, örneğin açık tema ekranınız için fazla parlaksa; yazıların okunurluğu korunur.
+- **Arka plan resmi** — pencerenin arkasında kendi resminiz veya beş yerleşik arka plandan biri (Karem Adem'in [Unsplash](https://unsplash.com/license) fotoğrafları); panel saydamlığı ayarlanabilir, bulanıklık kapatılabilir veya 1–30 px arasında ayarlanabilir.
+
+</details>
+
+<details>
+<summary><b>Güvenlik</b></summary>
+
+- **Güvenlik düzeyi** — *Ayarlar → Güvenlik*'in başında Windows'taki Kullanıcı Hesabı Denetimi gibi bir kaydırıcı: Temel, Standart (varsayılan), Yüksek veya Katı; bunlar tüm güvenlik seçeneklerini, diğer bölümlerdeki korumalarla birlikte (uygulama ve yt-dlp güncellemeleri, indirme sayfasındaki sağlama toplamı kontrolü, Multron Cloud tehdit engelleme, karantina ve yeniden kontrol; Standart’tan itibaren tarayıcı indirmelerinden önce sorma, Yüksek’ten itibaren uygulama kapanınca kayıtlı tarayıcı çerezlerini silme, Katı’da arşivleri kendiliğinden açmama) tek seferde ayarlar, birini kendiniz değiştirirseniz *Özel* görünür. Yüksek ayrıca `http://` bağlantılarından gelen programları ve tarayıcının gönderdiği yerel ağ bağlantılarını reddeder, Katı ise ek olarak her `http://` bağlantısını reddeder ve indirilen her dosya açılmadan önce sorar.
+- **SmartScreen / Gatekeeper** — tamamlanan dosyalar "internet üzerinden indirildi" işaretini alır, böylece sistem açıldıklarında bunları kontrol eder ve indirme bir **SmartScreen** (veya **Gatekeeper**) rozeti gösterir; antivirüsünüz bir indirmeyi engellediğinde veya kaldırdığında bir uyarı ile işaretlenir. Bkz. [Güvenlik ve gizlilik](#güvenlik-ve-gizlilik).
+- **Multron Cloud ile bulut tabanlı kötü amaçlı yazılım koruması (test aşamasında)** — tamamlanan her indirme, antivirüsünüzden ayrı olarak bulutta kontrol eden ve kendine ait bir **Multron Cloud** rozeti bulunan bir **Kötü amaçlı yazılım tara** butonuna sahiptir. Tamamlanan programların ve betiklerin otomatik taranması varsayılan olarak açıktır; sözleşme Multron Download Manager başladığında bir kez sorulur ve reddetmek otomatik taramayı kapatır. Hangi dosya türlerini kontrol edeceğini siz seçersiniz (varsayılan olarak programlar ve betikler veya tüm dosyalar).
+- **İndirmeye özel kategori** — indirmeleri (her durumda, birden çok seçili olanlar da) kenar çubuğundaki bir kategorinin üzerine sürükleyin ya da *Etiketler ve notlar* sekmesini veya *Kategori…*'yi kullanın; bir indirme, dosya türünden bağımsız olarak herhangi bir kategoride (yerleşik ya da kendi kategorileriniz) gösterilebilir. Siz başka birini veya *Otomatiğe döndür*'ü seçene kadar orada kalır; dosyanın kendisi taşınmaz.
+- **Otomatik çıkarma** — biten arşivler 7-Zip veya WinRAR olmadan Multron Download Manager tarafından açılır: ZIP, 7z, RAR/RAR5, tar ve sıkıştırılmış dosyalar (`.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.lz`), bölünmüş arşivler (`ad.part1.rar`, `ad.7z.001`, `ad.zip.001`) ve 50 GB'tan büyük arşivler. İlerleme çubuğu yüzdeyi, boyutu, dosya sayısını, hızı, kalan süreyi ve açılan dosyayı gösterir; önce boş disk alanı denetlenir, kayıtlı arşiv parolaları sırayla denenir ve arşiv bombaları durdurulur.
+- **Parola korumalı arşivler** — bir ZIP veya 7z arşivi kilitli olduğunda, Multron Download Manager parolasını sorar, özel bir klasörde açar ve içindeki dosyaları tarar.
+- **Tarama sonuçlarını temizleme** — her indirme kendi Multron Cloud sonucunu (örneğin *Multron Cloud: taranmadı*) ve antivirüsünüz durdurduğunda *Antivirüsünüz tarafından engellendi* bilgisini gösterir; bir dosyanın neden taranmadığını veya ne bulunduğunu görmek için bir rozete tıklayın.
+- **İndirme ve tarama bildirimleri** — bir indirme başladığında, bittiğinde (*Aç* ve *Klasörde göster* ile) veya başarısız olduğunda, bir indirmenin Multron Cloud taraması bittiğinde ve antivirüsünüz bir indirmeyi engellediğinde, Multron Download Manager'ın kendi kartları ekranın köşesinde, diğer pencerelerin üzerinde ve uygulama arka plandayken veya simge durumundayken açılır. Windows, macOS veya Linux bildirim ayarlarına bağlı değildirler. Her iki tür de *Ayarlar → Başlangıç ve Kapatma* bölümünden kapatılabilir; *Bildirimleri pencere içinde de göster* seçeneği, ön plandayken bunları pencere içinde gösterir.
+- **Yanlışlıkla program çalıştırma yok** — indirilen bir programa çift tıklamak veya aç butonuna basmak, bu seçeneği kapatmadığınız sürece, çalıştırmadan önce dosyayı, nereden geldiğini, Multron Cloud sonucunu ve SmartScreen'in kontrol edip etmeyeceğini göstererek ve henüz taranmamış dosyalar için *Önce tara* seçeneğiyle onay ister. İndirme penceresinden veya bir bildirimden açtığınızda indirme penceresi kapanır ve soru, ana pencereyi öne getirmeden kendi küçük penceresinde çıkar.
+
+</details>
+
+<details>
+<summary><b>Masaüstü entegrasyonu</b></summary>
+
+- Sistem tepsisi (sistem çekmecesi) simgesiyle **arka planda** çalışır; pencereyi kapatmak indirmeleri, beslemeyi (seeding) ve tarayıcı köprüsünü canlı tutar.
+- **Tasınabilir (Portable) Windows sürümü** — taşınabilir zip dosyasını herhangi bir yere (USB bellek dahil) çıkarın; ayarlar ve indirme listesi `data` klasöründe kalır ve kendi kendini bulunduğu yerde günceller.
+- **Sistemle birlikte başlat** — tepside gizli olarak başlayacak şekilde *Windows ile başlat*, macOS'ta *Oturum açıldığında aç* (Giriş Öğeleri) veya Linux'ta (GNOME, KDE, Xfce…) bir otomatik başlatma girdisi.
+- **Görev çubuğunda ilerleme** — dosyalar indirilirken, Windows görev çubuğundaki Multron Download Manager butonu (macOS'taki Dock simgesi) genel ilerleme ile dolar ve sağ alt köşesinde (vurgu renginizde) dönen bir halka alır; tepsi simgesi aynı halkayı alır ve ipucu yüzdeyi ve hızı gösterir. Multron Download Manager arka plandayken bir indirme bittiğinde, başarısız olduğunda veya bir tehdit bulunduğunda görev çubuğu butonu yanıp söner.
+- Bildirimler, .torrent dosyalarını sürükleyip bırakma, eklemek için herhangi bir yere bağlantı yapıştırma.
+- **Zorunlu güncellemeler** — Multron Download Manager başladığında GitHub Releases'i kontrol eder; yeni bir sürüm varsa indirme ilerlemesiyle birlikte *Multron Download Manager x.y.z sürümüne güncelleniyor* gösterir, sürümün imzalı `update.json` dosyasını ve dosyanın SHA-256 karmasını kontrol eder (bkz. [Güncellemeler nasıl doğrulanır](#güncellemeler-nasıl-doğrulanır)), uygulama kullanılmadan önce kurar ve yeniden başlatır. İnternet bağlantısı olmadığında Multron Download Manager normal şekilde başlar ve bir sonraki sefer tekrar dener; indirme üç kez başarısız olursa devam etmenize izin verir ve bir sonraki başlangıçta tekrar dener. Multron Download Manager çalışırken bulunan sürümler arka planda indirilir ve kapatıldığında kurulur. Geliştirme sürümleri asla kendilerini güncellemez.
+- **Güncellemeler tek yerde** — *Ayarlar → Güncellemeler ve Hakkında*, uygulamayı, yt-dlp'yi, FFmpeg'i, Deno'yu, tarayıcı eklentisini ve IP filtre listesini; her birinin ne işe yaradığı, kurulu ve en yeni sürümü ve durumuyla (güncel, güncelleme var, kurulu değil, sistemden) listeler. Her birinin kendi *Otomatik güncelle* anahtarı ve *Şimdi güncelle* butonu vardır; sayfa her açıldığında yeniden kontrol eder.
+- **Topluluk bağlantıları** — *Ayarlar → Güncellemeler ve Hakkında* içindeki Discord ve Patreon butonları [Multron Download Manager Discord sunucusunu](https://discord.gg/xXmQw3MUAR) ve [Patreon üzerindeki Multron Download Manager sayfasını](https://www.patreon.com/cw/multron) açar.
+- **Dil dosyalarından diller** — varsayılan olarak Windows / macOS / Linux dilini takip eder (çeviri olmadığında İngilizce) — 35 dil: İngilizce, Türkçe, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce (Brezilya), Rusça, Japonca, Çince (Basitleştirilmiş), Çince (Geleneksel), Korece, Lehçe, Felemenkçe, Ukraynaca, Çekçe, İsveççe, Rumence, Macarca, Yunanca, Endonezce, Vietnamca, Tayca, Hintçe, Bengalce, Malayca, Danca, Fince, Norveççe (Bokmål), Bulgarca, Slovakça, Hırvatça, Sırpça, Litvanca ve Katalanca; bir dil elle de seçilebilir. Çeviriler programın yanındaki düz `lang/<code>.ini` dosyalarıdır, bu yüzden yeniden derlemeden dil eklenebilir (bkz. [Çeviri yapma](#çeviri-yapma)).
+
+</details>
 
 ## Tarayıcı eklentisi
 
@@ -294,7 +277,8 @@ Eklenti (Chromium tabanlı tüm tarayıcılar — Chrome, Edge, Brave, Opera, Vi
 - Bağlam menüsü: *Bağlantıyı indir*, *Bağlantıdan video/ses indir*, *Bu medyayı indir*, *Bu sayfadaki videoyu indir*, *Bu sayfadaki tümünü indir*, *Seçilen bağlantıyı indir*.
 - Açılır pencere (Popup): bağlantı durumu, mevcut sayfa için hızlı kalite seçici, kaydırma derinliği ile *Tümünü indir…*, bağlantı yapıştırma kutusu ve seçenekler (minimum dosya boyutu, atlanacak alan adları, port).
 
-**Kurulum — kurulum asistanı çoğunu halleder**
+<details>
+<summary><b>Eklentiyi kurma — kurulum asistanı çoğunu halleder</b></summary>
 
 Yan çubukta **Tarayıcı eklentisi** seçeneğine tıklayın (ilk başlangıçta da açılır):
 
@@ -313,9 +297,67 @@ Tarayıcılar diğer programların paketlenmemiş eklentileri sessizce kurmasın
 
 Eklenti, uygulama ile yalnızca `[http://127.0.0.1:6801](http://127.0.0.1:6801)` üzerinden konuşur (port her iki tarafta da yapılandırılabilir).
 
----
+</details>
 
-## İndirme motoru nasıl çalışır
+## Güvenlik ve gizlilik
+
+- Tarayıcı köprüsü yalnızca `127.0.0.1` adresini dinler. Web sayfalarından gelen istekler reddedilir; yalnızca tarayıcı eklentisi kaynakları kabul edilir ve her eklenti uygulamada bir kez onaylanmalıdır (*Ayarlar → Güvenlik* bunları listeler ve iptal eder).
+- Eklenti tarafından gönderilen çerezler yalnızca o indirme için kullanılır ve yalnızca medya indirmeleri için saklanır (indirme tamamlandığında silinen geçici bir çerez dosyası olarak; *Saklanan tarayıcı çerezlerini temizle* kalanları kaldırır).
+- TLS sertifikaları varsayılan olarak doğrulanır ve yalnızca TLS 1.2 veya daha yenisi kabul edilir.
+- **HTTPS → HTTP yönlendirmeleri engellenir (varsayılan olarak açık):** şifrelenmemiş bir adrese yönlendiren güvenli bir bağlantı durdurulur, böylece dosya yolda değiştirilemez. Güncellemeler ve araç indirmeleri her zaman bu kuralı kullanır.
+- **Dosya adı sahtekarlığı koruması:** sağdan sola yazma değiştirme (RLO) ve diğer görünmez karakterler dosya adlarından kaldırılır ve uzun boşluklar daraltılır, böylece `invoice[RLO]fdp.exe` veya `report.pdf           .exe` bir belge gibi davranamaz. Ayrılmış Windows adları ve yol karakterleri eskisi gibi değiştirilir.
+- Linux ve macOS üzerinde veri ve ayarlar klasörleri (indirme geçmişini ve çerezleri tutan) yalnızca sizin kullanıcı hesabınız tarafından okunabilir.
+- **SmartScreen / Gatekeeper (varsayılan olarak açık):** tamamlanan dosyalar "internet üzerinden indirildi" işaretini alır (Windows'ta Web İşareti, macOS'ta karantina bayrağı), böylece sistem açıldıklarında tarayıcı indirmelerini kontrol ettiği şekilde bunları kontrol eder; çoklu dosyalı torrentlerin ve medya indirmelerinin her dosyası işaretlenir. Multron Download Manager, SmartScreen'in etkin olup olmadığını okur; kapatıldığında veya eksik olduğunda (örneğin değiştirilmiş bir ISO'dan kaldırılmış), *Ayarlar → Güvenlik* bir uyarı gösterir ve seçenek kapatılır.
+- **Antivirüs uyarısı:** Multron Download Manager kendi antivirüs taramasını çalıştırmaz; antivirüsünüz indirmeleri her zamanki gibi kontrol eder. İndirilirken bir dosyayı engellediğinde veya hemen ardından kaldırdığında (örneğin *dosya virüs içeriyor*), indirme **Antivirüsünüz tarafından engellendi** olarak işaretlenir ve bir bildirim görünür. Yalnızca *erişim engellendi* hatası bir tehdit olarak bildirilmez, çünkü genellikle başka bir programdan veya korumalı bir klasörden kaynaklanır.
+- SmartScreen işareti henüz Linux'a eklenmemiştir.
+- Otomatik güncellemeler yalnızca bu deponun GitHub sürümlerinden gelir ve yalnızca imzaları doğrulandıktan sonra kurulur (aşağıya bakın).
+- Torrent gizlilik seçenekleri arasında SOCKS5 vekil sunucusu, arabirim bağlama, IP filtreleri ve DHT / LSD / izleyicileri devre dışı bırakma yer alır.
+
+<details>
+<summary><b>Multron Cloud kötü amaçlı yazılım taraması (test aşamasında) — nasıl çalışır</b></summary>
+
+- **Multron Cloud taraması (test aşamasında, tüm platformlar):** tamamlanan indirmeler, antivirüsünüzden ayrı olarak Multron Cloud (viruskov.com OPEN-EDR motoru) ile taranabilir ve kendine ait bir **Multron Cloud** rozeti olarak gösterilir. Tüm dosyaların SHA-256 parmak izleri önce gruplar halinde gönderilir ve gelen her yanıt geldiği anda kullanılır; yalnızca bulutun görmediği dosyalar, en küçüğü ilk sırada olacak şekilde yüklenir. Bulutun gördüğü ancak sınıflandıramadığı (*bilinmeyen*) bir dosya, bu bilgisayar son 24 saat içinde analiz ettirmediği sürece taze bir analiz için tekrar yüklenir. Daha büyük dosyalar yalnızca karma ile kontrol edilir. Tam yol gönderilmez ve klasördeki kullanıcı adı `%USERPROFILE%` ile değiştirilir.
+  - **Kötü amaçlı yazılım tara butonu (varsayılan olarak açık):** içindeki her dosyayı taramak için tamamlanan bir indirmenin yanındaki butona basın. Bulut Kötü Amaçlı Yazılım Tarama Lisans Sözleşmesi yalnızca ilk seferde sorulur. Varsayılan olarak 100 MB'a kadar olan dosyalar yüklenir; sınır düşürülebilir. Buton *Ayarlar → Güvenlik* bölümünde gizlenebilir.
+  - **Tarama penceresi:** butonla başlatılan her tarama (tek bir dosya, bir torrent veya bir klasör) ilerlemeyi, geçen ve kalan süreyi, kaç dosyanın yüklendiğini (ve ne kadar) ve kaçının parmak iziyle zaten bilindiğini, mevcut dosyaya ne olduğunu (parmak izi, bulut araması, yüzdesiyle yükleme, analiz), sayaçları (temiz, tehditler, şüpheli, taranmadı), boyutu, sonucu ve nasıl kontrol edildiğiyle birlikte kontrol edilen her dosyanın canlı bir listesini ve her tehdidi bulunur bulunmaz her biri için *Klasörde göster* ile birlikte gösteren bir tarama penceresi açar. Hiçbir dosya taranamadığında (örneğin bulutun parmak izini bilmediği yükleme sınırından büyük bir dosya), pencere *Tehdit bulunamadı* yerine nedeni ile birlikte *Taranmadı* der. Tarama durdurulabilir veya arka planda çalışmaya devam ettirilebilir; indirmenin Multron Cloud rozetine tıklamak pencereyi tekrar açar.
+  - **Tümünü tara (buton varsayılan olarak açık):** araç çubuğundaki *Tümünü tara* butonu, tamamlanan her indirmeyi tek seferde (5.000 dosyaya kadar) aynı pencerede tarar ve her tehdidi ait olduğu indirmeyle birlikte listeler. Her indirmenin kendi Multron Cloud rozeti bittiğinde güncellenir. Her iki buton da *Ayarlar → Güvenlik* bölümünde ayrı ayrı gizlenebilir.
+  - **Kararlı bağlantı:** bağlantı her 20 saniyede bir ping ile canlı tutulur, böylece yavaş bir analiz kesilmez. Kopan bir bağlantı otomatik olarak yeniden açılır (2, 4, 8, 15 ve 30 saniye sonra, 4 dakikaya kadar) ve her dosya 3 defaya kadar denenir. Bulutun başka bir tarama için hala analiz ettiği bir dosya en fazla 1 dakika, bir analiz ise en fazla 3 dakika beklenir; böylece bir dosya *taranmadı, daha sonra tekrar tarayın* olarak işaretlenir ve taramanın geri kalanı devam eder. Bağlantıyı reddeden bir sunucu yeniden denenmez.
+  - **Hız (Ayarlar → Güvenlik → Bulut bağlantısı):** varsayılan olarak 4 adede kadar bağlantı (1 ila 8): biri parmak izlerini kontrol ederken diğerleri yükler, her biri sunucunun izin verdiği kadar dosyayı analizde tutar. *Yüklemeleri sıkıştır* (varsayılan olarak açık) bilinmeyen dosyaları gönderilmeden önce Brotli ile paketler, bu da yavaş bağlantılarda yardımcı olur; zaten paketlenmiş dosyalar (arşivler, kurulum dosyaları, medya) oldukları gibi gönderilir. *Dosya parmak izlerini hatırla* (varsayılan olarak açık) son taramadan bu yana değişmeyen dosyaları tekrar karma işlemine tabi tutmaz.
+  - **Otomatik tarama (varsayılan olarak açık):** tamamlanan indirmeleri kendisi tarar, ancak yalnızca seçtiğiniz dosya türlerini tarar. Bulut Kötü Amaçlı Yazılım Tarama Lisans Sözleşmesi Multron Download Manager başladığında sorulur; reddetmek otomatik taramayı kapatır. Seçimler ve varsayılanlar sistemi takip eder: programlar ve betikler varsayılan olarak seçilidir (Windows: `.exe`, `.msi`, `.msix`, `.dll`, `.scr`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.js`, `.lnk`, `.reg` ve daha fazlası; macOS: `.dmg`, `.pkg`, `.command`, `.sh`, `.py`, `.scpt` ve daha fazlası; Linux: `.AppImage`, `.deb`, `.rpm`, `.run`, `.sh`, `.py`, `.flatpakref` ve daha fazlası). Arşivler, disk görüntüleri, belgeler veya başka herhangi bir tür eklenebilir veya her şeyi taramak için **Tüm dosyalar** seçilebilir. Varsayılan olarak 15 MB'a kadar olan dosyalar yüklenir (100 MB'a kadar ayarlanabilir).
+  - **Parola korumalı arşivler:** kilitli bir ZIP veya 7z arşivi yüklenmez, çünkü bulut içine bakamaz. İndirme **Multron Cloud: parola gerekiyor** olarak işaretlenir ve parola sorulur. Arşiv özel bir klasöre çıkarılır (1.000 dosyaya kadar, her biri 100 MB ve toplamda 2 GB, o klasörden ayrılamayan dosya adlarıyla), içindeki dosyalar taranır ve klasör sonrasında silinir. Parola hiçbir yere kaydedilmez veya gönderilmez. Kilitli RAR arşivleri henüz açılamaz; bunları WinRAR veya 7-Zip ile çıkarın ve dosyaları tarayın.
+  - Sonuçlar: *temiz*, *tehdit bulunamadı* (hiçbir şey tespit edilmedi, ancak dosya henüz temiz olarak doğrulanmadı), *kısmen tarandı* (kontrol edilen dosyalarda tehdit yok, ancak bazıları kontrol edilemedi), *şüpheli* veya *tehdit*. Kontrol edilemeyen bir dosya *taranmadı* (örneğin yükleme sınırından büyük ve bulut tarafından bilinmeyen) veya *tarama bitmedi* (analiz bitmedi veya sunucu kontrol edemedi) gösterir.
+  - Test sürümüdür ve yanlış pozitifler (false positive) bildirebilir, bu nedenle bir dosyayı silmeden önce tespiti kontrol edin.
+  - **Bir dosyanın neden taranmadığını görün:** nedeni kendi dilinizde görmek için bir indirmedeki Multron Cloud rozetine tıklayın veya üzerine gelin (örneğin *Dosya 100 MB yükleme sınırından büyük ve bulut parmak izini bilmiyor, bu nedenle yüklenmedi* veya bir sunucu hatası). Ayrıntılar paneli, taramadan sonraki bildirim, *Bu program başlatılsın mı?* sorusu ve tarama penceresi aynı sonucu ve nedeni gösterir.
+  - **İndirilen programları çalıştırmadan önce sor (varsayılan olarak açık):** indirilen bir programa (`.exe`, `.msi`, betikler, kurulum dosyaları, `.AppImage`, `.deb`, `.dmg` …) çift tıklamak veya aç butonuna basmak önce *Bu program başlatılsın mı?* diye sorar, böylece indirdiğiniz hiçbir şey yanlışlıkla çalışmaz. Soru dosyayı, boyutunu ve geldiği siteyi, Multron Cloud sonucunu ve SmartScreen / Gatekeeper işaretini gösterir; henüz taranmamış bir dosya doğrudan oradan taranabilir. Diğer dosyalar her zamanki gibi çift tıklamayla açılır. *Ayarlar → Güvenlik → İndirilen programları çalıştırmadan önce sor* seçeneğini kapatmak, programları sormadan başlatır; uygulamanın kendisi de seçenek açıkken onaylanmayan indirilen bir programı başlatmayı reddeder.
+
+</details>
+
+### Güncellemeler nasıl doğrulanır
+
+<details>
+<summary><b>İmzalı bildirim dosyası, SHA-256, eski sürüme dönüş koruması ve diğer kontroller</b></summary>
+
+- **İmzalı bildirim (manifest).** Release iş akışı, sürüm ve her dosyanın SHA-256 karması ile `update.json` dosyasını yazar ve bunu bir Ed25519 anahtarı (`update.json.sig`) ile imzalar. Açık anahtar uygulamaya gömülüdür, bu nedenle bir güncelleme yalnızca imza eşleşirse kurulur. GitHub sürümündeki dosyaları değiştirebilen biri, örneğin çalınmış bir belirteç (token) ile, özel anahtar olmadan geçerli bir imza üretemez.
+- **Dosyanın SHA-256 karması.** İndirilen paket, imzalı bildirimdeki SHA-256 karması ile eşleşmelidir. Karma, kurulumdan hemen önce tekrar kontrol edilir, bu nedenle bu sırada diskte değişen bir dosya reddedilir.
+- **Eski sürüme dönme yok (No rollback).** İmzalanan sürüm tam olarak kurulan sürüm olmalı ve kurulu olandan daha yeni olmalıdır, bu nedenle eski bir imzalı bildirim, daha eski bir sürümü kurmak için tekrar kullanılamaz.
+- **Yalnızca resmi kaynak.** Sürüm bilgileri, paket, bildirim ve imza, indirmeler için *Geçersiz TLS sertifikalarını kabul et* açık olsa bile, sertifikaları her zaman kontrol edilen ve HTTPS → HTTP yönlendirmeleri reddedilen TLS 1.2+ üzerinden `[https://github.com](https://github.com)` veya `[https://api.github.com](https://api.github.com)` adresinden gelmelidir.
+- **Güvensiz durumda kapalı kalma (Fail closed).** `update.json` veya geçerli bir imzası olmayan bir sürüm kurulmaz ve açık anahtarı olmayan bir derleme hiçbir güncellemeyi kurmaz.
+- **Özel klasör.** Güncellemeler ortak bir geçici klasöre değil, uygulamanın kendi önbellek klasörüne indirilir (Linux ve macOS'ta yalnızca kullanıcı hesabınız açabilir), çünkü `.deb` ve `.rpm` paketleri yönetici haklarıyla kurulur.
+- **Korumalı anahtar.** Özel anahtar, yalnızca her sürüm için yöneticinin onayına ihtiyaç duyan `release-signing` GitHub ortamının bir gizli anahtarı (secret) olarak saklanır; derleme işleri bunu asla görmez.
+- **Yalnızca derlenen şey imzalanır.** Derleme işleri çıktılarını iş akışı çalıştırmasının ürünleri (artifacts) olarak tutar ve sürüme asla dokunmaz. Imzalama işi taslakta olan her şeyi kaldırır, tam olarak o çalıştırmada derlenen dosyaları imzalar ve yükler ve bu sırada taslak değişirse başarısız olur.
+- **Sabitlenmiş derleme araçları.** Release iş akışındaki her GitHub Action bir commit'e sabitlenmiştir ve birlikte verilen WebView2 kurulum dosyası geçerli bir Microsoft imzası taşımalıdır.
+- **Derleme kaynağı (provenance).** Her dosya, hangi iş akışı çalıştırmasının ve commit'in kendisini derlediğini kaydeden bir GitHub derleme kanıtı alır: `gh attestation verify <dosya> --repo Multron-Community/Multron-Download-Manager`.
+- **Tekrarlanabilir derlemeler.** Derlemeler henüz bit-bit tekrarlanabilir değildir (kurulum dosyaları ve paketler zaman damgaları içerir), bu nedenle kaynaktan yeniden derleme çalışan bir uygulama verir ancak birebir aynı dosyaları vermez. Kanıt, bir dosyanın hangi commit'ten derlendiğini gösterir ve [Kaynaktan derleme](#kaynaktan-derleme) bu commit'i kendiniz derler.
+- **Güncelleme döngüsü yok.** Bu durum başlangıçtaki güncelleme, uygulama kapandığında kurulan otomatik güncelleme ve *İndir ve kur* için geçerlidir. Bir güncelleme iki kez başlatıldıysa ve uygulama hala eski sürümü çalıştırıyorsa (örneğin kurulum dosyası iptal edildiği için), 12 saat boyunca denemeyi durdurur ve uygulamayı her başlangıçta engellemek yerine güncellemenin nereden indirileceğini gösterir. *İndir ve kur* butonu her zaman tekrar dener. Release iş akışı ayrıca `Cargo.toml`, `tauri.conf.json`, `package.json` ve eklenti bildirimindeki sürüm numaraları uyuşmadığında derlemeyi reddeder, çünkü daha eski bir sürüm bildiren bir derleme kendini güncellemeye devam eder.
+- **macOS karantina bayrağı.** macOS üzerinde doğrulanan güncelleme ve kurulan uygulama, imza ve SHA-256 kontrollerinden sonra "internet üzerinden indirildi" bayrağını kaldırır, böylece Gatekeeper her güncellemeyi yeni bir indirme olarak değerlendirmez ve tekrar sunmaz.
+- v0.0.5'ten eski kopyalar güncellemeleri yalnızca `SHA256SUMS.txt` dosyasına göre kontrol eder; onlar için ve elle kontroller için yayınlanmaya devam etmektedir.
+
+</details>
+
+## Perde arkası
+
+İndirme motorunun nasıl çalıştığı, Multron Download Manager ile neler indirilebildiği ve tüm ayarlara toplu bir bakış.
+
+### İndirme motoru nasıl çalışır
 
 ```text
             test et (Range: bytes=0-0) ──► boyut, aralık desteği, dosya adı
@@ -343,9 +385,7 @@ Motorun gerçek ağ kendi kendini test etme özelliğini çalıştırın (aynı 
 cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ignored --nocapture
 ```
 
----
-
-## Desteklenen kaynaklar
+### Desteklenen kaynaklar
 
 | Kaynak | Nasıl |
 | --- | --- |
@@ -358,9 +398,10 @@ cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ig
 | Magnet bağlantıları ve `.torrent` dosyaları/URL'leri | Yerleşik BitTorrent istemcisi |
 | Tarayıcınızın indirebileceği diğer her şey | Eklenti, nihai URL + çerezleri uygulamaya teslim eder |
 
----
+### Torrentler
 
-## Torrentler
+<details>
+<summary><b>Torrent istemcisinin yapabildiği her şey</b></summary>
 
 - Magnet bağlantıları, `.torrent` URL'leri veya dosyaları ekleyin (sürükle ve bırak, dosya ilişkilendirmesi veya eklenti).
 - Başlamadan önce hangi dosyaların indirileceğini seçin ve seçimi daha sonra değiştirin.
@@ -384,9 +425,9 @@ cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ig
 - **Gizlilik:** tüm eş bağlantıları için SOCKS5 vekil sunucusu, arabirim bağlama, IP filtreleri ve DHT / LSD / izleyicileri devre dışı bırakma.
 - **IP filtreleri:** engelleme listesi veya izin listesi modu, bir dosyadan veya URL'den otomatik yükleme (eMule DAT, PeerGuardian P2P, CIDR; düz metin, gzip veya zip), ayrı IPv6 listesi, elle aralıklar, otomatik yenileme periyodu, *Şimdi Yükle*.
 
----
+</details>
 
-## SHA-256 doğrulaması
+### SHA-256 doğrulaması
 
 *Ayarlar → Bütünlük → Her indirmeden önce bir SHA-256 iste* seçeneğini etkinleştirin:
 
@@ -395,9 +436,10 @@ cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ig
 - İndirme bittiğinde dosya karması alınır ve karşılaştırılır. Bir uyuşmazlık indirmeyi her iki karma gösterilerek **başarısız** olarak işaretler; bir eşleşme yeşil bir **SHA-256** rozeti gösterir.
 - Ayrıca daha sonra indirmenin **Bütünlük** sekmesinden beklenen karmayı ekleyebilir veya değiştirebilir ve yeniden doğrulayabilirsiniz.
 
----
+### Ayarlara genel bakış
 
-## Ayarlara genel bakış
+<details>
+<summary><b>Tüm ayar bölümleri</b></summary>
 
 Seçenekler penceresi, sol tarafta aranabilir bir ağaç yapısıyla klasik bir torrent istemcisi gibi düzenlenmiştir:
 
@@ -418,11 +460,17 @@ Seçenekler penceresi, sol tarafta aranabilir bir ağaç yapısıyla klasik bir 
 | Güvenlik | Güvenlik düzeyi (Temel, Standart, Yüksek, Katı), SmartScreen / Gatekeeper işareti, Multron Cloud taraması (test aşamasında): Kötü amaçlı yazılım tara butonu ve yükleme sınırı, dosya türleri ve yükleme sınırı ile otomatik tarama, sıkıştırılmış yüklemeler, hatırlanan parmak izleri ve bağlantı sayısı; indirilen programları çalıştırmadan önce sorma, eklenti onayı ve güvenilir eklentiler, TLS sertifika ilkesi, HTTPS → HTTP yönlendirme engelleme, saklanan çerezleri temizleme |
 | Güncellemeler ve Hakkında | Uygulama ve tüm bileşenler: kurulu ve en yeni sürüm, durum, *Şimdi güncelle* ve her biri için *Otomatik güncelle* anahtarı; tarayıcı eklentisi ve IP filtre listesi |
 
----
+</details>
 
-## Kaynaktan derleme
+## Geliştiriciler için
 
-### Önkoşullar
+Rust ve Tauri 2 ile, Svelte 5 + Tailwind CSS 4 arayüzüyle yazılmıştır.
+
+![Rust](https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white) ![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white) ![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) [![Lisans](https://img.shields.io/badge/lisans-kaynak_koda_eri%C5%9Filebilir-red?style=flat-square)](#lisans)
+
+### Kaynaktan derleme
+
+#### Önkoşullar
 
 | Araç | Notlar |
 | --- | --- |
@@ -434,7 +482,7 @@ Seçenekler penceresi, sol tarafta aranabilir bir ağaç yapısıyla klasik bir 
 | **Ubuntu 24.04 / Linux Mint 22 / Debian 13:** | `sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev build-essential file libfuse2t64` |
 | **Fedora:** | `sudo dnf install webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel openssl-devel patchelf` ve “C Development Tools and Libraries” grubu |
 
-### Geliştirme modunda çalıştırma
+#### Geliştirme modunda çalıştırma
 
 ```bash
 git clone https://github.com/Multron-Community/Multron-Download-Manager.git
@@ -445,7 +493,7 @@ npm run dev        # Sıcak yeniden yükleme (hot reload) ile Vite + Rust uygula
 
 Aynı bilgisayarda çalışan bir tarama sunucusuna karşı Multron Cloud taramasını denemek için, uygulamayı başlatmadan önce `MULTRON_CLOUD_SERVER` değişkenini ayarlayın (örneğin `ws://127.0.0.1:5306/ws`). Yalnızca bu bilgisayardaki adresler kabul edilir; başka herhangi bir şey `wss://[api.viruskov.com/ws](https://api.viruskov.com/ws)` adresini kullanır.
 
-### Kurulum dosyalarını derleme
+#### Kurulum dosyalarını derleme
 
 | Komut | Çıktı (`src-tauri/target/release/bundle/` veya `dist/` içinde) |
 | --- | --- |
@@ -462,9 +510,10 @@ Derlemeler her platformda hız için ayarlanmıştır:
 
 Diğer yararlı komutlar: `npm test` (Rust birim testleri), `npm run check` (clippy + svelte-check), `npm run icons` (`src-tauri/icons/app-icon.png` dosyasından simgeleri yeniden üretme).
 
----
+### Sürüm yayınlama
 
-## Sürüm yayınlama
+<details>
+<summary><b>Yayın iş akışı, Snap ve Flatpak ve güncelleme imzalama</b></summary>
 
 Sürüm numaraları her bir parçayı 10'a kadar sayar ve bundan sonraki sürüm devreder:
 
@@ -491,9 +540,12 @@ Her sürüm ardından imzalama işi anahtarı okumadan önce onayınızı bekler
 
 **CI** iş akışı, her push ve pull request için Windows, macOS ve Linux üzerinde svelte-check, ön uç derlemesi, `cargo fmt`, clippy ve Rust testlerini çalıştırır.
 
----
+</details>
 
-## Proje yapısı
+### Proje yapısı
+
+<details>
+<summary><b>Klasör yapısı</b></summary>
 
 ```text
 Multron-Download-Manager/
@@ -528,52 +580,7 @@ Multron-Download-Manager/
 └── .github/workflows/          # CI ve Release boru hatları (pipelines)
 ```
 
----
-
-## Güvenlik ve gizlilik
-
-- Tarayıcı köprüsü yalnızca `127.0.0.1` adresini dinler. Web sayfalarından gelen istekler reddedilir; yalnızca tarayıcı eklentisi kaynakları kabul edilir ve her eklenti uygulamada bir kez onaylanmalıdır (*Ayarlar → Güvenlik* bunları listeler ve iptal eder).
-- Eklenti tarafından gönderilen çerezler yalnızca o indirme için kullanılır ve yalnızca medya indirmeleri için saklanır (indirme tamamlandığında silinen geçici bir çerez dosyası olarak; *Saklanan tarayıcı çerezlerini temizle* kalanları kaldırır).
-- TLS sertifikaları varsayılan olarak doğrulanır ve yalnızca TLS 1.2 veya daha yenisi kabul edilir.
-- **HTTPS → HTTP yönlendirmeleri engellenir (varsayılan olarak açık):** şifrelenmemiş bir adrese yönlendiren güvenli bir bağlantı durdurulur, böylece dosya yolda değiştirilemez. Güncellemeler ve araç indirmeleri her zaman bu kuralı kullanır.
-- **Dosya adı sahtekarlığı koruması:** sağdan sola yazma değiştirme (RLO) ve diğer görünmez karakterler dosya adlarından kaldırılır ve uzun boşluklar daraltılır, böylece `invoice[RLO]fdp.exe` veya `report.pdf           .exe` bir belge gibi davranamaz. Ayrılmış Windows adları ve yol karakterleri eskisi gibi değiştirilir.
-- Linux ve macOS üzerinde veri ve ayarlar klasörleri (indirme geçmişini ve çerezleri tutan) yalnızca sizin kullanıcı hesabınız tarafından okunabilir.
-- **SmartScreen / Gatekeeper (varsayılan olarak açık):** tamamlanan dosyalar "internet üzerinden indirildi" işaretini alır (Windows'ta Web İşareti, macOS'ta karantina bayrağı), böylece sistem açıldıklarında tarayıcı indirmelerini kontrol ettiği şekilde bunları kontrol eder; çoklu dosyalı torrentlerin ve medya indirmelerinin her dosyası işaretlenir. Multron Download Manager, SmartScreen'in etkin olup olmadığını okur; kapatıldığında veya eksik olduğunda (örneğin değiştirilmiş bir ISO'dan kaldırılmış), *Ayarlar → Güvenlik* bir uyarı gösterir ve seçenek kapatılır.
-- **Antivirüs uyarısı:** Multron Download Manager kendi antivirüs taramasını çalıştırmaz; antivirüsünüz indirmeleri her zamanki gibi kontrol eder. İndirilirken bir dosyayı engellediğinde veya hemen ardından kaldırdığında (örneğin *dosya virüs içeriyor*), indirme **Antivirüsünüz tarafından engellendi** olarak işaretlenir ve bir bildirim görünür. Yalnızca *erişim engellendi* hatası bir tehdit olarak bildirilmez, çünkü genellikle başka bir programdan veya korumalı bir klasörden kaynaklanır.
-- SmartScreen işareti henüz Linux'a eklenmemiştir.
-- **Multron Cloud taraması (test aşamasında, tüm platformlar):** tamamlanan indirmeler, antivirüsünüzden ayrı olarak Multron Cloud (viruskov.com OPEN-EDR motoru) ile taranabilir ve kendine ait bir **Multron Cloud** rozeti olarak gösterilir. Tüm dosyaların SHA-256 parmak izleri önce gruplar halinde gönderilir ve gelen her yanıt geldiği anda kullanılır; yalnızca bulutun görmediği dosyalar, en küçüğü ilk sırada olacak şekilde yüklenir. Bulutun gördüğü ancak sınıflandıramadığı (*bilinmeyen*) bir dosya, bu bilgisayar son 24 saat içinde analiz ettirmediği sürece taze bir analiz için tekrar yüklenir. Daha büyük dosyalar yalnızca karma ile kontrol edilir. Tam yol gönderilmez ve klasördeki kullanıcı adı `%USERPROFILE%` ile değiştirilir.
-  - **Kötü amaçlı yazılım tara butonu (varsayılan olarak açık):** içindeki her dosyayı taramak için tamamlanan bir indirmenin yanındaki butona basın. Bulut Kötü Amaçlı Yazılım Tarama Lisans Sözleşmesi yalnızca ilk seferde sorulur. Varsayılan olarak 100 MB'a kadar olan dosyalar yüklenir; sınır düşürülebilir. Buton *Ayarlar → Güvenlik* bölümünde gizlenebilir.
-  - **Tarama penceresi:** butonla başlatılan her tarama (tek bir dosya, bir torrent veya bir klasör) ilerlemeyi, geçen ve kalan süreyi, kaç dosyanın yüklendiğini (ve ne kadar) ve kaçının parmak iziyle zaten bilindiğini, mevcut dosyaya ne olduğunu (parmak izi, bulut araması, yüzdesiyle yükleme, analiz), sayaçları (temiz, tehditler, şüpheli, taranmadı), boyutu, sonucu ve nasıl kontrol edildiğiyle birlikte kontrol edilen her dosyanın canlı bir listesini ve her tehdidi bulunur bulunmaz her biri için *Klasörde göster* ile birlikte gösteren bir tarama penceresi açar. Hiçbir dosya taranamadığında (örneğin bulutun parmak izini bilmediği yükleme sınırından büyük bir dosya), pencere *Tehdit bulunamadı* yerine nedeni ile birlikte *Taranmadı* der. Tarama durdurulabilir veya arka planda çalışmaya devam ettirilebilir; indirmenin Multron Cloud rozetine tıklamak pencereyi tekrar açar.
-  - **Tümünü tara (buton varsayılan olarak açık):** araç çubuğundaki *Tümünü tara* butonu, tamamlanan her indirmeyi tek seferde (5.000 dosyaya kadar) aynı pencerede tarar ve her tehdidi ait olduğu indirmeyle birlikte listeler. Her indirmenin kendi Multron Cloud rozeti bittiğinde güncellenir. Her iki buton da *Ayarlar → Güvenlik* bölümünde ayrı ayrı gizlenebilir.
-  - **Kararlı bağlantı:** bağlantı her 20 saniyede bir ping ile canlı tutulur, böylece yavaş bir analiz kesilmez. Kopan bir bağlantı otomatik olarak yeniden açılır (2, 4, 8, 15 ve 30 saniye sonra, 4 dakikaya kadar) ve her dosya 3 defaya kadar denenir. Bulutun başka bir tarama için hala analiz ettiği bir dosya en fazla 1 dakika, bir analiz ise en fazla 3 dakika beklenir; böylece bir dosya *taranmadı, daha sonra tekrar tarayın* olarak işaretlenir ve taramanın geri kalanı devam eder. Bağlantıyı reddeden bir sunucu yeniden denenmez.
-  - **Hız (Ayarlar → Güvenlik → Bulut bağlantısı):** varsayılan olarak 4 adede kadar bağlantı (1 ila 8): biri parmak izlerini kontrol ederken diğerleri yükler, her biri sunucunun izin verdiği kadar dosyayı analizde tutar. *Yüklemeleri sıkıştır* (varsayılan olarak açık) bilinmeyen dosyaları gönderilmeden önce Brotli ile paketler, bu da yavaş bağlantılarda yardımcı olur; zaten paketlenmiş dosyalar (arşivler, kurulum dosyaları, medya) oldukları gibi gönderilir. *Dosya parmak izlerini hatırla* (varsayılan olarak açık) son taramadan bu yana değişmeyen dosyaları tekrar karma işlemine tabi tutmaz.
-  - **Otomatik tarama (varsayılan olarak açık):** tamamlanan indirmeleri kendisi tarar, ancak yalnızca seçtiğiniz dosya türlerini tarar. Bulut Kötü Amaçlı Yazılım Tarama Lisans Sözleşmesi Multron Download Manager başladığında sorulur; reddetmek otomatik taramayı kapatır. Seçimler ve varsayılanlar sistemi takip eder: programlar ve betikler varsayılan olarak seçilidir (Windows: `.exe`, `.msi`, `.msix`, `.dll`, `.scr`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.js`, `.lnk`, `.reg` ve daha fazlası; macOS: `.dmg`, `.pkg`, `.command`, `.sh`, `.py`, `.scpt` ve daha fazlası; Linux: `.AppImage`, `.deb`, `.rpm`, `.run`, `.sh`, `.py`, `.flatpakref` ve daha fazlası). Arşivler, disk görüntüleri, belgeler veya başka herhangi bir tür eklenebilir veya her şeyi taramak için **Tüm dosyalar** seçilebilir. Varsayılan olarak 15 MB'a kadar olan dosyalar yüklenir (100 MB'a kadar ayarlanabilir).
-  - **Parola korumalı arşivler:** kilitli bir ZIP veya 7z arşivi yüklenmez, çünkü bulut içine bakamaz. İndirme **Multron Cloud: parola gerekiyor** olarak işaretlenir ve parola sorulur. Arşiv özel bir klasöre çıkarılır (1.000 dosyaya kadar, her biri 100 MB ve toplamda 2 GB, o klasörden ayrılamayan dosya adlarıyla), içindeki dosyalar taranır ve klasör sonrasında silinir. Parola hiçbir yere kaydedilmez veya gönderilmez. Kilitli RAR arşivleri henüz açılamaz; bunları WinRAR veya 7-Zip ile çıkarın ve dosyaları tarayın.
-  - Sonuçlar: *temiz*, *tehdit bulunamadı* (hiçbir şey tespit edilmedi, ancak dosya henüz temiz olarak doğrulanmadı), *kısmen tarandı* (kontrol edilen dosyalarda tehdit yok, ancak bazıları kontrol edilemedi), *şüpheli* veya *tehdit*. Kontrol edilemeyen bir dosya *taranmadı* (örneğin yükleme sınırından büyük ve bulut tarafından bilinmeyen) veya *tarama bitmedi* (analiz bitmedi veya sunucu kontrol edemedi) gösterir.
-  - Test sürümüdür ve yanlış pozitifler (false positive) bildirebilir, bu nedenle bir dosyayı silmeden önce tespiti kontrol edin.
-  - **Bir dosyanın neden taranmadığını görün:** nedeni kendi dilinizde görmek için bir indirmedeki Multron Cloud rozetine tıklayın veya üzerine gelin (örneğin *Dosya 100 MB yükleme sınırından büyük ve bulut parmak izini bilmiyor, bu nedenle yüklenmedi* veya bir sunucu hatası). Ayrıntılar paneli, taramadan sonraki bildirim, *Bu program başlatılsın mı?* sorusu ve tarama penceresi aynı sonucu ve nedeni gösterir.
-  - **İndirilen programları çalıştırmadan önce sor (varsayılan olarak açık):** indirilen bir programa (`.exe`, `.msi`, betikler, kurulum dosyaları, `.AppImage`, `.deb`, `.dmg` …) çift tıklamak veya aç butonuna basmak önce *Bu program başlatılsın mı?* diye sorar, böylece indirdiğiniz hiçbir şey yanlışlıkla çalışmaz. Soru dosyayı, boyutunu ve geldiği siteyi, Multron Cloud sonucunu ve SmartScreen / Gatekeeper işaretini gösterir; henüz taranmamış bir dosya doğrudan oradan taranabilir. Diğer dosyalar her zamanki gibi çift tıklamayla açılır. *Ayarlar → Güvenlik → İndirilen programları çalıştırmadan önce sor* seçeneğini kapatmak, programları sormadan başlatır; uygulamanın kendisi de seçenek açıkken onaylanmayan indirilen bir programı başlatmayı reddeder.
-- Otomatik güncellemeler yalnızca bu deponun GitHub sürümlerinden gelir ve yalnızca imzaları doğrulandıktan sonra kurulur (aşağıya bakın).
-- Torrent gizlilik seçenekleri arasında SOCKS5 vekil sunucusu, arabirim bağlama, IP filtreleri ve DHT / LSD / izleyicileri devre dışı bırakma yer alır.
-
-
-### Güncellemeler nasıl doğrulanır
-
-- **İmzalı bildirim (manifest).** Release iş akışı, sürüm ve her dosyanın SHA-256 karması ile `update.json` dosyasını yazar ve bunu bir Ed25519 anahtarı (`update.json.sig`) ile imzalar. Açık anahtar uygulamaya gömülüdür, bu nedenle bir güncelleme yalnızca imza eşleşirse kurulur. GitHub sürümündeki dosyaları değiştirebilen biri, örneğin çalınmış bir belirteç (token) ile, özel anahtar olmadan geçerli bir imza üretemez.
-- **Dosyanın SHA-256 karması.** İndirilen paket, imzalı bildirimdeki SHA-256 karması ile eşleşmelidir. Karma, kurulumdan hemen önce tekrar kontrol edilir, bu nedenle bu sırada diskte değişen bir dosya reddedilir.
-- **Eski sürüme dönme yok (No rollback).** İmzalanan sürüm tam olarak kurulan sürüm olmalı ve kurulu olandan daha yeni olmalıdır, bu nedenle eski bir imzalı bildirim, daha eski bir sürümü kurmak için tekrar kullanılamaz.
-- **Yalnızca resmi kaynak.** Sürüm bilgileri, paket, bildirim ve imza, indirmeler için *Geçersiz TLS sertifikalarını kabul et* açık olsa bile, sertifikaları her zaman kontrol edilen ve HTTPS → HTTP yönlendirmeleri reddedilen TLS 1.2+ üzerinden `[https://github.com](https://github.com)` veya `[https://api.github.com](https://api.github.com)` adresinden gelmelidir.
-- **Güvensiz durumda kapalı kalma (Fail closed).** `update.json` veya geçerli bir imzası olmayan bir sürüm kurulmaz ve açık anahtarı olmayan bir derleme hiçbir güncellemeyi kurmaz.
-- **Özel klasör.** Güncellemeler ortak bir geçici klasöre değil, uygulamanın kendi önbellek klasörüne indirilir (Linux ve macOS'ta yalnızca kullanıcı hesabınız açabilir), çünkü `.deb` ve `.rpm` paketleri yönetici haklarıyla kurulur.
-- **Korumalı anahtar.** Özel anahtar, yalnızca her sürüm için yöneticinin onayına ihtiyaç duyan `release-signing` GitHub ortamının bir gizli anahtarı (secret) olarak saklanır; derleme işleri bunu asla görmez.
-- **Yalnızca derlenen şey imzalanır.** Derleme işleri çıktılarını iş akışı çalıştırmasının ürünleri (artifacts) olarak tutar ve sürüme asla dokunmaz. Imzalama işi taslakta olan her şeyi kaldırır, tam olarak o çalıştırmada derlenen dosyaları imzalar ve yükler ve bu sırada taslak değişirse başarısız olur.
-- **Sabitlenmiş derleme araçları.** Release iş akışındaki her GitHub Action bir commit'e sabitlenmiştir ve birlikte verilen WebView2 kurulum dosyası geçerli bir Microsoft imzası taşımalıdır.
-- **Derleme kaynağı (provenance).** Her dosya, hangi iş akışı çalıştırmasının ve commit'in kendisini derlediğini kaydeden bir GitHub derleme kanıtı alır: `gh attestation verify <dosya> --repo Multron-Community/Multron-Download-Manager`.
-- **Tekrarlanabilir derlemeler.** Derlemeler henüz bit-bit tekrarlanabilir değildir (kurulum dosyaları ve paketler zaman damgaları içerir), bu nedenle kaynaktan yeniden derleme çalışan bir uygulama verir ancak birebir aynı dosyaları vermez. Kanıt, bir dosyanın hangi commit'ten derlendiğini gösterir ve [Kaynaktan derleme](#kaynaktan-derleme) bu commit'i kendiniz derler.
-- **Güncelleme döngüsü yok.** Bu durum başlangıçtaki güncelleme, uygulama kapandığında kurulan otomatik güncelleme ve *İndir ve kur* için geçerlidir. Bir güncelleme iki kez başlatıldıysa ve uygulama hala eski sürümü çalıştırıyorsa (örneğin kurulum dosyası iptal edildiği için), 12 saat boyunca denemeyi durdurur ve uygulamayı her başlangıçta engellemek yerine güncellemenin nereden indirileceğini gösterir. *İndir ve kur* butonu her zaman tekrar dener. Release iş akışı ayrıca `Cargo.toml`, `tauri.conf.json`, `package.json` ve eklenti bildirimindeki sürüm numaraları uyuşmadığında derlemeyi reddeder, çünkü daha eski bir sürüm bildiren bir derleme kendini güncellemeye devam eder.
-- **macOS karantina bayrağı.** macOS üzerinde doğrulanan güncelleme ve kurulan uygulama, imza ve SHA-256 kontrollerinden sonra "internet üzerinden indirildi" bayrağını kaldırır, böylece Gatekeeper her güncellemeyi yeni bir indirme olarak değerlendirmez ve tekrar sunmaz.
-- v0.0.5'ten eski kopyalar güncellemeleri yalnızca `SHA256SUMS.txt` dosyasına göre kontrol eder; onlar için ve elle kontroller için yayınlanmaya devam etmektedir.
----
+</details>
 
 ## Çeviri yapma
 
@@ -599,13 +606,9 @@ status|Completed=Tamamlandı
 - Aynı dosyalar sistem tepsisi menüsünü, bildirimleri ve kategori klasör adlarını da çevirir.
 - `npm run check:i18n` bir dil dosyasında eksik olan her dizeyi listeler (CI eksik dizelerde başarısız olur).
 
----
-
 ## Katkıda bulunma
 
 Kod herkese açıktır. Multron Community organizasyonunun üyeleri (Yetkili Geliştiriciler) üzerinde çalışabilir: kopyalayabilir, değiştirebilir ve derleyebilirler, ancak yalnızca resmi depolarda Multron Download Manager'ı geliştirmek için. Çalışmalar, pull request'ler aracılığıyla birleştirilen özellik dallarında (feature branches) gerçekleşir — lütfen doğrudan `main` dalına commit yapmayın. Başlamadan önce [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bakın.
-
----
 
 ## Lisans
 
@@ -616,3 +619,15 @@ Multron Download Manager **kaynak koda erişilebilir, ticari (proprietary) bir y
 - **Multron Community organizasyonuna davet edilen geliştiriciler**, Multron Download Manager'ı geliştirmek için kodu kopyalayabilir, değiştirebilir ve derleyebilir (LICENSE, bölüm 6); bkz. [CONTRIBUTING.md](CONTRIBUTING.md).
 - Kaynak kod yalnızca okunabilmesi ve incelenebilmesi için yayınlanmıştır; görmek, kullanma hakkı vermez.
 - Üçüncü taraf bileşenler kendi lisanslarını korur — bkz. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+---
+
+<div align="center">
+
+<img src=".github/assets/Multron_Download_Manager_logo.png" alt="" width="48" />
+
+**Multron Download Manager** — Multron Community
+
+[Discord](https://discord.gg/xXmQw3MUAR) · [Patreon](https://www.patreon.com/cw/multron) · [Hata bildir veya özellik iste](https://github.com/Multron-Community/Multron-Download-Manager/issues) · [Sürümler](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+
+</div>
