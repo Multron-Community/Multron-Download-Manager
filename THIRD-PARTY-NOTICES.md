@@ -1,6 +1,6 @@
 # Third-party notices
 
-Multron Download Manager is proprietary software (see [LICENSE](LICENSE)). It is built with the open-source components listed below. Each component remains under its own license, and nothing in Multron Download Manager's license limits your rights under those licenses. The full license texts are included with each component's source code and in its repository.
+Multron Download Manager is free software under the GNU General Public License v3.0 or later (see [LICENSE](LICENSE) and [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). It is built with the open-source components listed below. Each component remains under its own license, and nothing in Multron Download Manager's license limits your rights under those licenses. The full license texts are included with each component's source code and in its repository.
 
 ## Tools downloaded at run time
 
@@ -11,6 +11,14 @@ These programs are not part of Multron. Multron Download Manager downloads them 
 | yt-dlp | https://github.com/yt-dlp/yt-dlp | The Unlicense |
 | FFmpeg (Windows build by yt-dlp/FFmpeg-Builds) | https://github.com/yt-dlp/FFmpeg-Builds | GPL-3.0-or-later |
 | FFmpeg (macOS build by evermeet.cx) | https://evermeet.cx/ffmpeg/ | GPL-3.0-or-later |
+
+## UnRAR
+
+RAR archives are extracted with the UnRAR source code by Alexander Roshal, built in through the `unrar-ng` crate (MIT OR Apache-2.0). UnRAR is freeware under its own license, not an open-source license; [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md) allows combining it with Multron Download Manager's GPL code. Its license says:
+
+> UnRAR source code may be used in any software to handle RAR archives without limitations free of charge, but cannot be used to develop RAR (WinRAR) compatible archiver and to re-create RAR compression algorithm, which is proprietary. Distribution of modified UnRAR source code in separate form or as a part of other software is permitted, provided that full text of this paragraph, starting from "UnRAR source code" words, is included in license, or in documentation if license is not available, and in source code comments of resulting package.
+
+The full UnRAR license is in the `unrar-ng-sys` crate (`vendor/unrar/license.txt`).
 
 ## Built-in background images
 

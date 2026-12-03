@@ -1,0 +1,46 @@
+# Maintainer: Multron Community <https://github.com/Multron-Community>
+#
+# Published to https://aur.archlinux.org/packages/multron-download-manager-bin by the
+# "AUR sync" workflow (.github/workflows/aur-sync.yml) after every release; it sets pkgver
+# and the checksums. Edit this template in the GitHub repository, not on the AUR.
+
+pkgname=multron-download-manager-bin
+_pkgname=multron-download-manager
+pkgver=1.0.9
+pkgrel=1
+pkgdesc='Fast multi-connection, media and torrent download manager'
+arch=('x86_64' 'aarch64')
+url='https://github.com/Multron-Community/Multron-Download-Manager'
+license=('GPL-3.0-or-later')
+depends=(
+  'cairo'
+  'dbus'
+  'gcc-libs'
+  'gdk-pixbuf2'
+  'glib2'
+  'glibc'
+  'gtk3'
+  'hicolor-icon-theme'
+  'libayatana-appindicator'
+  'libsoup3'
+  'openssl'
+  'webkit2gtk-4.1'
+)
+optdepends=('ffmpeg: merging video and audio, converting media (otherwise the app downloads its own copy)')
+provides=("$_pkgname")
+conflicts=("$_pkgname")
+options=('!strip' '!debug')
+_release="$url/releases/download/v$pkgver"
+source=("LICENSE-$pkgver::https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/v$pkgver/LICENSE")
+source_x86_64=("$_release/Multron.Download.Manager_${pkgver}_amd64.deb")
+source_aarch64=("$_release/Multron.Download.Manager_${pkgver}_arm64.deb")
+sha256sums=('94274386e31063083edae2358b9fdf85254684bf1234355ebfac169f73e04713')
+sha256sums_x86_64=('4baa00de55e69ff29f30a80a47be4068aa67089164289482091fcbad982c8e62')
+sha256sums_aarch64=('b87b5d47fe81bb46df23ed48c4972a703a60c499209f5b53d1a9fd48402865c2')
+
+package() {
+  # the .deb is unpacked by makepkg; its data archive holds /usr
+  tar -xf data.tar.gz -C "$pkgdir"
+  chmod 755 "$pkgdir/usr/bin/$_pkgname"
+  install -Dm644 "LICENSE-$pkgver" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

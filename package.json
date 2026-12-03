@@ -2,7 +2,7 @@
   "name": "multron-download-manager",
   "private": true,
   "version": "1.0.9",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "GPL-3.0-or-later",
   "description": "Multron Download Manager - Rust + Tauri desktop app",
   "scripts": {
     "setup": "npm install && npm --prefix frontend install",

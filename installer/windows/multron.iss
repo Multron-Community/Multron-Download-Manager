@@ -124,6 +124,7 @@ Name: "autostart"; Description: "{cm:AutoStartProgram,{#AppName}}"; GroupDescrip
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "{#AppExe}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\LICENSE-EXCEPTION.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\lang\*.ini"; DestDir: "{app}\lang"; Flags: ignoreversion
 Source: "..\..\extension\*"; DestDir: "{app}\browser-extension"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\extension-build\firefox\*"; DestDir: "{app}\browser-extension-firefox"; Flags: ignoreversion recursesubdirs createallsubdirs
