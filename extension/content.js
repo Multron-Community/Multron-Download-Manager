@@ -559,8 +559,20 @@
     return { url: location.href, kind: 'media', mediaType: 'video', name: meta('og:title') || document.title, thumbnail: meta('og:image') };
   }
 
-  const ICON =
-    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg>';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  // download arrow + label, built without innerHTML
+  function setButtonContent(button, label) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    for (const [k, v] of Object.entries({ width: '15', height: '15', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) {
+      svg.setAttribute(k, v);
+    }
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', 'M12 4v12m0 0l-5-5m5 5l5-5M5 20h14');
+    svg.appendChild(path);
+    const span = document.createElement('span');
+    span.textContent = label;
+    button.replaceChildren(svg, span);
+  }
 
   const FORMATS = [
     ['default', tr('Default')],
@@ -645,7 +657,7 @@
     const wrap = document.createElement('div');
     const main = document.createElement('button');
     main.className = 'multron-btn';
-    main.innerHTML = `${ICON}<span>${label}</span>`;
+    setButtonContent(main, label);
     const menu = document.createElement('div');
     menu.className = 'multron-menu';
     const status = document.createElement('div');
@@ -809,7 +821,7 @@
     } else {
       const main = document.createElement('button');
       main.className = 'multron-btn';
-      main.innerHTML = `${ICON}<span>Multron Download Manager</span>`;
+      setButtonContent(main, 'Multron Download Manager');
       main.addEventListener('click', () => send({ url: location.href, kind: 'http', pageTitle: resolveName({ url: location.href }, 'file') }));
       fab.appendChild(main);
     }
