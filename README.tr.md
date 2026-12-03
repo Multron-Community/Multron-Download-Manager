@@ -301,6 +301,8 @@ Eklenti, uygulama ile yalnızca `[http://127.0.0.1:6801](http://127.0.0.1:6801)`
 
 ## Güvenlik ve gizlilik
 
+Bir güvenlik sorunu mu buldunuz? Lütfen herkese açık bir issue yerine [SECURITY.md](SECURITY.md) dosyasında anlatıldığı gibi gizli olarak bildirin.
+
 - Tarayıcı köprüsü yalnızca `127.0.0.1` adresini dinler. Web sayfalarından gelen istekler reddedilir; yalnızca tarayıcı eklentisi kaynakları kabul edilir ve her eklenti uygulamada bir kez onaylanmalıdır (*Ayarlar → Güvenlik* bunları listeler ve iptal eder).
 - Eklenti tarafından gönderilen çerezler yalnızca o indirme için kullanılır ve yalnızca medya indirmeleri için saklanır (indirme tamamlandığında silinen geçici bir çerez dosyası olarak; *Saklanan tarayıcı çerezlerini temizle* kalanları kaldırır).
 - TLS sertifikaları varsayılan olarak doğrulanır ve yalnızca TLS 1.2 veya daha yenisi kabul edilir.
