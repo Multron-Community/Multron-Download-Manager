@@ -41,16 +41,28 @@ jobs:
         with:
           ref: ${{ steps.rel.outputs.tag }}
 
+      # the status helper comes from the default branch, so older release tags can be checked too
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: .tools
+          sparse-checkout: scripts/amo-status.mjs
+          sparse-checkout-cone-mode: false
+
       - name: Compare with addons.mozilla.org
         id: amo
         run: |
           ext=$(node -p "require('./extension/manifest.json').version")
           echo "ext=$ext" >> "$GITHUB_OUTPUT"
-          info=$(curl -fsSL "https://addons.mozilla.org/api/v5/addons/addon/multron-download-manager/versions/$ext/" 2>/dev/null || true)
-          status=$(printf '%s' "$info" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const f=JSON.parse(s).file||{};console.log(f.status||"unknown")}catch{console.log("missing")}})')
+          # asks as the add-on's owner when the keys are set, so versions in review are seen too
+          status=$(node .tools/scripts/amo-status.mjs "$ext")
           current=$(curl -fsSL "https://addons.mozilla.org/api/v5/addons/addon/multron-download-manager/" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).current_version?.version||"?"))')
           echo "status=$status" >> "$GITHUB_OUTPUT"
           echo "Release add-on version $ext: $status on AMO (AMO current version: $current)"
+          case "$status" in
+            auth-error) echo "::warning::addons.mozilla.org refused the AMO_JWT_ISSUER / AMO_JWT_SECRET keys. Generate them from an account that is an owner of the add-on." ;;
+            rejected) echo "::warning::Mozilla rejected add-on $ext. Fix the review findings and release a new version; the same version number cannot be uploaded again." ;;
+            error) echo "::warning::addons.mozilla.org could not be checked; the next run tries again." ;;
+          esac
 
       - name: Submit the add-on to addons.mozilla.org
         if: steps.amo.outputs.status == 'missing'
