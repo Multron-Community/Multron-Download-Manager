@@ -210,7 +210,8 @@
   }
 
   function componentState(c: UpdateReport['components'][number]): [ChipTone, string] {
-    if (!c.installed && !c.path) return ['muted', 'Not installed'];
+    if (!c.installed && c.managed && c.error) return ['bad', 'Not working'];
+    if (!c.installed) return ['muted', 'Not installed'];
     if (!c.managed) return ['muted', 'From your system'];
     if (c.error) return ['bad', 'Could not check'];
     if (c.updateAvailable) return ['warn', 'Update available'];
@@ -968,7 +969,7 @@
   <h4 class="settings-group text-[12px] font-semibold text-white/90 mt-6 mb-1.5 pb-1.5 flex items-center gap-2"><span class="settings-group-dot"></span>{t(title)}</h4>
 {/snippet}
 
-<div class="flex-1 flex min-h-0 bg-bg">
+<div class="flex-1 flex min-w-0 min-h-0 bg-bg">
   <aside class="w-[240px] border-r border-line bg-panel flex flex-col min-h-0">
     <div class="px-4 pt-4 pb-2 text-[14px] font-semibold flex items-center gap-2"><Icon name="settings" size={15} />{t('Options')}</div>
     <nav class="flex-1 overflow-y-auto px-2 space-y-[1px]">
@@ -990,7 +991,7 @@
   </aside>
 
   {#if draft}
-    <div class="flex-1 flex flex-col min-h-0">
+    <div class="flex-1 flex flex-col min-w-0 min-h-0">
       <div class="h-[54px] px-6 flex items-center justify-between border-b border-line flex-shrink-0">
         <span class="text-[17px] font-semibold tracking-tight flex items-center gap-2.5"><span class="settings-title-icon w-[30px] h-[30px] rounded-[9px] flex items-center justify-center flex-shrink-0"><Icon name={current.icon} size={15} /></span><span class="title-glow">{t(current.label)}</span></span>
         {#if dirty}<span class="pill bg-warn/15 text-warn">{t('Unsaved changes')}</span>{/if}
@@ -2258,7 +2259,7 @@
               <img src="/logo.png" alt="" class="w-14 h-14 rounded-full" />
               <div class="flex-1 min-w-0">
                 <div class="text-[15px] font-semibold">Multron Download Manager</div>
-                <div class="text-[12px] text-muted">{t('Version')} {app.version} · {PLATFORM_NAMES[app.platform] ?? app.platform} · © 2026 Multron Community · {t('All rights reserved')}</div>
+                <div class="text-[12px] text-muted break-words">{t('Version')} {app.version} · {PLATFORM_NAMES[app.platform] ?? app.platform} · © 2026 Multron Community · {t('All rights reserved')}</div>
               </div>
             </div>
 
@@ -2280,9 +2281,9 @@
 
             <div class="space-y-2.5">
               <div class="rounded-[12px] border border-line bg-panel p-3.5 space-y-2.5">
-                <div class="flex items-start gap-3">
+                <div class="flex items-start gap-3 flex-wrap">
                   <img src="/logo.png" alt="" class="w-9 h-9 rounded-full flex-shrink-0" />
-                  <div class="flex-1 min-w-0">
+                  <div class="flex-1 min-w-[200px]">
                     <div class="flex items-center gap-2 flex-wrap">
                       <span class="text-[13px] font-semibold">Multron Download Manager</span>
                       {#if updates}{@render chip(appState(updates))}{/if}
@@ -2291,7 +2292,7 @@
                     <div class="text-[11.5px] mono text-dim mt-1">{t('Installed')} {app.version}{updates?.app.latest ? ` · ${t('Latest release')} ${updates.app.latest}` : ''}{checkedTimes.app ? ` · ${t('Checked at {time}', { time: clock(checkedTimes.app) })}` : ''}</div>
                     {#if updates?.app.error}<div class="text-[11.5px] text-bad mt-1 break-words">{updates.app.error}</div>{/if}
                   </div>
-                  <div class="flex-shrink-0 flex items-center gap-2">
+                  <div class="flex-shrink-0 flex items-center gap-2 flex-wrap ml-auto">
                     {@render checkButton('app')}
                     {#if app.updateReady}
                       <button class="btn btn-primary" onclick={() => app.installUpdate()}>{t('Restart and update')}</button>
@@ -2319,9 +2320,9 @@
                 {@const info = updates?.components.find((x) => x.id === c.id)}
                 {@const auto = draft[c.setting]}
                 <div class="rounded-[12px] border border-line bg-panel p-3.5 space-y-2.5">
-                  <div class="flex items-start gap-3">
+                  <div class="flex items-start gap-3 flex-wrap">
                     <div class="w-9 h-9 rounded-[10px] file-badge flex items-center justify-center flex-shrink-0"><Icon name={c.icon} size={16} /></div>
-                    <div class="flex-1 min-w-0">
+                    <div class="flex-1 min-w-[200px]">
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-[13px] font-semibold">{c.name}</span>
                         {#if info}{@render chip(componentState(info))}{/if}
@@ -2332,7 +2333,7 @@
                       {/if}
                       {#if info?.error}<div class="text-[11.5px] text-bad mt-1 break-words">{info.error}</div>{/if}
                     </div>
-                    <div class="flex-shrink-0 flex items-center gap-2">
+                    <div class="flex-shrink-0 flex items-center gap-2 flex-wrap ml-auto">
                       {@render checkButton(c.id)}
                       {#if info && (info.updateAvailable || !info.installed)}
                         <button class="btn {info.updateAvailable ? 'btn-primary' : ''}" disabled={toolBusy !== null} onclick={() => runTool(c.id)}>{toolBusy === c.id ? t('Downloading…') : info.updateAvailable ? t('Update now') : t('Install')}</button>
@@ -2352,7 +2353,7 @@
                 </div>
               {/each}
 
-              <div class="rounded-[12px] border border-line bg-panel p-3.5 flex items-start gap-3">
+              <div class="rounded-[12px] border border-line bg-panel p-3.5 flex items-start gap-3 flex-wrap">
                 <div class="w-9 h-9 rounded-[10px] file-badge flex items-center justify-center flex-shrink-0"><Icon name="puzzle" size={16} /></div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2 flex-wrap"><span class="text-[13px] font-semibold">{t('Browser extension')}</span><span class="text-[10.5px] px-1.5 py-[1px] rounded-full border border-line text-muted">{t('With the app')}</span></div>
@@ -2362,22 +2363,22 @@
               </div>
 
               {#if draft.ipFilterEnabled && draft.ipFilterSource.trim()}
-                <div class="rounded-[12px] border border-line bg-panel p-3.5 flex items-start gap-3">
+                <div class="rounded-[12px] border border-line bg-panel p-3.5 flex items-start gap-3 flex-wrap">
                   <div class="w-9 h-9 rounded-[10px] file-badge flex items-center justify-center flex-shrink-0"><Icon name="filter" size={16} /></div>
                   <div class="flex-1 min-w-0">
                     <div class="text-[13px] font-semibold">{t('IP filter list')}</div>
                     <p class="text-[11.5px] text-muted leading-snug mt-0.5">{t('Loaded again every {days} days from the source set in Torrent → IP Filters.', { days: Number(draft.ipFilterReloadDays) || 7 })}</p>
                     <div class="text-[11.5px] mono text-dim mt-1 truncate" title={draft.ipFilterSource}>{draft.ipFilterSource}</div>
                   </div>
-                  <button class="btn flex-shrink-0" onclick={loadFilterNow}>{t('Reload now')}</button>
+                  <button class="btn flex-shrink-0 ml-auto" onclick={loadFilterNow}>{t('Reload now')}</button>
                 </div>
               {/if}
             </div>
             <p class="text-[11px] text-dim mt-3">{t('Turning automatic updates off does not stop the checks: available updates are still shown here and can be installed with Update now.')}</p>
-            <div class="flex gap-2 mt-5">
+            <div class="flex flex-wrap gap-2 mt-5">
               <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/Multron-Download-Manager')}><Icon name="globe" size={13} />GitHub</button>
               <button class="btn" onclick={() => api.openUrl('https://discord.gg/xXmQw3MUAR')}><svg width="13" height="13" viewBox="-0.5 2 25 25" fill="#5865F2" aria-hidden="true"><path d="M17.5 4.96c-1.33-.6-2.76-1.03-4.26-1.25-.19.34-.4.75-.56 1.12-1.57-.23-3.14-.23-4.69 0-.17-.37-.38-.78-.57-1.12-1.5.22-2.93.65-4.26 1.25C.13 10.63-.4 16.2.22 21.68c1.78 1.3 3.51 2.08 5.23 2.6.43-.58.82-1.19 1.16-1.83-1.68-.62-2.31-1.65-2.31-1.65s.19.12.51.29c.14.07.28.14.41.21.32.14.65.26.98.37 2.1.72 4.31.96 6.55.96 2.23 0 4.45-.24 6.55-.96.33-.11.66-.23.98-.37.14-.07.27-.14.41-.21.32-.17.51-.29.51-.29s-.62 1.03-2.31 1.65c.34.64.73 1.25 1.16 1.83 1.72-.52 3.45-1.3 5.23-2.6.68-6.17-.43-11.64-2.92-16.72zM7.74 17.54c-1.14 0-2.07-1.04-2.07-2.31 0-1.27.92-2.31 2.07-2.31 1.16 0 2.08 1.05 2.07 2.31 0 1.27-.92 2.31-2.07 2.31zm8.52 0c-1.14 0-2.07-1.04-2.07-2.31 0-1.27.92-2.31 2.07-2.31 1.16 0 2.08 1.05 2.07 2.31 0 1.27-.92 2.31-2.07 2.31z" /></svg>Discord</button>
-              <button class="btn" onclick={() => api.openUrl('https://www.patreon.com/cw/multron')}><svg width="12" height="12" viewBox="0 0 24 24" fill="#FF424D" aria-hidden="true"><path d="M15.386.524c-4.764 0-8.64 3.876-8.64 8.64 0 4.75 3.876 8.613 8.64 8.613 4.75 0 8.614-3.864 8.614-8.613C24 4.4 20.136.524 15.386.524M.003 23.537h4.22V.524H.003" /></svg>{t('Support Multron Download Manager on Patreon')}</button>
+              <button class="btn max-w-full whitespace-normal h-auto min-h-[30px] py-1 text-left" onclick={() => api.openUrl('https://www.patreon.com/cw/multron')}><svg width="12" height="12" viewBox="0 0 24 24" fill="#FF424D" aria-hidden="true" class="flex-shrink-0"><path d="M15.386.524c-4.764 0-8.64 3.876-8.64 8.64 0 4.75 3.876 8.613 8.64 8.613 4.75 0 8.614-3.864 8.614-8.613C24 4.4 20.136.524 15.386.524M.003 23.537h4.22V.524H.003" /></svg>{t('Support Multron Download Manager on Patreon')}</button>
               <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/Multron-Download-Manager/releases')}>{t('Releases')}</button>
             </div>
           {/if}

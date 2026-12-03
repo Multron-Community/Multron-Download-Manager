@@ -1,0 +1,368 @@
+{
+  "extName": {
+    "message": "Multron Download Manager"
+  },
+  "Multron_Download_Manager_is_not_running_and_could_not_be_started_Start_the_app_and_try_again": {
+    "message": "Multron Download Manageria ei ole käynnissä, eikä sitä voitu käynnistää. Käynnistä sovellus ja yritä uudelleen."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_then_try_again": {
+    "message": "Hyväksy tämä selain Multron Download Manager -ikkunassa ja yritä sitten uudelleen."
+  },
+  "Multron_Download_Manager_connection_request": {
+    "message": "Multron Download Manager: yhteyspyyntö"
+  },
+  "The_app_rejected_the_download_HTTP_1": {
+    "message": "Sovellus hylkäsi latauksen (HTTP $1)."
+  },
+  "Nothing_to_download_was_found_on_this_page": {
+    "message": "Tältä sivulta ei löytynyt mitään ladattavaa."
+  },
+  "Multron_Download_Manager_is_not_running_Start_the_app_and_try_again": {
+    "message": "Multron Download Manageria ei ole käynnissä. Käynnistä sovellus ja yritä uudelleen."
+  },
+  "Download_link_with_Multron_Download_Manager": {
+    "message": "Latauslinkki Multron Download Manager -sovellukseen"
+  },
+  "Download_video_audio_from_link_with_Multron_Download_Manager": {
+    "message": "Lataa video/ääni linkistä Multron Download Manager -sovelluksella"
+  },
+  "Download_this_media_with_Multron_Download_Manager": {
+    "message": "Lataa tämä media Multron Download Manager -sovelluksella"
+  },
+  "Download_video_on_this_page_with_Multron_Download_Manager": {
+    "message": "Lataa tämän sivun video Multron Download Manager -sovelluksella"
+  },
+  "Download_all_from_this_page_with_Multron_Download_Manager": {
+    "message": "Lataa kaikki tältä sivulta Multron Download Managerin avulla…"
+  },
+  "Download_selected_link_with_Multron_Download_Manager": {
+    "message": "Lataa valittu linkki Multron Download Manager -sovelluksella"
+  },
+  "The_selection_is_not_a_link": {
+    "message": "Valinta ei ole linkki."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_The_download_waits_until_then": {
+    "message": "Hyväksy tämä selain Multron Download Manager -ikkunassa. Lataus odottaa siihen asti."
+  },
+  "Sent_to_Multron_Download_Manager": {
+    "message": "Lähetetty Multron Download Managerille"
+  },
+  "Multron_Download_Manager_did_not_accept_the_download": {
+    "message": "Multron Download Manageri ei hyväksynyt latausta"
+  },
+  "Save_videos_as_1": {
+    "message": "Tallenna videot nimellä $1"
+  },
+  "Use_the_video_format_set_in_Multron_Download_Manager": {
+    "message": "Käytä Multron Download Managerissa määritettyä videomuotoa."
+  },
+  "MP4_with_H_264_and_AAC_plays_everywhere_also_in_WhatsApp_and_on_older_phones_and_TVs_up_to_1080p_on_YouTube": {
+    "message": "MP4-tiedosto H.264- ja AAC-koodauksella: toistuu kaikkialla, myös WhatsAppissa sekä vanhemmissa puhelimissa ja televisioissa (YouTube-palvelussa jopa 1080p-tarkkuudella)"
+  },
+  "Checking_sizes": {
+    "message": "Tarkistetaan kokoja…"
+  },
+  "Sizes_are_not_available_for_this_video": {
+    "message": "Tämän videon mittoja ei ole saatavilla"
+  },
+  "Hide_on_this_page": {
+    "message": "Piilota tällä sivulla"
+  },
+  "Download_1": {
+    "message": "Lataa: $1"
+  },
+  "Download_video": {
+    "message": "Lataa video"
+  },
+  "Drag_to_move_double_click_to_put_it_back": {
+    "message": "Vedä siirtääksesi · kaksoisnapsauta palauttaaksesi sen paikalleen"
+  },
+  "Download_with_Multron_Download_Manager": {
+    "message": "Lataa Multron Download Manager -sovelluksella"
+  },
+  "Hide_in_fullscreen_on_this_page_turn_it_off_everywhere_in_Multron_Download_Manager_Settings_Browser_Integration": {
+    "message": "Piilota täysnäytössä tällä sivulla (poista käytöstä kaikkialla Multron Download Managerissa: Asetukset → Selainintegraatio)"
+  },
+  "Hide_in_fullscreen_on_this_page": {
+    "message": "Piilota koko näytön tila tällä sivulla"
+  },
+  "Multron_Download_Manager_is_not_running_downloading_in_the_browser": {
+    "message": "Multron Download Manageria ei ole käynnissä: lataaminen tapahtuu selaimessa"
+  },
+  "Best_quality": {
+    "message": "Paras laatu"
+  },
+  "Audio_1": {
+    "message": "Ääni ($1)"
+  },
+  "Default": {
+    "message": "Oletus"
+  },
+  "Reddit_post": {
+    "message": "Reddit-viesti"
+  },
+  "Facebook_video": {
+    "message": "Facebook-video"
+  },
+  "App_not_running": {
+    "message": "Sovellus ei toimi"
+  },
+  "Not_approved_v_1": {
+    "message": "Ei hyväksytty · v$1"
+  },
+  "Connected_v_1": {
+    "message": "Yhdistetty · v$1"
+  },
+  "Sizes_are_not_available_for_this_page": {
+    "message": "Tälle sivulle ei ole saatavilla kokoja"
+  },
+  "Sending": {
+    "message": "Lähetetään…"
+  },
+  "Multron_Download_Manager_did_not_accept_it_check_the_app": {
+    "message": "Multron Download Manager ei hyväksynyt sitä — tarkista sovellus."
+  },
+  "This_page": {
+    "message": "Tämä sivu"
+  },
+  "File_on_this_page": {
+    "message": "Tällä sivulla oleva tiedosto"
+  },
+  "Scrolling_and_collecting": {
+    "message": "Vieritys ja kerääminen…"
+  },
+  "Collecting": {
+    "message": "Kerätään…"
+  },
+  "Found_1_items_Pick_them_in_Multron": {
+    "message": "Löytyi $1:n tuotteita. Valitse ne Multronissa."
+  },
+  "Something_went_wrong": {
+    "message": "Jotain meni pieleen."
+  },
+  "Enter_an_http_s_or_magnet_link": {
+    "message": "Syötä http(s)- tai magnet-linkki."
+  },
+  "Access_granted_Reload_the_page_to_see_the_button": {
+    "message": "Käyttöoikeus myönnetty. Päivitä sivu nähdäksesi painikkeen."
+  },
+  "Access_was_not_granted": {
+    "message": "Pääsyä ei myönnetty."
+  },
+  "Connected": {
+    "message": "Yhdistetty ✓"
+  },
+  "Approve_the_request_in_the_Multron_Download_Manager_window": {
+    "message": "Hyväksy pyyntö Multron Download Manager -ikkunassa."
+  },
+  "Checking": {
+    "message": "Tarkistetaan…"
+  },
+  "Connect": {
+    "message": "Yhdistä"
+  },
+  "Multron_Download_Manager_needs_access_to_websites_to_show_the_Download_video_button_and_take_over_downloads": {
+    "message": "Multron Download Manager tarvitsee pääsyn verkkosivustoille, jotta se voi näyttää Lataa video -painikkeen ja ottaa lataukset hoitaakseen."
+  },
+  "Allow_on_all_sites": {
+    "message": "Salli kaikilla sivustoilla"
+  },
+  "Download": {
+    "message": "Lataa"
+  },
+  "Video_format": {
+    "message": "Videomuoto"
+  },
+  "MP4_H_264_plays_everywhere": {
+    "message": "MP4 (H.264, toistuu kaikkialla)"
+  },
+  "Everything_on_this_page": {
+    "message": "Kaikki tällä sivulla"
+  },
+  "Visible_part": {
+    "message": "Näkyvä osa"
+  },
+  "Scroll_5_screens": {
+    "message": "Vieritä 5 näyttöä"
+  },
+  "Scroll_20_screens": {
+    "message": "Selaa 20 näyttöä"
+  },
+  "Scroll_60_screens": {
+    "message": "Selaa 60 näyttöä"
+  },
+  "Download_all": {
+    "message": "Lataa kaikki…"
+  },
+  "Link_or_magnet": {
+    "message": "Linkki tai magnet-linkki"
+  },
+  "Send": {
+    "message": "Lähetä"
+  },
+  "Take_over_browser_downloads": {
+    "message": "Ota selaimen lataukset hallintaasi"
+  },
+  "Open_magnet_links_in_Multron_Download_Manager": {
+    "message": "Avaa magnet-linkit Multron Download Manager -sovelluksessa"
+  },
+  "Show_the_download_button_on_video_pages": {
+    "message": "Näytä latauspainike videosivuilla"
+  },
+  "Send_site_cookies_private_login_only_files": {
+    "message": "Lähetä sivuston evästeet (yksityiset / vain kirjautumiseen tarkoitetut tiedostot)"
+  },
+  "Ignore_files_smaller_than_KB": {
+    "message": "Ohita tiedostot, jotka ovat pienempiä kuin (KB)"
+  },
+  "Never_take_over_from": {
+    "message": "Älä koskaan ota ohjausta haltuusi"
+  },
+  "Never_take_over_these_file_types": {
+    "message": "Älä koskaan ota haltuusi näitä tiedostotyyppejä"
+  },
+  "App_port": {
+    "message": "Sovelluksen portti"
+  },
+  "Infinite_feeds_Reddit_Instagram_X_load_more_while_scrolling": {
+    "message": "Loputtomat syötteet (Reddit, Instagram, X…) lataavat lisää sisältöä vieritettäessä"
+  },
+  "https_or_magnet": {
+    "message": "https://… vai magnet:?…"
+  },
+  "extDescription": {
+    "message": "Lähetä lataukset, videot (YouTube, Reddit, Instagram, X, TikTok…), Google Drive- ja MEGA-tiedostot sekä torrentit Multron Download Manager -sovellukseen."
+  },
+  "Caught_on_this_page": {
+    "message": "Jäin kiinni tällä sivulla"
+  },
+  "HLS_stream": {
+    "message": "HLS-suoratoisto"
+  },
+  "DASH_stream": {
+    "message": "DASH-suoratoisto"
+  },
+  "Media_file": {
+    "message": "Mediatiedosto"
+  },
+  "Appearance": {
+    "message": "Ulkoasu"
+  },
+  "Theme": {
+    "message": "Teema"
+  },
+  "Follow_Multron": {
+    "message": "Seuraa Multronia"
+  },
+  "System": {
+    "message": "Järjestelmä"
+  },
+  "Light": {
+    "message": "Kevyt"
+  },
+  "Dark": {
+    "message": "Tumma"
+  },
+  "Accent_color": {
+    "message": "Korostusväri"
+  },
+  "Blue": {
+    "message": "Sininen"
+  },
+  "Cyan": {
+    "message": "Syaani"
+  },
+  "Green": {
+    "message": "Vihreä"
+  },
+  "Orange": {
+    "message": "Oranssi"
+  },
+  "Purple": {
+    "message": "Violetti"
+  },
+  "Red": {
+    "message": "Punainen"
+  },
+  "Pink": {
+    "message": "Vaaleanpunainen"
+  },
+  "Teal": {
+    "message": "Teal"
+  },
+  "Gray": {
+    "message": "Harmaa"
+  },
+  "Custom": {
+    "message": "Mukautettu"
+  },
+  "Custom_color": {
+    "message": "Mukautettu väri"
+  },
+  "Video_button_style": {
+    "message": "Videopainikkeen tyyli"
+  },
+  "Glass": {
+    "message": "Glass"
+  },
+  "Solid": {
+    "message": "Selkeä"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent-tiedostojen lataaminen Multron Download Manager -sovelluksella"
+  },
+  "Download_with_Multron": {
+    "message": "Lataa Multronilla"
+  },
+  "Watch_in_system_player": {
+    "message": "Katso järjestelmän soittimessa"
+  },
+  "Watch_in_browser": {
+    "message": "Katso selaimessa"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Tämä linkki ei ole magnet- tai torrent-linkki."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Videota ei voitu valmistella."
+  },
+  "Open_in_system_player": {
+    "message": "Avaa järjestelmän soittimessa"
+  },
+  "Cancel": {
+    "message": "Peruuta"
+  },
+  "Close": {
+    "message": "Sulje"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Aloita uudelleen sivulla olevasta linkistä."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Haetaan torrentin tiedostoluetteloa…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Valmistellaan tiedostoa toistoa varten…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Tässä torrentissa on useita videoita. Valitse yksi:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Toistaa latauksen aikana. Pidä Multron Download Manager käynnissä."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Avataan mediasoittimessasi."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Mikään sovellus ei ole määritetty avaamaan .m3u-soittolistoja. Näytä soittolista ja avaa se omalla soittimellasi, esimerkiksi VLC:llä."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Tiedosto latautuu toiston aikana, joten pidä Multron Download Manager -sovellus käynnissä."
+  },
+  "Cancelled": {
+    "message": "Peruutettu."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Selaimesi ei tue tätä tiedostomuotoa. Avaa se sen sijaan järjestelmän soittimella."
+  }
+}

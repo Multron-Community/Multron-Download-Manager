@@ -1,0 +1,368 @@
+{
+  "extName": {
+    "message": "Multron Download Manager"
+  },
+  "Multron_Download_Manager_is_not_running_and_could_not_be_started_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager চলছে না এবং চালু করা যায়নি। অ্যাপটি চালু করুন এবং আবার চেষ্টা করুন।"
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_then_try_again": {
+    "message": "Multron Download Manager উইন্ডোতে এই ব্রাউজারটি অনুমোদন করুন, তারপর আবার চেষ্টা করুন।"
+  },
+  "Multron_Download_Manager_connection_request": {
+    "message": "Multron Download Manager: সংযোগ অনুরোধ"
+  },
+  "The_app_rejected_the_download_HTTP_1": {
+    "message": "অ্যাপটি ডাউনলোড প্রত্যাখ্যান করেছে (HTTP $1)।"
+  },
+  "Nothing_to_download_was_found_on_this_page": {
+    "message": "এই পৃষ্ঠায় ডাউনলোডের জন্য কিছুই পাওয়া যায়নি।"
+  },
+  "Multron_Download_Manager_is_not_running_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager চলছে না। অ্যাপটি চালু করুন এবং আবার চেষ্টা করুন।"
+  },
+  "Download_link_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager-এর ডাউনলোড লিঙ্ক"
+  },
+  "Download_video_audio_from_link_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager ব্যবহার করে লিঙ্ক থেকে ভিডিও/অডিও ডাউনলোড করুন"
+  },
+  "Download_this_media_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager দিয়ে এই মিডিয়াটি ডাউনলোড করুন"
+  },
+  "Download_video_on_this_page_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager ব্যবহার করে এই পৃষ্ঠার ভিডিও ডাউনলোড করুন"
+  },
+  "Download_all_from_this_page_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager দিয়ে এই পৃষ্ঠা থেকে সবকিছু ডাউনলোড করুন…"
+  },
+  "Download_selected_link_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager দিয়ে নির্বাচিত লিঙ্কটি ডাউনলোড করুন"
+  },
+  "The_selection_is_not_a_link": {
+    "message": "নির্বাচনটি কোনো লিঙ্ক নয়।"
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_The_download_waits_until_then": {
+    "message": "Multron Download Manager উইন্ডোতে এই ব্রাউজারটি অনুমোদন করুন। ডাউনলোড তখন পর্যন্ত অপেক্ষা করবে।"
+  },
+  "Sent_to_Multron_Download_Manager": {
+    "message": "Multron Download Manager-এ পাঠানো হয়েছে"
+  },
+  "Multron_Download_Manager_did_not_accept_the_download": {
+    "message": "Multron Download Manager ডাউনলোড গ্রহণ করেনি।"
+  },
+  "Save_videos_as_1": {
+    "message": "ভিডিওগুলো সংরক্ষণ করুন $1 হিসেবে"
+  },
+  "Use_the_video_format_set_in_Multron_Download_Manager": {
+    "message": "Multron Download Manager-এ নির্ধারিত ভিডিও ফরম্যাট ব্যবহার করুন।"
+  },
+  "MP4_with_H_264_and_AAC_plays_everywhere_also_in_WhatsApp_and_on_older_phones_and_TVs_up_to_1080p_on_YouTube": {
+    "message": "H.264 ও AAC সহ MP4: সর্বত্র চলে, WhatsApp-এ এবং পুরনো ফোন ও টিভিতেও (YouTube-এ সর্বোচ্চ 1080p)"
+  },
+  "Checking_sizes": {
+    "message": "আকার পরীক্ষা করা হচ্ছে…"
+  },
+  "Sizes_are_not_available_for_this_video": {
+    "message": "এই ভিডিওটির জন্য আকার উপলব্ধ নেই"
+  },
+  "Hide_on_this_page": {
+    "message": "এই পৃষ্ঠায় লুকান"
+  },
+  "Download_1": {
+    "message": "ডাউনলোড: $1"
+  },
+  "Download_video": {
+    "message": "ভিডিও ডাউনলোড করুন"
+  },
+  "Drag_to_move_double_click_to_put_it_back": {
+    "message": "সরানোর জন্য টেনে নিন · পুনরায় স্থাপনের জন্য ডাবল-ক্লিক করুন"
+  },
+  "Download_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager দিয়ে ডাউনলোড করুন"
+  },
+  "Hide_in_fullscreen_on_this_page_turn_it_off_everywhere_in_Multron_Download_Manager_Settings_Browser_Integration": {
+    "message": "এই পৃষ্ঠায় ফুলস্ক্রিনে লুকিয়ে রাখুন (Multron Download Manager-এ সর্বত্র বন্ধ করতে: সেটিংস → ব্রাউজার ইন্টিগ্রেশন)"
+  },
+  "Hide_in_fullscreen_on_this_page": {
+    "message": "এই পৃষ্ঠায় ফুলস্ক্রিনে লুকান"
+  },
+  "Multron_Download_Manager_is_not_running_downloading_in_the_browser": {
+    "message": "Multron Download Manager চলছে না: ব্রাউজারে ডাউনলোড হচ্ছে"
+  },
+  "Best_quality": {
+    "message": "সেরা মানের"
+  },
+  "Audio_1": {
+    "message": "অডিও ($1)"
+  },
+  "Default": {
+    "message": "ডিফল্ট"
+  },
+  "Reddit_post": {
+    "message": "রেডিট পোস্ট"
+  },
+  "Facebook_video": {
+    "message": "ফেসবুক ভিডিও"
+  },
+  "App_not_running": {
+    "message": "অ্যাপ চলছে না"
+  },
+  "Not_approved_v_1": {
+    "message": "অনুমোদিত নয় · v$1"
+  },
+  "Connected_v_1": {
+    "message": "সংযুক্ত · v$1"
+  },
+  "Sizes_are_not_available_for_this_page": {
+    "message": "এই পৃষ্ঠার জন্য আকারগুলি উপলব্ধ নেই"
+  },
+  "Sending": {
+    "message": "প্রেরণ হচ্ছে…"
+  },
+  "Multron_Download_Manager_did_not_accept_it_check_the_app": {
+    "message": "Multron Download Manager এটি গ্রহণ করেনি — অ্যাপটি পরীক্ষা করুন।"
+  },
+  "This_page": {
+    "message": "এই পৃষ্ঠা"
+  },
+  "File_on_this_page": {
+    "message": "এই পৃষ্ঠার ফাইল"
+  },
+  "Scrolling_and_collecting": {
+    "message": "স্ক্রলিং এবং সংগ্রহ করা হচ্ছে…"
+  },
+  "Collecting": {
+    "message": "সংগ্রহ হচ্ছে…"
+  },
+  "Found_1_items_Pick_them_in_Multron": {
+    "message": "$1টি আইটেম পাওয়া গেছে। সেগুলো Multron-এ বেছে নিন।"
+  },
+  "Something_went_wrong": {
+    "message": "কিছু একটা ভুল হয়েছে।"
+  },
+  "Enter_an_http_s_or_magnet_link": {
+    "message": "একটি http(s) বা ম্যাগনেট লিঙ্ক প্রবেশ করান।"
+  },
+  "Access_granted_Reload_the_page_to_see_the_button": {
+    "message": "অ্যাক্সেস অনুমোদিত। বোতামটি দেখতে পৃষ্ঠাটি পুনরায় লোড করুন।"
+  },
+  "Access_was_not_granted": {
+    "message": "অ্যাক্সেস অনুমোদিত হয়নি।"
+  },
+  "Connected": {
+    "message": "সংযুক্ত ✓"
+  },
+  "Approve_the_request_in_the_Multron_Download_Manager_window": {
+    "message": "Multron Download Manager উইন্ডোতে অনুরোধটি অনুমোদন করুন।"
+  },
+  "Checking": {
+    "message": "যাচাই করা হচ্ছে…"
+  },
+  "Connect": {
+    "message": "সংযোগ করুন"
+  },
+  "Multron_Download_Manager_needs_access_to_websites_to_show_the_Download_video_button_and_take_over_downloads": {
+    "message": "Multron Download Manager-কে ওয়েবসাইটগুলোতে প্রবেশাধিকার প্রয়োজন যাতে এটি 'ডাউনলোড ভিডিও' বোতাম দেখাতে এবং ডাউনলোডগুলো নিয়ন্ত্রণ করতে পারে।"
+  },
+  "Allow_on_all_sites": {
+    "message": "সব সাইটে অনুমতি দিন"
+  },
+  "Download": {
+    "message": "ডাউনলোড"
+  },
+  "Video_format": {
+    "message": "ভিডিও ফরম্যাট"
+  },
+  "MP4_H_264_plays_everywhere": {
+    "message": "এমপি৪ (এইচ.২৬৪, সর্বত্র চলে)"
+  },
+  "Everything_on_this_page": {
+    "message": "এই পৃষ্ঠার সবকিছু"
+  },
+  "Visible_part": {
+    "message": "দৃশ্যমান অংশ"
+  },
+  "Scroll_5_screens": {
+    "message": "৫টি স্ক্রিন স্ক্রোল করুন"
+  },
+  "Scroll_20_screens": {
+    "message": "২০টি স্ক্রিন স্ক্রল করুন"
+  },
+  "Scroll_60_screens": {
+    "message": "৬০টি স্ক্রিন স্ক্রল করুন"
+  },
+  "Download_all": {
+    "message": "সব ডাউনলোড করুন…"
+  },
+  "Link_or_magnet": {
+    "message": "লিংক বা ম্যাগনেট"
+  },
+  "Send": {
+    "message": "প্রেরণ করুন"
+  },
+  "Take_over_browser_downloads": {
+    "message": "ব্রাউজারের ডাউনলোডগুলো দখল করুন"
+  },
+  "Open_magnet_links_in_Multron_Download_Manager": {
+    "message": "Multron Download Manager-এ ম্যাগনেট লিঙ্ক খুলুন"
+  },
+  "Show_the_download_button_on_video_pages": {
+    "message": "ভিডিও পৃষ্ঠাগুলিতে ডাউনলোড বোতাম দেখান"
+  },
+  "Send_site_cookies_private_login_only_files": {
+    "message": "সাইট কুকিজ পাঠান (প্রাইভেট / লগইন-শুধুমাত্র ফাইল)"
+  },
+  "Ignore_files_smaller_than_KB": {
+    "message": "(KB)-এর চেয়ে ছোট ফাইলগুলো উপেক্ষা করুন"
+  },
+  "Never_take_over_from": {
+    "message": "কখনই থেকে গ্রহণ করবেন না"
+  },
+  "Never_take_over_these_file_types": {
+    "message": "এই ফাইল ধরনগুলো কখনই দখল করবেন না"
+  },
+  "App_port": {
+    "message": "অ্যাপ পোর্ট"
+  },
+  "Infinite_feeds_Reddit_Instagram_X_load_more_while_scrolling": {
+    "message": "অসীম ফিড (Reddit, Instagram, X…) স্ক্রোল করার সময় আরও লোড করে"
+  },
+  "https_or_magnet": {
+    "message": "https://… অথবা ম্যাগনেট:?…"
+  },
+  "extDescription": {
+    "message": "Multron Download Manager-এ ডাউনলোড, ভিডিও (YouTube, Reddit, Instagram, X, TikTok…), Google Drive/MEGA ফাইল এবং টরেন্ট পাঠান।"
+  },
+  "Caught_on_this_page": {
+    "message": "এই পৃষ্ঠায় ধরা পড়েছে"
+  },
+  "HLS_stream": {
+    "message": "এইচএলএস স্ট্রিম"
+  },
+  "DASH_stream": {
+    "message": "DASH স্ট্রিম"
+  },
+  "Media_file": {
+    "message": "মিডিয়া ফাইল"
+  },
+  "Appearance": {
+    "message": "দৃশ্যমানতা"
+  },
+  "Theme": {
+    "message": "থিম"
+  },
+  "Follow_Multron": {
+    "message": "Multron-কে অনুসরণ করুন"
+  },
+  "System": {
+    "message": "সিস্টেম"
+  },
+  "Light": {
+    "message": "হালকা"
+  },
+  "Dark": {
+    "message": "ডার্ক"
+  },
+  "Accent_color": {
+    "message": "হাইলাইট রঙ"
+  },
+  "Blue": {
+    "message": "নীল"
+  },
+  "Cyan": {
+    "message": "সায়ান"
+  },
+  "Green": {
+    "message": "সবুজ"
+  },
+  "Orange": {
+    "message": "কমলা"
+  },
+  "Purple": {
+    "message": "বেগুনি"
+  },
+  "Red": {
+    "message": "লাল"
+  },
+  "Pink": {
+    "message": "গোলাপি"
+  },
+  "Teal": {
+    "message": "টিল"
+  },
+  "Gray": {
+    "message": "ধূসর"
+  },
+  "Custom": {
+    "message": "কাস্টম"
+  },
+  "Custom_color": {
+    "message": "কাস্টম রঙ"
+  },
+  "Video_button_style": {
+    "message": "ভিডিও বোতামের স্টাইল"
+  },
+  "Glass": {
+    "message": "গ্লাস"
+  },
+  "Solid": {
+    "message": "মজবুত"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Multron Download Manager-এর সাথে টরেন্ট"
+  },
+  "Download_with_Multron": {
+    "message": "Multron দিয়ে ডাউনলোড করুন"
+  },
+  "Watch_in_system_player": {
+    "message": "সিস্টেম প্লেয়ারে দেখুন"
+  },
+  "Watch_in_browser": {
+    "message": "ব্রাউজারে দেখুন"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "এই লিঙ্কটি ম্যাগনেট বা টরেন্ট লিঙ্ক নয়।"
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "ভিডিওটি প্রস্তুত করা যায়নি।"
+  },
+  "Open_in_system_player": {
+    "message": "সিস্টেম প্লেয়ারে খুলুন"
+  },
+  "Cancel": {
+    "message": "বাতিল"
+  },
+  "Close": {
+    "message": "বন্ধ করুন"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "পৃষ্ঠার লিঙ্ক থেকে আবার শুরু করুন।"
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "টরেন্টের ফাইলের তালিকা পাচ্ছি…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "প্লেব্যাকের জন্য ফাইল প্রস্তুত হচ্ছে…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "এই টরেন্টে একাধিক ভিডিও রয়েছে। একটি বেছে নিন:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "ডাউনলোড চলাকালীন প্লে করে। Multron Download Manager চালু রাখুন।"
+  },
+  "Opened_in_your_media_player": {
+    "message": "আপনার মিডিয়া প্লেয়ারে খোলা হয়েছে।"
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "কোনো অ্যাপই .m3u প্লেলিস্ট খুলতে সেট করা নেই। প্লেলিস্টটি দেখান এবং আপনার প্লেয়ার (যেমন VLC) দিয়ে এটি খুলুন।"
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "ফাইলটি ডাউনলোড হচ্ছে যখন এটি প্লে হচ্ছে, তাই Multron Download Manager চালু রাখুন।"
+  },
+  "Cancelled": {
+    "message": "বাতিল।"
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "আপনার ব্রাউজার এই ফরম্যাট চালাতে পারে না। পরিবর্তে এটি সিস্টেম প্লেয়ারে খুলুন।"
+  }
+}

@@ -29,6 +29,7 @@ export function systemLanguage(): string {
     const candidates = [tag];
     if (tag.startsWith('zh')) candidates.push(/hant|-tw|-hk|-mo/.test(tag) ? 'zh-tw' : 'zh-cn');
     if (tag.startsWith('pt')) candidates.push('pt-br');
+    if (/^(no|nn)(-|$)/.test(tag)) candidates.push('nb');
     candidates.push(tag.split('-')[0]);
     const hit = candidates.find(known);
     if (hit) return hit;

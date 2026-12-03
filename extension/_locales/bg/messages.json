@@ -1,0 +1,368 @@
+{
+  "extName": {
+    "message": "Multron Download Manager"
+  },
+  "Multron_Download_Manager_is_not_running_and_could_not_be_started_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager не работи и не може да бъде стартиран. Стартирайте приложението и опитайте отново."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_then_try_again": {
+    "message": "Одобрете този браузър в прозореца на Multron Download Manager, след което опитайте отново."
+  },
+  "Multron_Download_Manager_connection_request": {
+    "message": "Multron Download Manager: заявка за свързване"
+  },
+  "The_app_rejected_the_download_HTTP_1": {
+    "message": "Приложението отхвърли изтеглянето (HTTP $1)."
+  },
+  "Nothing_to_download_was_found_on_this_page": {
+    "message": "На тази страница не беше намерено нищо за изтегляне."
+  },
+  "Multron_Download_Manager_is_not_running_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager не работи. Стартирайте приложението и опитайте отново."
+  },
+  "Download_link_with_Multron_Download_Manager": {
+    "message": "Връзка за изтегляне с Multron Download Manager"
+  },
+  "Download_video_audio_from_link_with_Multron_Download_Manager": {
+    "message": "Изтегляне на видео/аудио от линк с Multron Download Manager"
+  },
+  "Download_this_media_with_Multron_Download_Manager": {
+    "message": "Изтеглете този файл с Multron Download Manager"
+  },
+  "Download_video_on_this_page_with_Multron_Download_Manager": {
+    "message": "Изтеглете видеото от тази страница с Multron Download Manager"
+  },
+  "Download_all_from_this_page_with_Multron_Download_Manager": {
+    "message": "Изтеглете всичко от тази страница с Multron Download Manager…"
+  },
+  "Download_selected_link_with_Multron_Download_Manager": {
+    "message": "Изтеглете избрания линк с Multron Download Manager"
+  },
+  "The_selection_is_not_a_link": {
+    "message": "Избраният елемент не е линк."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_The_download_waits_until_then": {
+    "message": "Одобрете този браузър в прозореца на Multron Download Manager. Изтеглянето ще изчака дотогава."
+  },
+  "Sent_to_Multron_Download_Manager": {
+    "message": "Изпратено до Multron Download Manager"
+  },
+  "Multron_Download_Manager_did_not_accept_the_download": {
+    "message": "Multron Download Manager не прие изтеглянето"
+  },
+  "Save_videos_as_1": {
+    "message": "Запазване на видеоклипове като $1"
+  },
+  "Use_the_video_format_set_in_Multron_Download_Manager": {
+    "message": "Използвайте видеоформата, зададен в Multron Download Manager"
+  },
+  "MP4_with_H_264_and_AAC_plays_everywhere_also_in_WhatsApp_and_on_older_phones_and_TVs_up_to_1080p_on_YouTube": {
+    "message": "MP4 с H.264 и AAC: възпроизвежда се навсякъде, включително в WhatsApp и на по-стари телефони и телевизори (до 1080p в YouTube)"
+  },
+  "Checking_sizes": {
+    "message": "Проверяване на размерите…"
+  },
+  "Sizes_are_not_available_for_this_video": {
+    "message": "Размерите на това видео не са налични"
+  },
+  "Hide_on_this_page": {
+    "message": "Скрий на тази страница"
+  },
+  "Download_1": {
+    "message": "Изтегляне: $1"
+  },
+  "Download_video": {
+    "message": "Изтеглете видеото"
+  },
+  "Drag_to_move_double_click_to_put_it_back": {
+    "message": "Плъзнете, за да преместите · кликнете два пъти, за да го върнете на мястото му"
+  },
+  "Download_with_Multron_Download_Manager": {
+    "message": "Изтеглете с Multron Download Manager"
+  },
+  "Hide_in_fullscreen_on_this_page_turn_it_off_everywhere_in_Multron_Download_Manager_Settings_Browser_Integration": {
+    "message": "Скриване в режим на цял екран на тази страница (деактивирайте тази опция навсякъде в Multron Download Manager: Настройки → Интеграция с браузъра)"
+  },
+  "Hide_in_fullscreen_on_this_page": {
+    "message": "Скриване в режим на цял екран на тази страница"
+  },
+  "Multron_Download_Manager_is_not_running_downloading_in_the_browser": {
+    "message": "Multron Download Manager не работи: изтегляне в браузъра"
+  },
+  "Best_quality": {
+    "message": "Най-високо качество"
+  },
+  "Audio_1": {
+    "message": "Аудио ($1)"
+  },
+  "Default": {
+    "message": "По подразбиране"
+  },
+  "Reddit_post": {
+    "message": "Публикация в Reddit"
+  },
+  "Facebook_video": {
+    "message": "Видео във Facebook"
+  },
+  "App_not_running": {
+    "message": "Приложението не работи"
+  },
+  "Not_approved_v_1": {
+    "message": "Не е одобрено · v$1"
+  },
+  "Connected_v_1": {
+    "message": "Свързано · v$1"
+  },
+  "Sizes_are_not_available_for_this_page": {
+    "message": "Размерите не са налични за тази страница"
+  },
+  "Sending": {
+    "message": "Изпращане…"
+  },
+  "Multron_Download_Manager_did_not_accept_it_check_the_app": {
+    "message": "Multron Download Manager не го прие — проверете приложението."
+  },
+  "This_page": {
+    "message": "Тази страница"
+  },
+  "File_on_this_page": {
+    "message": "Файл на тази страница"
+  },
+  "Scrolling_and_collecting": {
+    "message": "Превъртане и събиране…"
+  },
+  "Collecting": {
+    "message": "Събиране…"
+  },
+  "Found_1_items_Pick_them_in_Multron": {
+    "message": "Намерени са артикули за $1. Изберете ги в Multron."
+  },
+  "Something_went_wrong": {
+    "message": "Възникна проблем."
+  },
+  "Enter_an_http_s_or_magnet_link": {
+    "message": "Въведете http(s) или magnet линк."
+  },
+  "Access_granted_Reload_the_page_to_see_the_button": {
+    "message": "Достъпът е разрешен. Презаредете страницата, за да видите бутона."
+  },
+  "Access_was_not_granted": {
+    "message": "Достъпът не беше разрешен."
+  },
+  "Connected": {
+    "message": "Свързан ✓"
+  },
+  "Approve_the_request_in_the_Multron_Download_Manager_window": {
+    "message": "Одобрете заявката в прозореца на Multron Download Manager."
+  },
+  "Checking": {
+    "message": "Проверява се…"
+  },
+  "Connect": {
+    "message": "Свържете се"
+  },
+  "Multron_Download_Manager_needs_access_to_websites_to_show_the_Download_video_button_and_take_over_downloads": {
+    "message": "Multron Download Manager се нуждае от достъп до уебсайтове, за да покаже бутона „Изтегли видео“ и да поеме управлението на изтеглянията."
+  },
+  "Allow_on_all_sites": {
+    "message": "Разреши за всички сайтове"
+  },
+  "Download": {
+    "message": "Изтегляне"
+  },
+  "Video_format": {
+    "message": "Видео формат"
+  },
+  "MP4_H_264_plays_everywhere": {
+    "message": "MP4 (H.264, възпроизвежда се навсякъде)"
+  },
+  "Everything_on_this_page": {
+    "message": "Всичко на тази страница"
+  },
+  "Visible_part": {
+    "message": "Видима част"
+  },
+  "Scroll_5_screens": {
+    "message": "Превъртете 5 екрана"
+  },
+  "Scroll_20_screens": {
+    "message": "Превъртете 20 екрана"
+  },
+  "Scroll_60_screens": {
+    "message": "Превъртете 60 екрана"
+  },
+  "Download_all": {
+    "message": "Изтегли всичко…"
+  },
+  "Link_or_magnet": {
+    "message": "Линк или магнит"
+  },
+  "Send": {
+    "message": "Изпрати"
+  },
+  "Take_over_browser_downloads": {
+    "message": "Поемане на изтеглянията от браузъра"
+  },
+  "Open_magnet_links_in_Multron_Download_Manager": {
+    "message": "Отваряне на magnet връзки в Multron Download Manager"
+  },
+  "Show_the_download_button_on_video_pages": {
+    "message": "Показвайте бутона за изтегляне на страниците с видеоклипове"
+  },
+  "Send_site_cookies_private_login_only_files": {
+    "message": "Изпращане на бисквитки на сайта (лични файлове / файлове, достъпни само при вход)"
+  },
+  "Ignore_files_smaller_than_KB": {
+    "message": "Пренебрегвай файлове, по-малки от (KB)"
+  },
+  "Never_take_over_from": {
+    "message": "Никога не поемайте контрола от"
+  },
+  "Never_take_over_these_file_types": {
+    "message": "Никога не превземайте тези типове файлове"
+  },
+  "App_port": {
+    "message": "Портиране на приложение"
+  },
+  "Infinite_feeds_Reddit_Instagram_X_load_more_while_scrolling": {
+    "message": "Безкрайни фийдове (Reddit, Instagram, X…) – зареждане на още съдържание при превъртане"
+  },
+  "https_or_magnet": {
+    "message": "https://… или magnet:?…"
+  },
+  "extDescription": {
+    "message": "Изпращайте файлове за изтегляне, видеоклипове (YouTube, Reddit, Instagram, X, TikTok…), файлове от Google Drive / MEGA и торенти към Multron Download Manager."
+  },
+  "Caught_on_this_page": {
+    "message": "Засечен на тази страница"
+  },
+  "HLS_stream": {
+    "message": "HLS поток"
+  },
+  "DASH_stream": {
+    "message": "DASH стрийм"
+  },
+  "Media_file": {
+    "message": "Медиен файл"
+  },
+  "Appearance": {
+    "message": "Външен вид"
+  },
+  "Theme": {
+    "message": "Тема"
+  },
+  "Follow_Multron": {
+    "message": "Следвайте Multron"
+  },
+  "System": {
+    "message": "Система"
+  },
+  "Light": {
+    "message": "Лек"
+  },
+  "Dark": {
+    "message": "Тъмно"
+  },
+  "Accent_color": {
+    "message": "Акцентен цвят"
+  },
+  "Blue": {
+    "message": "Синьо"
+  },
+  "Cyan": {
+    "message": "Циан"
+  },
+  "Green": {
+    "message": "Зелено"
+  },
+  "Orange": {
+    "message": "Оранжево"
+  },
+  "Purple": {
+    "message": "Лилаво"
+  },
+  "Red": {
+    "message": "Червено"
+  },
+  "Pink": {
+    "message": "Розово"
+  },
+  "Teal": {
+    "message": "Тюркоазен"
+  },
+  "Gray": {
+    "message": "Сиво"
+  },
+  "Custom": {
+    "message": "По избор"
+  },
+  "Custom_color": {
+    "message": "Персонализиран цвят"
+  },
+  "Video_button_style": {
+    "message": "Стил на бутона „Видео“"
+  },
+  "Glass": {
+    "message": "Стъкло"
+  },
+  "Solid": {
+    "message": "Солиден"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent с Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Изтеглете с Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Гледайте в системния плейър"
+  },
+  "Watch_in_browser": {
+    "message": "Гледайте в браузъра"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Този линк не е магнитен линк или торент линк."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Видеото не можа да бъде подготвено."
+  },
+  "Open_in_system_player": {
+    "message": "Отвори в системния плейър"
+  },
+  "Cancel": {
+    "message": "Отказ"
+  },
+  "Close": {
+    "message": "Затвори"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Започнете отново от линка на страницата."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Извличане на списъка с файлове от торента…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Подготвяне на файла за възпроизвеждане…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Този торент съдържа няколко видеоклипа. Изберете един:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Възпроизвежда се по време на изтеглянето. Оставете приложението Multron Download Manager да работи."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Отворено във вашия медиен плейър."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Няма приложение, което да отваря плейлисти с разширение .m3u. Покажете плейлиста и го отворете с вашия плейър, например VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Файлът се изтегля, докато се възпроизвежда, затова оставете приложението Multron Download Manager да работи."
+  },
+  "Cancelled": {
+    "message": "Отменено."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Вашият браузър не поддържа този формат. Отворете го в системния плейър."
+  }
+}

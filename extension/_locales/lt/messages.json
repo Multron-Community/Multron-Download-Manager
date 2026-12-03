@@ -1,0 +1,368 @@
+{
+  "extName": {
+    "message": "Multron Download Manager"
+  },
+  "Multron_Download_Manager_is_not_running_and_could_not_be_started_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager neveikia ir jo nepavyko paleisti. Paleiskite programą ir bandykite dar kartą."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_then_try_again": {
+    "message": "Patvirtinkite šią naršyklę Multron Download Manager lange, tada pabandykite dar kartą."
+  },
+  "Multron_Download_Manager_connection_request": {
+    "message": "Multron Download Manager: prisijungimo prašymas"
+  },
+  "The_app_rejected_the_download_HTTP_1": {
+    "message": "Programa atmetė atsisiuntimą (HTTP $1)."
+  },
+  "Nothing_to_download_was_found_on_this_page": {
+    "message": "Šiame puslapyje nerasta nieko, ką būtų galima atsisiųsti."
+  },
+  "Multron_Download_Manager_is_not_running_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager neveikia. Paleiskite programą ir pabandykite dar kartą."
+  },
+  "Download_link_with_Multron_Download_Manager": {
+    "message": "Atsisiuntimo nuoroda su Multron Download Manager"
+  },
+  "Download_video_audio_from_link_with_Multron_Download_Manager": {
+    "message": "Atsisiųskite vaizdo įrašą ar garso įrašą iš nuorodos naudodami Multron Download Manager"
+  },
+  "Download_this_media_with_Multron_Download_Manager": {
+    "message": "Atsisiųskite šią mediją naudodami Multron Download Manager"
+  },
+  "Download_video_on_this_page_with_Multron_Download_Manager": {
+    "message": "Atsisiųskite šio puslapio vaizdo įrašą naudodami Multron Download Manager"
+  },
+  "Download_all_from_this_page_with_Multron_Download_Manager": {
+    "message": "Atsisiųskite viską iš šio puslapio naudodami Multron Download Manager…"
+  },
+  "Download_selected_link_with_Multron_Download_Manager": {
+    "message": "Atsisiųskite pasirinktą nuorodą naudodami Multron Download Manager"
+  },
+  "The_selection_is_not_a_link": {
+    "message": "Pasirinkimas nėra nuoroda."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_The_download_waits_until_then": {
+    "message": "Patvirtinkite šią naršyklę Multron Download Manager lange. Atsisiuntimas bus sustabdytas iki tol."
+  },
+  "Sent_to_Multron_Download_Manager": {
+    "message": "Siųsta Multron Download Manager"
+  },
+  "Multron_Download_Manager_did_not_accept_the_download": {
+    "message": "Multron Download Manager nepriėmė atsisiuntimo"
+  },
+  "Save_videos_as_1": {
+    "message": "Išsaugokite vaizdo įrašus už $1"
+  },
+  "Use_the_video_format_set_in_Multron_Download_Manager": {
+    "message": "Naudokite Multron Download Manager nustatytą vaizdo įrašo formatą."
+  },
+  "MP4_with_H_264_and_AAC_plays_everywhere_also_in_WhatsApp_and_on_older_phones_and_TVs_up_to_1080p_on_YouTube": {
+    "message": "MP4 su H.264 ir AAC: atkuriamas visur, taip pat „WhatsApp“ programoje, senesniuose telefonuose ir televizoriuose (iki 1080p „YouTube“ platformoje)"
+  },
+  "Checking_sizes": {
+    "message": "Tikrinami dydžiai…"
+  },
+  "Sizes_are_not_available_for_this_video": {
+    "message": "Šio vaizdo įrašo matmenys nėra nurodyti"
+  },
+  "Hide_on_this_page": {
+    "message": "Paslėpti šiame puslapyje"
+  },
+  "Download_1": {
+    "message": "Atsisiuntimas: $1"
+  },
+  "Download_video": {
+    "message": "Parsisiųsti vaizdo įrašą"
+  },
+  "Drag_to_move_double_click_to_put_it_back": {
+    "message": "Perkelkite vilkdami · spustelėkite du kartus, kad grąžintumėte į vietą"
+  },
+  "Download_with_Multron_Download_Manager": {
+    "message": "Atsisiųskite naudodami Multron Download Manager"
+  },
+  "Hide_in_fullscreen_on_this_page_turn_it_off_everywhere_in_Multron_Download_Manager_Settings_Browser_Integration": {
+    "message": "Paslėpti visame ekrane šiame puslapyje (išjungti visur Multron Download Manager programoje: Nustatymai → Naršyklės integracija)"
+  },
+  "Hide_in_fullscreen_on_this_page": {
+    "message": "Paslėpti visą ekraną šiame puslapyje"
+  },
+  "Multron_Download_Manager_is_not_running_downloading_in_the_browser": {
+    "message": "Multron Download Manager neveikia: atsisiuntimas vyksta naršyklėje"
+  },
+  "Best_quality": {
+    "message": "Aukščiausia kokybė"
+  },
+  "Audio_1": {
+    "message": "Garso įrašas ($1)"
+  },
+  "Default": {
+    "message": "Numatytasis"
+  },
+  "Reddit_post": {
+    "message": "„Reddit“ įrašas"
+  },
+  "Facebook_video": {
+    "message": "„Facebook“ vaizdo įrašas"
+  },
+  "App_not_running": {
+    "message": "Programa neveikia"
+  },
+  "Not_approved_v_1": {
+    "message": "Ne patvirtinta · v$1"
+  },
+  "Connected_v_1": {
+    "message": "Prisijungęs · v$1"
+  },
+  "Sizes_are_not_available_for_this_page": {
+    "message": "Šio puslapio matmenys nėra nurodyti"
+  },
+  "Sending": {
+    "message": "Siunčiama…"
+  },
+  "Multron_Download_Manager_did_not_accept_it_check_the_app": {
+    "message": "Multron Download Manager jo nepriėmė — patikrinkite programą."
+  },
+  "This_page": {
+    "message": "Šis puslapis"
+  },
+  "File_on_this_page": {
+    "message": "Failas šiame puslapyje"
+  },
+  "Scrolling_and_collecting": {
+    "message": "Slinkimas ir rinkimas…"
+  },
+  "Collecting": {
+    "message": "Renkama…"
+  },
+  "Found_1_items_Pick_them_in_Multron": {
+    "message": "Rasta $1 vertės prekių. Pasirinkite jas Multron."
+  },
+  "Something_went_wrong": {
+    "message": "Įvyko klaida."
+  },
+  "Enter_an_http_s_or_magnet_link": {
+    "message": "Įveskite http(s) arba „magnet“ nuorodą."
+  },
+  "Access_granted_Reload_the_page_to_see_the_button": {
+    "message": "Prieiga suteikta. Atnaujinkite puslapį, kad pamatytumėte mygtuką."
+  },
+  "Access_was_not_granted": {
+    "message": "Prieiga nebuvo suteikta."
+  },
+  "Connected": {
+    "message": "Prijungta ✓"
+  },
+  "Approve_the_request_in_the_Multron_Download_Manager_window": {
+    "message": "Patvirtinkite prašymą Multron Download Manager lange."
+  },
+  "Checking": {
+    "message": "Tikrinama…"
+  },
+  "Connect": {
+    "message": "Prisijungti"
+  },
+  "Multron_Download_Manager_needs_access_to_websites_to_show_the_Download_video_button_and_take_over_downloads": {
+    "message": "Multron Download Manager turi turėti prieigą prie svetainių, kad galėtų rodyti mygtuką „Atsisiųsti vaizdo įrašą“ ir perimti atsisiuntimo procesą."
+  },
+  "Allow_on_all_sites": {
+    "message": "Leisti visose svetainėse"
+  },
+  "Download": {
+    "message": "Atsisiųsti"
+  },
+  "Video_format": {
+    "message": "Vaizdo įrašo formatas"
+  },
+  "MP4_H_264_plays_everywhere": {
+    "message": "MP4 (H.264, atkuriamas visur)"
+  },
+  "Everything_on_this_page": {
+    "message": "Viskas šiame puslapyje"
+  },
+  "Visible_part": {
+    "message": "Matoma dalis"
+  },
+  "Scroll_5_screens": {
+    "message": "Pereikite per 5 ekranus"
+  },
+  "Scroll_20_screens": {
+    "message": "Pereikite per 20 ekranų"
+  },
+  "Scroll_60_screens": {
+    "message": "Pereikite per 60 ekranų"
+  },
+  "Download_all": {
+    "message": "Atsisiųsti viską…"
+  },
+  "Link_or_magnet": {
+    "message": "Nuoroda arba „magnetas“"
+  },
+  "Send": {
+    "message": "Siųsti"
+  },
+  "Take_over_browser_downloads": {
+    "message": "Perimti naršyklės atsisiuntimus"
+  },
+  "Open_magnet_links_in_Multron_Download_Manager": {
+    "message": "Atidarykite „magnet“ nuorodas programoje Multron Download Manager"
+  },
+  "Show_the_download_button_on_video_pages": {
+    "message": "Vaizdo įrašų puslapiuose rodykite atsisiuntimo mygtuką"
+  },
+  "Send_site_cookies_private_login_only_files": {
+    "message": "Siųsti svetainės slapukus (privačius / skirtus tik prisijungimui failus)"
+  },
+  "Ignore_files_smaller_than_KB": {
+    "message": "Ignoruoti failus, kurių dydis mažesnis nei (KB)"
+  },
+  "Never_take_over_from": {
+    "message": "Niekada neperimkite iš"
+  },
+  "Never_take_over_these_file_types": {
+    "message": "Niekada neperimkite šių failų tipų"
+  },
+  "App_port": {
+    "message": "Programos pritaikymas"
+  },
+  "Infinite_feeds_Reddit_Instagram_X_load_more_while_scrolling": {
+    "message": "Begaliniai srautai (Reddit, Instagram, X…) – slenkant puslapį įkelia daugiau turinio"
+  },
+  "https_or_magnet": {
+    "message": "https://… arba magnet:?…"
+  },
+  "extDescription": {
+    "message": "Siųskite atsisiuntimus, vaizdo įrašus („YouTube“, „Reddit“, „Instagram“, „X“, „TikTok“...), „Google Drive“ / „MEGA“ failus ir torrentus į Multron Download Manager."
+  },
+  "Caught_on_this_page": {
+    "message": "Rasta šiame puslapyje"
+  },
+  "HLS_stream": {
+    "message": "HLS srautas"
+  },
+  "DASH_stream": {
+    "message": "DASH srautas"
+  },
+  "Media_file": {
+    "message": "Medijos failas"
+  },
+  "Appearance": {
+    "message": "Išvaizda"
+  },
+  "Theme": {
+    "message": "Tema"
+  },
+  "Follow_Multron": {
+    "message": "Sekite Multron"
+  },
+  "System": {
+    "message": "Sistema"
+  },
+  "Light": {
+    "message": "Lengvas"
+  },
+  "Dark": {
+    "message": "Tamsus"
+  },
+  "Accent_color": {
+    "message": "Akcentinė spalva"
+  },
+  "Blue": {
+    "message": "Mėlyna"
+  },
+  "Cyan": {
+    "message": "Ciano"
+  },
+  "Green": {
+    "message": "Žalia"
+  },
+  "Orange": {
+    "message": "Oranžinė"
+  },
+  "Purple": {
+    "message": "Violetinė"
+  },
+  "Red": {
+    "message": "Raudona"
+  },
+  "Pink": {
+    "message": "Rožinė"
+  },
+  "Teal": {
+    "message": "Žalsvai mėlyna"
+  },
+  "Gray": {
+    "message": "Pilka"
+  },
+  "Custom": {
+    "message": "Pasirinktinis"
+  },
+  "Custom_color": {
+    "message": "Pasirinkta spalva"
+  },
+  "Video_button_style": {
+    "message": "Vaizdo įrašo mygtuko stilius"
+  },
+  "Glass": {
+    "message": "Stiklas"
+  },
+  "Solid": {
+    "message": "Tvirtas"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "„Torrent“ su Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Atsisiųskite su Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Peržiūrėti sistemos grotuve"
+  },
+  "Watch_in_browser": {
+    "message": "Peržiūrėti naršyklėje"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Ši nuoroda nėra „magnet“ ar „torrent“ nuoroda."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Vaizdo įrašo paruošti nepavyko."
+  },
+  "Open_in_system_player": {
+    "message": "Atidaryti sistemos grotuve"
+  },
+  "Cancel": {
+    "message": "Atšaukti"
+  },
+  "Close": {
+    "message": "Uždaryti"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Pradėkite iš naujo naudodamiesi nuoroda, esančia puslapyje."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Atsisiunčiama torrento failų sąrašas…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Ruošiama failo atkūrimo..."
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Šiame torrente yra keletas vaizdo įrašų. Pasirinkite vieną:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Grojama atsisiuntimo metu. Palikite Multron Download Manager veikiantį."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Atidaryta jūsų medijos grotuve."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Nė viena programa nėra pritaikyta atidaryti .m3u grojaraščius. Parodykite grojaraštį ir atidarykite jį savo grotuvu, pavyzdžiui, VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Failas atsisiunčiamas jo atkūrimo metu, todėl palikite Multron Download Manager veikiantį."
+  },
+  "Cancelled": {
+    "message": "Atšaukta."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Jūsų naršyklė negali atkurti šio formato. Atidarykite jį sistemos grotuve."
+  }
+}

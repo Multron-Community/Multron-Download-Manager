@@ -1,0 +1,368 @@
+{
+  "extName": {
+    "message": "Multron Download Manager"
+  },
+  "Multron_Download_Manager_is_not_running_and_could_not_be_started_Start_the_app_and_try_again": {
+    "message": "Aplikácia Multron Download Manager nebeží a nepodarilo sa ju spustiť. Spustite aplikáciu a skúste to znovu."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_then_try_again": {
+    "message": "Schválte tento prehliadač v okne programu Multron Download Manager a potom to skúste znova."
+  },
+  "Multron_Download_Manager_connection_request": {
+    "message": "Multron Download Manager: žiadosť o pripojenie"
+  },
+  "The_app_rejected_the_download_HTTP_1": {
+    "message": "Aplikácia odmietla sťahovanie (HTTP $1)."
+  },
+  "Nothing_to_download_was_found_on_this_page": {
+    "message": "Na tejto stránke sa nenašlo nič na stiahnutie."
+  },
+  "Multron_Download_Manager_is_not_running_Start_the_app_and_try_again": {
+    "message": "Aplikácia Multron Download Manager nebeží. Spustite aplikáciu a skúste to znova."
+  },
+  "Download_link_with_Multron_Download_Manager": {
+    "message": "Odkaz na stiahnutie s Multron Download Manager"
+  },
+  "Download_video_audio_from_link_with_Multron_Download_Manager": {
+    "message": "Stiahnite si video/audio z odkazu pomocou programu Multron Download Manager"
+  },
+  "Download_this_media_with_Multron_Download_Manager": {
+    "message": "Stiahnite si tento súbor pomocou programu Multron Download Manager"
+  },
+  "Download_video_on_this_page_with_Multron_Download_Manager": {
+    "message": "Stiahnite si video z tejto stránky pomocou programu Multron Download Manager"
+  },
+  "Download_all_from_this_page_with_Multron_Download_Manager": {
+    "message": "Stiahnite si všetko z tejto stránky pomocou programu Multron Download Manager…"
+  },
+  "Download_selected_link_with_Multron_Download_Manager": {
+    "message": "Stiahnite si vybraný odkaz pomocou programu Multron Download Manager"
+  },
+  "The_selection_is_not_a_link": {
+    "message": "Tento výber nie je odkazom."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_The_download_waits_until_then": {
+    "message": "Schválte tento prehliadač v okne programu Multron Download Manager. Sťahovanie bude dovtedy pozastavené."
+  },
+  "Sent_to_Multron_Download_Manager": {
+    "message": "Odoslané do aplikácie Multron Download Manager"
+  },
+  "Multron_Download_Manager_did_not_accept_the_download": {
+    "message": "Multron Download Manager neprijal stiahnutie"
+  },
+  "Save_videos_as_1": {
+    "message": "Uložte videá za $1"
+  },
+  "Use_the_video_format_set_in_Multron_Download_Manager": {
+    "message": "Použite formát videa nastavený v aplikácii Multron Download Manager"
+  },
+  "MP4_with_H_264_and_AAC_plays_everywhere_also_in_WhatsApp_and_on_older_phones_and_TVs_up_to_1080p_on_YouTube": {
+    "message": "MP4 s H.264 a AAC: prehráva sa všade, aj v aplikácii WhatsApp a na starších telefónoch a televízoroch (na YouTube až do rozlíšenia 1080p)"
+  },
+  "Checking_sizes": {
+    "message": "Kontrola veľkostí…"
+  },
+  "Sizes_are_not_available_for_this_video": {
+    "message": "Pre toto video nie sú k dispozícii rozmery"
+  },
+  "Hide_on_this_page": {
+    "message": "Skryť na tejto stránke"
+  },
+  "Download_1": {
+    "message": "Stiahnutie: $1"
+  },
+  "Download_video": {
+    "message": "Stiahnuť video"
+  },
+  "Drag_to_move_double_click_to_put_it_back": {
+    "message": "Presuňte ťahaním · dvojitým kliknutím vráťte späť"
+  },
+  "Download_with_Multron_Download_Manager": {
+    "message": "Stiahnite si aplikáciu Multron Download Manager"
+  },
+  "Hide_in_fullscreen_on_this_page_turn_it_off_everywhere_in_Multron_Download_Manager_Settings_Browser_Integration": {
+    "message": "Skryť v režime celej obrazovky na tejto stránke (vypnúť všade v aplikácii Multron Download Manager: Nastavenia → Integrácia s prehliadačom)"
+  },
+  "Hide_in_fullscreen_on_this_page": {
+    "message": "Skryť v režime celej obrazovky na tejto stránke"
+  },
+  "Multron_Download_Manager_is_not_running_downloading_in_the_browser": {
+    "message": "Aplikácia Multron Download Manager nebeží: sťahovanie prebieha v prehliadači"
+  },
+  "Best_quality": {
+    "message": "Najvyššia kvalita"
+  },
+  "Audio_1": {
+    "message": "Audio ($1)"
+  },
+  "Default": {
+    "message": "Predvolené"
+  },
+  "Reddit_post": {
+    "message": "Príspevok na Reddite"
+  },
+  "Facebook_video": {
+    "message": "Video na Facebooku"
+  },
+  "App_not_running": {
+    "message": "Aplikácia nefunguje"
+  },
+  "Not_approved_v_1": {
+    "message": "Neschválené · v$1"
+  },
+  "Connected_v_1": {
+    "message": "Pripojené · v$1"
+  },
+  "Sizes_are_not_available_for_this_page": {
+    "message": "Pre túto stránku nie sú k dispozícii rozmery"
+  },
+  "Sending": {
+    "message": "Odosielanie…"
+  },
+  "Multron_Download_Manager_did_not_accept_it_check_the_app": {
+    "message": "Aplikácia Multron Download Manager to neakceptovala — skontrolujte aplikáciu."
+  },
+  "This_page": {
+    "message": "Táto stránka"
+  },
+  "File_on_this_page": {
+    "message": "Súbor na tejto stránke"
+  },
+  "Scrolling_and_collecting": {
+    "message": "Posúvanie a zbieranie…"
+  },
+  "Collecting": {
+    "message": "Zbieranie…"
+  },
+  "Found_1_items_Pick_them_in_Multron": {
+    "message": "Našli sa položky za $1. Vyberte si ich v Multrone."
+  },
+  "Something_went_wrong": {
+    "message": "Niečo sa nepodarilo."
+  },
+  "Enter_an_http_s_or_magnet_link": {
+    "message": "Zadajte odkaz http(s) alebo magnet."
+  },
+  "Access_granted_Reload_the_page_to_see_the_button": {
+    "message": "Prístup bol udelený. Na zobrazenie tlačidla obnovte stránku."
+  },
+  "Access_was_not_granted": {
+    "message": "Prístup nebol udelený."
+  },
+  "Connected": {
+    "message": "Pripojené ✓"
+  },
+  "Approve_the_request_in_the_Multron_Download_Manager_window": {
+    "message": "Schválte žiadosť v okne programu Multron Download Manager."
+  },
+  "Checking": {
+    "message": "Kontrolujem…"
+  },
+  "Connect": {
+    "message": "Pripojiť sa"
+  },
+  "Multron_Download_Manager_needs_access_to_websites_to_show_the_Download_video_button_and_take_over_downloads": {
+    "message": "Aplikácia Multron Download Manager potrebuje prístup k webovým stránkam, aby mohla zobraziť tlačidlo Stiahnuť video a prevziať sťahovanie."
+  },
+  "Allow_on_all_sites": {
+    "message": "Povoliť na všetkých stránkach"
+  },
+  "Download": {
+    "message": "Stiahnuť"
+  },
+  "Video_format": {
+    "message": "Formát videa"
+  },
+  "MP4_H_264_plays_everywhere": {
+    "message": "MP4 (H.264, prehráva sa všade)"
+  },
+  "Everything_on_this_page": {
+    "message": "Všetko na tejto stránke"
+  },
+  "Visible_part": {
+    "message": "Viditeľná časť"
+  },
+  "Scroll_5_screens": {
+    "message": "Prejdite 5 obrazoviek"
+  },
+  "Scroll_20_screens": {
+    "message": "Prejdite 20 obrazoviek"
+  },
+  "Scroll_60_screens": {
+    "message": "Prejdite 60 obrazoviek"
+  },
+  "Download_all": {
+    "message": "Stiahnuť všetko…"
+  },
+  "Link_or_magnet": {
+    "message": "Odkaz alebo magnet"
+  },
+  "Send": {
+    "message": "Odoslať"
+  },
+  "Take_over_browser_downloads": {
+    "message": "Prevzatie sťahovania z prehliadača"
+  },
+  "Open_magnet_links_in_Multron_Download_Manager": {
+    "message": "Otvárajte magnetické odkazy v programe Multron Download Manager"
+  },
+  "Show_the_download_button_on_video_pages": {
+    "message": "Zobrazte tlačidlo na stiahnutie na stránkach s videami"
+  },
+  "Send_site_cookies_private_login_only_files": {
+    "message": "Odosielanie súborov cookie webovej stránky (súkromné súbory / súbory určené len na prihlásenie)"
+  },
+  "Ignore_files_smaller_than_KB": {
+    "message": "Ignorovať súbory menšie ako (KB)"
+  },
+  "Never_take_over_from": {
+    "message": "Nikdy nepreberajte kontrolu nad"
+  },
+  "Never_take_over_these_file_types": {
+    "message": "Nikdy nepreberajte tieto typy súborov"
+  },
+  "App_port": {
+    "message": "Port aplikácie"
+  },
+  "Infinite_feeds_Reddit_Instagram_X_load_more_while_scrolling": {
+    "message": "Nekonečné kanály (Reddit, Instagram, X…) načítajú ďalší obsah pri posúvaní"
+  },
+  "https_or_magnet": {
+    "message": "https://… alebo magnet:?…"
+  },
+  "extDescription": {
+    "message": "Posielajte súbory na stiahnutie, videá (YouTube, Reddit, Instagram, X, TikTok…), súbory z Google Drive / MEGA a torrenty do aplikácie Multron Download Manager."
+  },
+  "Caught_on_this_page": {
+    "message": "Zastavil som sa na tejto stránke"
+  },
+  "HLS_stream": {
+    "message": "HLS stream"
+  },
+  "DASH_stream": {
+    "message": "DASH stream"
+  },
+  "Media_file": {
+    "message": "Mediálny súbor"
+  },
+  "Appearance": {
+    "message": "Vzhľad"
+  },
+  "Theme": {
+    "message": "Téma"
+  },
+  "Follow_Multron": {
+    "message": "Sledujte Multron"
+  },
+  "System": {
+    "message": "Systém"
+  },
+  "Light": {
+    "message": "Ľahký"
+  },
+  "Dark": {
+    "message": "Tmavý"
+  },
+  "Accent_color": {
+    "message": "Doplňková farba"
+  },
+  "Blue": {
+    "message": "Modrá"
+  },
+  "Cyan": {
+    "message": "Cyan"
+  },
+  "Green": {
+    "message": "Zelená"
+  },
+  "Orange": {
+    "message": "Oranžová"
+  },
+  "Purple": {
+    "message": "Fialová"
+  },
+  "Red": {
+    "message": "Červená"
+  },
+  "Pink": {
+    "message": "Ružová"
+  },
+  "Teal": {
+    "message": "Tyrkysová"
+  },
+  "Gray": {
+    "message": "Šedá"
+  },
+  "Custom": {
+    "message": "Vlastné"
+  },
+  "Custom_color": {
+    "message": "Vlastná farba"
+  },
+  "Video_button_style": {
+    "message": "Štýl tlačidla „Video“"
+  },
+  "Glass": {
+    "message": "Glass"
+  },
+  "Solid": {
+    "message": "Solídne"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent s Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Stiahnite si pomocou Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Prehrávať v systémovom prehrávači"
+  },
+  "Watch_in_browser": {
+    "message": "Prehrať v prehliadači"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Tento odkaz nie je magnet ani torrentový odkaz."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Video sa nepodarilo pripraviť."
+  },
+  "Open_in_system_player": {
+    "message": "Otvoriť v systémovom prehrávači"
+  },
+  "Cancel": {
+    "message": "Zrušiť"
+  },
+  "Close": {
+    "message": "Zatvoriť"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Začnite znova pomocou odkazu na tejto stránke."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Načítavanie zoznamu súborov torrentu…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Pripravuje sa súbor na prehrávanie…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Tento torrent obsahuje niekoľko videí. Vyberte si jedno:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Prehráva sa počas sťahovania. Nechajte aplikáciu Multron Download Manager spustenú."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Otvorené vo vašom prehrávači médií."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Žiadna aplikácia nie je nastavená na otváranie zoznamov skladieb vo formáte .m3u. Zobrazte zoznam skladieb a otvorte ho vo vašom prehrávači, napríklad vo VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Súbor sa sťahuje počas prehrávania, preto nechajte aplikáciu Multron Download Manager spustenú."
+  },
+  "Cancelled": {
+    "message": "Zrušené."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Váš prehliadač nedokáže prehrať tento formát. Otvorte ho namiesto toho v systémovom prehrávači."
+  }
+}
