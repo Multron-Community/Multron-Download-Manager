@@ -270,28 +270,53 @@ fn ytdlp_asset() -> &'static str {
 }
 
 fn migrate_tool_folders(dir: &Path) {
-    let old_ytdlp = dir.join(exe("yt-dlp"));
-    if ytdlp_bundle_asset().is_none() && old_ytdlp.is_file() {
-        let moving = dir.join("yt-dlp.moving");
-        if std::fs::rename(&old_ytdlp, &moving).is_ok() {
-            let folder = dir.join("yt-dlp");
-            let _ = std::fs::create_dir_all(&folder);
-            if std::fs::rename(&moving, folder.join(exe("yt-dlp"))).is_err() {
-                let _ = std::fs::rename(&moving, &old_ytdlp);
-            }
-        }
-    }
-    let moves = [
-        (exe("ffmpeg"), "ffmpeg"),
-        (exe("ffprobe"), "ffmpeg"),
-        ("ffmpeg-version.json".to_string(), "ffmpeg"),
-        (exe("deno"), "deno"),
+    let mut groups: Vec<(&str, Vec<String>)> = vec![
+        (
+            "ffmpeg",
+            vec![
+                exe("ffmpeg"),
+                exe("ffprobe"),
+                "ffmpeg-version.json".to_string(),
+            ],
+        ),
+        ("deno", vec![exe("deno")]),
     ];
-    for (name, folder) in moves {
-        let from = dir.join(&name);
-        let to = dir.join(folder).join(&name);
+    if ytdlp_bundle_asset().is_none() {
+        groups.push(("yt-dlp", vec![exe("yt-dlp")]));
+    }
+    for (folder, names) in groups {
+        move_into_folder(dir, folder, &names);
+    }
+}
+
+fn move_into_folder(dir: &Path, folder: &str, names: &[String]) {
+    let target = dir.join(folder);
+    let mut parked: Option<PathBuf> = None;
+    if target.is_file() {
+        let moving = dir.join(format!("{folder}.moving"));
+        if let Err(e) = std::fs::rename(&target, &moving) {
+            tracing::warn!("could not move {} aside: {e}", target.display());
+            return;
+        }
+        parked = Some(moving);
+    }
+    if !names.iter().any(|n| dir.join(n).is_file()) && parked.is_none() {
+        return;
+    }
+    if let Err(e) = std::fs::create_dir_all(&target) {
+        tracing::warn!("could not create {}: {e}", target.display());
+        if let Some(moving) = parked {
+            let _ = std::fs::rename(moving, &target);
+        }
+        return;
+    }
+    for name in names {
+        let from = match &parked {
+            Some(moving) if name == folder => moving.clone(),
+            _ => dir.join(name),
+        };
+        let to = target.join(name);
         if from.is_file() && !to.exists() {
-            let _ = std::fs::create_dir_all(dir.join(folder));
             if let Err(e) = std::fs::rename(&from, &to) {
                 tracing::warn!("could not move {} into its folder: {e}", from.display());
             }
