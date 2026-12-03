@@ -60,6 +60,7 @@ jobs:
           keys=$([ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ] && echo "asked as owner" || echo "no keys, public versions only")
           echo "::notice::Add-on $ext on addons.mozilla.org: $status ($keys; AMO current version $current). $(tr '\n' ' ' < amo-status.log)"
           case "$status" in
+            not-owner) echo "::error::The AMO_JWT_ISSUER / AMO_JWT_SECRET keys belong to an account that is not an author of the add-on, so Mozilla cannot accept uploads from them. Generate new keys from an owner account and replace both repository secrets. $(tr '\n' ' ' < amo-status.log)" ;;
             auth-error) echo "::warning::addons.mozilla.org refused the AMO_JWT_ISSUER / AMO_JWT_SECRET keys. Generate them from an account that is an owner of the add-on." ;;
             rejected) echo "::warning::Mozilla rejected add-on $ext. Fix the review findings and release a new version; the same version number cannot be uploaded again." ;;
             error) echo "::warning::addons.mozilla.org could not be checked; the next run tries again." ;;
@@ -83,7 +84,9 @@ jobs:
             --api-secret "$AMO_JWT_SECRET" > web-ext.log 2>&1; then
             cat web-ext.log
             # Mozilla's own answer, so the reason shows on the run page without opening the log
-            reason=$(grep -iE 'error|denied|exist|already|invalid|unauthori|forbidden|duplicate|version' web-ext.log | grep -v '^\s*at ' | tail -4 | tr '\n' ' ' | cut -c1-600)
+            # the validation messages themselves ("message": "...") rather than the summary counters
+            reason=$(grep -E '"(message|description)"' web-ext.log | sed 's/^ *//' | head -6 | tr '\n' ' ' | cut -c1-900)
+            [ -n "$reason" ] || reason=$(grep -iE 'error' web-ext.log | grep -v '^\s*at ' | tail -4 | tr '\n' ' ' | cut -c1-600)
             echo "::warning::web-ext could not submit ${{ steps.amo.outputs.ext }} to addons.mozilla.org: ${reason:-see the log of this step}"
             exit 0
           fi
