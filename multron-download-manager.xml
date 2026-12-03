@@ -34,9 +34,9 @@
 </Company_Info>
 <Program_Info>
 <Program_Name>Multron Download Manager</Program_Name>
-<Program_Version>1.0.8</Program_Version>
+<Program_Version>1.0.9</Program_Version>
 <Program_Release_Month>12</Program_Release_Month>
-<Program_Release_Day>02</Program_Release_Day>
+<Program_Release_Day>03</Program_Release_Day>
 <Program_Release_Year>2026</Program_Release_Year>
 <Program_Cost_Dollars>0</Program_Cost_Dollars>
 <Program_Cost_Other_Code>USD</Program_Cost_Other_Code>
@@ -45,7 +45,7 @@
 <Program_Release_Status>Minor Update</Program_Release_Status>
 <Program_Install_Support>Install and Uninstall</Program_Install_Support>
 <Program_OS_Support>Windows 10,Windows 11,Mac OS X,Linux</Program_OS_Support>
-<Program_Language>English,Turkish,German,French,Spanish,Italian,Portuguese,Russian,Japanese,Korean,ChineseSimplified,ChineseTraditional</Program_Language>
+<Program_Language>English,Turkish,German,French,Spanish,Italian,Portuguese,Russian,Japanese,Korean,ChineseSimplified,ChineseTraditional,Polish,Dutch,Ukrainian,Czech,Swedish,Romanian,Hungarian,Greek,Indonesian,Vietnamese,Thai,Hindi,Bengali,Malay,Danish,Finnish,Norwegian,Bulgarian,Slovak,Croatian,Serbian,Lithuanian,Catalan</Program_Language>
 <Program_Change_Info>Archives of every common format unpack by themselves with a detailed progress bar, downloads can be dragged into any category, the extension's quality menu opens right away, yt-dlp works on computers with sandboxing security software, and each helper tool lives in its own folder. New: extract every common archive format, progress while extracting, put a download in any category, new category right in a group, quality menu opens right away, Start with Windows from the installer, very large archives. Fixes: yt-dlp &quot;started but printed nothing&quot;, helper tools in their own folders, locked RAR archives with an old password check.</Program_Change_Info>
 <Program_Specific_Category>Download Managers</Program_Specific_Category>
 <Program_Category_Class>Internet::Download Managers</Program_Category_Class>
@@ -98,7 +98,7 @@ Also: queue control, bulk actions, categories, tray icon, taskbar progress, ligh
 <Application_XML_File_URL>https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml</Application_XML_File_URL>
 </Application_URLs>
 <Download_URLs>
-<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.0.8/Multron-Download-Manager-1.0.8-x64-Setup.exe</Primary_Download_URL>
+<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.0.9/Multron-Download-Manager-1.0.9-x64-Setup.exe</Primary_Download_URL>
 <Secondary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/latest</Secondary_Download_URL>
 <Additional_Download_URL_1></Additional_Download_URL_1>
 <Additional_Download_URL_2></Additional_Download_URL_2>

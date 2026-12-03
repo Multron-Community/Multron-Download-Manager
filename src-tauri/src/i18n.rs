@@ -283,6 +283,9 @@ pub fn resolve(lang: &str) -> String {
     if system.starts_with("pt") {
         candidates.push("pt-br".into());
     }
+    if ["no", "nn"].iter().any(|p| system.starts_with(p)) {
+        candidates.push("nb".into());
+    }
     candidates.push(system.split('-').next().unwrap_or("").to_string());
     let known = languages();
     candidates
