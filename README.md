@@ -301,6 +301,8 @@ The extension talks to the app over `http://127.0.0.1:6801` only (port configura
 
 ## Security & privacy
 
+Found a security problem? Please report it privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
 - The browser bridge listens on `127.0.0.1` only. Requests from web pages are rejected; only browser-extension origins are accepted, and each extension must be approved once in the app (*Settings → Security* lists and revokes them).
 - Cookies sent by the extension are used only for that download and stored only for media downloads (as a temporary cookie file that is deleted when the download completes; *Clear saved browser cookies* removes leftovers).
 - TLS certificates are verified by default, and only TLS 1.2 or newer is accepted.
