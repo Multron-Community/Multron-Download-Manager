@@ -54,10 +54,11 @@ jobs:
           ext=$(node -p "require('./extension/manifest.json').version")
           echo "ext=$ext" >> "$GITHUB_OUTPUT"
           # asks as the add-on's owner when the keys are set, so versions in review are seen too
-          status=$(node .tools/scripts/amo-status.mjs "$ext")
+          status=$(node .tools/scripts/amo-status.mjs "$ext" 2> amo-status.log)
           current=$(curl -fsSL "https://addons.mozilla.org/api/v5/addons/addon/multron-download-manager/" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).current_version?.version||"?"))')
           echo "status=$status" >> "$GITHUB_OUTPUT"
-          echo "Release add-on version $ext: $status on AMO (AMO current version: $current)"
+          keys=$([ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ] && echo "asked as owner" || echo "no keys, public versions only")
+          echo "::notice::Add-on $ext on addons.mozilla.org: $status ($keys; AMO current version $current). $(tr '\n' ' ' < amo-status.log)"
           case "$status" in
             auth-error) echo "::warning::addons.mozilla.org refused the AMO_JWT_ISSUER / AMO_JWT_SECRET keys. Generate them from an account that is an owner of the add-on." ;;
             rejected) echo "::warning::Mozilla rejected add-on $ext. Fix the review findings and release a new version; the same version number cannot be uploaded again." ;;
@@ -73,14 +74,20 @@ jobs:
           fi
           node scripts/package-extension.mjs
           # submit only; a later run attaches the .xpi once Mozilla has approved it
-          npx --yes web-ext@8.3.0 sign \
+          if ! npx --yes web-ext@8.3.0 sign \
             --source-dir extension-build/firefox \
             --artifacts-dir xpi \
             --channel listed \
             --approval-timeout 0 \
             --api-key "$AMO_JWT_ISSUER" \
-            --api-secret "$AMO_JWT_SECRET" \
-            || { echo "::warning::web-ext could not submit ${{ steps.amo.outputs.ext }} to addons.mozilla.org. Check that the API keys belong to an owner of the add-on."; exit 0; }
+            --api-secret "$AMO_JWT_SECRET" > web-ext.log 2>&1; then
+            cat web-ext.log
+            # Mozilla's own answer, so the reason shows on the run page without opening the log
+            reason=$(grep -iE 'error|denied|exist|already|invalid|unauthori|forbidden|duplicate|version' web-ext.log | grep -v '^\s*at ' | tail -4 | tr '\n' ' ' | cut -c1-600)
+            echo "::warning::web-ext could not submit ${{ steps.amo.outputs.ext }} to addons.mozilla.org: ${reason:-see the log of this step}"
+            exit 0
+          fi
+          cat web-ext.log
           echo "::notice::Add-on ${{ steps.amo.outputs.ext }} was submitted to addons.mozilla.org and is waiting for Mozilla's review."
 
       - name: Waiting for review
