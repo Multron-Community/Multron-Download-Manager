@@ -1,0 +1,145 @@
+name: AUR sync
+
+# Publishes the multron-download-manager-bin package on the Arch User Repository
+# (https://aur.archlinux.org/packages/multron-download-manager-bin) from packaging/aur/PKGBUILD:
+# sets the version and checksums of the latest release, checks that the package builds,
+# and pushes PKGBUILD and .SRCINFO to the AUR. Runs after every release and by hand.
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (empty = latest release)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aur-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    env:
+      AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+      PKG: multron-download-manager-bin
+    steps:
+      - name: Check the secret
+        id: keys
+        run: |
+          if [ -z "$AUR_SSH_KEY" ]; then
+            echo "::warning::The AUR_SSH_KEY repository secret is not set, so the AUR package was not updated. Add the private key whose public key is in your aur.archlinux.org account (My Account → SSH Public Key)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install tools
+        if: steps.keys.outputs.ok == 'true'
+        run: pacman -Syu --noconfirm --needed git openssh pacman-contrib jq
+
+      # the template always comes from the default branch, so older tags can be published too
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.keys.outputs.ok == 'true'
+        with:
+          sparse-checkout: packaging/aur
+          sparse-checkout-cone-mode: false
+
+      - name: Find the release
+        if: steps.keys.outputs.ok == 'true'
+        id: rel
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$INPUT_TAG"
+          if [ -z "$tag" ]; then
+            tag=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest" | jq -r .tag_name)
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "ver=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "Release: $tag"
+
+      - name: Set up SSH for the AUR
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_KEY" > ~/.ssh/aur && chmod 600 ~/.ssh/aur
+          # the AUR's published host key (SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4)
+          echo 'aur.archlinux.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuBKrPzbawxA/k2g6NcyV5jmqwJ2s+zpgZGZ7tpLIcN' > ~/.ssh/known_hosts
+          printf 'Host aur.archlinux.org\n  User aur\n  IdentityFile ~/.ssh/aur\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+          git config --global user.name "Multron Community"
+          git config --global user.email "multron-community@users.noreply.github.com"
+          git config --global init.defaultBranch master
+          git config --global --add safe.directory '*'
+
+      - name: Prepare PKGBUILD
+        if: steps.keys.outputs.ok == 'true'
+        id: pkg
+        run: |
+          ver="${{ steps.rel.outputs.ver }}"
+          if ! git clone "ssh://aur@aur.archlinux.org/$PKG.git" aur 2> clone.err; then
+            echo "::error::The AUR refused the SSH login: $(tr '\n' ' ' < clone.err). Check that the public key is added at aur.archlinux.org → My Account → SSH Public Key."
+            exit 1
+          fi
+          # same version as on the AUR but a changed template: raise pkgrel so helpers rebuild it
+          rel=1
+          same=false
+          if [ -f aur/.SRCINFO ] && grep -qE "^\s*pkgver = $ver\$" aur/.SRCINFO; then
+            same=true
+            rel=$(sed -nE 's/^\s*pkgrel = //p' aur/.SRCINFO)
+          fi
+          useradd -m builder
+          mkdir build && cp packaging/aur/PKGBUILD build/ && chown -R builder build
+          cd build
+          sed -i "s/^pkgver=.*/pkgver=$ver/; s/^pkgrel=.*/pkgrel=$rel/" PKGBUILD
+          su builder -c updpkgsums
+          # the .deb checksums must match the release's own SHA256SUMS.txt
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v$ver/SHA256SUMS.txt" -o sums.txt
+          for arch in amd64 arm64; do
+            want=$(grep " Multron.Download.Manager_${ver}_${arch}.deb\$" sums.txt | cut -d' ' -f1)
+            have=$(sed -n "s/^sha256sums_$( [ $arch = amd64 ] && echo x86_64 || echo aarch64 )=('\(.*\)')/\1/p" PKGBUILD)
+            if [ -z "$want" ] || [ "$want" != "$have" ]; then
+              echo "::error::The $arch .deb of v$ver does not match SHA256SUMS.txt (release: ${want:-missing}, downloaded: $have)"
+              exit 1
+            fi
+          done
+          if [ "$same" = true ] && ! cmp -s PKGBUILD ../aur/PKGBUILD; then
+            rel=$((rel + 1))
+            sed -i "s/^pkgrel=.*/pkgrel=$rel/" PKGBUILD
+          fi
+          su builder -c "makepkg --printsrcinfo" > .SRCINFO
+          echo "rel=$rel" >> "$GITHUB_OUTPUT"
+
+      # repackaging only; the runtime libraries are not needed to build it
+      - name: Build the package
+        if: steps.keys.outputs.ok == 'true'
+        working-directory: build
+        run: |
+          su builder -c "makepkg --force --nodeps --noconfirm"
+          pkg=$(ls ./*.pkg.tar.zst)
+          tar -tf "$pkg" | grep -qx 'usr/bin/multron-download-manager'
+          tar -tf "$pkg" | grep -qx 'usr/share/licenses/multron-download-manager-bin/LICENSE'
+          echo "Built $pkg"
+
+      - name: Push to the AUR
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          ver="${{ steps.rel.outputs.ver }}-${{ steps.pkg.outputs.rel }}"
+          cp build/PKGBUILD build/.SRCINFO aur/
+          cd aur
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "::notice::The AUR already has $PKG $ver."
+            exit 0
+          fi
+          git commit -m "Update to $ver"
+          git push origin HEAD:master
+          echo "::notice::Published $PKG $ver: https://aur.archlinux.org/packages/$PKG"

@@ -186,11 +186,11 @@ export function padXml({ version, date, size }) {
       'Permissions',
       tag(
         'Distribution_Permissions',
-        `You may share the official, unchanged installers of Multron Download Manager free of charge. Selling them, bundling them with other software or changing them is not allowed. The full terms are in the license: ${LICENSE_URL}`
+        `Multron Download Manager is free software under the GNU General Public License version 3 or later. You may share, mirror and bundle the official installers, as long as they stay unchanged and keep the license. Full terms: ${LICENSE_URL}`
       ),
       tag(
         'EULA',
-        `Multron Download Manager is source-available, proprietary software. You may install and use it, and share the official installers unchanged and free of charge. The source code may be read but not copied, reused or modified. Full license: ${LICENSE_URL}`
+        `Multron Download Manager is free and open-source software under the GNU General Public License version 3 or later (GPL-3.0-or-later). You may use it for any purpose, study and change the source code, and share copies, changed or not, under the same license. Full license: ${LICENSE_URL}`
       )
     )
   )}\n`;

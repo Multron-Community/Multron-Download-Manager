@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.Multron_Community.MultronDownloadManager</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <name>Multron Download Manager</name>
   <summary>Fast multi-connection download manager with media and BitTorrent support</summary>
 

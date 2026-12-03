@@ -105,7 +105,7 @@ Also: queue control, bulk actions, categories, tray icon, taskbar progress, ligh
 </Download_URLs>
 </Web_Info>
 <Permissions>
-<Distribution_Permissions>You may share the official, unchanged installers of Multron Download Manager free of charge. Selling them, bundling them with other software or changing them is not allowed. The full terms are in the license: https://github.com/Multron-Community/Multron-Download-Manager/blob/main/LICENSE</Distribution_Permissions>
-<EULA>Multron Download Manager is source-available, proprietary software. You may install and use it, and share the official installers unchanged and free of charge. The source code may be read but not copied, reused or modified. Full license: https://github.com/Multron-Community/Multron-Download-Manager/blob/main/LICENSE</EULA>
+<Distribution_Permissions>Multron Download Manager is free software under the GNU General Public License version 3 or later. You may share, mirror and bundle the official installers, as long as they stay unchanged and keep the license. Full terms: https://github.com/Multron-Community/Multron-Download-Manager/blob/main/LICENSE</Distribution_Permissions>
+<EULA>Multron Download Manager is free and open-source software under the GNU General Public License version 3 or later (GPL-3.0-or-later). You may use it for any purpose, study and change the source code, and share copies, changed or not, under the same license. Full license: https://github.com/Multron-Community/Multron-Download-Manager/blob/main/LICENSE</EULA>
 </Permissions>
 </XML_DIZ_INFO>
