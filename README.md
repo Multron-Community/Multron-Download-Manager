@@ -1,92 +1,77 @@
-<p align="center">
-  <img src=".github/assets/Multron_Download_Manager_logo.png" alt="Multron Download Manager logo" width="160" />
-</p>
-
-<h1 align="center">Multron Download Manager</h1>
-
-<p align="center">
-  A fast, multi-connection download manager written in Rust — direct links, videos from YouTube / Reddit / Instagram and 1,800+ other sites, Google Drive & MEGA files, and a full BitTorrent client, in one lightweight desktop app.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Rust-2021-000000?logo=rust&logoColor=white" alt="Rust" />
-  <img src="https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white" alt="Tauri v2" />
-  <img src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white" alt="Svelte 5" />
-  <img src="https://img.shields.io/badge/TailwindCSS-v4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
-  <img src="https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-555" alt="Platforms" />
-  <img src="https://img.shields.io/badge/License-Source--available-red" alt="Source-available license" />
-</p>
-
 <div align="center">
 
----
+<img src=".github/assets/Multron_Download_Manager_logo.png" alt="Multron Download Manager logo" width="140" />
 
-[![Latest Release](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=for-the-badge&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Multron-Community/Multron-Download-Manager/total?style=for-the-badge&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+# Multron Download Manager
 
-[![Download Windows](https://img.shields.io/badge/DOWNLOAD-Windows_x64-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=1a1a1a)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
-[![Download macOS](https://img.shields.io/badge/DOWNLOAD-macOS-000000?style=for-the-badge&logo=apple&logoColor=white&labelColor=1a1a1a)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
-[![Download Linux](https://img.shields.io/badge/DOWNLOAD-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black&labelColor=1a1a1a)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
+### Fast downloads for files, videos and torrents — in one lightweight app
 
----
+Multi-connection downloads · videos from YouTube and 1,800+ sites up to 12K · a built-in BitTorrent client<br>
+a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windows, macOS and Linux · 35 languages
 
-## Please Select a Language
-<div align="center">
+[![Latest release](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=flat-square&label=release&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Multron-Community/Multron-Download-Manager/total?style=flat-square&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+[![Snap Store](https://img.shields.io/snapcraft/v/multron-download-manager/latest/stable?style=flat-square&logo=snapcraft&logoColor=white&label=snap)](https://snapcraft.io/multron-download-manager)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#install)
+[![Languages](https://img.shields.io/badge/languages-35-8250df?style=flat-square)](#translating)
+[![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/xXmQw3MUAR)
 
-[![English](https://img.shields.io/badge/Language-English-blue.svg?style=for-the-badge)](README.md)
-[![Türkçe](https://img.shields.io/badge/Dil-T%C3%BCrk%C3%A7e-red.svg?style=for-the-badge)](README.tr.md)
+<br>
+
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux" height="38"></a>
+
+<a href="https://snapcraft.io/multron-download-manager"><img src="https://snapcraft.io/en/dark/install.svg" alt="Get it from the Snap Store" height="46"></a>&nbsp;
+<a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src="https://img.shields.io/badge/Firefox-Get_the_add--on-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Get the Firefox add-on" height="38"></a>&nbsp;
+<a href="#stores-and-package-managers"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-install-2b2b2b?style=for-the-badge" alt="Package managers" height="38"></a>
+
+**English** · [Türkçe](README.tr.md)
+
+<br>
+
+<img src="docs/screenshots/downloads-dark.png" alt="Multron Download Manager: the download list with the live connection view" width="900" />
+
+<br>
+
+**[Install](#install)** &nbsp;·&nbsp; **[Features](#features)** &nbsp;·&nbsp; **[Browser extension](#browser-extension)** &nbsp;·&nbsp; **[Security & privacy](#security--privacy)** &nbsp;·&nbsp; **[Under the hood](#under-the-hood)** &nbsp;·&nbsp; **[For developers](#for-developers)** &nbsp;·&nbsp; **[Translating](#translating)** &nbsp;·&nbsp; **[License](#license)**
 
 </div>
 
----
-
-<div align="center">
-  <a href="https://www.youtube.com/watch?v=PWFvtYX3gwo" target="_blank"><img src=".github/assets/DownloadManager_Preview_EN.webp" width="700" alt="Setup and overview video"></a>
-  <p><i>Click an image to watch the full video on YouTube.</i></p>
-</div>
-
----
-
-<div align="center">
-
-## Contents
+<br>
 
 <table>
   <tr>
-    <td align="left">
-      <a href="#screenshots"><img src="https://img.shields.io/badge/01-Screenshots-000000?style=for-the-badge" alt="Screenshots" /></a><br>
-      <a href="#features"><img src="https://img.shields.io/badge/02-Features-1F2228?style=for-the-badge" alt="Features" /></a><br>
-      <a href="#install"><img src="https://img.shields.io/badge/03-Install-000000?style=for-the-badge" alt="Install" /></a><br>
-      <a href="#package-managers"><img src="https://img.shields.io/badge/04-Package_Managers-1F2228?style=for-the-badge" alt="Package Managers" /></a><br>
-      <a href="#browser-extension"><img src="https://img.shields.io/badge/05-Browser_Extension-000000?style=for-the-badge" alt="Browser Extension" /></a><br>
-      <a href="#how-the-download-engine-works"><img src="https://img.shields.io/badge/06-Download_Engine-1F2228?style=for-the-badge" alt="How the download engine works" /></a><br>
-      <a href="#supported-sources"><img src="https://img.shields.io/badge/07-Supported_Sources-000000?style=for-the-badge" alt="Supported Sources" /></a><br>
-      <a href="#torrents"><img src="https://img.shields.io/badge/08-Torrents-1F2228?style=for-the-badge" alt="Torrents" /></a><br>
-      <a href="#sha-256-verification"><img src="https://img.shields.io/badge/09-SHA--256_Verification-000000?style=for-the-badge" alt="SHA-256 Verification" /></a><br>
-      <a href="#settings-overview"><img src="https://img.shields.io/badge/10-Settings_Overview-1F2228?style=for-the-badge" alt="Settings Overview" /></a><br>
-      <a href="#building-from-source"><img src="https://img.shields.io/badge/11-Building_from_Source-000000?style=for-the-badge" alt="Building from Source" /></a><br>
-      <a href="#releasing"><img src="https://img.shields.io/badge/12-Releasing-1F2228?style=for-the-badge" alt="Releasing" /></a><br>
-      <a href="#project-structure"><img src="https://img.shields.io/badge/13-Project_Structure-000000?style=for-the-badge" alt="Project Structure" /></a><br>
-      <a href="#translating"><img src="https://img.shields.io/badge/14-Translating-1F2228?style=for-the-badge" alt="Translating" /></a><br>
-      <a href="#security--privacy"><img src="https://img.shields.io/badge/15-Security_%26_Privacy-000000?style=for-the-badge" alt="Security & Privacy" /></a><br>
-      <a href="#license"><img src="https://img.shields.io/badge/16-License-1F2228?style=for-the-badge" alt="License" /></a>
+    <td width="33%" valign="top">
+      <h3>⚡ Fast</h3>
+      Every file is split across 8 connections by default (up to 64). Connections that finish early take over the slowest parts, stalled ones are reopened, and downloads continue after a pause, a crash or a network change.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🎬 Every video</h3>
+      YouTube, Instagram, X, TikTok, Reddit, Twitch, SoundCloud and 1,800+ other sites, in every quality up to 12K, as MP4, MKV, WebM or MOV, or audio only in MP3, FLAC and more — with the size of each quality shown first.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🧲 Torrents built in</h3>
+      Magnet links and .torrent files, file selection, torrent search, RSS feeds, seeding rules, IP filters, watch while downloading and a detailed view of trackers, peers and pieces.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🧩 Browser extension</h3>
+      Takes over browser downloads in Chrome, Edge, Brave, Opera, Vivaldi and Firefox, puts a download button on videos and collects every file on a page in one click.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🛡️ Safe by default</h3>
+      SHA-256 checks, the SmartScreen / Gatekeeper mark, a question before downloaded programs start, an optional Multron Cloud malware scan, and updates that are installed only when their signature checks out.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🎨 Made to fit you</h3>
+      Light and dark themes, nine accent colours or your own, Mica and Acrylic, background images, automatic extraction of every common archive and 35 languages.
     </td>
   </tr>
 </table>
 
-</div>
-
----
-
 ## Screenshots
-
----
-</div>
-
-<p align="center">
-  <img src="docs/screenshots/downloads-dark.png" alt="Multron Download Manager: downloads list with the live 32-connection segment view" width="900" />
-</p>
----
 
 | | |
 |---|---|
@@ -99,89 +84,30 @@
 | <img src="docs/screenshots/downloads-light-tr.png" alt="The app in Turkish with the light theme" /> | |
 | **35 languages** — follows the system language (Turkish shown here). | |
 
-
----
-
-## Features
-
-**Speed**
-- **Multi-connection downloads** — every file is split into parallel byte ranges, **8 connections by default**, adjustable from 1 to 64 globally or per download, even while it is running.
-- **Work stealing by speed** — when a connection finishes its range it takes over part of the range that would take longest to finish. The split follows each connection's measured speed: a slow connection keeps only what it can finish in about a second and a fast one takes the rest, so all connections stay busy until the last byte and slow mirrors never hold a download back.
-- **Stalled connections are replaced** — a connection that receives nothing for 3 seconds while the others keep downloading is reopened from where it stopped, instead of waiting for the 30-second timeout.
-- **Direct-to-disk writes** — the file is pre-allocated (sparse on NTFS, so there are no zero-fill stalls; real space reservation with `fallocate` / `F_PREALLOCATE` on Linux and macOS) and every connection writes straight to its final offset. There is no merge step: when the last byte lands, the file is done.
-- **Disk space check** — a download that does not fit on the drive stops before it starts, with a clear message, instead of failing near the end.
-- **Safe resume** — the server's ETag / Last-Modified is stored and sent with `If-Range` on every range request. If the file changed on the server, Multron Download Manager starts over instead of mixing two versions; every range response is also checked against the requested offset and total size.
-- **One TCP connection per range** — HTTP/1.1 is forced for downloads so ranges are not squeezed into a single HTTP/2 socket.
-- Resume after pause, crash or restart; automatic retries with back-off; per-download and global speed limits (unlimited by default).
-- **Survives network changes** — when the connection drops (turning a VPN or GoodbyeDPI on or off, Wi-Fi switching), the download shows *Waiting for the network*, waits until the site is reachable again and continues with fresh links (*Reconnecting*). Video streams whose pieces arrive broken are thrown away and fetched again instead of failing with an FFmpeg error.
-
-**Adding downloads (JDownloader-style)**
-- **Link grabber** — turn on *Settings → Files → Link grabber* and every link you copy (http, https and magnet, also several at once) is collected; a bar at the bottom of the window opens them in a picker where you choose what to download. Links already in the list are skipped. Off by default.
-- **Several links at once** — *Add several links at once…* in the new download window takes one link per line, and a number range such as `file[01-20].zip` adds every number (zeros kept, up to 1,000 links).
-- **Remembers your choices** — *Remember this folder for the next downloads* under *Save to* keeps the folder you pick until you untick it, the *When finished* tab can keep opening the file, opening its folder and closing the window for the next downloads, and videos can keep the quality and format you chose. *Settings → Browser Integration → Download window* shows what is remembered, with a *Forget* button.
-- **Single files from inside an archive** — for a ZIP (also `.jar`, `.apk`, `.docx`, `.epub` and other ZIP-based files), ISO 9660 or UDF disc image, TAR, 7z or RAR on a server that allows partial downloads, *Browse archive contents* in the new download window lists the files inside (folders, sizes, dates, search, check boxes) by reading only the archive's index. Each file you tick becomes a download of its own that fetches just that file's bytes with the multi-connection engine and unpacks it (Deflate, Deflate64, LZMA/LZMA2, PPMd), optionally keeping its folders. Files that cannot be taken out on their own — encrypted, compressed RAR, files in a solid 7z block (shown with the size of the block they need), or stream-compressed archives such as `.tar.gz` — are marked, and the whole archive can still be downloaded as usual.
-- **Hosts that ask you to wait** — on HTTP 429 or 503 the download waits as long as the site asks (`Retry-After`, up to 15 minutes) with a countdown, then continues by itself.
-- **Expired links are renewed** — when a link ends with HTTP 403 or 410, the download asks the site for a fresh link (*Refreshing the link*) and continues where it stopped.
-- **Ask before every download** — *Settings → Browser Integration → Ask before every download* opens a small window of its own for every download from the browser, separate from the main window. You change the folder, file name, quality or SHA-256 there, and the download then runs in that window while it also appears in the main list: a live speed graph, time left, average and peak speed, the parts of a split download, and the number of connections, which you can change while it runs.
-
-**Queue & speed control**
-- **Sequential mode** — one click on **Parallel / One at a time** in the toolbar downloads files one after another instead of side by side.
-- **Reorder the queue** — every queued download shows its place (`#1`, `#2`…); the ↑ / ↓ buttons move it (double-click: to the top / bottom).
-- **Per-download speed limit** — the gauge button on a download offers Unlimited, 256 KB/s, 512 KB/s, 1, 2, 5 or 10 MB/s, so you can split your bandwidth between downloads. A limited download shows a `≤ 1 MB/s` badge.
-
-**Managing the list**
-- **No accidental duplicates** — adding a link or torrent that is already in the list opens a system warning first that asks whether it should be downloaded again, with *Show existing* to jump to it.
-- **Select several downloads** — Ctrl+click (⌘+click on macOS) picks single downloads, Shift+click picks a range and Ctrl+A picks everything in the current view. A bar above the list then offers *Pause*, *Resume* and *Remove* for all of them; **Delete** removes the selection and **Esc** clears it.
-- **Category folders in your language, and your own categories** — *Sort into category folders* names the folders in the app language (for example *Видео* in Russian) and asks whether to rename them when you change the language; downloads in them move along. Each category can have its own folder, and your own categories (for example *E-books* for `epub mobi`) get their own folder too.
-- **A sidebar that shows only what you use** — drag items between groups, make your own groups, and with the eye button at the bottom hide whole groups (Sources, Categories, Tools, Tags), single items in them or the status entries at the top. While editing, hidden ones stay faded so you can show them again; *All Downloads* always stays. Right-clicking an item, a group or a status entry opens a menu to open it, move it up or down or to another group, edit a category, collapse or reorder a group, add a category or group, or remove it from the sidebar; *Settings → Appearance* can turn this menu off.
-- **Delete files by default** — an option ticks *Also delete the downloaded files* in the remove window by default.
-- **Clear the list** — the ✓ button in the toolbar opens *Clear finished*, *Clear failed* and *Clear all…*. Removing several downloads asks once and can delete the downloaded files too.
-- **Deleting from disk is thorough** — unfinished media downloads also lose yt-dlp's temporary pieces (`.part`, fragments, separate video and audio streams), and a file that is still open in another program or being scanned is retried for a few seconds. If it still cannot be deleted, Multron Download Manager says which file is left.
-
-**Everything in one app**
-- Direct HTTP/HTTPS downloads with queueing (configurable number of simultaneous downloads).
-- Media downloads through **yt-dlp** — YouTube (incl. Shorts & playlists), Reddit, Instagram, X/Twitter, TikTok, Facebook, Vimeo, Twitch, SoundCloud and many more. Pick 4K / 1080p / 720p / … or audio-only MP3/M4A.
-  - YouTube is downloaded **without your browser cookies** first, because YouTube rejects copied session cookies ("The page needs to be reloaded"). The cookies are used only when YouTube asks to sign in (age-restricted, private or members-only videos). Other sites use the cookies first and retry without them if the site rejects them.
-  - The real video title is shown right away, even when the page only says "YouTube".
-  - **MP4 plays everywhere** — with the MP4 container, *Best quality* picks H.264 video and AAC audio (on YouTube usually up to 1080p), which every player and Windows Films & TV can show. YouTube offers 1440p and 4K only as VP9/AV1; pick those resolutions explicitly to get them (they need a player with VP9/AV1 support, or MKV).
-- Share-link resolvers for **Google Drive** (incl. large-file confirmation and Docs/Sheets/Slides export), **MEGA** (decrypted on the fly with AES-128-CTR), **Dropbox**, **MediaFire**, **Pixeldrain** and **GitHub**.
-- **Torrent search** — searches Torrents-CSV, the Internet Archive, RuTor, RuTracker and NNM-Club (the last two through your browser session) and sites you add (any RSS, Atom or Torznab search address with `{query}`, for example Jackett or Prowlarr) at once, with seeders, leechers, size and date.
-- A built-in **BitTorrent client** (librqbit): magnet links, .torrent files, file selection, DHT, uTP, UPnP, LSD, trackers, seeding rules, IP filters, SOCKS5 proxy and a BiglyBT-style detail view (Speed, Files, Options, Sources, Peers, Pieces, Info, Privacy, Log).
-- **SHA-256 verification** — optionally asks for the expected hash of every file and verifies it automatically when the download finishes.
-
-**Appearance**
-- **Light and dark themes**, or **Match the system theme** (follows Windows, macOS and Linux and switches with them). The sun/moon button in the toolbar switches manually.
-- **Nine accent colors and your own** — Blue (default), Cyan, Green, Orange, Purple, Red, Pink, Teal and Gray, or any color with *Custom color* — used for buttons, progress bars and the tint of transparent backgrounds.
-- **Glass effect** (on by default) — cards, buttons and fields get a soft sheen and a light top edge, like Multron Win Cleaner.
-- **Transparency effects** with three strengths (Light, Medium, Strong): **Acrylic** or **Mica** on Windows 11, Blur on Windows 10, vibrancy on macOS. Linux keeps solid backgrounds; theme and colors still apply.
-- **Brightness** — a slider for the light and one for the dark theme makes the backgrounds darker or lighter, for example when the light theme is too bright for your screen; text keeps its contrast.
-- **Background image** — your own picture behind the window, or one of five built-in backgrounds (photos by Karem Adem on [Unsplash](https://unsplash.com/license)), with panel opacity and a blur you can turn off or set from 1 to 30 px.
-
-**Safety**
-- **Security level** — a slider like Windows' User Account Control at the top of *Settings → Security*: Basic, Standard (default), High or Strict, which set all the security options at once, together with the protections in other sections (app and yt-dlp updates, checksum checks from the download page, Multron Cloud threat blocking, quarantine and re-checks; from Standard on asking before browser downloads, from High on removing saved browser cookies when the app closes, and in Strict no automatic unpacking of archives); changing one yourself shows *Custom*. High also refuses programs from `http://` links and local network links sent by the browser, Strict also refuses every `http://` link and asks before any downloaded file opens.
-- **SmartScreen / Gatekeeper** — finished files get the "downloaded from the internet" mark, so the system checks them when they are opened, and the download shows a **SmartScreen** (or **Gatekeeper**) badge; when your antivirus blocks or removes a download, it is flagged with a warning. See [Security & privacy](#security--privacy).
-- **Cloud-based malware protection with Multron Cloud (testing)** — every finished download has a **Scan for malware** button that checks it in the cloud, separately from your antivirus, with its own **Multron Cloud** badge. Automatic scanning of finished programs and scripts is on by default; the agreement is asked once, when Multron Download Manager starts, and declining it turns automatic scanning off. You pick which file types it checks (programs and scripts by default, or all files).
-- **Your own category for a download** — drag downloads (any status, also several selected ones) onto a category in the sidebar, or use the *Tags & notes* tab or *Category…*; a download can be shown in any category (built-in or your own) regardless of its file type. It stays there until you choose another one or *Back to automatic*; the file is not moved.
-- **Automatic extraction** — finished archives are unpacked by Multron Download Manager itself, without 7-Zip or WinRAR: ZIP, 7z, RAR/RAR5, tar and compressed files (`.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.lz`), split archives (`name.part1.rar`, `name.7z.001`, `name.zip.001`) and archives larger than 50 GB. A progress bar shows the percentage, size, number of files, speed, time left and the file being unpacked; free disk space is checked first, saved archive passwords are tried one by one, and archive bombs are stopped.
-- **Password-protected archives** — when a ZIP or 7z archive is locked, Multron Download Manager asks for its password, unpacks it in a private folder and scans the files inside.
-- **Clear scan results** — each download shows its Multron Cloud result (for example *Multron Cloud: not scanned*), and *Blocked by your antivirus* when your antivirus stopped it; click a badge to see why a file was not scanned, or what was found.
-- **Download and scan notices** — Multron Download Manager's own cards pop up in the corner of the screen, above other windows and also while the app is in the background or minimized, when a download starts, finishes (with *Open* and *Show in folder*) or fails, when the Multron Cloud scan of a download finishes, and when your antivirus blocks a download. They do not depend on the Windows, macOS or Linux notification settings. Both kinds can be turned off in *Settings → Startup & Shutdown*; *Also show notices inside the window* shows them inside the window instead while it is in front.
-- **No accidental program starts** — double-clicking a downloaded program or pressing its open button asks before starting it, showing the file, where it came from, its Multron Cloud result and whether SmartScreen will check it, with *Scan first* for files that were not scanned yet, unless you turn that off. When you open it from the download window or a notification, the download window closes and the question appears in a small window of its own, without bringing up the main window.
-
-**Desktop integration**
-- Runs in the **background** with a tray icon; closing the window keeps downloads, seeding and the browser bridge alive.
-- **Portable Windows version** — extract the portable zip anywhere (also a USB stick); settings and the download list stay in its `data` folder, and it updates itself in place.
-- **Start with the system** — *Start with Windows*, *Open at login* on macOS (Login Items) or an autostart entry on Linux (GNOME, KDE, Xfce…), starting hidden in the tray.
-- **Progress on the taskbar** — while files download, the Multron Download Manager button on the Windows taskbar (the Dock icon on macOS) fills with the overall progress and gets a spinning ring in its bottom-right corner (in your accent color); the tray icon gets the same ring and its tooltip shows the percentage and speed. When a download finishes, fails or a threat is found while Multron Download Manager is in the background, its taskbar button flashes.
-- Notifications, drag & drop of .torrent files, paste a link anywhere to add it.
-- **Mandatory updates** — when Multron Download Manager starts it checks GitHub Releases; if a new version exists it shows *Updating Multron Download Manager to x.y.z* with the download progress, checks the release's signed `update.json` and the file's SHA-256 (see [How updates are verified](#how-updates-are-verified)), installs it and restarts before the app can be used. Without an internet connection Multron Download Manager starts normally and tries again next time; if the download fails three times it lets you continue and retries at the next start. Releases found while Multron Download Manager runs are downloaded in the background and installed when it quits. Development builds never update themselves.
-- **Updates in one place** — *Settings → Updates & About* lists the app, yt-dlp, FFmpeg, Deno, the browser extension and the IP filter list with what each is for, the installed and newest version and its state (up to date, update available, not installed, from your system). Each one has its own *Update automatically* switch and an *Update now* button, and the page checks again whenever you open it.
-- **Community links** — the Discord and Patreon buttons in *Settings → Updates & About* open the [Multron Download Manager Discord server](https://discord.gg/xXmQw3MUAR) and [Multron Download Manager on Patreon](https://www.patreon.com/cw/multron).
-- **Languages from language files** — follows the Windows / macOS / Linux language by default (English when there is no translation) — 35 languages: English, Turkish, German, French, Spanish, Italian, Portuguese (Brazil), Russian, Japanese, Chinese (Simplified), Chinese (Traditional), Korean, Polish, Dutch, Ukrainian, Czech, Swedish, Romanian, Hungarian, Greek, Indonesian, Vietnamese, Thai, Hindi, Bengali, Malay, Danish, Finnish, Norwegian (Bokmål), Bulgarian, Slovak, Croatian, Serbian, Lithuanian and Catalan; a language can also be picked by hand. Translations are plain `lang/<code>.ini` files next to the program, so a language can be added without rebuilding (see [Translating](#translating)).
-
----
+<div align="center">
+  <a href="https://www.youtube.com/watch?v=PWFvtYX3gwo"><img src=".github/assets/DownloadManager_Preview_EN.webp" width="700" alt="Setup and overview video"></a>
+  <br>
+  <sub>▶ Click the image to watch the setup and overview video on YouTube.</sub>
+</div>
 
 ## Install
+
+A store or package manager is the easiest way: it installs Multron Download Manager in one step and keeps it up to date. The direct downloads update themselves too.
+
+### Stores and package managers
+
+| | Where | Install with |
+| :---: | --- | --- |
+| 🪟 | **Windows — winget** | `winget install MultronCommunity.MultronDownloadManager` |
+| 🪟 | **Windows — [Scoop](https://github.com/Multron-Community/scoop-bucket)** | `scoop bucket add multron https://github.com/Multron-Community/scoop-bucket`<br>`scoop install multron/multron-download-manager` |
+| <img src="https://cdn.simpleicons.org/chocolatey/80B5E3" width="20" alt=""> | **Windows — [Chocolatey](https://community.chocolatey.org/packages/multron-download-manager)** | `choco install multron-download-manager` |
+| <img src="https://cdn.simpleicons.org/homebrew/FBB040" width="20" alt=""> | **macOS — [Homebrew](https://github.com/Multron-Community/homebrew-tap)** | `brew tap multron-community/tap`<br>`brew trust multron-community/tap`<br>`brew install --cask multron-download-manager` |
+| <img src="https://cdn.simpleicons.org/snapcraft/82BEA0" width="20" alt=""> | **Linux — [Snap Store](https://snapcraft.io/multron-download-manager)** | `sudo snap install multron-download-manager` |
+| <img src="https://cdn.simpleicons.org/flathub/4A86CF" width="20" alt=""> | **Linux — Flathub** *(coming soon)* | `flatpak install flathub io.github.Multron_Community.MultronDownloadManager` |
+
+In the Snap and Flatpak versions, updates come from the Snap Store and Flathub instead of the app itself.
+
+### Direct downloads
 
 Download the file for your system from the [latest release](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest). Every release contains all platforms:
 
@@ -198,6 +124,9 @@ Download the file for your system from the [latest release](https://github.com/M
 | Ubuntu 22.04+ / Linux Mint 21+ / any Linux with glibc 2.35+ | `*_amd64.AppImage` (or `*_aarch64.AppImage`) | `chmod +x <file>.AppImage && ./<file>.AppImage` |
 | Browser extension | `multron-browser-extension-chromium-v<version>.zip` (Chrome, Edge, Brave, Opera, Vivaldi). Firefox: [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/multron-download-manager/), or the signed `multron-browser-extension-firefox-v<version>.xpi` (installs permanently) / `-firefox-v<version>.zip` | See [Browser extension](#browser-extension). |
 
+<details>
+<summary><b>Checking a download, notes for Linux and macOS, and the helper tools (yt-dlp, FFmpeg, Deno)</b></summary>
+
 Every release has a signed `update.json` that lists the SHA-256 of each file. Check a download with `node scripts/verify-update.mjs update.json update.json.sig <file>` from this repository, or check where it was built with `gh attestation verify <file> --repo Multron-Community/Multron-Download-Manager` (see [How updates are verified](#how-updates-are-verified)).
 
 > **Linux:** every package is built on the distribution it is meant for. The plain `.deb` and the AppImage are built on Ubuntu 22.04, so they run on glibc 2.35 or newer: Ubuntu 22.04+, Linux Mint 21+, Debian 13+ and most other distributions from 2022 on. Debian 12 (bookworm) and LMDE 6 have their own `.deb` built on Debian 12, Fedora has its own `.rpm` built on Fedora 43, and openSUSE has its own `.rpm` built on Leap 16 (it also runs on Tumbleweed). Automatic updates keep each installation on the package built for its distribution. Releases older than Ubuntu 22.04 and Linux Mint 21 are not supported.
@@ -213,63 +142,116 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 - **Deno** (the JavaScript runtime yt-dlp needs to answer YouTube's speed check; without it YouTube slows downloads to about 100 KB/s) is installed automatically the first time you download a YouTube video, on Windows (x86_64), macOS and Linux (x86_64 and ARM64). A Deno already on your system is used instead. It is kept up to date with yt-dlp and FFmpeg.
 - They are downloaded with the same multi-connection engine as your files. While FFmpeg installs, the download shows its own status (`FFmpeg: 61 MB / 142 MB · Installing FFmpeg · 43%`, then *Extracting FFmpeg*), and pause or remove stops the install. If the install fails, a warning says why and the video is saved in a lower quality.
 
----
+</details>
 
-## Package Managers
+## Features
 
-[![Homebrew](https://img.shields.io/badge/Homebrew-macOS-FBB040?style=flat-square&logo=homebrew&logoColor=white)](https://github.com/Multron-Community/homebrew-tap)
-[![Winget](https://img.shields.io/badge/Winget-Windows-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/microsoft/winget-pkgs)
-[![Scoop](https://img.shields.io/badge/Scoop-Windows-4B8BBE?style=flat-square&logo=scoop&logoColor=white)](https://github.com/Multron-Community/scoop-bucket)
-[![Chocolatey](https://img.shields.io/badge/Chocolatey-Windows-80B5E3?style=flat-square&logo=chocolatey&logoColor=white)](https://community.chocolatey.org/packages/multron-download-manager)
-[![Snap Store](https://img.shields.io/badge/Snap_Store-Linux-82BEA0?style=flat-square&logo=snapcraft&logoColor=white)](https://snapcraft.io/multron-download-manager)
-[![Flathub](https://img.shields.io/badge/Flathub-Linux-4A86CF?style=flat-square&logo=flathub&logoColor=white)](https://flathub.org/apps/io.github.Multron_Community.MultronDownloadManager)
+<details open>
+<summary><b>Speed</b></summary>
 
-**macOS (Homebrew):**
+- **Multi-connection downloads** — every file is split into parallel byte ranges, **8 connections by default**, adjustable from 1 to 64 globally or per download, even while it is running.
+- **Work stealing by speed** — when a connection finishes its range it takes over part of the range that would take longest to finish. The split follows each connection's measured speed: a slow connection keeps only what it can finish in about a second and a fast one takes the rest, so all connections stay busy until the last byte and slow mirrors never hold a download back.
+- **Stalled connections are replaced** — a connection that receives nothing for 3 seconds while the others keep downloading is reopened from where it stopped, instead of waiting for the 30-second timeout.
+- **Direct-to-disk writes** — the file is pre-allocated (sparse on NTFS, so there are no zero-fill stalls; real space reservation with `fallocate` / `F_PREALLOCATE` on Linux and macOS) and every connection writes straight to its final offset. There is no merge step: when the last byte lands, the file is done.
+- **Disk space check** — a download that does not fit on the drive stops before it starts, with a clear message, instead of failing near the end.
+- **Safe resume** — the server's ETag / Last-Modified is stored and sent with `If-Range` on every range request. If the file changed on the server, Multron Download Manager starts over instead of mixing two versions; every range response is also checked against the requested offset and total size.
+- **One TCP connection per range** — HTTP/1.1 is forced for downloads so ranges are not squeezed into a single HTTP/2 socket.
+- Resume after pause, crash or restart; automatic retries with back-off; per-download and global speed limits (unlimited by default).
+- **Survives network changes** — when the connection drops (turning a VPN or GoodbyeDPI on or off, Wi-Fi switching), the download shows *Waiting for the network*, waits until the site is reachable again and continues with fresh links (*Reconnecting*). Video streams whose pieces arrive broken are thrown away and fetched again instead of failing with an FFmpeg error.
 
-```bash
-brew tap multron-community/tap
-brew trust multron-community/tap
-brew install --cask multron-download-manager
-```
+</details>
 
-**Windows (Winget):**
+<details>
+<summary><b>Adding downloads (JDownloader-style)</b></summary>
 
-```powershell
-winget install MultronCommunity.MultronDownloadManager
-```
+- **Link grabber** — turn on *Settings → Files → Link grabber* and every link you copy (http, https and magnet, also several at once) is collected; a bar at the bottom of the window opens them in a picker where you choose what to download. Links already in the list are skipped. Off by default.
+- **Several links at once** — *Add several links at once…* in the new download window takes one link per line, and a number range such as `file[01-20].zip` adds every number (zeros kept, up to 1,000 links).
+- **Remembers your choices** — *Remember this folder for the next downloads* under *Save to* keeps the folder you pick until you untick it, the *When finished* tab can keep opening the file, opening its folder and closing the window for the next downloads, and videos can keep the quality and format you chose. *Settings → Browser Integration → Download window* shows what is remembered, with a *Forget* button.
+- **Single files from inside an archive** — for a ZIP (also `.jar`, `.apk`, `.docx`, `.epub` and other ZIP-based files), ISO 9660 or UDF disc image, TAR, 7z or RAR on a server that allows partial downloads, *Browse archive contents* in the new download window lists the files inside (folders, sizes, dates, search, check boxes) by reading only the archive's index. Each file you tick becomes a download of its own that fetches just that file's bytes with the multi-connection engine and unpacks it (Deflate, Deflate64, LZMA/LZMA2, PPMd), optionally keeping its folders. Files that cannot be taken out on their own — encrypted, compressed RAR, files in a solid 7z block (shown with the size of the block they need), or stream-compressed archives such as `.tar.gz` — are marked, and the whole archive can still be downloaded as usual.
+- **Hosts that ask you to wait** — on HTTP 429 or 503 the download waits as long as the site asks (`Retry-After`, up to 15 minutes) with a countdown, then continues by itself.
+- **Expired links are renewed** — when a link ends with HTTP 403 or 410, the download asks the site for a fresh link (*Refreshing the link*) and continues where it stopped.
+- **Ask before every download** — *Settings → Browser Integration → Ask before every download* opens a small window of its own for every download from the browser, separate from the main window. You change the folder, file name, quality or SHA-256 there, and the download then runs in that window while it also appears in the main list: a live speed graph, time left, average and peak speed, the parts of a split download, and the number of connections, which you can change while it runs.
 
-**Windows (Scoop):**
+</details>
 
-```powershell
-scoop bucket add multron https://github.com/Multron-Community/scoop-bucket
-scoop install multron/multron-download-manager
-```
+<details>
+<summary><b>Queue & speed control</b></summary>
 
-**Windows (Chocolatey):**
+- **Sequential mode** — one click on **Parallel / One at a time** in the toolbar downloads files one after another instead of side by side.
+- **Reorder the queue** — every queued download shows its place (`#1`, `#2`…); the ↑ / ↓ buttons move it (double-click: to the top / bottom).
+- **Per-download speed limit** — the gauge button on a download offers Unlimited, 256 KB/s, 512 KB/s, 1, 2, 5 or 10 MB/s, so you can split your bandwidth between downloads. A limited download shows a `≤ 1 MB/s` badge.
 
-```powershell
-choco install multron-download-manager
-```
+</details>
 
-**Linux (Snap)** — coming soon:
+<details>
+<summary><b>Managing the list</b></summary>
 
-```bash
-sudo snap install multron-download-manager
-```
+- **No accidental duplicates** — adding a link or torrent that is already in the list opens a system warning first that asks whether it should be downloaded again, with *Show existing* to jump to it.
+- **Select several downloads** — Ctrl+click (⌘+click on macOS) picks single downloads, Shift+click picks a range and Ctrl+A picks everything in the current view. A bar above the list then offers *Pause*, *Resume* and *Remove* for all of them; **Delete** removes the selection and **Esc** clears it.
+- **Category folders in your language, and your own categories** — *Sort into category folders* names the folders in the app language (for example *Видео* in Russian) and asks whether to rename them when you change the language; downloads in them move along. Each category can have its own folder, and your own categories (for example *E-books* for `epub mobi`) get their own folder too.
+- **A sidebar that shows only what you use** — drag items between groups, make your own groups, and with the eye button at the bottom hide whole groups (Sources, Categories, Tools, Tags), single items in them or the status entries at the top. While editing, hidden ones stay faded so you can show them again; *All Downloads* always stays. Right-clicking an item, a group or a status entry opens a menu to open it, move it up or down or to another group, edit a category, collapse or reorder a group, add a category or group, or remove it from the sidebar; *Settings → Appearance* can turn this menu off.
+- **Delete files by default** — an option ticks *Also delete the downloaded files* in the remove window by default.
+- **Clear the list** — the ✓ button in the toolbar opens *Clear finished*, *Clear failed* and *Clear all…*. Removing several downloads asks once and can delete the downloaded files too.
+- **Deleting from disk is thorough** — unfinished media downloads also lose yt-dlp's temporary pieces (`.part`, fragments, separate video and audio streams), and a file that is still open in another program or being scanned is retried for a few seconds. If it still cannot be deleted, Multron Download Manager says which file is left.
 
-[![Get it from the Snap Store](https://snapcraft.io/en/dark/install.svg)](https://snapcraft.io/multron-download-manager)
+</details>
 
-**Linux (Flathub)** — coming soon:
+<details>
+<summary><b>Everything in one app</b></summary>
 
-```bash
-flatpak install flathub io.github.Multron_Community.MultronDownloadManager
-```
+- Direct HTTP/HTTPS downloads with queueing (configurable number of simultaneous downloads).
+- Media downloads through **yt-dlp** — YouTube (incl. Shorts & playlists), Reddit, Instagram, X/Twitter, TikTok, Facebook, Vimeo, Twitch, SoundCloud and many more. Pick 4K / 1080p / 720p / … or audio-only MP3/M4A.
+  - YouTube is downloaded **without your browser cookies** first, because YouTube rejects copied session cookies ("The page needs to be reloaded"). The cookies are used only when YouTube asks to sign in (age-restricted, private or members-only videos). Other sites use the cookies first and retry without them if the site rejects them.
+  - The real video title is shown right away, even when the page only says "YouTube".
+  - **MP4 plays everywhere** — with the MP4 container, *Best quality* picks H.264 video and AAC audio (on YouTube usually up to 1080p), which every player and Windows Films & TV can show. YouTube offers 1440p and 4K only as VP9/AV1; pick those resolutions explicitly to get them (they need a player with VP9/AV1 support, or MKV).
+- Share-link resolvers for **Google Drive** (incl. large-file confirmation and Docs/Sheets/Slides export), **MEGA** (decrypted on the fly with AES-128-CTR), **Dropbox**, **MediaFire**, **Pixeldrain** and **GitHub**.
+- **Torrent search** — searches Torrents-CSV, the Internet Archive, RuTor, RuTracker and NNM-Club (the last two through your browser session) and sites you add (any RSS, Atom or Torznab search address with `{query}`, for example Jackett or Prowlarr) at once, with seeders, leechers, size and date.
+- A built-in **BitTorrent client** (librqbit): magnet links, .torrent files, file selection, DHT, uTP, UPnP, LSD, trackers, seeding rules, IP filters, SOCKS5 proxy and a BiglyBT-style detail view (Speed, Files, Options, Sources, Peers, Pieces, Info, Privacy, Log).
+- **SHA-256 verification** — optionally asks for the expected hash of every file and verifies it automatically when the download finishes.
 
-[![Get it on Flathub](https://flathub.org/api/badge?locale=en)](https://flathub.org/apps/io.github.Multron_Community.MultronDownloadManager)
+</details>
 
-In the Snap and Flatpak versions, updates come from the Snap Store and Flathub instead of the app itself.
+<details>
+<summary><b>Appearance</b></summary>
 
----
+- **Light and dark themes**, or **Match the system theme** (follows Windows, macOS and Linux and switches with them). The sun/moon button in the toolbar switches manually.
+- **Nine accent colors and your own** — Blue (default), Cyan, Green, Orange, Purple, Red, Pink, Teal and Gray, or any color with *Custom color* — used for buttons, progress bars and the tint of transparent backgrounds.
+- **Glass effect** (on by default) — cards, buttons and fields get a soft sheen and a light top edge, like Multron Win Cleaner.
+- **Transparency effects** with three strengths (Light, Medium, Strong): **Acrylic** or **Mica** on Windows 11, Blur on Windows 10, vibrancy on macOS. Linux keeps solid backgrounds; theme and colors still apply.
+- **Brightness** — a slider for the light and one for the dark theme makes the backgrounds darker or lighter, for example when the light theme is too bright for your screen; text keeps its contrast.
+- **Background image** — your own picture behind the window, or one of five built-in backgrounds (photos by Karem Adem on [Unsplash](https://unsplash.com/license)), with panel opacity and a blur you can turn off or set from 1 to 30 px.
+
+</details>
+
+<details>
+<summary><b>Safety</b></summary>
+
+- **Security level** — a slider like Windows' User Account Control at the top of *Settings → Security*: Basic, Standard (default), High or Strict, which set all the security options at once, together with the protections in other sections (app and yt-dlp updates, checksum checks from the download page, Multron Cloud threat blocking, quarantine and re-checks; from Standard on asking before browser downloads, from High on removing saved browser cookies when the app closes, and in Strict no automatic unpacking of archives); changing one yourself shows *Custom*. High also refuses programs from `http://` links and local network links sent by the browser, Strict also refuses every `http://` link and asks before any downloaded file opens.
+- **SmartScreen / Gatekeeper** — finished files get the "downloaded from the internet" mark, so the system checks them when they are opened, and the download shows a **SmartScreen** (or **Gatekeeper**) badge; when your antivirus blocks or removes a download, it is flagged with a warning. See [Security & privacy](#security--privacy).
+- **Cloud-based malware protection with Multron Cloud (testing)** — every finished download has a **Scan for malware** button that checks it in the cloud, separately from your antivirus, with its own **Multron Cloud** badge. Automatic scanning of finished programs and scripts is on by default; the agreement is asked once, when Multron Download Manager starts, and declining it turns automatic scanning off. You pick which file types it checks (programs and scripts by default, or all files).
+- **Your own category for a download** — drag downloads (any status, also several selected ones) onto a category in the sidebar, or use the *Tags & notes* tab or *Category…*; a download can be shown in any category (built-in or your own) regardless of its file type. It stays there until you choose another one or *Back to automatic*; the file is not moved.
+- **Automatic extraction** — finished archives are unpacked by Multron Download Manager itself, without 7-Zip or WinRAR: ZIP, 7z, RAR/RAR5, tar and compressed files (`.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.lz`), split archives (`name.part1.rar`, `name.7z.001`, `name.zip.001`) and archives larger than 50 GB. A progress bar shows the percentage, size, number of files, speed, time left and the file being unpacked; free disk space is checked first, saved archive passwords are tried one by one, and archive bombs are stopped.
+- **Password-protected archives** — when a ZIP or 7z archive is locked, Multron Download Manager asks for its password, unpacks it in a private folder and scans the files inside.
+- **Clear scan results** — each download shows its Multron Cloud result (for example *Multron Cloud: not scanned*), and *Blocked by your antivirus* when your antivirus stopped it; click a badge to see why a file was not scanned, or what was found.
+- **Download and scan notices** — Multron Download Manager's own cards pop up in the corner of the screen, above other windows and also while the app is in the background or minimized, when a download starts, finishes (with *Open* and *Show in folder*) or fails, when the Multron Cloud scan of a download finishes, and when your antivirus blocks a download. They do not depend on the Windows, macOS or Linux notification settings. Both kinds can be turned off in *Settings → Startup & Shutdown*; *Also show notices inside the window* shows them inside the window instead while it is in front.
+- **No accidental program starts** — double-clicking a downloaded program or pressing its open button asks before starting it, showing the file, where it came from, its Multron Cloud result and whether SmartScreen will check it, with *Scan first* for files that were not scanned yet, unless you turn that off. When you open it from the download window or a notification, the download window closes and the question appears in a small window of its own, without bringing up the main window.
+
+</details>
+
+<details>
+<summary><b>Desktop integration</b></summary>
+
+- Runs in the **background** with a tray icon; closing the window keeps downloads, seeding and the browser bridge alive.
+- **Portable Windows version** — extract the portable zip anywhere (also a USB stick); settings and the download list stay in its `data` folder, and it updates itself in place.
+- **Start with the system** — *Start with Windows*, *Open at login* on macOS (Login Items) or an autostart entry on Linux (GNOME, KDE, Xfce…), starting hidden in the tray.
+- **Progress on the taskbar** — while files download, the Multron Download Manager button on the Windows taskbar (the Dock icon on macOS) fills with the overall progress and gets a spinning ring in its bottom-right corner (in your accent color); the tray icon gets the same ring and its tooltip shows the percentage and speed. When a download finishes, fails or a threat is found while Multron Download Manager is in the background, its taskbar button flashes.
+- Notifications, drag & drop of .torrent files, paste a link anywhere to add it.
+- **Mandatory updates** — when Multron Download Manager starts it checks GitHub Releases; if a new version exists it shows *Updating Multron Download Manager to x.y.z* with the download progress, checks the release's signed `update.json` and the file's SHA-256 (see [How updates are verified](#how-updates-are-verified)), installs it and restarts before the app can be used. Without an internet connection Multron Download Manager starts normally and tries again next time; if the download fails three times it lets you continue and retries at the next start. Releases found while Multron Download Manager runs are downloaded in the background and installed when it quits. Development builds never update themselves.
+- **Updates in one place** — *Settings → Updates & About* lists the app, yt-dlp, FFmpeg, Deno, the browser extension and the IP filter list with what each is for, the installed and newest version and its state (up to date, update available, not installed, from your system). Each one has its own *Update automatically* switch and an *Update now* button, and the page checks again whenever you open it.
+- **Community links** — the Discord and Patreon buttons in *Settings → Updates & About* open the [Multron Download Manager Discord server](https://discord.gg/xXmQw3MUAR) and [Multron Download Manager on Patreon](https://www.patreon.com/cw/multron).
+- **Languages from language files** — follows the Windows / macOS / Linux language by default (English when there is no translation) — 35 languages: English, Turkish, German, French, Spanish, Italian, Portuguese (Brazil), Russian, Japanese, Chinese (Simplified), Chinese (Traditional), Korean, Polish, Dutch, Ukrainian, Czech, Swedish, Romanian, Hungarian, Greek, Indonesian, Vietnamese, Thai, Hindi, Bengali, Malay, Danish, Finnish, Norwegian (Bokmål), Bulgarian, Slovak, Croatian, Serbian, Lithuanian and Catalan; a language can also be picked by hand. Translations are plain `lang/<code>.ini` files next to the program, so a language can be added without rebuilding (see [Translating](#translating)).
+
+</details>
 
 ## Browser extension
 
@@ -295,7 +277,8 @@ The extension (any Chromium-based browser — Chrome, Edge, Brave, Opera, Vivald
 - Context menu: *Download link*, *Download video/audio from link*, *Download this media*, *Download video on this page*, *Download all from this page*, *Download selected link*.
 - Popup: connection status, quick quality picker for the current page, *Download all…* with a scroll depth, paste-a-link box and options (minimum file size, domains to skip, port).
 
-**Install — the setup assistant does most of it**
+<details>
+<summary><b>Install the extension — the setup assistant does most of it</b></summary>
 
 Click **Browser extension** in the sidebar (it also opens on the first start):
 
@@ -314,9 +297,67 @@ Browsers do not let other programs install unpacked extensions silently, so the 
 
 The extension talks to the app over `http://127.0.0.1:6801` only (port configurable on both sides).
 
----
+</details>
 
-## How the download engine works
+## Security & privacy
+
+- The browser bridge listens on `127.0.0.1` only. Requests from web pages are rejected; only browser-extension origins are accepted, and each extension must be approved once in the app (*Settings → Security* lists and revokes them).
+- Cookies sent by the extension are used only for that download and stored only for media downloads (as a temporary cookie file that is deleted when the download completes; *Clear saved browser cookies* removes leftovers).
+- TLS certificates are verified by default, and only TLS 1.2 or newer is accepted.
+- **HTTPS → HTTP redirects are blocked (on by default):** a secure link that redirects to an unencrypted address is stopped, so the file cannot be swapped on the way. Updates and tool downloads always use this rule.
+- **File-name spoofing protection:** right-to-left override and other invisible characters are removed from file names, and long runs of spaces are collapsed, so `invoice[RLO]fdp.exe` or `report.pdf          .exe` cannot pose as a document. Reserved Windows names and path characters are replaced as before.
+- On Linux and macOS the data and settings folders (which hold download history and cookies) are readable only by your user account.
+- **SmartScreen / Gatekeeper (on by default):** finished files get the "downloaded from the internet" mark (Mark of the Web on Windows, the quarantine flag on macOS), so the system checks them when they are opened, the same way it checks browser downloads; every file of multi-file torrents and media downloads is marked. Multron Download Manager reads whether SmartScreen is active; when it is turned off or missing (for example removed from a modified ISO), *Settings → Security* shows a warning and the option is turned off.
+- **Antivirus warning:** Multron Download Manager does not run its own antivirus scan; your antivirus checks downloads as usual. When it blocks a file while it downloads or removes it right after (for example *the file contains a virus*), the download is marked **Blocked by your antivirus** and a notice appears. An *access denied* error alone is not reported as a threat, because it is usually caused by another program or a protected folder.
+- The SmartScreen mark is not added on Linux yet.
+- **See why a file was not scanned:** click the Multron Cloud badge on a download, or hover it, to see the reason in your language (for example *The file is larger than the 100 MB upload limit and the cloud does not know its fingerprint, so it was not uploaded*, or a server error). The details panel, the notice after a scan, the *Start this program?* question and the scan window show the same result and reason.
+- **Ask before starting downloaded programs (on by default):** double-clicking a downloaded program (`.exe`, `.msi`, scripts, installers, `.AppImage`, `.deb`, `.dmg` …) or pressing its open button asks *Start this program?* first, so nothing you downloaded runs by accident. The question shows the file, its size and the site it came from, the Multron Cloud result and the SmartScreen / Gatekeeper mark; a file that was not scanned yet can be scanned right from there. Other files open with a double-click as usual. Turning off *Settings → Security → Ask before starting downloaded programs* starts programs without asking; the app itself also refuses to start a downloaded program that was not confirmed while the option is on.
+- Automatic updates only come from this repository's GitHub releases and are installed only after their signature checks out (see below).
+- Torrent privacy options include SOCKS5 proxying, interface binding, IP filters and disabling DHT / LSD / trackers.
+
+<details>
+<summary><b>Multron Cloud malware scan (testing) — how it works</b></summary>
+
+- **Multron Cloud scan (testing, all platforms):** finished downloads can be scanned separately from your antivirus with Multron Cloud (viruskov.com OPEN-EDR engine), shown as its own **Multron Cloud** badge. The SHA-256 fingerprints of all files are sent first, in batches, and every answer is used as soon as it arrives; only the files the cloud has not seen are uploaded, smallest first. A file the cloud has seen but could not classify (*unknown*) is uploaded again for a fresh analysis, unless this PC already had it analyzed in the last 24 hours. Larger files are checked by hash only. The full path is not sent and the user name in the folder is replaced with `%USERPROFILE%`.
+  - **Scan for malware button (on by default):** press it next to a finished download to scan every file in it. The Cloud Malware Scan License Agreement is asked the first time only. Files up to 100 MB are uploaded by default; the limit can be lowered. The button can be hidden in *Settings → Security*.
+  - **Scan window:** every scan started with the button (a single file, a torrent or a folder) opens a scan window that shows the progress, elapsed and remaining time, how many files were uploaded (and how much) and how many were already known by their fingerprint, what happens to the current file (fingerprint, cloud lookup, upload with its percentage, analysis), counters (clean, threats, suspicious, not checked), a live list of every checked file with its size, result and how it was checked, and every threat as soon as it is found, with *Show in folder* for each one. When no file could be scanned (for example a file larger than the upload limit whose fingerprint the cloud does not know), the window says *Not scanned* with the reason instead of *No threat found*. The scan can be stopped, or kept running in the background; clicking the Multron Cloud badge of the download opens the window again.
+  - **Scan all (button on by default):** the *Scan all* button in the toolbar scans every finished download in one go (up to 5,000 files) in the same window, and lists each threat with the download it belongs to. Every download's own Multron Cloud badge is updated when it finishes. Both buttons can be hidden separately in *Settings → Security*.
+  - **Stable connection:** the connection is kept alive with a ping every 20 seconds, so a slow analysis is not cut off. A dropped connection is reopened automatically (after 2, 4, 8, 15 and 30 seconds, for up to 4 minutes) and each file is tried up to 3 times. A file the cloud is still analyzing for another scan is waited for at most 1 minute, and an analysis at most 3 minutes; such a file is marked *not scanned, scan it again later* and the rest of the scan goes on. A server that refuses the connection is not retried.
+  - **Speed (Settings → Security → Cloud connection):** up to 4 connections by default (1 to 8): one checks fingerprints while the others upload, each with as many files in analysis as the server allows. *Compress uploads* (on by default) packs unknown files with Brotli before they are sent, which helps on slow connections; already packed files (archives, installers, media) are sent as they are. *Remember file fingerprints* (on by default) does not hash files again that have not changed since the last scan.
+  - **Automatic scan (on by default):** scans finished downloads by itself, but only the file types you pick. The Cloud Malware Scan License Agreement is asked when Multron Download Manager starts; declining it turns automatic scanning off. The choices and defaults follow the system: programs and scripts are selected by default (Windows: `.exe`, `.msi`, `.msix`, `.dll`, `.scr`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.js`, `.lnk`, `.reg` and more; macOS: `.dmg`, `.pkg`, `.command`, `.sh`, `.py`, `.scpt` and more; Linux: `.AppImage`, `.deb`, `.rpm`, `.run`, `.sh`, `.py`, `.flatpakref` and more). Archives, disk images, documents or any other type can be added, or **All files** to scan everything. Files up to 15 MB are uploaded by default (adjustable up to 100 MB).
+  - **Password-protected archives:** a locked ZIP or 7z archive is not uploaded, because the cloud cannot look inside it. The download is marked **Multron Cloud: password needed** and the password is asked. The archive is unpacked into a private folder (up to 1,000 files, 100 MB each and 2 GB in total, with file names that cannot leave that folder), the files inside are scanned, and the folder is deleted afterwards. The password is not saved or sent anywhere. Locked RAR archives cannot be opened yet; extract them with WinRAR or 7-Zip and scan the files.
+  - Results: *clean*, *no threat found* (nothing was detected, but the file is not verified as clean yet), *partly scanned* (no threat in the files that were checked, but some could not be checked), *suspicious* or *threat*. A file that could not be checked shows *not scanned* (for example larger than the upload limit and unknown to the cloud) or *scan not finished* (the analysis did not finish or the server could not check it).
+  - It is a test version and may report false positives, so check a detection before you delete a file.
+
+</details>
+
+### How updates are verified
+
+<details>
+<summary><b>Signed manifest, SHA-256, no rollback and the other checks</b></summary>
+
+- **Signed manifest.** The Release workflow writes `update.json`, with the version and the SHA-256 of every file, and signs it with an Ed25519 key (`update.json.sig`). The public key is built into the app, so an update is installed only if the signature matches. Someone who can change files on the GitHub release, for example with a stolen token, cannot produce a valid signature without the private key.
+- **SHA-256 of the file.** The downloaded package must match its SHA-256 in the signed manifest. The hash is checked again right before installing, so a file changed on disk in the meantime is refused.
+- **No rollback.** The signed version must be exactly the release being installed and newer than the installed one, so an old signed manifest cannot be replayed to install an older version.
+- **Official source only.** The release information, the package, the manifest and the signature must come from `https://github.com` or `https://api.github.com` over TLS 1.2+, with certificates always checked and HTTPS → HTTP redirects refused, even if *Accept invalid TLS certificates* is turned on for downloads.
+- **Fail closed.** A release without `update.json` or a valid signature is not installed, and a build without a public key installs no updates at all.
+- **Private folder.** Updates are downloaded into the app's own cache folder (only your user can open it on Linux and macOS), not into a shared temporary folder, because `.deb` and `.rpm` packages are installed with administrator rights.
+- **Protected key.** The private key is stored only as a secret of the `release-signing` GitHub environment, which needs the maintainer's approval for every release; the build jobs never see it.
+- **Only what was built gets signed.** Build jobs keep their output as artifacts of the workflow run and never touch the release. The signing job removes everything that is on the draft, signs and uploads exactly the files built in that run, and fails if the draft changes in the meantime.
+- **Pinned build tools.** Every GitHub Action in the Release workflow is pinned to a commit, and the bundled WebView2 installer must carry a valid Microsoft signature.
+- **Build provenance.** Every file gets a GitHub build attestation that records which workflow run and commit built it: `gh attestation verify <file> --repo Multron-Community/Multron-Download-Manager`.
+- **Reproducible builds.** The builds are not yet bit-for-bit reproducible (installers and packages contain timestamps), so rebuilding from source gives a working app but not identical files. The attestation shows which commit a file was built from, and [Building from source](#building-from-source) builds that commit yourself.
+- **No update loops.** This applies to the update at start-up, to the automatic update installed when the app closes and to *Download and install*. If an update was started twice and the app still runs the old version (for example because the installer was cancelled), it stops trying for 12 hours and shows where to download the update instead of blocking the app on every start. The *Download and install* button always tries again. The release workflow also refuses to build when the version numbers in `Cargo.toml`, `tauri.conf.json`, `package.json` and the extension manifest disagree, because a build that reports an older version would keep updating itself.
+- **macOS quarantine flag.** On macOS the verified update and the installed app have the "downloaded from the internet" flag removed after the signature and SHA-256 checks, so Gatekeeper does not treat every update as a new download and offer it again.
+- Copies older than v0.0.5 check updates against `SHA256SUMS.txt` only; it is still published for them and for manual checks.
+
+</details>
+
+## Under the hood
+
+How the download engine works, what Multron Download Manager can download, and every setting at a glance.
+
+### How the download engine works
 
 ```text
             probe (Range: bytes=0-0) ──► size, range support, file name
@@ -344,9 +385,7 @@ Run the engine's real-network self-test (downloads the same file with 8 and 1 co
 cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ignored --nocapture
 ```
 
----
-
-## Supported sources
+### Supported sources
 
 | Source | How |
 | --- | --- |
@@ -359,9 +398,10 @@ cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ig
 | Magnet links and `.torrent` files/URLs | Built-in BitTorrent client |
 | Anything else your browser can download | The extension hands the final URL + cookies to the app |
 
----
+### Torrents
 
-## Torrents
+<details>
+<summary><b>Everything the torrent client can do</b></summary>
 
 - Add magnet links, `.torrent` URLs or files (drag & drop, file association, or the extension).
 - Choose which files to download before starting, and change the selection later.
@@ -385,9 +425,9 @@ cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ig
 - **Privacy:** SOCKS5 proxy for all peer connections, bind to a network interface (VPN kill-switch style, Linux/macOS), IPv4-only, hide client name, disable DHT/LSD/trackers.
 - **IP filters:** block-list or allow-list mode, auto-load from a file or URL (eMule DAT, PeerGuardian P2P, CIDR; plain, gzip or zip), separate IPv6 list, manual ranges, auto reload period, *Load Now*.
 
----
+</details>
 
-## SHA-256 verification
+### SHA-256 verification
 
 Enable *Settings → Integrity → Ask for a SHA-256 before every download*:
 
@@ -396,9 +436,10 @@ Enable *Settings → Integrity → Ask for a SHA-256 before every download*:
 - When the download finishes the file is hashed and compared. A mismatch marks the download as **failed** with both hashes shown; a match shows a green **SHA-256** badge.
 - You can also add or change the expected hash later from the download's **Integrity** tab and re-verify.
 
----
+### Settings overview
 
-## Settings overview
+<details>
+<summary><b>Every settings section</b></summary>
 
 The Options window is organised like a classic torrent client, with a searchable tree on the left:
 
@@ -419,11 +460,17 @@ The Options window is organised like a classic torrent client, with a searchable
 | Security | Security level (Basic, Standard, High, Strict), SmartScreen / Gatekeeper mark, Multron Cloud scan (testing): the Scan for malware button and its upload limit, automatic scanning with its file types and upload limit, compressed uploads, remembered fingerprints and the number of connections; asking before starting downloaded programs, extension approval and trusted extensions, TLS certificate policy, HTTPS → HTTP redirect blocking, clear stored cookies |
 | Updates & About | The app and every component with installed and newest version, state, *Update now* and an *Update automatically* switch each; browser extension and IP filter list |
 
----
+</details>
 
-## Building from source
+## For developers
 
-### Prerequisites
+Built with Rust and Tauri 2, with a Svelte 5 + Tailwind CSS 4 interface.
+
+![Rust](https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white) ![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white) ![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) [![License](https://img.shields.io/badge/license-source--available-red?style=flat-square)](#license)
+
+### Building from source
+
+#### Prerequisites
 
 | Tool | Notes |
 | --- | --- |
@@ -435,7 +482,7 @@ The Options window is organised like a classic torrent client, with a searchable
 | **Ubuntu 24.04 / Linux Mint 22 / Debian 13:** | `sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev build-essential file libfuse2t64` |
 | **Fedora:** | `sudo dnf install webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel openssl-devel patchelf` and the “C Development Tools and Libraries” group |
 
-### Run in development
+#### Run in development
 
 ```bash
 git clone https://github.com/Multron-Community/Multron-Download-Manager.git
@@ -446,7 +493,7 @@ npm run dev        # starts Vite + the Rust app with hot reload
 
 To try the Multron Cloud scan against a scan server running on the same computer, set `MULTRON_CLOUD_SERVER` (for example `ws://127.0.0.1:5306/ws`) before starting the app. Only addresses on this computer are accepted; anything else uses `wss://api.viruskov.com/ws`.
 
-### Build installers
+#### Build installers
 
 | Command | Output (in `src-tauri/target/release/bundle/` or `dist/`) |
 | --- | --- |
@@ -463,9 +510,10 @@ Builds are tuned for speed on every platform:
 
 Other useful commands: `npm test` (Rust unit tests), `npm run check` (clippy + svelte-check), `npm run icons` (regenerate icons from `src-tauri/icons/app-icon.png`).
 
----
+### Releasing
 
-## Releasing
+<details>
+<summary><b>Release workflow, Snap and Flatpak, and update signing</b></summary>
 
 Version numbers count each part up to 10, and the release after that carries over:
 
@@ -492,9 +540,12 @@ Each release then waits for your approval before the signing job can read the ke
 
 The **CI** workflow runs svelte-check, the frontend build, `cargo fmt`, clippy and the Rust tests on Windows, macOS and Linux for every push and pull request.
 
----
+</details>
 
-## Project structure
+### Project structure
+
+<details>
+<summary><b>Folder layout</b></summary>
 
 ```text
 Multron-Download-Manager/
@@ -529,52 +580,7 @@ Multron-Download-Manager/
 └── .github/workflows/          # CI and Release pipelines
 ```
 
----
-
-## Security & privacy
-
-- The browser bridge listens on `127.0.0.1` only. Requests from web pages are rejected; only browser-extension origins are accepted, and each extension must be approved once in the app (*Settings → Security* lists and revokes them).
-- Cookies sent by the extension are used only for that download and stored only for media downloads (as a temporary cookie file that is deleted when the download completes; *Clear saved browser cookies* removes leftovers).
-- TLS certificates are verified by default, and only TLS 1.2 or newer is accepted.
-- **HTTPS → HTTP redirects are blocked (on by default):** a secure link that redirects to an unencrypted address is stopped, so the file cannot be swapped on the way. Updates and tool downloads always use this rule.
-- **File-name spoofing protection:** right-to-left override and other invisible characters are removed from file names, and long runs of spaces are collapsed, so `invoice[RLO]fdp.exe` or `report.pdf          .exe` cannot pose as a document. Reserved Windows names and path characters are replaced as before.
-- On Linux and macOS the data and settings folders (which hold download history and cookies) are readable only by your user account.
-- **SmartScreen / Gatekeeper (on by default):** finished files get the "downloaded from the internet" mark (Mark of the Web on Windows, the quarantine flag on macOS), so the system checks them when they are opened, the same way it checks browser downloads; every file of multi-file torrents and media downloads is marked. Multron Download Manager reads whether SmartScreen is active; when it is turned off or missing (for example removed from a modified ISO), *Settings → Security* shows a warning and the option is turned off.
-- **Antivirus warning:** Multron Download Manager does not run its own antivirus scan; your antivirus checks downloads as usual. When it blocks a file while it downloads or removes it right after (for example *the file contains a virus*), the download is marked **Blocked by your antivirus** and a notice appears. An *access denied* error alone is not reported as a threat, because it is usually caused by another program or a protected folder.
-- The SmartScreen mark is not added on Linux yet.
-- **Multron Cloud scan (testing, all platforms):** finished downloads can be scanned separately from your antivirus with Multron Cloud (viruskov.com OPEN-EDR engine), shown as its own **Multron Cloud** badge. The SHA-256 fingerprints of all files are sent first, in batches, and every answer is used as soon as it arrives; only the files the cloud has not seen are uploaded, smallest first. A file the cloud has seen but could not classify (*unknown*) is uploaded again for a fresh analysis, unless this PC already had it analyzed in the last 24 hours. Larger files are checked by hash only. The full path is not sent and the user name in the folder is replaced with `%USERPROFILE%`.
-  - **Scan for malware button (on by default):** press it next to a finished download to scan every file in it. The Cloud Malware Scan License Agreement is asked the first time only. Files up to 100 MB are uploaded by default; the limit can be lowered. The button can be hidden in *Settings → Security*.
-  - **Scan window:** every scan started with the button (a single file, a torrent or a folder) opens a scan window that shows the progress, elapsed and remaining time, how many files were uploaded (and how much) and how many were already known by their fingerprint, what happens to the current file (fingerprint, cloud lookup, upload with its percentage, analysis), counters (clean, threats, suspicious, not checked), a live list of every checked file with its size, result and how it was checked, and every threat as soon as it is found, with *Show in folder* for each one. When no file could be scanned (for example a file larger than the upload limit whose fingerprint the cloud does not know), the window says *Not scanned* with the reason instead of *No threat found*. The scan can be stopped, or kept running in the background; clicking the Multron Cloud badge of the download opens the window again.
-  - **Scan all (button on by default):** the *Scan all* button in the toolbar scans every finished download in one go (up to 5,000 files) in the same window, and lists each threat with the download it belongs to. Every download's own Multron Cloud badge is updated when it finishes. Both buttons can be hidden separately in *Settings → Security*.
-  - **Stable connection:** the connection is kept alive with a ping every 20 seconds, so a slow analysis is not cut off. A dropped connection is reopened automatically (after 2, 4, 8, 15 and 30 seconds, for up to 4 minutes) and each file is tried up to 3 times. A file the cloud is still analyzing for another scan is waited for at most 1 minute, and an analysis at most 3 minutes; such a file is marked *not scanned, scan it again later* and the rest of the scan goes on. A server that refuses the connection is not retried.
-  - **Speed (Settings → Security → Cloud connection):** up to 4 connections by default (1 to 8): one checks fingerprints while the others upload, each with as many files in analysis as the server allows. *Compress uploads* (on by default) packs unknown files with Brotli before they are sent, which helps on slow connections; already packed files (archives, installers, media) are sent as they are. *Remember file fingerprints* (on by default) does not hash files again that have not changed since the last scan.
-  - **Automatic scan (on by default):** scans finished downloads by itself, but only the file types you pick. The Cloud Malware Scan License Agreement is asked when Multron Download Manager starts; declining it turns automatic scanning off. The choices and defaults follow the system: programs and scripts are selected by default (Windows: `.exe`, `.msi`, `.msix`, `.dll`, `.scr`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.js`, `.lnk`, `.reg` and more; macOS: `.dmg`, `.pkg`, `.command`, `.sh`, `.py`, `.scpt` and more; Linux: `.AppImage`, `.deb`, `.rpm`, `.run`, `.sh`, `.py`, `.flatpakref` and more). Archives, disk images, documents or any other type can be added, or **All files** to scan everything. Files up to 15 MB are uploaded by default (adjustable up to 100 MB).
-  - **Password-protected archives:** a locked ZIP or 7z archive is not uploaded, because the cloud cannot look inside it. The download is marked **Multron Cloud: password needed** and the password is asked. The archive is unpacked into a private folder (up to 1,000 files, 100 MB each and 2 GB in total, with file names that cannot leave that folder), the files inside are scanned, and the folder is deleted afterwards. The password is not saved or sent anywhere. Locked RAR archives cannot be opened yet; extract them with WinRAR or 7-Zip and scan the files.
-  - Results: *clean*, *no threat found* (nothing was detected, but the file is not verified as clean yet), *partly scanned* (no threat in the files that were checked, but some could not be checked), *suspicious* or *threat*. A file that could not be checked shows *not scanned* (for example larger than the upload limit and unknown to the cloud) or *scan not finished* (the analysis did not finish or the server could not check it).
-  - It is a test version and may report false positives, so check a detection before you delete a file.
-- **See why a file was not scanned:** click the Multron Cloud badge on a download, or hover it, to see the reason in your language (for example *The file is larger than the 100 MB upload limit and the cloud does not know its fingerprint, so it was not uploaded*, or a server error). The details panel, the notice after a scan, the *Start this program?* question and the scan window show the same result and reason.
-- **Ask before starting downloaded programs (on by default):** double-clicking a downloaded program (`.exe`, `.msi`, scripts, installers, `.AppImage`, `.deb`, `.dmg` …) or pressing its open button asks *Start this program?* first, so nothing you downloaded runs by accident. The question shows the file, its size and the site it came from, the Multron Cloud result and the SmartScreen / Gatekeeper mark; a file that was not scanned yet can be scanned right from there. Other files open with a double-click as usual. Turning off *Settings → Security → Ask before starting downloaded programs* starts programs without asking; the app itself also refuses to start a downloaded program that was not confirmed while the option is on.
-- Automatic updates only come from this repository's GitHub releases and are installed only after their signature checks out (see below).
-- Torrent privacy options include SOCKS5 proxying, interface binding, IP filters and disabling DHT / LSD / trackers.
-
-
-### How updates are verified
-
-- **Signed manifest.** The Release workflow writes `update.json`, with the version and the SHA-256 of every file, and signs it with an Ed25519 key (`update.json.sig`). The public key is built into the app, so an update is installed only if the signature matches. Someone who can change files on the GitHub release, for example with a stolen token, cannot produce a valid signature without the private key.
-- **SHA-256 of the file.** The downloaded package must match its SHA-256 in the signed manifest. The hash is checked again right before installing, so a file changed on disk in the meantime is refused.
-- **No rollback.** The signed version must be exactly the release being installed and newer than the installed one, so an old signed manifest cannot be replayed to install an older version.
-- **Official source only.** The release information, the package, the manifest and the signature must come from `https://github.com` or `https://api.github.com` over TLS 1.2+, with certificates always checked and HTTPS → HTTP redirects refused, even if *Accept invalid TLS certificates* is turned on for downloads.
-- **Fail closed.** A release without `update.json` or a valid signature is not installed, and a build without a public key installs no updates at all.
-- **Private folder.** Updates are downloaded into the app's own cache folder (only your user can open it on Linux and macOS), not into a shared temporary folder, because `.deb` and `.rpm` packages are installed with administrator rights.
-- **Protected key.** The private key is stored only as a secret of the `release-signing` GitHub environment, which needs the maintainer's approval for every release; the build jobs never see it.
-- **Only what was built gets signed.** Build jobs keep their output as artifacts of the workflow run and never touch the release. The signing job removes everything that is on the draft, signs and uploads exactly the files built in that run, and fails if the draft changes in the meantime.
-- **Pinned build tools.** Every GitHub Action in the Release workflow is pinned to a commit, and the bundled WebView2 installer must carry a valid Microsoft signature.
-- **Build provenance.** Every file gets a GitHub build attestation that records which workflow run and commit built it: `gh attestation verify <file> --repo Multron-Community/Multron-Download-Manager`.
-- **Reproducible builds.** The builds are not yet bit-for-bit reproducible (installers and packages contain timestamps), so rebuilding from source gives a working app but not identical files. The attestation shows which commit a file was built from, and [Building from source](#building-from-source) builds that commit yourself.
-- **No update loops.** This applies to the update at start-up, to the automatic update installed when the app closes and to *Download and install*. If an update was started twice and the app still runs the old version (for example because the installer was cancelled), it stops trying for 12 hours and shows where to download the update instead of blocking the app on every start. The *Download and install* button always tries again. The release workflow also refuses to build when the version numbers in `Cargo.toml`, `tauri.conf.json`, `package.json` and the extension manifest disagree, because a build that reports an older version would keep updating itself.
-- **macOS quarantine flag.** On macOS the verified update and the installed app have the "downloaded from the internet" flag removed after the signature and SHA-256 checks, so Gatekeeper does not treat every update as a new download and offer it again.
-- Copies older than v0.0.5 check updates against `SHA256SUMS.txt` only; it is still published for them and for manual checks.
----
+</details>
 
 ## Translating
 
@@ -601,13 +607,9 @@ status|Completed=Tamamlandı
 - The same files translate the tray menu, notifications and category folder names.
 - `npm run check:i18n` lists every string a language file is missing (CI fails on missing strings).
 
----
-
 ## Contributing
 
 The code is open to read for everyone. Members of the Multron Community organization (Authorized Developers) can work on it: they may copy, change and build it, but only to develop Multron Download Manager in the official repositories. Work happens on feature branches merged through pull requests — please do not commit directly to `main`. See [CONTRIBUTING.md](CONTRIBUTING.md) before you start.
-
----
 
 ## License
 
@@ -618,3 +620,15 @@ Multron Download Manager is **source-available, proprietary software**: the sour
 - **Developers invited to the Multron Community organization** may copy, change and build the code to develop Multron Download Manager (LICENSE, section 6); see [CONTRIBUTING.md](CONTRIBUTING.md).
 - The source code is published only so it can be read and reviewed; seeing it does not give any right to use it.
 - Third-party components keep their own licenses — see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+---
+
+<div align="center">
+
+<img src=".github/assets/Multron_Download_Manager_logo.png" alt="" width="48" />
+
+**Multron Download Manager** by the Multron Community
+
+[Discord](https://discord.gg/xXmQw3MUAR) · [Patreon](https://www.patreon.com/cw/multron) · [Report a bug or request a feature](https://github.com/Multron-Community/Multron-Download-Manager/issues) · [Releases](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+
+</div>
