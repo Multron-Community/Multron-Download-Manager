@@ -637,21 +637,24 @@ impl Tools {
 
     pub async fn ytdlp_update(&self) -> ComponentUpdate {
         let path = self.ytdlp_path();
-        let installed = if path.is_file() {
-            self.ytdlp_version().await
+        let (installed, broken) = if path.is_file() {
+            match self.run_ytdlp_version().await {
+                Ok(v) => (Some(v), None),
+                Err(e) => (None, Some(format!("{e:#}"))),
+            }
         } else {
-            None
+            (None, None)
         };
         let (latest, error) = match self.latest_ytdlp_version().await {
-            Ok(v) => (Some(v), None),
-            Err(e) => (None, Some(format!("{e:#}"))),
+            Ok(v) => (Some(v), broken),
+            Err(e) => (None, broken.or(Some(format!("{e:#}")))),
         };
         ComponentUpdate {
             id: "ytdlp".into(),
             update_available: installed.is_some() && latest.is_some() && installed != latest,
             installed,
             latest,
-            managed: true,
+            managed: path.is_file(),
             path: Some(path.to_string_lossy().into_owned()),
             error,
         }

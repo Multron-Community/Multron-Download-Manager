@@ -96,7 +96,7 @@
 | <img src="docs/screenshots/background-dark.png" alt="Karem Adem'in yerleşik arka planı üzerinde indirme listesi" /> | <img src="docs/screenshots/cloud-dark.png" alt="Bulut tabanlı kötü amaçlı yazılım korumasıyla Multron Cloud ayarları" /> |
 | **Arka plan resmi** — kendi resminiz veya beş yerleşik arka plandan biri (Karem Adem'in Unsplash fotoğrafları) panellerin arkasından görünür. | **Multron Cloud** — antivirüsünüzden ayrı olarak tamamlanan her indirmeyi denetleyen bulut tabanlı kötü amaçlı yazılım koruması; durum çubuğu *Korunuyor* gösterir. |
 | <img src="docs/screenshots/downloads-light-tr.png" alt="Açık tema ile Türkçe dilinde uygulama" /> | |
-| **24 dil seçeneği** — sistem dilini otomatik takip eder (burada Türkçe gösterilmektedir). | |
+| **35 dil seçeneği** — sistem dilini otomatik takip eder (burada Türkçe gösterilmektedir). | |
 
 
 ---
@@ -176,7 +176,7 @@
 - **Zorunlu güncellemeler** — Multron Download Manager başladığında GitHub Releases'i kontrol eder; yeni bir sürüm varsa indirme ilerlemesiyle birlikte *Multron Download Manager x.y.z sürümüne güncelleniyor* gösterir, sürümün imzalı `update.json` dosyasını ve dosyanın SHA-256 karmasını kontrol eder (bkz. [Güncellemeler nasıl doğrulanır](#güncellemeler-nasıl-doğrulanır)), uygulama kullanılmadan önce kurar ve yeniden başlatır. İnternet bağlantısı olmadığında Multron Download Manager normal şekilde başlar ve bir sonraki sefer tekrar dener; indirme üç kez başarısız olursa devam etmenize izin verir ve bir sonraki başlangıçta tekrar dener. Multron Download Manager çalışırken bulunan sürümler arka planda indirilir ve kapatıldığında kurulur. Geliştirme sürümleri asla kendilerini güncellemez.
 - **Güncellemeler tek yerde** — *Ayarlar → Güncellemeler ve Hakkında*, uygulamayı, yt-dlp'yi, FFmpeg'i, Deno'yu, tarayıcı eklentisini ve IP filtre listesini; her birinin ne işe yaradığı, kurulu ve en yeni sürümü ve durumuyla (güncel, güncelleme var, kurulu değil, sistemden) listeler. Her birinin kendi *Otomatik güncelle* anahtarı ve *Şimdi güncelle* butonu vardır; sayfa her açıldığında yeniden kontrol eder.
 - **Topluluk bağlantıları** — *Ayarlar → Güncellemeler ve Hakkında* içindeki Discord ve Patreon butonları [Multron Download Manager Discord sunucusunu](https://discord.gg/xXmQw3MUAR) ve [Patreon üzerindeki Multron Download Manager sayfasını](https://www.patreon.com/cw/multron) açar.
-- **Dil dosyalarından diller** — varsayılan olarak Windows / macOS / Linux dilini takip eder (çeviri olmadığında İngilizce) — 24 dil: İngilizce, Türkçe, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce (Brezilya), Rusça, Japonca, Çince (Basitleştirilmiş), Çince (Geleneksel), Korece, Lehçe, Felemenkçe, Ukraynaca, Çekçe, İsveççe, Rumence, Macarca, Yunanca, Endonezce, Vietnamca, Tayca ve Hintçe; bir dil elle de seçilebilir. Çeviriler programın yanındaki düz `lang/<code>.ini` dosyalarıdır, bu yüzden yeniden derlemeden dil eklenebilir (bkz. [Çeviri yapma](#çeviri-yapma)).
+- **Dil dosyalarından diller** — varsayılan olarak Windows / macOS / Linux dilini takip eder (çeviri olmadığında İngilizce) — 35 dil: İngilizce, Türkçe, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce (Brezilya), Rusça, Japonca, Çince (Basitleştirilmiş), Çince (Geleneksel), Korece, Lehçe, Felemenkçe, Ukraynaca, Çekçe, İsveççe, Rumence, Macarca, Yunanca, Endonezce, Vietnamca, Tayca, Hintçe, Bengalce, Malayca, Danca, Fince, Norveççe (Bokmål), Bulgarca, Slovakça, Hırvatça, Sırpça, Litvanca ve Katalanca; bir dil elle de seçilebilir. Çeviriler programın yanındaki düz `lang/<code>.ini` dosyalarıdır, bu yüzden yeniden derlemeden dil eklenebilir (bkz. [Çeviri yapma](#çeviri-yapma)).
 
 ---
 
@@ -289,7 +289,7 @@ Eklenti (Chromium tabanlı tüm tarayıcılar — Chrome, Edge, Brave, Opera, Vi
 - **Kendi görünümü** — açılır penceredeki *Görünüm* bölümü temayı (Multron'u takip et, Sistem, Açık, Koyu), vurgu rengini (Multron'u takip et, hazır renkler veya özel renk) ve video butonu stilini (Cam veya Düz) ayarlar. Seçim, uygulamanın teması değişse de korunur; *Multron'u takip et* uygulamanın görünümünü kullanır ve uygulama kapalıyken son bilineni hatırlar, *Sistem* işletim sistemini anında takip eder.
 - **Uygulama ile birlikte güncellenir** — tarayıcılar paketlenmemiş veya geçici bir eklentiyi dosyaları değiştiğinde yeniden yüklemez, bu nedenle eklenti her bağlandığında uygulamanın sürümünü kontrol eder ve uygulama daha yeniyse (sürüm başına bir kez) güncellenen klasörden kendini yeniden yükler. AppImage ve Flatpak tarayıcıları, Multron Download Manager her başladığında yenilenen eklentinin bir kopyasını kullanır.
 - **Listelediğiniz dosya türlerini devralmaz** — açılır penceredeki *Şu dosya türlerini devralma* (örneğin `pdf torrent`) bu indirmeleri tarayıcıya bırakır.
-- **24 dil** — açılır pencere, menüler, butonlar ve bildirimler uygulamanın dilini kullanır (uygulamadaki 24 dilin aynısı).
+- **35 dil** — açılır pencere, menüler, butonlar ve bildirimler uygulamanın dilini kullanır (uygulamadaki 35 dilin aynısı).
 - Multron'da **magnet bağlantılarını** açar.
 - Bağlam menüsü: *Bağlantıyı indir*, *Bağlantıdan video/ses indir*, *Bu medyayı indir*, *Bu sayfadaki videoyu indir*, *Bu sayfadaki tümünü indir*, *Seçilen bağlantıyı indir*.
 - Açılır pencere (Popup): bağlantı durumu, mevcut sayfa için hızlı kalite seçici, kaydırma derinliği ile *Tümünü indir…*, bağlantı yapıştırma kutusu ve seçenekler (minimum dosya boyutu, atlanacak alan adları, port).
@@ -405,7 +405,7 @@ Seçenekler penceresi, sol tarafta aranabilir bir ağaç yapısıyla klasik bir 
 | --- | --- |
 | Görünüm | Tema (sistem / koyu / açık), vurgu rengi, saydamlık efektleri, malzeme ve yoğunluk, her tema için parlaklık — canlı önizlemeli |
 | Başlangıç ve Kapatma | Sistemle birlikte başlat (ifadeler Windows / macOS / Linux'u takip eder), simge durumunda başlat, tepside çalışmaya devam et, başlangıçta devam et, güncelleme kontrolü, bildirimler |
-| Dil | Uygulama dili (24 dil veya sistem dili), dil dosyaları, yeniden yükleme |
+| Dil | Uygulama dili (35 dil veya sistem dili), dil dosyaları, yeniden yükleme |
 | Dosyalar | Varsayılan klasör, kategori klasörlerine ayır |
 | Bağlantı | İndirme başına bağlantı (varsayılan 8, 64'e kadar), sıralı indirme, eşzamanlı indirmeler, yeniden denemeler, User-Agent |
 | Aktarım | Genel hız sınırı |

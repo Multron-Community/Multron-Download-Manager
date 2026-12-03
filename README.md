@@ -97,7 +97,7 @@
 | <img src="docs/screenshots/background-dark.png" alt="The downloads list over a built-in background by Karem Adem" /> | <img src="docs/screenshots/cloud-dark.png" alt="Multron Cloud settings with cloud-based malware protection" /> |
 | **Background image** — your own picture or one of five built-in backgrounds (photos by Karem Adem on Unsplash) shines through the panels. | **Multron Cloud** — cloud-based malware protection that checks every finished download, separately from your antivirus; the status bar shows *Protected*. |
 | <img src="docs/screenshots/downloads-light-tr.png" alt="The app in Turkish with the light theme" /> | |
-| **24 languages** — follows the system language (Turkish shown here). | |
+| **35 languages** — follows the system language (Turkish shown here). | |
 
 
 ---
@@ -177,7 +177,7 @@
 - **Mandatory updates** — when Multron Download Manager starts it checks GitHub Releases; if a new version exists it shows *Updating Multron Download Manager to x.y.z* with the download progress, checks the release's signed `update.json` and the file's SHA-256 (see [How updates are verified](#how-updates-are-verified)), installs it and restarts before the app can be used. Without an internet connection Multron Download Manager starts normally and tries again next time; if the download fails three times it lets you continue and retries at the next start. Releases found while Multron Download Manager runs are downloaded in the background and installed when it quits. Development builds never update themselves.
 - **Updates in one place** — *Settings → Updates & About* lists the app, yt-dlp, FFmpeg, Deno, the browser extension and the IP filter list with what each is for, the installed and newest version and its state (up to date, update available, not installed, from your system). Each one has its own *Update automatically* switch and an *Update now* button, and the page checks again whenever you open it.
 - **Community links** — the Discord and Patreon buttons in *Settings → Updates & About* open the [Multron Download Manager Discord server](https://discord.gg/xXmQw3MUAR) and [Multron Download Manager on Patreon](https://www.patreon.com/cw/multron).
-- **Languages from language files** — follows the Windows / macOS / Linux language by default (English when there is no translation) — 24 languages: English, Turkish, German, French, Spanish, Italian, Portuguese (Brazil), Russian, Japanese, Chinese (Simplified), Chinese (Traditional), Korean, Polish, Dutch, Ukrainian, Czech, Swedish, Romanian, Hungarian, Greek, Indonesian, Vietnamese, Thai and Hindi; a language can also be picked by hand. Translations are plain `lang/<code>.ini` files next to the program, so a language can be added without rebuilding (see [Translating](#translating)).
+- **Languages from language files** — follows the Windows / macOS / Linux language by default (English when there is no translation) — 35 languages: English, Turkish, German, French, Spanish, Italian, Portuguese (Brazil), Russian, Japanese, Chinese (Simplified), Chinese (Traditional), Korean, Polish, Dutch, Ukrainian, Czech, Swedish, Romanian, Hungarian, Greek, Indonesian, Vietnamese, Thai, Hindi, Bengali, Malay, Danish, Finnish, Norwegian (Bokmål), Bulgarian, Slovak, Croatian, Serbian, Lithuanian and Catalan; a language can also be picked by hand. Translations are plain `lang/<code>.ini` files next to the program, so a language can be added without rebuilding (see [Translating](#translating)).
 
 ---
 
@@ -290,7 +290,7 @@ The extension (any Chromium-based browser — Chrome, Edge, Brave, Opera, Vivald
 - **Own look** — the popup's *Appearance* section sets the theme (Follow Multron, System, Light, Dark), the accent color (Follow Multron, presets or a custom color) and the video button style (Glass or Solid). The choice is kept even when the app's theme changes; *Follow Multron* uses the app's look and remembers the last one while the app is closed, and *System* follows the operating system live.
 - **Updates with the app** — browsers do not reload an unpacked or temporary extension when its files change, so the extension checks the app's version whenever it connects and reloads itself from the updated folder when the app is newer (once per version). The AppImage and Flatpak browsers use a copy of the extension, which is refreshed every time Multron Download Manager starts.
 - **Never takes over the file types you list** — *Never take over these file types* in the popup (for example `pdf torrent`) leaves those downloads to the browser.
-- **24 languages** — the popup, menus, buttons and notifications use the app's language (the same 24 languages as the app).
+- **35 languages** — the popup, menus, buttons and notifications use the app's language (the same 35 languages as the app).
 - Opens **magnet links** in Multron.
 - Context menu: *Download link*, *Download video/audio from link*, *Download this media*, *Download video on this page*, *Download all from this page*, *Download selected link*.
 - Popup: connection status, quick quality picker for the current page, *Download all…* with a scroll depth, paste-a-link box and options (minimum file size, domains to skip, port).
@@ -406,7 +406,7 @@ The Options window is organised like a classic torrent client, with a searchable
 | --- | --- |
 | Appearance | Theme (system / dark / light), accent color, transparency effects, material and strength, brightness for each theme — previewed live |
 | Startup & Shutdown | Start with the system (wording follows Windows / macOS / Linux), start minimized, keep running in the tray, resume on startup, update check, notifications |
-| Language | App language (24 languages or the system language), language files, reload |
+| Language | App language (35 languages or the system language), language files, reload |
 | Files | Default folder, sort into category folders |
 | Connection | Connections per download (default 8, up to 64), sequential download, simultaneous downloads, retries, User-Agent |
 | Transfer | Global speed limit |
@@ -594,6 +594,7 @@ status|Completed=Tamamlandı
 ```
 
 - To add a language, copy `en.ini`, name the copy after the language code (for example `pl.ini`), set `code` and `name` and translate the text after each `=`. Press **Reload** in Settings → Language (or restart the app) and it appears in the list — no rebuild needed.
+- Bengali, Malay, Danish, Finnish, Norwegian (Bokmål), Bulgarian, Slovak, Croatian, Serbian, Lithuanian and Catalan were machine-translated with DeepL. Corrections from native speakers are welcome as an issue or pull request with the changed `lang/<code>.ini` (and `extension/_locales/<code>/messages.json` for the browser extension).
 - `{name}` placeholders are filled in by the app; keep them as they are.
 - `context|Text` keys separate words that are the same in English but not in other languages (a download's *Completed* state vs the *Completed* list).
 - An `=` inside the English text is written `\=`; `\n` is a line break. Lines starting with `;` are comments. An empty translation falls back to English.

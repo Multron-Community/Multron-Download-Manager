@@ -1,0 +1,368 @@
+{
+  "extName": {
+    "message": "Multron Download Manager"
+  },
+  "Multron_Download_Manager_is_not_running_and_could_not_be_started_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager kjører ikke og kunne ikke startes. Start appen og prøv på nytt."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_then_try_again": {
+    "message": "Godkjenn denne nettleseren i Multron Download Manager-vinduet, og prøv deretter på nytt."
+  },
+  "Multron_Download_Manager_connection_request": {
+    "message": "Multron Download Manager: tilkoblingsforespørsel"
+  },
+  "The_app_rejected_the_download_HTTP_1": {
+    "message": "Appen avviste nedlastingen (HTTP $1)."
+  },
+  "Nothing_to_download_was_found_on_this_page": {
+    "message": "Det ble ikke funnet noe å laste ned på denne siden."
+  },
+  "Multron_Download_Manager_is_not_running_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager kjører ikke. Start appen og prøv på nytt."
+  },
+  "Download_link_with_Multron_Download_Manager": {
+    "message": "Nedlastingslenke med Multron Download Manager"
+  },
+  "Download_video_audio_from_link_with_Multron_Download_Manager": {
+    "message": "Last ned video/lyd fra lenke med Multron Download Manager"
+  },
+  "Download_this_media_with_Multron_Download_Manager": {
+    "message": "Last ned dette mediet med Multron Download Manager"
+  },
+  "Download_video_on_this_page_with_Multron_Download_Manager": {
+    "message": "Last ned videoen på denne siden med Multron Download Manager"
+  },
+  "Download_all_from_this_page_with_Multron_Download_Manager": {
+    "message": "Last ned alt fra denne siden med Multron Download Manager…"
+  },
+  "Download_selected_link_with_Multron_Download_Manager": {
+    "message": "Last ned valgt lenke med Multron Download Manager"
+  },
+  "The_selection_is_not_a_link": {
+    "message": "Valget er ikke en lenke."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_The_download_waits_until_then": {
+    "message": "Godkjenn denne nettleseren i Multron Download Manager-vinduet. Nedlastingen venter til da."
+  },
+  "Sent_to_Multron_Download_Manager": {
+    "message": "Sendt til Multron Download Manager"
+  },
+  "Multron_Download_Manager_did_not_accept_the_download": {
+    "message": "Multron Download Manager godtok ikke nedlastingen"
+  },
+  "Save_videos_as_1": {
+    "message": "Lagre videoer som $1"
+  },
+  "Use_the_video_format_set_in_Multron_Download_Manager": {
+    "message": "Bruk videoformatet som er angitt i Multron Download Manager"
+  },
+  "MP4_with_H_264_and_AAC_plays_everywhere_also_in_WhatsApp_and_on_older_phones_and_TVs_up_to_1080p_on_YouTube": {
+    "message": "MP4 med H.264 og AAC: kan spilles av overalt, også i WhatsApp og på eldre telefoner og TV-er (opptil 1080p på YouTube)"
+  },
+  "Checking_sizes": {
+    "message": "Sjekker størrelser…"
+  },
+  "Sizes_are_not_available_for_this_video": {
+    "message": "Størrelsene er ikke tilgjengelige for denne videoen"
+  },
+  "Hide_on_this_page": {
+    "message": "Skjul på denne siden"
+  },
+  "Download_1": {
+    "message": "Nedlasting: $1"
+  },
+  "Download_video": {
+    "message": "Last ned video"
+  },
+  "Drag_to_move_double_click_to_put_it_back": {
+    "message": "Dra for å flytte · dobbeltklikk for å sette den tilbake"
+  },
+  "Download_with_Multron_Download_Manager": {
+    "message": "Last ned med Multron Download Manager"
+  },
+  "Hide_in_fullscreen_on_this_page_turn_it_off_everywhere_in_Multron_Download_Manager_Settings_Browser_Integration": {
+    "message": "Skjul i fullskjermmodus på denne siden (deaktiver dette overalt i Multron Download Manager: Innstillinger → Nettleserintegrasjon)"
+  },
+  "Hide_in_fullscreen_on_this_page": {
+    "message": "Skjul i fullskjermmodus på denne siden"
+  },
+  "Multron_Download_Manager_is_not_running_downloading_in_the_browser": {
+    "message": "Multron Download Manager kjører ikke: nedlasting skjer i nettleseren"
+  },
+  "Best_quality": {
+    "message": "Beste kvalitet"
+  },
+  "Audio_1": {
+    "message": "Lyd ($1)"
+  },
+  "Default": {
+    "message": "Standard"
+  },
+  "Reddit_post": {
+    "message": "Reddit-innlegg"
+  },
+  "Facebook_video": {
+    "message": "Facebook-video"
+  },
+  "App_not_running": {
+    "message": "Appen kjører ikke"
+  },
+  "Not_approved_v_1": {
+    "message": "Ikke godkjent · v$1"
+  },
+  "Connected_v_1": {
+    "message": "Tilkoblet · v$1"
+  },
+  "Sizes_are_not_available_for_this_page": {
+    "message": "Størrelser er ikke tilgjengelige for denne siden"
+  },
+  "Sending": {
+    "message": "Sender…"
+  },
+  "Multron_Download_Manager_did_not_accept_it_check_the_app": {
+    "message": "Multron Download Manager godkjente ikke dette — sjekk appen."
+  },
+  "This_page": {
+    "message": "Denne siden"
+  },
+  "File_on_this_page": {
+    "message": "Fil på denne siden"
+  },
+  "Scrolling_and_collecting": {
+    "message": "Rulling og innsamling…"
+  },
+  "Collecting": {
+    "message": "Henter inn…"
+  },
+  "Found_1_items_Pick_them_in_Multron": {
+    "message": "Fant varer til $1. Velg dem i Multron."
+  },
+  "Something_went_wrong": {
+    "message": "Noe gikk galt."
+  },
+  "Enter_an_http_s_or_magnet_link": {
+    "message": "Skriv inn en http(s)- eller magnet-lenke."
+  },
+  "Access_granted_Reload_the_page_to_see_the_button": {
+    "message": "Tilgang innvilget. Last inn siden på nytt for å se knappen."
+  },
+  "Access_was_not_granted": {
+    "message": "Tilgang ble ikke gitt."
+  },
+  "Connected": {
+    "message": "Tilkoblet ✓"
+  },
+  "Approve_the_request_in_the_Multron_Download_Manager_window": {
+    "message": "Godkjenn forespørselen i Multron Download Manager-vinduet."
+  },
+  "Checking": {
+    "message": "Sjekker…"
+  },
+  "Connect": {
+    "message": "Koble til"
+  },
+  "Multron_Download_Manager_needs_access_to_websites_to_show_the_Download_video_button_and_take_over_downloads": {
+    "message": "Multron Download Manager trenger tilgang til nettsteder for å vise «Last ned video»-knappen og ta over nedlastinger."
+  },
+  "Allow_on_all_sites": {
+    "message": "Tillat på alle nettsteder"
+  },
+  "Download": {
+    "message": "Last ned"
+  },
+  "Video_format": {
+    "message": "Videoformat"
+  },
+  "MP4_H_264_plays_everywhere": {
+    "message": "MP4 (H.264, kan spilles av overalt)"
+  },
+  "Everything_on_this_page": {
+    "message": "Alt på denne siden"
+  },
+  "Visible_part": {
+    "message": "Synlig del"
+  },
+  "Scroll_5_screens": {
+    "message": "Bla gjennom 5 skjermbilder"
+  },
+  "Scroll_20_screens": {
+    "message": "Bla gjennom 20 skjermbilder"
+  },
+  "Scroll_60_screens": {
+    "message": "Bla gjennom 60 skjermbilder"
+  },
+  "Download_all": {
+    "message": "Last ned alt…"
+  },
+  "Link_or_magnet": {
+    "message": "Lenke eller magnet"
+  },
+  "Send": {
+    "message": "Send"
+  },
+  "Take_over_browser_downloads": {
+    "message": "Overtak nedlastinger fra nettleseren"
+  },
+  "Open_magnet_links_in_Multron_Download_Manager": {
+    "message": "Åpne magnetlenker i Multron Download Manager"
+  },
+  "Show_the_download_button_on_video_pages": {
+    "message": "Vis nedlastingsknappen på videosidene"
+  },
+  "Send_site_cookies_private_login_only_files": {
+    "message": "Send nettstedets informasjonskapsler (private filer / filer som kun krever innlogging)"
+  },
+  "Ignore_files_smaller_than_KB": {
+    "message": "Ignorer filer som er mindre enn (KB)"
+  },
+  "Never_take_over_from": {
+    "message": "Ta aldri over fra"
+  },
+  "Never_take_over_these_file_types": {
+    "message": "Ta aldri over disse filtypene"
+  },
+  "App_port": {
+    "message": "App-port"
+  },
+  "Infinite_feeds_Reddit_Instagram_X_load_more_while_scrolling": {
+    "message": "Uendelige feeder (Reddit, Instagram, X…) laster inn mer mens du blar"
+  },
+  "https_or_magnet": {
+    "message": "https://… eller magnet:?…"
+  },
+  "extDescription": {
+    "message": "Send nedlastinger, videoer (YouTube, Reddit, Instagram, X, TikTok…), Google Drive-/MEGA-filer og torrenter til Multron Download Manager."
+  },
+  "Caught_on_this_page": {
+    "message": "Fastnet på denne siden"
+  },
+  "HLS_stream": {
+    "message": "HLS-strøm"
+  },
+  "DASH_stream": {
+    "message": "DASH-strøm"
+  },
+  "Media_file": {
+    "message": "Mediefil"
+  },
+  "Appearance": {
+    "message": "Utseende"
+  },
+  "Theme": {
+    "message": "Tema"
+  },
+  "Follow_Multron": {
+    "message": "Følg Multron"
+  },
+  "System": {
+    "message": "System"
+  },
+  "Light": {
+    "message": "Lett"
+  },
+  "Dark": {
+    "message": "Mørk"
+  },
+  "Accent_color": {
+    "message": "Kontrastfarge"
+  },
+  "Blue": {
+    "message": "Blå"
+  },
+  "Cyan": {
+    "message": "Cyan"
+  },
+  "Green": {
+    "message": "Grønn"
+  },
+  "Orange": {
+    "message": "Oransje"
+  },
+  "Purple": {
+    "message": "Lilla"
+  },
+  "Red": {
+    "message": "Rød"
+  },
+  "Pink": {
+    "message": "Rosa"
+  },
+  "Teal": {
+    "message": "Teal"
+  },
+  "Gray": {
+    "message": "Grå"
+  },
+  "Custom": {
+    "message": "Tilpasset"
+  },
+  "Custom_color": {
+    "message": "Egendefinert farge"
+  },
+  "Video_button_style": {
+    "message": "Stil på videoknappen"
+  },
+  "Glass": {
+    "message": "Glass"
+  },
+  "Solid": {
+    "message": "Solid"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent med Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Last ned med Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Se i systemspilleren"
+  },
+  "Watch_in_browser": {
+    "message": "Se i nettleseren"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Denne lenken er ikke en magnet- eller torrent-lenke."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "Videoen kunne ikke lages."
+  },
+  "Open_in_system_player": {
+    "message": "Åpne i systemspilleren"
+  },
+  "Cancel": {
+    "message": "Avbryt"
+  },
+  "Close": {
+    "message": "Lukk"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Start på nytt fra lenken på siden."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Henter torrentens filliste…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Forbereder filen for avspilling…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Denne torrenten inneholder flere videoer. Velg én:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Spiller av mens den laster ned. La Multron Download Manager kjøre."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Åpnes i mediespilleren din."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Ingen apper er konfigurert til å åpne .m3u-spillelister. Vis spillelisten og åpne den med en avspiller, for eksempel VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "Filen lastes ned mens den spilles av, så sørg for at Multron Download Manager er i gang."
+  },
+  "Cancelled": {
+    "message": "Avlyst."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "Nettleseren din kan ikke spille av dette formatet. Åpne det i systemspilleren i stedet."
+  }
+}

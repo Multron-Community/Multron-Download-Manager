@@ -1,0 +1,368 @@
+{
+  "extName": {
+    "message": "Multron Download Manager"
+  },
+  "Multron_Download_Manager_is_not_running_and_could_not_be_started_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager no s'està executant i no s'ha pogut iniciar. Inicia l'aplicació i torna a provar."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_then_try_again": {
+    "message": "Aprova aquest navegador a la finestra del Multron Download Manager, després torna a provar."
+  },
+  "Multron_Download_Manager_connection_request": {
+    "message": "Multron Download Manager: sol·licitud de connexió"
+  },
+  "The_app_rejected_the_download_HTTP_1": {
+    "message": "L'aplicació ha rebutjat la descàrrega (HTTP $1)."
+  },
+  "Nothing_to_download_was_found_on_this_page": {
+    "message": "No s'ha trobat res per descarregar en aquesta pàgina."
+  },
+  "Multron_Download_Manager_is_not_running_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager no s'està executant. Inicia l'aplicació i torna a provar."
+  },
+  "Download_link_with_Multron_Download_Manager": {
+    "message": "Enllaç de descàrrega amb Multron Download Manager"
+  },
+  "Download_video_audio_from_link_with_Multron_Download_Manager": {
+    "message": "Descarrega vídeos/àudio des d'enllaços amb Multron Download Manager"
+  },
+  "Download_this_media_with_Multron_Download_Manager": {
+    "message": "Descarrega aquest recurs amb Multron Download Manager"
+  },
+  "Download_video_on_this_page_with_Multron_Download_Manager": {
+    "message": "Descarrega el vídeo d'aquesta pàgina amb Multron Download Manager"
+  },
+  "Download_all_from_this_page_with_Multron_Download_Manager": {
+    "message": "Descarrega tot d'aquesta pàgina amb Multron Download Manager…"
+  },
+  "Download_selected_link_with_Multron_Download_Manager": {
+    "message": "Descarrega l'enllaç seleccionat amb Multron Download Manager"
+  },
+  "The_selection_is_not_a_link": {
+    "message": "La selecció no és un enllaç."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_The_download_waits_until_then": {
+    "message": "Aprova aquest navegador a la finestra del Multron Download Manager. La descàrrega s'esperarà fins aleshores."
+  },
+  "Sent_to_Multron_Download_Manager": {
+    "message": "Enviat a Multron Download Manager"
+  },
+  "Multron_Download_Manager_did_not_accept_the_download": {
+    "message": "Multron Download Manager no ha acceptat la descàrrega"
+  },
+  "Save_videos_as_1": {
+    "message": "Desa vídeos com a $1"
+  },
+  "Use_the_video_format_set_in_Multron_Download_Manager": {
+    "message": "Utilitza el format de vídeo establert a Multron Download Manager"
+  },
+  "MP4_with_H_264_and_AAC_plays_everywhere_also_in_WhatsApp_and_on_older_phones_and_TVs_up_to_1080p_on_YouTube": {
+    "message": "MP4 amb H.264 i AAC: es reprodueix a tot arreu, també a WhatsApp i en telèfons i televisors antics (fins a 1080p a YouTube)"
+  },
+  "Checking_sizes": {
+    "message": "Comprovant mides…"
+  },
+  "Sizes_are_not_available_for_this_video": {
+    "message": "Les mides no estan disponibles per a aquest vídeo"
+  },
+  "Hide_on_this_page": {
+    "message": "Amaga en aquesta pàgina"
+  },
+  "Download_1": {
+    "message": "Descarrega: $1"
+  },
+  "Download_video": {
+    "message": "Descarregar vídeo"
+  },
+  "Drag_to_move_double_click_to_put_it_back": {
+    "message": "Arrossega per moure · doble clic per tornar-lo a col·locar"
+  },
+  "Download_with_Multron_Download_Manager": {
+    "message": "Descarrega amb Multron Download Manager"
+  },
+  "Hide_in_fullscreen_on_this_page_turn_it_off_everywhere_in_Multron_Download_Manager_Settings_Browser_Integration": {
+    "message": "Amaga en pantalla completa en aquesta pàgina (desactiva-ho a tot arreu a Multron Download Manager: Configuració → Integració del navegador)"
+  },
+  "Hide_in_fullscreen_on_this_page": {
+    "message": "Amaga en pantalla completa en aquesta pàgina"
+  },
+  "Multron_Download_Manager_is_not_running_downloading_in_the_browser": {
+    "message": "Multron Download Manager no s'està executant: descarregant al navegador"
+  },
+  "Best_quality": {
+    "message": "Millor qualitat"
+  },
+  "Audio_1": {
+    "message": "Àudio ($1)"
+  },
+  "Default": {
+    "message": "Predeterminat"
+  },
+  "Reddit_post": {
+    "message": "Publicació a Reddit"
+  },
+  "Facebook_video": {
+    "message": "Vídeo de Facebook"
+  },
+  "App_not_running": {
+    "message": "L'aplicació no s'està executant"
+  },
+  "Not_approved_v_1": {
+    "message": "No aprovat · v$1"
+  },
+  "Connected_v_1": {
+    "message": "Connectat · v$1"
+  },
+  "Sizes_are_not_available_for_this_page": {
+    "message": "Les mides no estan disponibles per a aquesta pàgina"
+  },
+  "Sending": {
+    "message": "Enviant…"
+  },
+  "Multron_Download_Manager_did_not_accept_it_check_the_app": {
+    "message": "Multron Download Manager no ho va acceptar — comprova l'aplicació."
+  },
+  "This_page": {
+    "message": "Aquesta pàgina"
+  },
+  "File_on_this_page": {
+    "message": "Fitxer d'aquesta pàgina"
+  },
+  "Scrolling_and_collecting": {
+    "message": "Desplaçant i recollint…"
+  },
+  "Collecting": {
+    "message": "Recollint…"
+  },
+  "Found_1_items_Pick_them_in_Multron": {
+    "message": "S'han trobat $1 d'articles. Tria'ls a Multron."
+  },
+  "Something_went_wrong": {
+    "message": "S'ha produït un error."
+  },
+  "Enter_an_http_s_or_magnet_link": {
+    "message": "Introdueix un enllaç http(s) o magnet."
+  },
+  "Access_granted_Reload_the_page_to_see_the_button": {
+    "message": "Accés concedit. Recarregueu la pàgina per veure el botó."
+  },
+  "Access_was_not_granted": {
+    "message": "L'accés no s'ha concedit."
+  },
+  "Connected": {
+    "message": "Connectat ✓"
+  },
+  "Approve_the_request_in_the_Multron_Download_Manager_window": {
+    "message": "Aprova la sol·licitud a la finestra del Multron Download Manager."
+  },
+  "Checking": {
+    "message": "Comprovant…"
+  },
+  "Connect": {
+    "message": "Connectar"
+  },
+  "Multron_Download_Manager_needs_access_to_websites_to_show_the_Download_video_button_and_take_over_downloads": {
+    "message": "Multron Download Manager necessita accedir a llocs web per mostrar el botó de descàrrega de vídeo i gestionar les descàrregues."
+  },
+  "Allow_on_all_sites": {
+    "message": "Permetre en tots els llocs"
+  },
+  "Download": {
+    "message": "Descarregar"
+  },
+  "Video_format": {
+    "message": "Format de vídeo"
+  },
+  "MP4_H_264_plays_everywhere": {
+    "message": "MP4 (H.264, es reprodueix a tot arreu)"
+  },
+  "Everything_on_this_page": {
+    "message": "Tot el que hi ha en aquesta pàgina"
+  },
+  "Visible_part": {
+    "message": "Part visible"
+  },
+  "Scroll_5_screens": {
+    "message": "Desplaça 5 pantalles"
+  },
+  "Scroll_20_screens": {
+    "message": "Desplaça 20 pantalles"
+  },
+  "Scroll_60_screens": {
+    "message": "Desplaça 60 pantalles"
+  },
+  "Download_all": {
+    "message": "Descarregar-ho tot…"
+  },
+  "Link_or_magnet": {
+    "message": "Enllaç o magnet"
+  },
+  "Send": {
+    "message": "Enviar"
+  },
+  "Take_over_browser_downloads": {
+    "message": "Assumeix les descàrregues del navegador"
+  },
+  "Open_magnet_links_in_Multron_Download_Manager": {
+    "message": "Obre enllaços magnètics a Multron Download Manager"
+  },
+  "Show_the_download_button_on_video_pages": {
+    "message": "Mostra el botó de descàrrega a les pàgines de vídeo"
+  },
+  "Send_site_cookies_private_login_only_files": {
+    "message": "Envia les galetes del lloc (arxius privats / només per a inici de sessió)"
+  },
+  "Ignore_files_smaller_than_KB": {
+    "message": "Ignora els fitxers més petits de (KB)"
+  },
+  "Never_take_over_from": {
+    "message": "Mai no substitueixis"
+  },
+  "Never_take_over_these_file_types": {
+    "message": "No assumeixis mai aquests tipus de fitxers"
+  },
+  "App_port": {
+    "message": "Port de l'aplicació"
+  },
+  "Infinite_feeds_Reddit_Instagram_X_load_more_while_scrolling": {
+    "message": "Fils infinits (Reddit, Instagram, X…) carreguen més mentre es desplaça"
+  },
+  "https_or_magnet": {
+    "message": "https://… o magnet:?…"
+  },
+  "extDescription": {
+    "message": "Envia descàrregues, vídeos (YouTube, Reddit, Instagram, X, TikTok…), fitxers de Google Drive / MEGA i torrents a Multron Download Manager."
+  },
+  "Caught_on_this_page": {
+    "message": "Atrapats en aquesta pàgina"
+  },
+  "HLS_stream": {
+    "message": "Corrent HLS"
+  },
+  "DASH_stream": {
+    "message": "DASH stream"
+  },
+  "Media_file": {
+    "message": "Fitxer multimèdia"
+  },
+  "Appearance": {
+    "message": "Aparença"
+  },
+  "Theme": {
+    "message": "Tema"
+  },
+  "Follow_Multron": {
+    "message": "Segueix Multron"
+  },
+  "System": {
+    "message": "Sistema"
+  },
+  "Light": {
+    "message": "Lleuger"
+  },
+  "Dark": {
+    "message": "Fosc"
+  },
+  "Accent_color": {
+    "message": "Color d'accent"
+  },
+  "Blue": {
+    "message": "Blau"
+  },
+  "Cyan": {
+    "message": "Cian"
+  },
+  "Green": {
+    "message": "Verd"
+  },
+  "Orange": {
+    "message": "Taronja"
+  },
+  "Purple": {
+    "message": "Porpra"
+  },
+  "Red": {
+    "message": "Vermell"
+  },
+  "Pink": {
+    "message": "Rosa"
+  },
+  "Teal": {
+    "message": "Turquesa"
+  },
+  "Gray": {
+    "message": "Gris"
+  },
+  "Custom": {
+    "message": "Personalitzat"
+  },
+  "Custom_color": {
+    "message": "Color personalitzat"
+  },
+  "Video_button_style": {
+    "message": "Estil del botó de vídeo"
+  },
+  "Glass": {
+    "message": "Vidre"
+  },
+  "Solid": {
+    "message": "Sòlid"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "Torrent amb Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "Descarrega amb Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "Veure al reproductor del sistema"
+  },
+  "Watch_in_browser": {
+    "message": "Veure al navegador"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "Aquest enllaç no és un enllaç magnètic ni de torrent."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "El vídeo no s'ha pogut preparar."
+  },
+  "Open_in_system_player": {
+    "message": "Obre amb el reproductor del sistema"
+  },
+  "Cancel": {
+    "message": "Cancel·la"
+  },
+  "Close": {
+    "message": "Tanca"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "Torna a començar des de l'enllaç de la pàgina."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "Obtenint la llista de fitxers del torrent…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "Preparant el fitxer per a la reproducció…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "Aquest torrent té diversos vídeos. Tria'n un:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "Reprodueix mentre descarrega. Mantingues Multron Download Manager en funcionament."
+  },
+  "Opened_in_your_media_player": {
+    "message": "Obert al teu reproductor de mitjans."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "Cap aplicació està configurada per obrir les llistes de reproducció .m3u. Mostra la llista de reproducció i obre-la amb el teu reproductor, per exemple VLC."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "El fitxer es descarrega mentre es reprodueix, així que mantingues en funcionament lMultron Download Manager."
+  },
+  "Cancelled": {
+    "message": "Cancel·lat."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "El teu navegador no pot reproduir aquest format. Obre'l amb el reproductor del sistema en lloc d'això."
+  }
+}
