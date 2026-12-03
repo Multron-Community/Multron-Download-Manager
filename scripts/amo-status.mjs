@@ -1,5 +1,5 @@
 // Prints the state of an add-on version on addons.mozilla.org:
-//   public | waiting | rejected | missing | auth-error | error
+//   public | waiting | rejected | missing | not-owner | auth-error | error
 // With AMO_JWT_ISSUER / AMO_JWT_SECRET set it asks as the add-on's owner, so versions that are
 // still in review are found too; without them only public versions are visible.
 // Usage: node scripts/amo-status.mjs <version>
@@ -26,6 +26,25 @@ const { AMO_JWT_ISSUER: issuer, AMO_JWT_SECRET: secret } = process.env;
 const headers = issuer && secret ? { Authorization: `JWT ${jwt(issuer, secret)}` } : {};
 
 async function main() {
+  if (headers.Authorization) {
+    // the authors list is only visible to the add-on's own authors: proves the keys can upload
+    const who = await fetch(`https://addons.mozilla.org/api/v5/accounts/profile/`, { headers: { Authorization: `JWT ${jwt(issuer, secret)}` } });
+    if (who.status === 401) {
+      console.error('addons.mozilla.org does not accept the API keys (HTTP 401): the issuer or secret is wrong, or the keys were revoked.');
+      return 'auth-error';
+    }
+    const me = who.ok ? await who.json() : {};
+    const authors = await fetch(`https://addons.mozilla.org/api/v5/addons/addon/${SLUG}/authors/`, { headers: { Authorization: `JWT ${jwt(issuer, secret)}` } });
+    if (authors.status === 403 || authors.status === 401) {
+      console.error(`The API keys belong to the account "${me.name || me.username || '?'}" (id ${me.id ?? '?'}), which is not an author of the add-on. Generate the keys from an owner account.`);
+      return 'not-owner';
+    }
+    if (authors.ok) {
+      const list = await authors.json();
+      const mine = (Array.isArray(list) ? list : list.results || []).find((a) => a.user_id === me.id || a.id === me.id);
+      console.error(`API keys: account "${me.name || me.username || '?'}" (id ${me.id ?? '?'}), role ${mine?.role ?? 'author'}.`);
+    }
+  }
   const res = await fetch(`https://addons.mozilla.org/api/v5/addons/addon/${SLUG}/versions/${encodeURIComponent(version)}/`, { headers });
   if (res.status === 401 || res.status === 403) {
     console.error(`addons.mozilla.org refused the API keys (HTTP ${res.status}); they must belong to an owner or developer of the add-on.`);
