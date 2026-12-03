@@ -42,8 +42,8 @@
     "shortDescription": "Fast multi-connection, media and torrent download manager",
     "longDescription": "Multron Download Manager is a fast, multi-connection download manager written in Rust with media downloads powered by yt-dlp, a built-in BitTorrent client, browser integration and SHA-256 verification.",
     "publisher": "Multron Community",
-    "copyright": "Copyright (c) 2026 Multron Community. All rights reserved.",
-    "license": "LicenseRef-Multron-EULA",
+    "copyright": "Copyright (c) 2026 Multron Community. Licensed under GPL-3.0-or-later.",
+    "license": "GPL-3.0-or-later",
     "licenseFile": "../LICENSE",
     "homepage": "https://github.com/Multron-Community/Multron-Download-Manager",
     "icon": [

@@ -37,7 +37,37 @@ fn detect(
 }
 
 pub fn store_managed() -> bool {
-    current().is_some()
+    current().is_some() || pacman_managed()
+}
+
+/// True when this copy was installed by pacman (the AUR package), which then also updates it.
+/// An AppImage started on Arch is not, even when the AUR package is installed too.
+pub fn pacman_managed() -> bool {
+    if cfg!(not(target_os = "linux")) || std::env::var_os("APPIMAGE").is_some() {
+        return false;
+    }
+    let exe = std::env::current_exe().unwrap_or_default();
+    let names = std::fs::read_dir("/var/lib/pacman/local")
+        .map(|dir| {
+            dir.flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    owned_by_pacman(&exe, &names)
+}
+
+/// pacman keeps one folder per installed package, named "<name>-<version>-<release>".
+fn owned_by_pacman(exe: &Path, installed: &[String]) -> bool {
+    exe.starts_with("/usr")
+        && installed.iter().any(|n| {
+            ["multron-download-manager-bin-", "multron-download-manager-"]
+                .iter()
+                .any(|p| {
+                    n.strip_prefix(p)
+                        .is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit()))
+                })
+        })
 }
 
 pub fn snap_host_path(name: &str, path: &Path) -> PathBuf {
@@ -76,6 +106,33 @@ mod tests {
         );
         assert_eq!(detect(None, false, Some("leftover"), false), None);
         assert_eq!(detect(None, false, None, false), None);
+    }
+
+    #[test]
+    fn recognizes_the_aur_package() {
+        let exe = Path::new("/usr/bin/multron-download-manager");
+        let aur = vec![
+            "glibc-2.42-1".to_string(),
+            "multron-download-manager-bin-1.0.10-1".to_string(),
+        ];
+        assert!(owned_by_pacman(exe, &aur));
+        assert!(owned_by_pacman(
+            exe,
+            &["multron-download-manager-1.0.10-1".to_string()]
+        ));
+        // a home-folder copy, or no package installed
+        assert!(!owned_by_pacman(
+            Path::new("/home/me/Apps/multron-download-manager"),
+            &aur
+        ));
+        assert!(!owned_by_pacman(
+            exe,
+            &[
+                "multron-download-manager-git-r1-1".to_string(),
+                "glibc-2.42-1".to_string()
+            ]
+        ));
+        assert!(!owned_by_pacman(exe, &[]));
     }
 
     #[test]

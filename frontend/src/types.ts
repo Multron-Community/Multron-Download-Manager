@@ -699,7 +699,7 @@ export interface ComponentUpdate {
 
 export interface UpdateReport {
   app: AppUpdate;
-  appManagedBy: 'flatpak' | 'snap' | null;
+  appManagedBy: 'flatpak' | 'snap' | 'aur' | null;
   components: ComponentUpdate[];
   checkedAt: number;
 }

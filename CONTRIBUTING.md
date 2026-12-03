@@ -4,24 +4,18 @@ Thank you for helping build Multron. Please read this page before you open a pul
 
 ## Who can contribute
 
-Multron Download Manager is **source-available, proprietary software** (see [LICENSE](LICENSE)). Anyone can read the code, but only **Authorized Developers** may copy, change and build it — people the Multron Community has invited, for example members of the Multron Community organization on GitHub or people with write access to this repository (LICENSE, section 6).
+Everyone. Multron Download Manager is free and open-source software under the [GNU General Public License v3.0 or later](LICENSE). Bug reports, ideas and translation suggestions go to GitHub Issues; code goes through pull requests from your fork.
 
-- Bug reports, ideas and translation suggestions are welcome from everyone through GitHub Issues.
-- If you would like to contribute code, ask the maintainers to add you to the organization first.
+## Contributor License Agreement
 
-## Your contributions
+Before your first pull request can be merged, accept the [Contributor License Agreement](CLA.md) by ticking its box in the pull request. You keep the copyright to your work; the agreement lets the Multron Community publish it under the GPL and also under other licenses, for example in paid add-ons.
 
-By opening a pull request, pushing to this repository or sending code, translations or other material, you agree that:
-
-- your contribution is your own work, or you have the right to give it;
-- the Multron Community may use, change, publish, relicense and sell it as part of Multron Download Manager or otherwise (LICENSE, section 5);
-- you will not publish, share or reuse Multron Download Manager's source code outside the official repositories, and your permission to work on it ends when you leave the organization (LICENSE, section 6).
-
-Do not add code you copied from projects whose license does not allow this, such as GPL code. Code under permissive licenses (MIT, Apache-2.0, BSD, ISC, Zlib) is fine. Add new dependencies to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- Your contribution must be your own work, or you must have the right to send it.
+- Code from other projects is fine if its license allows it to be used in GPL software and relicensed by us: MIT, Apache-2.0, BSD, ISC, Zlib and similar. Do not copy GPL, AGPL or LGPL code from other projects, because we could not relicense it. Name the source in the pull request and add new dependencies to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Workflow
 
-1. Create a branch from `main` (`feat/...`, `fix/...`).
+1. Fork the repository (members of the organization can branch here) and create a branch from `main` (`feat/...`, `fix/...`).
 2. Make your change and keep it focused on one topic.
 3. Run the checks:
    ```bash

@@ -65,7 +65,7 @@ const folder = path.join(staging, 'Multron-Download-Manager');
 fs.rmSync(staging, { recursive: true, force: true });
 fs.mkdirSync(folder, { recursive: true });
 fs.copyFileSync(exe, path.join(folder, 'multron-download-manager.exe'));
-for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) fs.copyFileSync(path.join(root, file), path.join(folder, file));
+for (const file of ['LICENSE', 'LICENSE-EXCEPTION.md', 'THIRD-PARTY-NOTICES.md']) fs.copyFileSync(path.join(root, file), path.join(folder, file));
 fs.cpSync(path.join(root, 'lang'), path.join(folder, 'lang'), { recursive: true });
 fs.cpSync(path.join(root, 'extension'), path.join(folder, 'browser-extension'), { recursive: true });
 fs.cpSync(path.join(root, 'extension-build', 'firefox'), path.join(folder, 'browser-extension-firefox'), { recursive: true });

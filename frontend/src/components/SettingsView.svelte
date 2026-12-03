@@ -2259,7 +2259,7 @@
               <img src="/logo.png" alt="" class="w-14 h-14 rounded-full" />
               <div class="flex-1 min-w-0">
                 <div class="text-[15px] font-semibold">Multron Download Manager</div>
-                <div class="text-[12px] text-muted break-words">{t('Version')} {app.version} · {PLATFORM_NAMES[app.platform] ?? app.platform} · © 2026 Multron Community · {t('All rights reserved')}</div>
+                <div class="text-[12px] text-muted break-words">{t('Version')} {app.version} · {PLATFORM_NAMES[app.platform] ?? app.platform} · © 2026 Multron Community · <button class="underline" onclick={() => api.openUrl('https://github.com/Multron-Community/Multron-Download-Manager/blob/main/LICENSE')}>GPL-3.0-or-later</button></div>
               </div>
             </div>
 
@@ -2310,7 +2310,7 @@
                   </div>
                 {/if}
                 {#if updates?.appManagedBy}
-                  <div class="text-[11.5px] text-muted">{updates.appManagedBy === 'flatpak' ? t('This copy is installed from Flathub, so your software center updates it.') : t('This copy is installed from the Snap Store, so snap updates it.')}</div>
+                  <div class="text-[11.5px] text-muted">{updates.appManagedBy === 'flatpak' ? t('This copy is installed from Flathub, so your software center updates it.') : updates.appManagedBy === 'aur' ? t('This copy is installed from the AUR, so pacman or your AUR helper updates it.') : t('This copy is installed from the Snap Store, so snap updates it.')}</div>
                 {:else}
                   {@render autoSwitch(draft.autoUpdate, (v) => (draft!.autoUpdate = v), draft.autoUpdate ? t('New versions are installed when the app starts or closes.') : t('You are told about new versions and install them yourself.'))}
                 {/if}
