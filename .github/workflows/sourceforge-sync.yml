@@ -1,0 +1,137 @@
+name: SourceForge sync
+
+# Copies the files of the latest GitHub release to sourceforge.net/projects/multron-download-manager
+# into a folder named after the tag, and makes the installers the "Download Latest Version" files.
+# Runs after every release, after the Firefox add-on sync (which attaches the signed .xpi later)
+# and by hand. Only files SourceForge does not have yet are downloaded and uploaded.
+
+on:
+  workflow_run:
+    workflows: [Release, Firefox add-on sync]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to copy (empty = latest release)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sourceforge-sync
+  cancel-in-progress: false
+
+env:
+  PROJECT: multron-download-manager
+
+jobs:
+  sync:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SF_USERNAME: ${{ secrets.SF_USERNAME }}
+      SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+      SF_API_KEY: ${{ secrets.SF_API_KEY }}
+    steps:
+      - name: Check the secrets
+        id: keys
+        run: |
+          if [ -z "$SF_USERNAME" ] || [ -z "$SF_SSH_KEY" ]; then
+            echo "::warning::The SF_USERNAME / SF_SSH_KEY repository secrets are not set, so nothing was copied to SourceForge. Add them under Settings → Secrets and variables → Actions → Repository secrets."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Find the release
+        if: steps.keys.outputs.ok == 'true'
+        id: rel
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="${INPUT_TAG:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Release: $tag"
+
+      - name: Set up SSH
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SF_SSH_KEY" > ~/.ssh/sourceforge && chmod 600 ~/.ssh/sourceforge
+          # SourceForge's published host key (SHA256:209BDmH3jsRyO9UeGPPgLWPSegKmYCBIya0nR/AWWCY)
+          echo 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host frs.sourceforge.net
+            User $SF_USERNAME
+            IdentityFile ~/.ssh/sourceforge
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Copy new files to SourceForge
+        if: steps.keys.outputs.ok == 'true'
+        id: copy
+        run: |
+          tag="${{ steps.rel.outputs.tag }}"
+          remote="frs.sourceforge.net:/home/frs/project/$PROJECT/$tag/"
+          mkdir -p "out/$tag"
+          # what SourceForge already has in this folder (none when the folder does not exist yet)
+          rsync --list-only "frs.sourceforge.net:/home/frs/project/$PROJECT/" 2> list.err | awk '{print $NF}' > top.txt || true
+          if [ -s list.err ]; then
+            echo "::error::SourceForge refused the SSH login: $(tr '\n' ' ' < list.err). Check that the public key is added at sourceforge.net → Account Settings → SSH Settings and that SF_USERNAME is the SourceForge username."
+            exit 1
+          fi
+          if grep -qx "$tag" top.txt; then
+            rsync --list-only "$remote" | awk '$1 !~ /^d/ {print $NF}' > have.txt
+          else
+            : > have.txt
+          fi
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > assets.txt
+          new=0
+          while read -r name; do
+            grep -qxF "$name" have.txt && continue
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "out/$tag"
+            new=$((new + 1))
+          done < assets.txt
+          # the release notes, shown by SourceForge under the folder's file list
+          if ! grep -qx README.md have.txt; then
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "out/$tag/README.md"
+            new=$((new + 1))
+          fi
+          if [ "$new" -eq 0 ]; then
+            echo "::notice::SourceForge already has every file of $tag."
+          else
+            rsync -rtv --chmod=F644,D755 "out/$tag" "frs.sourceforge.net:/home/frs/project/$PROJECT/"
+            echo "::notice::Copied $new file(s) of $tag to https://sourceforge.net/projects/$PROJECT/files/$tag/"
+          fi
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+      # the "Download Latest Version" button per operating system; needs the Release API key
+      - name: Set the default downloads
+        if: steps.keys.outputs.ok == 'true' && steps.copy.outputs.new != '0'
+        run: |
+          tag="${{ steps.rel.outputs.tag }}"
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [ "$tag" != "$latest" ]; then
+            echo "$tag is not the latest release; the default downloads stay as they are."
+            exit 0
+          fi
+          if [ -z "$SF_API_KEY" ]; then
+            echo "::notice::SF_API_KEY is not set, so SourceForge picks the \"Download Latest Version\" file itself. Add the Release API key from sourceforge.net → Account Settings → Release API to choose the installers."
+            exit 0
+          fi
+          v="${tag#v}"
+          set_default() {
+            file="$1"; shift
+            args=()
+            for os in "$@"; do args+=(-d "default=$os"); done
+            code=$(curl -s -o resp.txt -w '%{http_code}' -X PUT -H 'Accept: application/json' "${args[@]}" \
+              --data-urlencode "api_key=$SF_API_KEY" \
+              "https://sourceforge.net/projects/$PROJECT/files/$tag/$file")
+            if [ "$code" = 200 ]; then echo "$file → default for $*"; else echo "::warning::SourceForge did not set $file as the default download (HTTP $code): $(head -c 300 resp.txt)"; fi
+          }
+          set_default "Multron-Download-Manager-$v-x64-Setup.exe" windows
+          set_default "Multron.Download.Manager_${v}_x64.dmg" mac
+          set_default "Multron.Download.Manager_${v}_amd64.AppImage" linux bsd solaris others
