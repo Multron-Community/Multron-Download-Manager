@@ -14,13 +14,13 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@tsconfig/svelte": "^5.0.9",
-    "postcss": "^8.5.28",
+    "postcss": "^8.5.34",
     "svelte": "^5.59.1",
-    "svelte-check": "^4.7.8",
+    "svelte-check": "^4.7.9",
     "tailwindcss": "^4.3.3",
     "tslib": "^2.9.1",
     "typescript": "^5.6.3",
-    "vite": "^8.0.13"
+    "vite": "^8.4.0"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.5",
