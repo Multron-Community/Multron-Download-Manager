@@ -1,12 +1,13 @@
 name: Release
 
 on:
+  # A push to main builds only when it changes the app version (npm run release does that);
+  # tags always build (path filters do not apply to tags). Run it by hand to rebuild the same version.
   push:
     branches: [main]
     tags: ['v*']
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
+    paths:
+      - 'src-tauri/tauri.conf.json'
   workflow_dispatch:
     inputs:
       draft:
