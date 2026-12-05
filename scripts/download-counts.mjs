@@ -53,7 +53,7 @@ const badges = {
 };
 fs.mkdirSync(out, { recursive: true });
 for (const [name, b] of Object.entries(badges)) {
-  fs.writeFileSync(path.join(out, `${name}.json`), JSON.stringify({ schemaVersion: 1, logoColor: 'white', ...b }) + '\n');
+  fs.writeFileSync(path.join(out, `${name}.json`), JSON.stringify({ schemaVersion: 1, ...(b.namedLogo ? { logoColor: 'white' } : {}), ...b }) + '\n');
 }
 fs.writeFileSync(path.join(out, 'counts.json'), JSON.stringify({ github, sourceforge, total: github + sourceforge, updated: new Date().toISOString() }, null, 2) + '\n');
 console.log(`GitHub ${github}, SourceForge ${sourceforge}, total ${github + sourceforge}`);
