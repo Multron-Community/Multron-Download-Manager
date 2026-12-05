@@ -113,12 +113,12 @@ mod tests {
         let exe = Path::new("/usr/bin/multron-download-manager");
         let aur = vec![
             "glibc-2.42-1".to_string(),
-            "multron-download-manager-bin-1.0.10-1".to_string(),
+            "multron-download-manager-bin-1.1.0-1".to_string(),
         ];
         assert!(owned_by_pacman(exe, &aur));
         assert!(owned_by_pacman(
             exe,
-            &["multron-download-manager-1.0.10-1".to_string()]
+            &["multron-download-manager-1.1.0-1".to_string()]
         ));
         // a home-folder copy, or no package installed
         assert!(!owned_by_pacman(

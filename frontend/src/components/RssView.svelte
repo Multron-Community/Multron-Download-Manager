@@ -170,7 +170,7 @@
 </script>
 
 <div class="flex-1 flex min-h-0 min-w-0 overflow-hidden bg-bg">
-  <aside class="w-[260px] border-r border-line bg-panel flex flex-col min-h-0">
+  <aside class="w-[260px] border-e border-line bg-panel flex flex-col min-h-0">
     <div class="px-4 pt-4 pb-2 flex items-center justify-between">
       <span class="text-[14px] font-semibold flex items-center gap-2"><Icon name="rss" size={15} />{t('RSS Feeds')}</span>
       <button class="icon-btn" title={t('Check feeds now')} disabled={busy} onclick={refresh}><Icon name="refresh" size={13} class={busy ? 'animate-spin' : ''} /></button>

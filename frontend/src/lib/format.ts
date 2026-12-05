@@ -1,4 +1,8 @@
+import { i18n, isRtl } from './i18n.svelte';
+
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+
+const ltr = (s: string) => (isRtl(i18n.lang) ? String.fromCharCode(0x2066) + s + String.fromCharCode(0x2069) : s);
 
 export function bytes(n: number | null | undefined, digits = 1): string {
   if (n == null || !isFinite(n)) return '—';
@@ -8,12 +12,12 @@ export function bytes(n: number | null | undefined, digits = 1): string {
     v /= 1024;
     i++;
   }
-  return `${v.toFixed(i === 0 ? 0 : digits)} ${UNITS[i]}`;
+  return ltr(`${v.toFixed(i === 0 ? 0 : digits)} ${UNITS[i]}`);
 }
 
 export function speed(n: number | null | undefined): string {
-  if (!n) return '0 KB/s';
-  return `${bytes(n)}/s`;
+  if (!n) return ltr('0 KB/s');
+  return ltr(`${bytes(n)}/s`);
 }
 
 export function duration(sec: number | null | undefined): string {
@@ -22,9 +26,9 @@ export function duration(sec: number | null | undefined): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const r = s % 60;
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${r}s`;
-  return `${r}s`;
+  if (h > 0) return ltr(`${h}h ${m}m`);
+  if (m > 0) return ltr(`${m}m ${r}s`);
+  return ltr(`${r}s`);
 }
 
 export function percent(done: number, total: number | null | undefined): number {

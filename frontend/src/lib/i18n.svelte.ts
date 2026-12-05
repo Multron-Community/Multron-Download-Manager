@@ -21,6 +21,9 @@ function ensureList(): Promise<void> {
   return listed;
 }
 
+const RTL = new Set(['fa', 'ar', 'he', 'ur', 'ps', 'ckb', 'yi']);
+export const isRtl = (code: string) => RTL.has(code.split('-')[0]);
+
 const known = (code: string) => LANGUAGES.some((l) => l.code === code);
 
 export function systemLanguage(): string {
@@ -67,6 +70,7 @@ export async function setLanguage(setting: string) {
   i18n.lang = lang;
   dictionary = dict;
   document.documentElement.lang = lang;
+  document.documentElement.dir = isRtl(lang) ? 'rtl' : 'ltr';
 }
 
 export async function reloadLanguages() {

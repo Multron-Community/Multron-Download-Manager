@@ -115,7 +115,7 @@
         {/each}
       </div>
       <div class="stat-grid h-[160px] flex items-end gap-[3px] relative">
-        {#if maxDay > 1}<span class="absolute top-0 left-0 -translate-y-[2px] text-[10px] text-dim pointer-events-none">{bytes(maxDay)}</span>{/if}
+        {#if maxDay > 1}<span class="absolute top-0 start-0 -translate-y-[2px] text-[10px] text-dim pointer-events-none">{bytes(maxDay)}</span>{/if}
         {#each days as d, i (d.at)}
           <div class="flex-1 h-full flex flex-col justify-end group relative" title={`${new Date(d.at).toLocaleDateString()} · ${bytes(d.bytes)} · ${d.count}`}>
             <div class="stat-bar w-full rounded-t-[3px]" style="height: {d.bytes ? `${Math.max(3, (d.bytes / maxDay) * 100)}%` : '3px'}; animation-delay: {Math.min(i * 12, 600)}ms; {d.bytes ? '' : 'opacity: 0.22'}"></div>
@@ -133,7 +133,7 @@
         <div class="text-[13px] font-semibold mb-3">{t('Most used sites')}</div>
         {#each sites as [h, s] (h)}
           <div class="mb-2.5">
-            <div class="flex justify-between text-[12px] mb-1"><span class="truncate">{h}</span><span class="text-muted flex-shrink-0 ml-2">{bytes(s.bytes)} · {s.count}</span></div>
+            <div class="flex justify-between text-[12px] mb-1"><span class="truncate">{h}</span><span class="text-muted flex-shrink-0 ms-2">{bytes(s.bytes)} · {s.count}</span></div>
             <div class="h-[5px] bg-line rounded-full overflow-hidden"><div class="h-full bg-accent rounded-full" style="width: {(s.bytes / maxSite) * 100}%"></div></div>
           </div>
         {:else}

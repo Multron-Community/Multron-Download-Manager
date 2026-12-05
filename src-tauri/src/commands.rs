@@ -41,7 +41,7 @@ pub struct Bootstrap {
 #[tauri::command]
 pub fn get_bootstrap(mgr: Mgr<'_>) -> Bootstrap {
     Bootstrap {
-        settings: mgr.settings(),
+        settings: mgr.settings_copy(),
         downloads: mgr.views(),
         version: env!("CARGO_PKG_VERSION").into(),
         platform: std::env::consts::OS.into(),
@@ -182,19 +182,39 @@ pub async fn resume_download(mgr: Mgr<'_>, id: String) -> R<()> {
 }
 
 #[tauri::command]
-pub async fn remove_download(mgr: Mgr<'_>, id: String, delete_files: bool) -> R<()> {
-    mgr.remove(&id, delete_files).await.map_err(anyhow_err)
+pub async fn remove_download(
+    mgr: Mgr<'_>,
+    id: String,
+    delete_files: bool,
+    shred: Option<bool>,
+) -> R<()> {
+    mgr.remove_with(&id, delete_files, shred)
+        .await
+        .map_err(anyhow_err)
 }
 
 #[tauri::command]
-pub async fn remove_downloads(mgr: Mgr<'_>, ids: Vec<String>, delete_files: bool) -> R<usize> {
+pub async fn remove_downloads(
+    mgr: Mgr<'_>,
+    ids: Vec<String>,
+    delete_files: bool,
+    shred: Option<bool>,
+) -> R<usize> {
     let mut removed = 0;
     for id in ids {
-        if mgr.remove(&id, delete_files).await.is_ok() {
+        if mgr.remove_with(&id, delete_files, shred).await.is_ok() {
             removed += 1;
         }
     }
     Ok(removed)
+}
+
+#[tauri::command]
+pub async fn shred_drive(dir: String) -> Option<bool> {
+    tauri::async_runtime::spawn_blocking(move || crate::shred::is_ssd(std::path::Path::new(&dir)))
+        .await
+        .ok()
+        .flatten()
 }
 
 #[tauri::command]
@@ -378,7 +398,7 @@ pub async fn virustotal_check(
     id: String,
     upload: bool,
 ) -> R<crate::virustotal::VtResult> {
-    let key = mgr.settings().virustotal_key;
+    let key = mgr.settings().virustotal_key.clone();
     if key.is_empty() {
         return Err("add your VirusTotal API key in Settings → VirusTotal first".into());
     }
@@ -553,13 +573,13 @@ pub fn extract_download(mgr: Mgr<'_>, id: String) -> R<()> {
 #[tauri::command]
 pub fn ask_request(mgr: Mgr<'_>, window: tauri::WebviewWindow) -> Option<(AddRequest, Settings)> {
     let key = crate::askwin::key_of(window.label())?;
-    crate::askwin::request(key).map(|r| (r, mgr.settings()))
+    crate::askwin::request(key).map(|r| (r, mgr.settings_copy()))
 }
 
 #[tauri::command]
 pub fn ask_progress(mgr: Mgr<'_>, window: tauri::WebviewWindow) -> Option<(String, Settings)> {
     let key = crate::askwin::key_of(window.label())?;
-    crate::askwin::progress(key).map(|id| (id, mgr.settings()))
+    crate::askwin::progress(key).map(|id| (id, mgr.settings_copy()))
 }
 
 #[tauri::command]
@@ -855,7 +875,7 @@ pub async fn public_trackers(mgr: Mgr<'_>) -> R<Vec<String>> {
 
 #[tauri::command]
 pub fn get_settings(mgr: Mgr<'_>) -> Settings {
-    mgr.settings()
+    mgr.settings_copy()
 }
 
 #[tauri::command]
@@ -975,7 +995,8 @@ pub struct DiskSpace {
 
 #[tauri::command]
 pub fn disk_space(mgr: Mgr<'_>, path: Option<String>) -> R<DiskSpace> {
-    let mut p = std::path::PathBuf::from(path.unwrap_or_else(|| mgr.settings().download_dir));
+    let mut p =
+        std::path::PathBuf::from(path.unwrap_or_else(|| mgr.settings().download_dir.clone()));
     while !p.exists() {
         if !p.pop() {
             break;
@@ -1009,7 +1030,7 @@ pub fn take_pending(mgr: Mgr<'_>) -> Vec<Pending> {
 
 #[tauri::command]
 pub async fn approve_extension(mgr: Mgr<'_>, origin: String, allow: bool) -> R<Settings> {
-    let mut s = mgr.settings();
+    let mut s = mgr.settings_copy();
     s.trusted_extensions.retain(|o| o != &origin);
     if allow {
         s.trusted_extensions.push(origin);
@@ -1020,14 +1041,14 @@ pub async fn approve_extension(mgr: Mgr<'_>, origin: String, allow: bool) -> R<S
 #[tauri::command]
 pub async fn remove_extension(mgr: Mgr<'_>, origin: String) -> R<Settings> {
     mgr.uninstall_requests.lock().insert(origin.clone());
-    let mut s = mgr.settings();
+    let mut s = mgr.settings_copy();
     s.trusted_extensions.retain(|o| o != &origin);
     mgr.save_settings(s).await.map_err(anyhow_err)
 }
 
 #[tauri::command]
 pub async fn remove_extension_everywhere(mgr: Mgr<'_>) -> R<Settings> {
-    let mut s = mgr.settings();
+    let mut s = mgr.settings_copy();
     {
         let mut pending = mgr.uninstall_requests.lock();
         for o in &s.trusted_extensions {
@@ -1188,4 +1209,79 @@ pub async fn install_app_update(app: AppHandle, mgr: Mgr<'_>) -> R<()> {
 #[tauri::command]
 pub fn quit_app(app: AppHandle) {
     app.exit(0);
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DnsPresetView {
+    id: &'static str,
+    name: &'static str,
+    servers: String,
+    note: &'static str,
+}
+
+#[tauri::command]
+pub fn dns_presets() -> Vec<DnsPresetView> {
+    crate::net::DNS_PRESETS
+        .iter()
+        .map(|p| DnsPresetView {
+            id: p.id,
+            name: p.name,
+            servers: p.servers.join(", "),
+            note: p.note,
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn dns_test(targets: Vec<crate::net::DnsTestTarget>) -> Vec<crate::net::DnsTestResult> {
+    crate::net::test_dns(targets).await
+}
+
+#[tauri::command]
+pub async fn proxy_test(settings: Settings) -> R<crate::net::ProxyCheck> {
+    let client = crate::manager::build_engine_client(&settings.normalized());
+    crate::net::test_proxy(client).await.map_err(anyhow_err)
+}
+
+#[tauri::command]
+pub fn qr_svg(text: String) -> R<String> {
+    let code = qrcode::QrCode::new(text.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(code
+        .render::<qrcode::render::svg::Color>()
+        .min_dimensions(180, 180)
+        .quiet_zone(true)
+        .build())
+}
+
+#[tauri::command]
+pub fn network_adapters() -> Vec<crate::net::Adapter> {
+    crate::net::adapters()
+}
+
+#[tauri::command]
+pub fn remote_status() -> crate::remote::RemoteStatus {
+    crate::remote::status()
+}
+
+#[tauri::command]
+pub fn remote_new_password() -> String {
+    const CHARS: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    let a = uuid::Uuid::new_v4().as_u128();
+    let b = uuid::Uuid::new_v4().as_u128();
+    (0..14)
+        .map(|i| {
+            let n = if i < 7 {
+                a >> (i * 16)
+            } else {
+                b >> ((i - 7) * 16)
+            };
+            CHARS[(n % CHARS.len() as u128) as usize] as char
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn login_test(mgr: Mgr<'_>, login: crate::settings::SiteLogin) -> R<u16> {
+    mgr.test_login(login).await.map_err(anyhow_err)
 }

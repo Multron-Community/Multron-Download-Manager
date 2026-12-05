@@ -58,7 +58,7 @@
       {#if p.state === 'choose'}
         <div class="max-h-[260px] overflow-y-auto rounded-[10px] border border-line divide-y divide-line">
           {#each p.files as f (f.index)}
-            <button type="button" class="w-full px-3 py-2 flex items-center gap-3 text-left text-[12.5px] hover:bg-hover cursor-pointer" onclick={() => app.choosePlaybackFile(f.index)}>
+            <button type="button" class="w-full px-3 py-2 flex items-center gap-3 text-start text-[12.5px] hover:bg-hover cursor-pointer" onclick={() => app.choosePlaybackFile(f.index)}>
               <Icon name="film" size={14} class="text-muted flex-shrink-0" />
               <span class="flex-1 min-w-0 truncate" title={f.name}>{f.name}</span>
               <span class="text-[11px] text-dim flex-shrink-0">{bytes(f.size)}</span>

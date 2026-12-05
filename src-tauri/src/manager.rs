@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -21,6 +21,41 @@ use crate::torrent::{EngineConfig, TorrentEngine, TorrentSource};
 use crate::util::{self, now_ms};
 
 const WEB_SEED_AFTER_SECS: u64 = 60;
+const SMALL_FILE: u64 = 10 * 1024 * 1024;
+const SMALL_FILE_SLOTS: usize = 4;
+
+fn is_small_file(rec: &DownloadRecord) -> bool {
+    rec.kind == Kind::Http
+        && rec.archive.is_none()
+        && rec
+            .total
+            .is_some_and(|t| t <= SMALL_FILE && rec.downloaded < t)
+}
+
+fn pick_queued(
+    running: &[bool],
+    queued: Vec<(String, bool)>,
+    max: usize,
+    extra: usize,
+) -> Vec<String> {
+    let mut all = running.len();
+    let mut normal = running.iter().filter(|small| !**small).count();
+    let mut picked = Vec::new();
+    for (id, small) in queued {
+        if all >= max + extra {
+            break;
+        }
+        if !small {
+            if normal >= max {
+                continue;
+            }
+            normal += 1;
+        }
+        all += 1;
+        picked.push(id);
+    }
+    picked
+}
 
 pub mod automation;
 mod inside;
@@ -29,6 +64,7 @@ mod tracker;
 pub use automation::FeedView;
 
 pub const EVT_DOWNLOADS: &str = "downloads://changed";
+pub const EVT_DOWNLOADS_PATCH: &str = "downloads://patch";
 pub const EVT_STATS: &str = "stats://global";
 pub const EVT_PENDING: &str = "app://pending";
 pub const EVT_TOOLS: &str = "tools://progress";
@@ -98,6 +134,7 @@ pub enum Pending {
     OpenTorrent {
         path: String,
     },
+    SetupExtensions,
     CategoryLanguage {
         from: String,
         to: String,
@@ -141,6 +178,7 @@ pub struct GlobalStats {
     pub progress: OverallProgress,
     pub torrent: Option<crate::torrent::SessionStatus>,
     pub alt_speed: bool,
+    pub away: bool,
 }
 
 #[derive(Serialize, Clone, Debug, Default)]
@@ -161,7 +199,7 @@ pub struct ProbeInfo {
 pub struct Manager {
     pub app: AppHandle,
     pub paths: Paths,
-    settings: RwLock<Settings>,
+    settings: RwLock<Arc<Settings>>,
     entries: Mutex<Vec<Entry>>,
     http: RwLock<reqwest::Client>,
     pub api_client: reqwest::Client,
@@ -185,9 +223,82 @@ pub struct Manager {
     pub bridge: Mutex<BridgeStatus>,
     pub bridge_cancel: Mutex<CancellationToken>,
     dirty: AtomicBool,
+    sent: Mutex<SentViews>,
+    stats_sent: Mutex<Option<String>>,
+    persisting: Arc<Mutex<u64>>,
+    save_seq: AtomicU64,
     save_needed: AtomicBool,
     last_global: Mutex<GlobalStats>,
     auto: Mutex<automation::AutoState>,
+}
+
+#[derive(Default)]
+struct SentViews {
+    order: Vec<String>,
+    hashes: std::collections::HashMap<String, u64>,
+}
+
+#[derive(Debug, PartialEq)]
+enum Changes {
+    All,
+    Some(Vec<usize>),
+    None,
+}
+
+impl SentViews {
+    fn update(&mut self, views: &[DownloadView]) -> Changes {
+        let same_order = self.order.len() == views.len()
+            && self.order.iter().zip(views).all(|(a, v)| *a == v.record.id);
+        let hashes: std::collections::HashMap<String, u64> = views
+            .iter()
+            .map(|v| (v.record.id.clone(), view_hash(v)))
+            .collect();
+        let changes = if !same_order {
+            self.order = views.iter().map(|v| v.record.id.clone()).collect();
+            Changes::All
+        } else {
+            let idx: Vec<usize> = views
+                .iter()
+                .enumerate()
+                .filter(|(_, v)| self.hashes.get(&v.record.id) != hashes.get(&v.record.id))
+                .map(|(i, _)| i)
+                .collect();
+            if idx.is_empty() {
+                Changes::None
+            } else {
+                Changes::Some(idx)
+            }
+        };
+        self.hashes = hashes;
+        changes
+    }
+}
+
+fn write_records(db: &Path, records: &[DownloadRecord]) {
+    let tmp = db.with_extension("json.tmp");
+    let res = serde_json::to_vec(records)
+        .map_err(anyhow::Error::from)
+        .and_then(|b| std::fs::write(&tmp, b).map_err(Into::into))
+        .and_then(|_| std::fs::rename(&tmp, db).map_err(Into::into));
+    if let Err(e) = res {
+        tracing::error!("could not save downloads: {e:#}");
+    }
+}
+
+fn write_newer(written: &Mutex<u64>, db: &Path, seq: u64, records: &[DownloadRecord]) {
+    let mut last = written.lock();
+    if *last > seq {
+        return;
+    }
+    write_records(db, records);
+    *last = seq;
+}
+
+fn view_hash(v: &DownloadView) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    serde_json::to_vec(v).unwrap_or_default().hash(&mut h);
+    h.finish()
 }
 
 fn redirect_policy(block_insecure: bool) -> reqwest::redirect::Policy {
@@ -229,7 +340,7 @@ fn fill_download_dir(app: &AppHandle, s: &mut Settings) {
     }
 }
 
-fn build_engine_client(s: &Settings) -> reqwest::Client {
+pub(crate) fn build_engine_client(s: &Settings) -> reqwest::Client {
     let accept_invalid = s.tls_accept_invalid_certs;
     let block_insecure = s.block_insecure_redirects;
     let mut builder = reqwest::Client::builder();
@@ -239,7 +350,30 @@ fn build_engine_client(s: &Settings) -> reqwest::Client {
             Err(e) => tracing::warn!("the Tor proxy address is not valid: {e}"),
         }
     } else {
-        builder = builder.no_proxy();
+        builder = match s.proxy_mode.as_str() {
+            "system" => builder,
+            "manual" => match s.proxy_url().map(|u| reqwest::Proxy::all(&u)) {
+                Some(Ok(p)) => {
+                    builder.proxy(p.no_proxy(reqwest::NoProxy::from_string(&s.proxy_bypass)))
+                }
+                Some(Err(e)) => {
+                    tracing::warn!("the proxy address is not valid: {e}");
+                    builder.no_proxy()
+                }
+                None => builder.no_proxy(),
+            },
+            _ => builder.no_proxy(),
+        };
+        let servers = s.dns_servers();
+        if s.spread_connections || !servers.is_empty() {
+            builder = builder.dns_resolver(Arc::new(engine::SpreadResolver::new(
+                s.spread_connections,
+                servers,
+            )));
+        }
+    }
+    if let Some(ip) = s.bind_ip() {
+        builder = builder.local_address(ip);
     }
     builder
         .http1_only()
@@ -420,16 +554,21 @@ impl Manager {
         let tools = Tools::new(paths.tools.clone(), api_client.clone());
         let protection = crate::protection::Protection::open(&paths.data);
         let history = crate::extras::History::open(&paths.data);
-        crate::media::set_proxy(settings.tor_enabled.then(|| settings.tor_proxy.clone()));
+        crate::media::set_proxy(settings.media_proxy());
+        crate::media::set_source_address(settings.bind_ip());
+        crate::net::set_bind(settings.bind_ip());
         protection.prune(settings.cloud_history_days);
         Ok(Arc::new(Self {
             app,
             global_limit: Arc::new(Limiter::new(settings.speed_limit * 1024)),
-            http: RwLock::new(build_engine_client(&settings)),
+            http: {
+                engine::REPLACE_SLOW.store(settings.replace_slow_connections, Ordering::Relaxed);
+                RwLock::new(build_engine_client(&settings))
+            },
             api_client,
             tools,
             paths,
-            settings: RwLock::new(settings),
+            settings: RwLock::new(Arc::new(settings)),
             entries: Mutex::new(entries),
             torrent: tokio::sync::Mutex::new(None),
             torrent_ready: RwLock::new(None),
@@ -449,14 +588,22 @@ impl Manager {
             bridge: Mutex::new(BridgeStatus::default()),
             bridge_cancel: Mutex::new(CancellationToken::new()),
             dirty: AtomicBool::new(true),
+            sent: Mutex::new(SentViews::default()),
+            stats_sent: Mutex::new(None),
+            persisting: Arc::new(Mutex::new(0)),
+            save_seq: AtomicU64::new(0),
             save_needed: AtomicBool::new(false),
             last_global: Mutex::new(GlobalStats::default()),
             auto: Mutex::new(automation::AutoState::default()),
         }))
     }
 
-    pub fn settings(&self) -> Settings {
+    pub fn settings(&self) -> Arc<Settings> {
         self.settings.read().clone()
+    }
+
+    pub fn settings_copy(&self) -> Settings {
+        Settings::clone(&self.settings.read())
     }
 
     pub async fn save_settings(self: &Arc<Self>, new: Settings) -> Result<Settings> {
@@ -465,20 +612,19 @@ impl Manager {
         fill_download_dir(&self.app, &mut new);
         let old = self.settings();
         new.save(&self.paths.settings)?;
-        *self.settings.write() = new.clone();
+        *self.settings.write() = Arc::new(new.clone());
         self.reset_applied_limits();
 
         if old.speed_limit != new.speed_limit {
             self.global_limit.set_rate(new.speed_limit * 1024);
         }
-        if old.tls_accept_invalid_certs != new.tls_accept_invalid_certs
-            || old.block_insecure_redirects != new.block_insecure_redirects
-            || old.tor_enabled != new.tor_enabled
-            || old.tor_proxy != new.tor_proxy
-        {
+        if old.network_differs(&new) {
             *self.http.write() = build_engine_client(&new);
         }
-        crate::media::set_proxy(new.tor_enabled.then(|| new.tor_proxy.clone()));
+        engine::REPLACE_SLOW.store(new.replace_slow_connections, Ordering::Relaxed);
+        crate::media::set_proxy(new.media_proxy());
+        crate::media::set_source_address(new.bind_ip());
+        crate::net::set_bind(new.bind_ip());
         if old.launch_at_startup != new.launch_at_startup {
             use tauri_plugin_autostart::ManagerExt;
             let auto = self.app.autolaunch();
@@ -501,6 +647,9 @@ impl Manager {
         }
         if old.bridge_enabled != new.bridge_enabled || old.bridge_port != new.bridge_port {
             crate::bridge::restart(self.clone());
+        }
+        if old.remote_differs(&new) {
+            crate::remote::restart(self.clone());
         }
         let torrent_changed = old.torrent_port != new.torrent_port
             || old.torrent_dht != new.torrent_dht
@@ -540,16 +689,33 @@ impl Manager {
         Ok(new)
     }
 
+    pub async fn test_login(&self, login: crate::settings::SiteLogin) -> Result<u16> {
+        let host = crate::settings::clean_host(&login.host);
+        if host.is_empty() {
+            bail!("enter the site first");
+        }
+        let client = self.http.read().clone();
+        let mut req = client
+            .get(format!("https://{host}/"))
+            .timeout(Duration::from_secs(20));
+        req = if login.kind == "bearer" {
+            req.bearer_auth(login.password.trim())
+        } else {
+            req.basic_auth(login.user.trim(), Some(&login.password))
+        };
+        Ok(req.send().await?.status().as_u16())
+    }
+
     pub fn views(&self) -> Vec<DownloadView> {
         let entries = self.entries.lock();
         let mut waiting: Vec<&Entry> = entries.iter().filter(|e| is_waiting(e)).collect();
         waiting.sort_by_key(|e| e.rec.queue_order);
-        let pos = |id: &str| {
-            waiting
-                .iter()
-                .position(|w| w.rec.id == id)
-                .map(|i| i as u32 + 1)
-        };
+        let places: std::collections::HashMap<&str, u32> = waiting
+            .iter()
+            .enumerate()
+            .map(|(i, w)| (w.rec.id.as_str(), i as u32 + 1))
+            .collect();
+        let pos = |id: &str| places.get(id).copied();
         entries
             .iter()
             .map(|e| DownloadView {
@@ -603,7 +769,29 @@ impl Manager {
     }
 
     fn emit_now(&self) {
-        let _ = self.app.emit(EVT_DOWNLOADS, self.views());
+        let views = self.views();
+        let mut sent = self.sent.lock();
+        match sent.update(&views) {
+            Changes::All => {
+                let _ = self.app.emit(EVT_DOWNLOADS, &views);
+            }
+            Changes::Some(idx) => {
+                let changed: Vec<&DownloadView> = idx.into_iter().map(|i| &views[i]).collect();
+                let _ = self.app.emit(EVT_DOWNLOADS_PATCH, changed);
+            }
+            Changes::None => {}
+        }
+    }
+
+    fn emit_stats(&self, stats: &GlobalStats) {
+        let Ok(json) = serde_json::to_string(stats) else {
+            return;
+        };
+        let mut last = self.stats_sent.lock();
+        if last.as_deref() != Some(json.as_str()) {
+            let _ = self.app.emit(EVT_STATS, stats);
+            *last = Some(json);
+        }
     }
 
     fn tool_notice(&self, id: &str, key: &str) {
@@ -687,17 +875,24 @@ impl Manager {
         );
     }
 
+    fn snapshot(&self) -> (u64, Vec<DownloadRecord>) {
+        let entries = self.entries.lock();
+        let seq = self.save_seq.fetch_add(1, Ordering::Relaxed) + 1;
+        (seq, entries.iter().map(|e| e.rec.clone()).collect())
+    }
+
     pub fn persist(&self) {
-        let records: Vec<DownloadRecord> =
-            self.entries.lock().iter().map(|e| e.rec.clone()).collect();
-        let tmp = self.paths.db.with_extension("json.tmp");
-        let res = serde_json::to_vec(&records)
-            .map_err(anyhow::Error::from)
-            .and_then(|b| std::fs::write(&tmp, b).map_err(Into::into))
-            .and_then(|_| std::fs::rename(&tmp, &self.paths.db).map_err(Into::into));
-        if let Err(e) = res {
-            tracing::error!("could not save downloads: {e:#}");
-        }
+        let (seq, records) = self.snapshot();
+        write_newer(&self.persisting, &self.paths.db, seq, &records);
+    }
+
+    fn persist_in_background(&self) {
+        let (seq, records) = self.snapshot();
+        let db = self.paths.db.clone();
+        let lock = self.persisting.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            write_newer(&lock, &db, seq, &records);
+        });
     }
 
     fn with_entry<R>(&self, id: &str, f: impl FnOnce(&mut Entry) -> R) -> Option<R> {
@@ -1229,7 +1424,7 @@ impl Manager {
     }
 
     pub fn export_backup(&self, path: &std::path::Path, secrets: bool) -> Result<()> {
-        let mut s = self.settings();
+        let mut s = self.settings_copy();
         if !secrets {
             crate::extras::strip_secrets(&mut s);
         }
@@ -1276,7 +1471,7 @@ impl Manager {
         if backup.app != "multron-download-manager" {
             bail!("this is not a Multron Download Manager backup");
         }
-        let current = self.settings();
+        let current = self.settings_copy();
         let mut settings = match backup.settings {
             Some(v) => serde_json::from_value::<Settings>(v).unwrap_or_else(|_| current.clone()),
             None => current.clone(),
@@ -1286,7 +1481,7 @@ impl Manager {
         let mut settings = settings.normalized();
         fill_download_dir(&self.app, &mut settings);
         settings.save(&self.paths.settings)?;
-        *self.settings.write() = settings.clone();
+        *self.settings.write() = Arc::new(settings.clone());
         let mut added = 0;
         {
             let mut entries = self.entries.lock();
@@ -1796,12 +1991,12 @@ impl Manager {
     }
 
     fn update_settings(&self, change: impl FnOnce(&mut Settings)) -> Result<Settings> {
-        let mut s = self.settings();
+        let mut s = self.settings_copy();
         change(&mut s);
         let mut s = s.normalized();
         fill_download_dir(&self.app, &mut s);
         s.save(&self.paths.settings)?;
-        *self.settings.write() = s.clone();
+        *self.settings.write() = Arc::new(s.clone());
         Ok(s)
     }
 
@@ -1896,30 +2091,34 @@ impl Manager {
     }
 
     pub fn schedule(self: &Arc<Self>) {
-        let max = {
+        let (max, extra) = {
             let s = self.settings.read();
             if s.sequential {
-                1
+                (1, 0)
+            } else if s.quick_small_files {
+                (s.max_concurrent as usize, SMALL_FILE_SLOTS)
             } else {
-                s.max_concurrent as usize
+                (s.max_concurrent as usize, 0)
             }
         };
         let to_start: Vec<String> = {
             let entries = self.entries.lock();
-            let running = entries
+            let small = |e: &Entry| extra > 0 && is_small_file(&e.rec);
+            let running: Vec<bool> = entries
                 .iter()
                 .filter(|e| e.run.is_some() && e.rec.kind != Kind::Torrent)
-                .count();
+                .map(small)
+                .collect();
             let mut queued: Vec<&Entry> = entries
                 .iter()
                 .filter(|e| e.rec.status == Status::Queued && e.run.is_none())
                 .collect();
             queued.sort_by_key(|e| e.rec.queue_order);
-            queued
+            let queued: Vec<(String, bool)> = queued
                 .into_iter()
-                .take(max.saturating_sub(running))
-                .map(|e| e.rec.id.clone())
-                .collect()
+                .map(|e| (e.rec.id.clone(), small(e)))
+                .collect();
+            pick_queued(&running, queued, max, extra)
         };
         for id in to_start {
             self.start(&id);
@@ -2004,6 +2203,9 @@ impl Manager {
         let mut waits = 0u32;
         let mut refreshes = 0u32;
         loop {
+            if !self.wait_for_adapter(id, &cancel).await {
+                return Ok(false);
+            }
             let rec = self.record(id)?;
             let result = match rec.kind {
                 Kind::Media => self.clone().run_media(id, cancel.clone()).await,
@@ -2072,6 +2274,32 @@ impl Manager {
             tokio::select! {
                 _ = cancel.cancelled() => return Ok(false),
                 _ = tokio::time::sleep(pause) => {}
+            }
+        }
+    }
+
+    async fn wait_for_adapter(&self, id: &str, cancel: &CancellationToken) -> bool {
+        let mut announced = false;
+        loop {
+            let Some(ip) = self.settings.read().bind_ip() else {
+                return !cancel.is_cancelled();
+            };
+            if crate::net::has_address(ip) {
+                return !cancel.is_cancelled();
+            }
+            if !announced {
+                announced = true;
+                tracing::info!("waiting for the network adapter with {ip}");
+                self.with_entry(id, |e| {
+                    e.live.phase = Some("waiting for adapter".into());
+                    e.live.speed = 0;
+                    e.live.eta = None;
+                });
+                self.mark_dirty();
+            }
+            tokio::select! {
+                _ = cancel.cancelled() => return false,
+                _ = tokio::time::sleep(Duration::from_secs(3)) => {}
             }
         }
     }
@@ -2293,11 +2521,33 @@ impl Manager {
         } else {
             Vec::new()
         };
-        let threads = match settings.site_limit(&rec.url) {
-            Some(l) if l.max_connections > 0 => rec.threads.min(l.max_connections).max(1),
-            _ => rec.threads,
-        };
+        let site_cap = settings
+            .site_limit(&rec.url)
+            .map(|l| l.max_connections)
+            .filter(|m| *m > 0);
+        let exception = settings.server_connections(&rec.url);
+        let wanted = exception.unwrap_or(rec.threads);
+        let mut threads = site_cap.map_or(wanted, |m| wanted.min(m).max(1));
+        let growing =
+            settings.auto_connections && site_cap.is_none() && exception.is_none() && threads > 1;
+        if growing
+            && settings.fast_start_big_files
+            && probe.resumable
+            && rec.threads == settings.threads
+            && !self.global_limit.limited()
+            && !limiter.limited()
+        {
+            let done = if same_file { rec.downloaded } else { 0 };
+            threads = engine::fast_start(
+                threads,
+                probe.total.map(|t| t.saturating_sub(done)),
+                settings.fast_start_min_mb as u64 * 1024 * 1024,
+            );
+        }
         let progress = Progress::new(probe.total, &segments, threads);
+        if growing {
+            progress.allow_growth(engine::GROW_CAP.max(threads));
+        }
         self.with_entry(id, |e| {
             e.rec.total = probe.total;
             e.rec.resumable = probe.resumable;
@@ -2463,7 +2713,19 @@ impl Manager {
             .await
             .context("could not install yt-dlp")?;
 
-        if rec.name == rec.url && !media.playlist {
+        let cached_title = (settings.media_reuse_info && rec.name == rec.url && !media.playlist)
+            .then(|| self.tools.cached_info(&rec.url))
+            .flatten()
+            .and_then(|v| {
+                v.get("title")
+                    .and_then(serde_json::Value::as_str)
+                    .map(|t| t.trim().to_string())
+            })
+            .filter(|t| !t.is_empty());
+        if let Some(title) = cached_title {
+            self.with_entry(id, |e| e.rec.name = title);
+            self.dirty.store(true, Ordering::Relaxed);
+        } else if rec.name == rec.url && !media.playlist {
             let this = self.clone();
             let id2 = id.to_string();
             let url = rec.url.clone();
@@ -2618,7 +2880,7 @@ impl Manager {
             rate_limit: if rec.speed_limit > 0 {
                 rec.speed_limit
             } else {
-                settings.speed_limit
+                self.global_limit.rate() / 1024
             },
             ffmpeg,
             cookies_file: media.cookies_file.as_ref().map(PathBuf::from),
@@ -3513,6 +3775,18 @@ impl Manager {
     }
 
     pub async fn remove(self: &Arc<Self>, id: &str, delete_files: bool) -> Result<()> {
+        self.remove_with(id, delete_files, None).await
+    }
+
+    pub async fn remove_with(
+        self: &Arc<Self>,
+        id: &str,
+        delete_files: bool,
+        shred: Option<bool>,
+    ) -> Result<()> {
+        let settings = self.settings();
+        let shred = (delete_files && shred.unwrap_or(settings.shred_downloads))
+            .then_some(settings.shred_passes);
         let entry = {
             let mut entries = self.entries.lock();
             let idx = entries
@@ -3529,16 +3803,18 @@ impl Manager {
             let mut engine_deleted = false;
             if let Some(hash) = rec.torrent.as_ref().and_then(|t| t.info_hash.clone()) {
                 if let Ok(engine) = self.torrent_engine().await {
-                    engine_deleted = engine.remove(&hash, delete_files).await.is_ok();
+                    engine_deleted = engine
+                        .remove(&hash, delete_files && shred.is_none())
+                        .await
+                        .is_ok();
                 }
                 let _ = std::fs::remove_file(self.paths.torrents.join(format!("{hash}.torrent")));
             }
-            if delete_files && !engine_deleted && !rec.name.trim().is_empty() {
+            if delete_files && (shred.is_some() || !engine_deleted) && !rec.name.trim().is_empty() {
                 let this = self.clone();
                 let path = PathBuf::from(&rec.dir).join(&rec.name);
                 tauri::async_runtime::spawn(async move {
-                    let failed = delete_paths(vec![path]).await;
-                    this.report_undeleted(&failed);
+                    this.erase(vec![path], shred).await;
                 });
             }
         } else {
@@ -3565,14 +3841,15 @@ impl Manager {
                         targets.extend(m.files.iter().map(PathBuf::from));
                     }
                 }
-                if delete_files && (rec.status == Status::Completed || rec.status == Status::Failed)
+                if delete_files
+                    && (rec.status == Status::Completed || rec.status == Status::Failed)
+                    && !rec.name.trim().is_empty()
                 {
                     targets.push(path);
                 }
                 targets.sort();
                 targets.dedup();
-                let failed = delete_paths(targets).await;
-                this.report_undeleted(&failed);
+                this.erase(targets, shred).await;
             });
         }
         self.mark_dirty();
@@ -3580,6 +3857,27 @@ impl Manager {
         self.schedule();
         self.emit_now();
         Ok(())
+    }
+
+    async fn erase(&self, targets: Vec<PathBuf>, shred: Option<u32>) {
+        let Some(passes) = shred else {
+            let failed = delete_paths(targets).await;
+            self.report_undeleted(&failed);
+            return;
+        };
+        let (done, failed) = crate::shred::shred_paths(targets, passes).await;
+        if done.files > 0 {
+            self.toast(
+                "success",
+                format!(
+                    "Shredded {} file(s), {}, with {} pass(es). They cannot be recovered.",
+                    done.files,
+                    crate::unpack::size_text(done.bytes),
+                    done.passes
+                ),
+            );
+        }
+        self.report_undeleted(&failed);
     }
 
     fn report_undeleted(&self, failed: &[PathBuf]) {
@@ -3795,13 +4093,13 @@ impl Manager {
             if self.dirty.swap(false, Ordering::Relaxed) || any_active {
                 self.emit_now();
             }
-            let _ = self.app.emit(EVT_STATS, &stats);
+            self.emit_stats(&stats);
             crate::tray::set_progress(&self.app, stats.progress);
             if ticks % 4 == 0 {
                 crate::tray::set_tooltip(&self.app, &stats);
             }
             if ticks % 10 == 0 && self.save_needed.swap(false, Ordering::Relaxed) {
-                self.persist();
+                self.persist_in_background();
             }
             if any_active && ticks % 10 == 0 {
                 self.save_needed.store(true, Ordering::Relaxed);
@@ -3890,6 +4188,7 @@ impl Manager {
             progress,
             torrent,
             alt_speed: self.alt_active(),
+            away: self.lifting_limits(),
         };
         *self.last_global.lock() = stats.clone();
         stats
@@ -3968,9 +4267,14 @@ impl Manager {
     ) -> Result<Option<PathBuf>> {
         self.with_entry(id, |e| e.live.phase = Some("metadata".into()));
         self.dirty.store(true, Ordering::Relaxed);
+        let cached = self
+            .settings()
+            .media_reuse_info
+            .then(|| self.tools.cached_info(&job.url))
+            .flatten();
         let mut info = tokio::select! {
             _ = cancel.cancelled() => bail!("cancelled"),
-            i = media::extract(job) => i?,
+            i = media::extract(job, cached.as_deref()) => i?,
         };
         let Some(formats) = media::direct_formats(&info) else {
             return Ok(None);
@@ -3987,13 +4291,20 @@ impl Manager {
                 _ = tokio::time::sleep(wait) => {}
             }
         }
-        let mut probed = Vec::new();
-        for format in &formats {
-            let url = format["url"].as_str().unwrap_or_default().to_string();
-            let headers = media::format_headers(format);
-            let probe = engine::probe(&client, &url, &headers).await?;
-            probed.push((format, headers, probe));
-        }
+        let tools = &self.tools;
+        let probed = futures_util::future::try_join_all(formats.iter().map(|format| {
+            let client = client.clone();
+            async move {
+                let url = format["url"].as_str().unwrap_or_default().to_string();
+                let headers = media::format_headers(format);
+                let probe = engine::probe(&client, &url, &headers).await;
+                if probe.is_err() {
+                    tools.forget_info(&job.url);
+                }
+                probe.map(|probe| (format, headers, probe))
+            }
+        }))
+        .await?;
         let sizes: Option<Vec<u64>> = probed.iter().map(|(_, _, p)| p.total).collect();
         let overall = sizes.as_ref().map(|s| s.iter().sum::<u64>());
         let mut base = 0u64;
@@ -4013,8 +4324,30 @@ impl Manager {
                 let p = part.clone();
                 tokio::task::spawn_blocking(move || engine::ensure_space(&p, total)).await??;
             }
-            let threads = self.record(id).map(|r| r.threads).unwrap_or(1);
+            let mut threads = self.record(id).map(|r| r.threads).unwrap_or(1);
+            let (auto, fast, fast_min, default_threads) = {
+                let s = self.settings.read();
+                (
+                    s.auto_connections,
+                    s.fast_start_big_files,
+                    s.fast_start_min_mb as u64 * 1024 * 1024,
+                    s.threads,
+                )
+            };
+            let growing = auto && threads > 1 && !youtube_cdn(&probe.final_url);
+            if growing
+                && fast
+                && probe.resumable
+                && threads == default_threads
+                && !self.global_limit.limited()
+                && !limiter.limited()
+            {
+                threads = engine::fast_start(threads, probe.total, fast_min);
+            }
             let progress = Progress::new(probe.total, &[], threads);
+            if growing {
+                progress.allow_growth(engine::GROW_CAP.max(threads));
+            }
             self.with_entry(id, |e| {
                 e.rec.segments.clear();
                 e.rec.downloaded = base;
@@ -4476,6 +4809,91 @@ pub async fn find_sha256(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_files_start_beside_the_queue_limit() {
+        let q = |list: &[(&str, bool)]| -> Vec<(String, bool)> {
+            list.iter().map(|(i, s)| (i.to_string(), *s)).collect()
+        };
+        let queued = q(&[("big1", false), ("s1", true), ("big2", false), ("s2", true)]);
+        assert_eq!(
+            pick_queued(&[false, false], queued.clone(), 2, 4),
+            ["s1", "s2"]
+        );
+        assert_eq!(
+            pick_queued(&[false, false], queued.clone(), 2, 0),
+            Vec::<String>::new()
+        );
+        assert_eq!(pick_queued(&[], queued.clone(), 2, 0), ["big1", "s1"]);
+        assert_eq!(
+            pick_queued(&[true; 6], queued.clone(), 2, 4),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            pick_queued(&[true; 4], queued.clone(), 2, 4),
+            ["big1", "s1"]
+        );
+        assert_eq!(
+            pick_queued(&[true, false], queued, 2, 4),
+            ["big1", "s1", "s2"]
+        );
+
+        let mut rec = blank_record("https://example.com/a.jpg");
+        rec.total = Some(3 * 1024 * 1024);
+        assert!(is_small_file(&rec));
+        rec.total = Some(SMALL_FILE + 1);
+        assert!(!is_small_file(&rec));
+        rec.total = None;
+        assert!(!is_small_file(&rec));
+    }
+
+    fn view(id: &str, downloaded: u64) -> DownloadView {
+        let mut record = blank_record(&format!("https://example.com/{id}"));
+        record.id = id.into();
+        record.downloaded = downloaded;
+        record.created_at = 0;
+        record.queue_order = 0;
+        DownloadView {
+            record,
+            live: Live::default(),
+            queue_pos: None,
+        }
+    }
+
+    #[test]
+    fn an_older_save_never_overwrites_a_newer_one() {
+        let dir = std::env::temp_dir().join(format!("multron-save-order-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("downloads.json");
+        let written = Mutex::new(0);
+        let newer = vec![view("b", 0).record];
+        let older = vec![view("a", 0).record, view("b", 0).record];
+        write_newer(&written, &db, 2, &newer);
+        write_newer(&written, &db, 1, &older);
+        let saved: Vec<DownloadRecord> =
+            serde_json::from_slice(&std::fs::read(&db).unwrap()).unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].id, "b");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sends_only_downloads_that_changed() {
+        let mut sent = SentViews::default();
+        let first = [view("a", 0), view("b", 0), view("c", 0)];
+        assert_eq!(sent.update(&first), Changes::All);
+        assert_eq!(sent.update(&first), Changes::None);
+        let progress = [view("a", 0), view("b", 512), view("c", 0)];
+        assert_eq!(sent.update(&progress), Changes::Some(vec![1]));
+        let mut live = progress.clone();
+        live[2].live.speed = 100;
+        assert_eq!(sent.update(&live), Changes::Some(vec![2]));
+        let removed = [live[0].clone(), live[2].clone()];
+        assert_eq!(sent.update(&removed), Changes::All);
+        let reordered = [removed[1].clone(), removed[0].clone()];
+        assert_eq!(sent.update(&reordered), Changes::All);
+        assert_eq!(sent.update(&reordered), Changes::None);
+    }
 
     #[tokio::test(flavor = "multi_thread")]
     #[ignore = "opens real download pages (VideoLAN, Eclipse, Apache)"]

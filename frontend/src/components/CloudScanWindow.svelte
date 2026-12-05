@@ -9,6 +9,19 @@
   import { cloudReason } from '../lib/cloud';
 
   let showFiles = $state(false);
+  type Filter = 'clean' | 'unknown' | 'threat' | 'suspicious' | 'other';
+  let filter = $state<Filter | null>(null);
+  function kind(f: CloudFinding): Filter {
+    if (f.verdict === 'clean' || f.verdict === 'possible_clean') return 'clean';
+    if (f.verdict === 'unknown') return 'unknown';
+    if (f.verdict === 'malicious') return 'threat';
+    if (f.verdict === 'suspicious') return 'suspicious';
+    return 'other';
+  }
+  function pick(k: Filter) {
+    filter = filter === k ? null : k;
+    if (filter) showFiles = true;
+  }
   const RING = 36;
   const CIRCLE = 2 * Math.PI * RING;
   let now = $state(Date.now());
@@ -17,7 +30,8 @@
 
   const report = $derived(app.cloudReportFor ? app.cloudReports[app.cloudReportFor] : undefined);
   const threats = $derived(report?.findings.filter((f) => f.verdict === 'malicious' || f.verdict === 'suspicious') ?? []);
-  const files = $derived([...(report?.recent ?? [])].reverse());
+  const allFiles = $derived([...(report?.recent ?? [])].reverse());
+  const files = $derived(filter ? allFiles.filter((f) => kind(f) === filter) : allFiles);
   const percent = $derived(report && report.total > 0 ? Math.round((report.done / report.total) * 100) : 0);
   const elapsed = $derived(
     report?.startedMs ? Math.max(0, Math.round(((report.running || !report.finishedMs ? now : report.finishedMs) - report.startedMs) / 1000)) : 0
@@ -183,16 +197,16 @@
         {/if}
 
         <div class="px-5 pb-4 flex flex-wrap gap-1.5">
-          <span class="pill bg-ok/12 text-ok"><Icon name="check" size={11} />{t('Clean')} <b>{report.clean}</b></span>
+          <button class="pill cursor-pointer bg-ok/12 text-ok {filter === 'clean' ? 'ring-1 ring-ok' : ''}" aria-pressed={filter === 'clean'} title={t('Show only these files')} onclick={() => pick('clean')}><Icon name="check" size={11} />{t('Clean')} <b>{report.clean}</b></button>
           {#if report.unknown}
-            <span class="pill bg-ok/8 text-ok/85" title={t('No threat was found, but the file is not verified as clean yet')}>{t('No detection')} <b>{report.unknown}</b></span>
+            <button class="pill cursor-pointer bg-ok/8 text-ok/85 {filter === 'unknown' ? 'ring-1 ring-ok' : ''}" aria-pressed={filter === 'unknown'} title={t('No threat was found, but the file is not verified as clean yet')} onclick={() => pick('unknown')}>{t('No detection')} <b>{report.unknown}</b></button>
           {/if}
-          <span class="pill {report.threats ? 'bg-bad/15 text-bad' : 'bg-line/60 text-muted'}">{t('Threats')} <b>{report.threats}</b></span>
+          <button class="pill cursor-pointer {report.threats ? 'bg-bad/15 text-bad' : 'bg-line/60 text-muted'} {filter === 'threat' ? 'ring-1 ring-bad' : ''}" aria-pressed={filter === 'threat'} title={t('Show only these files')} onclick={() => pick('threat')}>{t('Threats')} <b>{report.threats}</b></button>
           {#if report.suspicious}
-            <span class="pill bg-warn/15 text-warn">{t('Suspicious')} <b>{report.suspicious}</b></span>
+            <button class="pill cursor-pointer bg-warn/15 text-warn {filter === 'suspicious' ? 'ring-1 ring-warn' : ''}" aria-pressed={filter === 'suspicious'} title={t('Show only these files')} onclick={() => pick('suspicious')}>{t('Suspicious')} <b>{report.suspicious}</b></button>
           {/if}
           {#if report.notChecked}
-            <span class="pill bg-line/60 text-muted">{t('Not checked')} <b>{report.notChecked}</b></span>
+            <button class="pill cursor-pointer bg-line/60 text-muted {filter === 'other' ? 'ring-1 ring-muted' : ''}" aria-pressed={filter === 'other'} title={t('Show only these files')} onclick={() => pick('other')}>{t('Not checked')} <b>{report.notChecked}</b></button>
           {/if}
         </div>
 
@@ -208,23 +222,34 @@
             </div>
           {/each}
 
-          {#if files.length}
-            <button class="w-full flex items-center gap-1.5 text-[11.5px] text-muted hover:text-white py-1 cursor-pointer" onclick={() => (showFiles = !showFiles)}>
-              <Icon name="chevron" size={11} class="transition-transform {showFiles ? 'rotate-90' : ''}" />
-              {t('All files')} ({report.done})
-            </button>
+          {#if allFiles.length}
+            <div class="flex items-center gap-2">
+              <button class="flex-1 flex items-center gap-1.5 text-[11.5px] text-muted hover:text-white py-1 cursor-pointer text-start" onclick={() => (showFiles = !showFiles)}>
+                <Icon name="chevron" size={11} class="transition-transform {showFiles ? 'rotate-90' : ''}" />
+                {t('All files')} ({filter ? files.length : report.done})
+              </button>
+              {#if filter}
+                <button class="text-[11px] text-accent hover:underline cursor-pointer" onclick={() => (filter = null)}>{t('Show all')}</button>
+              {/if}
+            </div>
             {#if showFiles}
               <ul class="rounded-[10px] border border-line divide-y divide-line/60 overflow-hidden">
                 {#each files as f, i (f.path + i)}
                   {@const r = result(f)}
-                  <li class="px-3 py-1.5 flex items-center gap-3 text-[11.5px]" title={cloudReason(f.detail) || how(f)}>
-                    <span class="mono truncate flex-1 min-w-0">{f.name}</span>
+                  <li class="group px-3 py-1.5 flex items-center gap-3 text-[11.5px]" title={cloudReason(f.detail) || how(f)}>
+                    <div class="min-w-0 flex-1">
+                      <div class="mono truncate">{f.name}</div>
+                      <div class="text-[10.5px] text-dim truncate">{how(f)}</div>
+                    </div>
                     <span class="text-dim flex-shrink-0">{bytes(f.size)}</span>
                     <span class="px-1.5 py-[1px] rounded font-medium flex-shrink-0 {r.cls}">{r.text}</span>
+                    <button class="icon-btn !w-[22px] !h-[22px] flex-shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100" title={t('Show in folder')} onclick={() => reveal(f)}><Icon name="folderOpen" size={12} /></button>
                   </li>
                 {/each}
               </ul>
-              {#if report.done > files.length}
+              {#if !files.length}
+                <p class="text-[11px] text-dim py-1">{t('No file in this group.')}</p>
+              {:else if !filter && report.done > files.length}
                 <p class="text-[11px] text-dim py-1">{t('Only the last {count} files are shown.', { count: files.length })}</p>
               {/if}
             {/if}

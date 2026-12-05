@@ -58,6 +58,8 @@ export function collectKeys() {
   }
   const native = fs.readFileSync(path.join(root, 'src-tauri', 'src', 'i18n.rs'), 'utf8');
   for (const m of native.matchAll(/"\w+" => "([^"]+)"/g)) keys.add(m[1]);
+  const net = fs.readFileSync(path.join(root, 'src-tauri', 'src', 'net.rs'), 'utf8');
+  for (const m of net.matchAll(/\bnote: "([^"]+)"/g)) keys.add(m[1]);
   return [...keys].sort((a, b) => a.localeCompare(b));
 }
 

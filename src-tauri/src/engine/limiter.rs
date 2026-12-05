@@ -16,6 +16,14 @@ impl Limiter {
         }
     }
 
+    pub fn rate(&self) -> u64 {
+        self.rate.load(Ordering::Relaxed)
+    }
+
+    pub fn limited(&self) -> bool {
+        self.rate.load(Ordering::Relaxed) > 0
+    }
+
     pub fn set_rate(&self, bytes_per_sec: u64) {
         self.rate.store(bytes_per_sec, Ordering::Relaxed);
         *self.state.lock() = (bytes_per_sec as f64, Instant::now());

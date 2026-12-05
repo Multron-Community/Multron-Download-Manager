@@ -295,6 +295,8 @@ pub fn strip_secrets(s: &mut Settings) {
         l.password.clear();
     }
     s.virustotal_key.clear();
+    s.proxy_password.clear();
+    s.remote_password.clear();
     s.virustotal_key_protected.clear();
     s.extract_passwords.clear();
 }
@@ -306,6 +308,12 @@ pub fn keep_secrets(imported: &mut Settings, current: &Settings) {
                 l.password = c.password.clone();
             }
         }
+    }
+    if imported.proxy_password.is_empty() && imported.proxy_user == current.proxy_user {
+        imported.proxy_password = current.proxy_password.clone();
+    }
+    if imported.remote_password.is_empty() {
+        imported.remote_password = current.remote_password.clone();
     }
     if imported.virustotal_key.is_empty() {
         imported.virustotal_key = current.virustotal_key.clone();

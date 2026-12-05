@@ -7,13 +7,15 @@
 ### Fast downloads for files, videos and torrents — in one lightweight app
 
 Multi-connection downloads · videos from YouTube and 1,800+ sites up to 12K · a built-in BitTorrent client<br>
-a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windows, macOS and Linux · 35 languages
+a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windows, macOS and Linux · 36 languages
 
 [![Latest release](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=flat-square&label=release&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Multron-Community/Multron-Download-Manager/total?style=flat-square&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+[![Total downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Ftotal.json&style=flat-square)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+[![GitHub downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fgithub.json&style=flat-square)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+[![SourceForge downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fsourceforge.json&style=flat-square)](https://sourceforge.net/projects/multron-download-manager/files/)
 [![Snap Store](https://img.shields.io/snapcraft/v/multron-download-manager/latest/stable?style=flat-square&logo=snapcraft&logoColor=white&label=snap)](https://snapcraft.io/multron-download-manager)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#install)
-[![Languages](https://img.shields.io/badge/languages-35-8250df?style=flat-square)](#translating)
+[![Languages](https://img.shields.io/badge/languages-36-8250df?style=flat-square)](#translating)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/xXmQw3MUAR)
 
 <br>
@@ -34,7 +36,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 
 <br>
 
-**[Install](#install)** &nbsp;·&nbsp; **[Features](#features)** &nbsp;·&nbsp; **[Browser extension](#browser-extension)** &nbsp;·&nbsp; **[Security & privacy](#security--privacy)** &nbsp;·&nbsp; **[Under the hood](#under-the-hood)** &nbsp;·&nbsp; **[For developers](#for-developers)** &nbsp;·&nbsp; **[Translating](#translating)** &nbsp;·&nbsp; **[License](#license)**
+**[Install](#install)** &nbsp;·&nbsp; **[Features](#features)** &nbsp;·&nbsp; **[Comparison](#how-it-compares)** &nbsp;·&nbsp; **[Browser extension](#browser-extension)** &nbsp;·&nbsp; **[Security & privacy](#security--privacy)** &nbsp;·&nbsp; **[Under the hood](#under-the-hood)** &nbsp;·&nbsp; **[For developers](#for-developers)** &nbsp;·&nbsp; **[Translating](#translating)** &nbsp;·&nbsp; **[License](#license)**
 
 </div>
 
@@ -44,7 +46,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
   <tr>
     <td width="33%" valign="top">
       <h3>⚡ Fast</h3>
-      Every file is split across 8 connections by default (up to 64). Connections that finish early take over the slowest parts, stalled ones are reopened, and downloads continue after a pause, a crash or a network change.
+      Every file is split across 8 connections by default (up to 100), and more are added by themselves when they make it faster. Connections that finish early take over the slowest parts, stalled ones are reopened, and downloads continue after a pause, a crash or a network change.
     </td>
     <td width="33%" valign="top">
       <h3>🎬 Every video</h3>
@@ -66,7 +68,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
     </td>
     <td width="33%" valign="top">
       <h3>🎨 Made to fit you</h3>
-      Light and dark themes, nine accent colours or your own, Mica and Acrylic, background images, automatic extraction of every common archive and 35 languages.
+      Light and dark themes, nine accent colours or your own, Mica and Acrylic, background images, automatic extraction of every common archive and 36 languages.
     </td>
   </tr>
 </table>
@@ -82,7 +84,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 | <img src="docs/screenshots/background-dark.png" alt="The downloads list over a built-in background by Karem Adem" /> | <img src="docs/screenshots/cloud-dark.png" alt="Multron Cloud settings with cloud-based malware protection" /> |
 | **Background image** — your own picture or one of five built-in backgrounds (photos by Karem Adem on Unsplash) shines through the panels. | **Multron Cloud** — cloud-based malware protection that checks every finished download, separately from your antivirus; the status bar shows *Protected*. |
 | <img src="docs/screenshots/downloads-light-tr.png" alt="The app in Turkish with the light theme" /> | |
-| **35 languages** — follows the system language (Turkish shown here). | |
+| **36 languages** — follows the system language (Turkish shown here). | |
 
 <div align="center">
   <a href="https://www.youtube.com/watch?v=PWFvtYX3gwo"><img src=".github/assets/DownloadManager_Preview_EN.webp" width="700" alt="Setup and overview video"></a>
@@ -138,7 +140,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 - **Always up to date** — unless you turn it off for them in *Settings → Updates & About*, Multron Download Manager checks yt-dlp, Deno and the FFmpeg it installed when it starts and every 6 hours, and updates them while no video is downloading (otherwise it tries again 30 minutes later). The new FFmpeg is unpacked next to the old one and swapped in only when it is complete. On Windows and Linux FFmpeg is refreshed at most once a week, because its builds change daily; on macOS when a new release is out. An FFmpeg from the system package manager is left to the package manager.
 - **FFmpeg** (needed because most sites, YouTube included, serve video and audio as separate streams, and for MP3 conversion) is installed automatically on the first media download on Windows, macOS and Linux (x86_64 and arm64, also from the AppImage), or from *Settings → Media*. An FFmpeg that is already installed on the system is used instead.
 - **Every quality up to 12K** — *Best* takes the highest resolution a video has (4K, 8K, 12K); you can also pick 12K, 8K, 5K, 4K, 1440p, 1080p, 720p, 480p, 360p, 240p, 144p or audio only (MP3, M4A, AAC, Opus, OGG Vorbis, FLAC, WAV, ALAC), in the app and in the browser extension. Every quality shows its size before you download. Videos can be saved as MP4, MP4 (H.264, plays everywhere — for WhatsApp, phones and TVs), MKV, WebM, MOV, AVI or FLV, chosen per download in the new download window or in the extension's menu.
-- **Multi-connection video downloads** — yt-dlp finds the video, and a video served as one file is downloaded with the multi-connection engine (using the download's *Connections* setting), then handed back to yt-dlp, which joins picture and sound and adds metadata and the thumbnail. YouTube videos also go through the engine, with requests of at most 8 MB so YouTube does not slow them down. Videos served in pieces (HLS / DASH) are fetched with as many pieces at once as the *Connections* setting allows, up to 64. Changing the connections while a video downloads applies within two seconds without losing progress. If the direct way does not work for a video, yt-dlp downloads it on its own.
+- **Multi-connection video downloads** — yt-dlp finds the video, and a video served as one file is downloaded with the multi-connection engine (using the download's *Connections* setting), then handed back to yt-dlp, which joins picture and sound and adds metadata and the thumbnail. YouTube videos also go through the engine, with requests of at most 8 MB so YouTube does not slow them down. Videos served in pieces (HLS / DASH) are fetched with as many pieces at once as the *Connections* setting allows, up to 100. Changing the connections while a video downloads applies within two seconds without losing progress. If the direct way does not work for a video, yt-dlp downloads it on its own.
 - **Deno** (the JavaScript runtime yt-dlp needs to answer YouTube's speed check; without it YouTube slows downloads to about 100 KB/s) is installed automatically the first time you download a YouTube video, on Windows (x86_64), macOS and Linux (x86_64 and ARM64). A Deno already on your system is used instead. It is kept up to date with yt-dlp and FFmpeg.
 - They are downloaded with the same multi-connection engine as your files. While FFmpeg installs, the download shows its own status (`FFmpeg: 61 MB / 142 MB · Installing FFmpeg · 43%`, then *Extracting FFmpeg*), and pause or remove stops the install. If the install fails, a warning says why and the video is saved in a lower quality.
 
@@ -149,8 +151,9 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 <details open>
 <summary><b>Speed</b></summary>
 
-- **Multi-connection downloads** — every file is split into parallel byte ranges, **8 connections by default**, adjustable from 1 to 64 globally or per download, even while it is running.
+- **Multi-connection downloads** — every file is split into parallel byte ranges, **8 connections by default**, adjustable from 1 to 100 globally or per download, even while it is running.
 - **Work stealing by speed** — when a connection finishes its range it takes over part of the range that would take longest to finish. The split follows each connection's measured speed: a slow connection keeps only what it can finish in about a second and a fast one takes the rest, so all connections stay busy until the last byte and slow mirrors never hold a download back.
+- **Unstable lines** — a connection that drops after it made progress starts its count of failed tries again, so a download on a line that keeps dropping goes on at full speed instead of losing connections one by one (in a test where every connection dropped after 300 KB: 5.7 s instead of 14.5 s). A full drive stops the download at once with a clear message instead of trying again and again.
 - **Stalled connections are replaced** — a connection that receives nothing for 3 seconds while the others keep downloading is reopened from where it stopped, instead of waiting for the 30-second timeout.
 - **Direct-to-disk writes** — the file is pre-allocated (sparse on NTFS, so there are no zero-fill stalls; real space reservation with `fallocate` / `F_PREALLOCATE` on Linux and macOS) and every connection writes straight to its final offset. There is no merge step: when the last byte lands, the file is done.
 - **Disk space check** — a download that does not fit on the drive stops before it starts, with a clear message, instead of failing near the end.
@@ -158,6 +161,14 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 - **One TCP connection per range** — HTTP/1.1 is forced for downloads so ranges are not squeezed into a single HTTP/2 socket.
 - Resume after pause, crash or restart; automatic retries with back-off; per-download and global speed limits (unlimited by default).
 - **Survives network changes** — when the connection drops (turning a VPN or GoodbyeDPI on or off, Wi-Fi switching), the download shows *Waiting for the network*, waits until the site is reachable again and continues with fresh links (*Reconnecting*). Video streams whose pieces arrive broken are thrown away and fetched again instead of failing with an FFmpeg error.
+- **More connections when they help** — big files (32 MB or more, adjustable) start with 16 connections, smaller ones with your number of connections, and a download adds more as long as each step makes it noticeably faster — doubling at first, then half again at a time, up to 64. When a step does not pay off, it goes back and stays there. Sites that cap the speed of every connection get much faster this way (200 MB in 5.6 s instead of 11 s in the [speed test](#speed-test)). *Settings → Connection → Add connections automatically* and *Start big files with 16 connections*, both on by default.
+- **Slow connections are reconnected** — a connection that stays below a third of the other connections' typical speed is closed and opened again, often to a faster server of the site, and continues where it stopped.
+- **Every server of a site** — when a site answers from several servers, the connections of a download are spread over all of them instead of all going to the first one.
+- **Gentle with busy servers** — when a site answers a connection with "too many requests" or "busy", that connection stops and the download goes on with fewer, instead of knocking again and again (see the [speed test](#speed-test)).
+- **Small files do not wait** — files under 10 MB start right away beside the queue, up to 4 extra at a time, instead of waiting behind large downloads.
+- **Server exceptions** — single servers can get their own number of connections, for example 1 for a site that blocks more, or 32 for your own server.
+- **Proxy and DNS** — the Windows proxy settings, no proxy, or your own HTTP, HTTPS, SOCKS4 or SOCKS5 proxy with a *Test* that shows the address and country sites see; the system DNS, a well-known one (Cloudflare, Google, Quad9, AdGuard…) or your own, with a speed test that picks the fastest. *Settings → Proxy & DNS*.
+- **Downloads only through your VPN** — direct and video downloads can be bound to one network adapter, for example your VPN. When it is not connected they wait (*Waiting for the network adapter*) instead of going out another way, and continue by themselves when it is back. DNS lookups through your own DNS servers use the same adapter. *Settings → Proxy & DNS → Network adapter*.
 
 </details>
 
@@ -179,6 +190,8 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 
 - **Sequential mode** — one click on **Parallel / One at a time** in the toolbar downloads files one after another instead of side by side.
 - **Reorder the queue** — every queued download shows its place (`#1`, `#2`…); the ↑ / ↓ buttons move it (double-click: to the top / bottom).
+- **Full speed while you are away** — when nobody has used the keyboard or mouse for a while (5 minutes by default), the global and the alternative download limits are lifted, and they come back as soon as you return; the status bar shows *Full speed* meanwhile. Off by default: *Settings → Transfer*.
+- **Pause downloads on battery** — when a laptop is unplugged, running and queued downloads pause, and they continue by themselves when it is plugged in again. Off by default: *Settings → Transfer*.
 - **Per-download speed limit** — the gauge button on a download offers Unlimited, 256 KB/s, 512 KB/s, 1, 2, 5 or 10 MB/s, so you can split your bandwidth between downloads. A limited download shows a `≤ 1 MB/s` badge.
 
 </details>
@@ -232,6 +245,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 - **Your own category for a download** — drag downloads (any status, also several selected ones) onto a category in the sidebar, or use the *Tags & notes* tab or *Category…*; a download can be shown in any category (built-in or your own) regardless of its file type. It stays there until you choose another one or *Back to automatic*; the file is not moved.
 - **Automatic extraction** — finished archives are unpacked by Multron Download Manager itself, without 7-Zip or WinRAR: ZIP, 7z, RAR/RAR5, tar and compressed files (`.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.lz`), split archives (`name.part1.rar`, `name.7z.001`, `name.zip.001`) and archives larger than 50 GB. A progress bar shows the percentage, size, number of files, speed, time left and the file being unpacked; free disk space is checked first, saved archive passwords are tried one by one, and archive bombs are stopped.
 - **Password-protected archives** — when a ZIP or 7z archive is locked, Multron Download Manager asks for its password, unpacks it in a private folder and scans the files inside.
+- **Shred files so they cannot be recovered** — the remove dialog can overwrite the downloaded files with random data before they are deleted, and wipe their name and hidden data streams too (*Automatic* uses 1 pass on SSDs and 3 on hard disks; 1, 3 or 7 passes can be chosen). What happens to an archive after extracting — keep it, Recycle Bin, delete or shred — is set in *Settings → Files → Archives*.
 - **Clear scan results** — each download shows its Multron Cloud result (for example *Multron Cloud: not scanned*), and *Blocked by your antivirus* when your antivirus stopped it; click a badge to see why a file was not scanned, or what was found.
 - **Download and scan notices** — Multron Download Manager's own cards pop up in the corner of the screen, above other windows and also while the app is in the background or minimized, when a download starts, finishes (with *Open* and *Show in folder*) or fails, when the Multron Cloud scan of a download finishes, and when your antivirus blocks a download. They do not depend on the Windows, macOS or Linux notification settings. Both kinds can be turned off in *Settings → Startup & Shutdown*; *Also show notices inside the window* shows them inside the window instead while it is in front.
 - **No accidental program starts** — double-clicking a downloaded program or pressing its open button asks before starting it, showing the file, where it came from, its Multron Cloud result and whether SmartScreen will check it, with *Scan first* for files that were not scanned yet, unless you turn that off. When you open it from the download window or a notification, the download window closes and the question appears in a small window of its own, without bringing up the main window.
@@ -246,12 +260,58 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 - **Start with the system** — *Start with Windows*, *Open at login* on macOS (Login Items) or an autostart entry on Linux (GNOME, KDE, Xfce…), starting hidden in the tray.
 - **Progress on the taskbar** — while files download, the Multron Download Manager button on the Windows taskbar (the Dock icon on macOS) fills with the overall progress and gets a spinning ring in its bottom-right corner (in your accent color); the tray icon gets the same ring and its tooltip shows the percentage and speed. When a download finishes, fails or a threat is found while Multron Download Manager is in the background, its taskbar button flashes.
 - Notifications, drag & drop of .torrent files, paste a link anywhere to add it.
+- **Remote control from your phone** — see progress and speed, pause, resume, add links and set a speed limit from a phone or another computer in the browser. *Settings → Remote control* shows a QR code for every address: scan it with the phone camera to open it. Protected by a password, locked for 10 minutes after 5 wrong tries, and reachable only from this computer unless you allow your local network. Off by default.
+- **Links from the command line** — `multron-download-manager https://example.com/file.zip` (a magnet link or a `.torrent` file works too) opens the new download window, in the running app if it is already open.
 - **Mandatory updates** — when Multron Download Manager starts it checks GitHub Releases; if a new version exists it shows *Updating Multron Download Manager to x.y.z* with the download progress, checks the release's signed `update.json` and the file's SHA-256 (see [How updates are verified](#how-updates-are-verified)), installs it and restarts before the app can be used. Without an internet connection Multron Download Manager starts normally and tries again next time; if the download fails three times it lets you continue and retries at the next start. Releases found while Multron Download Manager runs are downloaded in the background and installed when it quits. Development builds never update themselves.
 - **Updates in one place** — *Settings → Updates & About* lists the app, yt-dlp, FFmpeg, Deno, the browser extension and the IP filter list with what each is for, the installed and newest version and its state (up to date, update available, not installed, from your system). Each one has its own *Update automatically* switch and an *Update now* button, and the page checks again whenever you open it.
 - **Community links** — the Discord and Patreon buttons in *Settings → Updates & About* open the [Multron Download Manager Discord server](https://discord.gg/xXmQw3MUAR) and [Multron Download Manager on Patreon](https://www.patreon.com/cw/multron).
-- **Languages from language files** — follows the Windows / macOS / Linux language by default (English when there is no translation) — 35 languages: English, Turkish, German, French, Spanish, Italian, Portuguese (Brazil), Russian, Japanese, Chinese (Simplified), Chinese (Traditional), Korean, Polish, Dutch, Ukrainian, Czech, Swedish, Romanian, Hungarian, Greek, Indonesian, Vietnamese, Thai, Hindi, Bengali, Malay, Danish, Finnish, Norwegian (Bokmål), Bulgarian, Slovak, Croatian, Serbian, Lithuanian and Catalan; a language can also be picked by hand. Translations are plain `lang/<code>.ini` files next to the program, so a language can be added without rebuilding (see [Translating](#translating)).
+- **Languages from language files** — follows the Windows / macOS / Linux language by default (English when there is no translation) — 36 languages: English, Turkish, German, French, Spanish, Italian, Portuguese (Brazil), Russian, Japanese, Chinese (Simplified), Chinese (Traditional), Korean, Polish, Dutch, Ukrainian, Czech, Swedish, Romanian, Hungarian, Greek, Indonesian, Vietnamese, Thai, Hindi, Bengali, Malay, Danish, Finnish, Norwegian (Bokmål), Bulgarian, Slovak, Croatian, Serbian, Lithuanian, Catalan and Persian (right to left); a language can also be picked by hand. Translations are plain `lang/<code>.ini` files next to the program, so a language can be added without rebuilding (see [Translating](#translating)).
 
 </details>
+
+## How it compares
+
+### Speed test
+
+Tested in December 2026 on one computer (Windows 11 in a VirtualBox virtual machine). The file came from a local test server that gives every connection at most **2 MB/s**, like many download sites do, so the results show how well each program uses its connections and not how fast the internet line is. Every program was freshly installed and used with its default settings, except in the last row. Multron was measured with the download engine of version 1.1.0, the others with their versions of December 2026. Times are seconds from the first to the last byte; lower is better, and the fastest in each row is in bold.
+
+| Test | Multron | IDM | FDM | XDM | AB DM | Mister DM | Browser¹ |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| 200 MB file | **5.6** | 13.5 | 6.3 | 12.6 | 12.5 | 12.5 | 100 |
+| 200 MB, every third connection 10× slower | **7.5** | 21.3 | 13.5 | 22.9 | 35.8 | 13.5 | 100 |
+| 200 MB, the server allows only 4 connections | 25.0 | 25.0 | 24.8 | 25.0 | 24.4 | 25.4 | 100 |
+| ↳ requests the server refused (fewer is gentler) | 12 | 36 | **6** | 112 | 98 | 26 | 0 |
+| 1 GB file, the most connections each program allows² | 5.3 (100) | – | – | 5.5 (100) | 5.1 (100) | **4.0** (128) | ≈ 500 |
+
+<sub>¹ One connection, the way a browser downloads (measured with curl; the 1 GB time is calculated). ² Connections in brackets. IDM allows at most 32, and FDM's connection setting could not be reached during the test, so neither was measured in this row.</sub>
+
+What the numbers say:
+
+- **About 18× faster than a browser** for an ordinary file with the default settings, and **about 95× faster** with 100 connections, because every connection adds its own 2 MB/s.
+- **Multron wins the first test:** like FDM it starts big files with 16 connections, and then it adds more while that helps (24 at the end). The programs that stay at 8 take about twice as long.
+- **Slow connections:** Multron is fastest, because it reconnects slow connections and adds new ones; FDM and Mister DM also keep them from holding the download back, while IDM, XDM and especially AB DM wait for them at the end.
+- **With the most connections, Mister DM is fastest** because it allows 128 connections per file; with 100 each, Multron and AB DM are about equal.
+- **Servers that allow few connections:** every program needs the same time, but Multron is refused only 12 times (once for each of the 12 extra connections it starts a big file with; it then stays at 4) and FDM 6 times, while XDM and AB DM are refused about 100 times. Servers that count refused requests can block a program that keeps trying.
+- Real downloads also depend on your line, the server and the disk. These numbers compare the programs; they do not promise a speed.
+
+### Features
+
+| | Multron | IDM | FDM | XDM | AB DM | Mister DM |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: |
+| Price and license | Free, GPL-3.0 | Paid (trial) | Free | Free, GPL-2.0 | Free, Apache-2.0 | Free, GPL-3.0 |
+| Windows · macOS · Linux | ✓ ✓ ✓ | Windows only | ✓ ✓ ✓ | Windows, Linux | ✓ ✓ ✓ | ✓ (macOS experimental) |
+| Connections per file (default; most) | 8 (16 for big files), grows by itself; 100 | 8; 32 | 16 | 8; 100 in the test | 8; 100 in the test | 8; 128 |
+| Built-in torrent client | ✓ | – | ✓ | – | – | ✓ |
+| Videos from YouTube and other sites | ✓ 1,800+ sites, up to 12K | from the open page | ✓ | ✓ | – | ✓ |
+| Browser extension | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Remote control from a phone | ✓ with QR code | – | – | – | – | ✓ |
+| Downloads only through one adapter (VPN) | ✓ | – | – | – | – | ✓ |
+| Automatic archive extraction | ✓ built in | – | – | – | – | ✓ (7z and RAR with 7-Zip) |
+| SHA-256 check | ✓ | – | – | – | – | ✓ |
+| Cloud malware scan | ✓ (testing) | – | – | – | – | – |
+| Shred deleted files | ✓ | – | – | – | – | – |
+
+<sub>– means not offered, or not mentioned in the program's own feature list in December 2026. Something out of date? Please [open an issue](https://github.com/Multron-Community/Multron-Download-Manager/issues).</sub>
 
 ## Browser extension
 
@@ -272,7 +332,7 @@ The extension (any Chromium-based browser — Chrome, Edge, Brave, Opera, Vivald
 - **Own look** — the popup's *Appearance* section sets the theme (Follow Multron, System, Light, Dark), the accent color (Follow Multron, presets or a custom color) and the video button style (Glass or Solid). The choice is kept even when the app's theme changes; *Follow Multron* uses the app's look and remembers the last one while the app is closed, and *System* follows the operating system live.
 - **Updates with the app** — browsers do not reload an unpacked or temporary extension when its files change, so the extension checks the app's version whenever it connects and reloads itself from the updated folder when the app is newer (once per version). The AppImage and Flatpak browsers use a copy of the extension, which is refreshed every time Multron Download Manager starts.
 - **Never takes over the file types you list** — *Never take over these file types* in the popup (for example `pdf torrent`) leaves those downloads to the browser.
-- **35 languages** — the popup, menus, buttons and notifications use the app's language (the same 35 languages as the app).
+- **36 languages** — the popup, menus, buttons and notifications use the app's language (the same 36 languages as the app).
 - Opens **magnet links** in Multron.
 - Context menu: *Download link*, *Download video/audio from link*, *Download this media*, *Download video on this page*, *Download all from this page*, *Download selected link*.
 - Popup: connection status, quick quality picker for the current page, *Download all…* with a scroll depth, paste-a-link box and options (minimum file size, domains to skip, port).
@@ -449,10 +509,12 @@ The Options window is organised like a classic torrent client, with a searchable
 | --- | --- |
 | Appearance | Theme (system / dark / light), accent color, transparency effects, material and strength, brightness for each theme — previewed live |
 | Startup & Shutdown | Start with the system (wording follows Windows / macOS / Linux), start minimized, keep running in the tray, resume on startup, update check, notifications |
-| Language | App language (35 languages or the system language), language files, reload |
+| Language | App language (36 languages or the system language), language files, reload |
 | Files | Default folder, sort into category folders |
-| Connection | Connections per download (default 8, up to 64), sequential download, simultaneous downloads, retries, User-Agent |
-| Transfer | Global speed limit |
+| Connection | Connections per download (default 8, up to 100), adding connections automatically, reconnecting slow connections, using every server of a site, letting small files skip the queue, server exceptions, sequential download, simultaneous downloads, retries, User-Agent |
+| Proxy & DNS | Windows proxy, no proxy or your own HTTP / HTTPS / SOCKS4 / SOCKS5 proxy with a test, DNS servers with a speed test, the network adapter downloads go through |
+| Remote control | Control from a phone or another computer in the browser, password, local network access, a QR code for each address |
+| Transfer | Global speed limit, full speed while you are away, pause downloads on battery |
 | Integrity | Ask for SHA-256, auto-detect checksum files |
 | Browser Integration | Bridge on/off, port, confirm browser downloads, download icon in fullscreen videos, setup assistant, connected extensions |
 | Media (yt-dlp) | yt-dlp version & update, FFmpeg install, Deno install, default quality, default video format (MP4, MKV, WebM, MOV, AVI, FLV), cookies from browser, metadata/thumbnail embedding |
@@ -526,7 +588,7 @@ Version numbers count each part up to 10, and the release after that carries ove
 1. Commit your changes. Write the release notes in `release-notes/v<version>.md` (optional) — the workflow puts them at the top of the GitHub release, above the download table. Without that file it generates the notes from the commits and pull requests since the previous release. Rerunning the workflow refreshes the notes of a release that is still a draft. `npm run release -- --dry-run` prints the version that comes next.
 2. `npm run release` — picks the next version by the rule above (the first release is `0.0.1`), sets it in `package.json`, `frontend/package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` and `extension/manifest.json`, commits and creates the tag `v<version>` **locally** (nothing is pushed). `npm run release -- 0.2.0` releases a specific version instead.
 3. Push when you are ready: `git push origin HEAD --follow-tags`.
-4. The **Release** workflow runs on every push to `main` (and on `v*` tags). If the version in `src-tauri/tauri.conf.json` is not released yet it builds and publishes it, otherwise it stops right away with a notice to raise the version. So pushing a commit that raises the version is enough, a tag is optional. **Actions → Release → Run workflow** builds the current version by hand: *draft* keeps the release as a draft, *pre-release* publishes it without marking it as Latest. The workflow builds everything in parallel and attaches it to **one** GitHub release: Windows Inno Setup installer and portable zip, macOS DMGs (Apple Silicon + Intel), Linux `.deb` built on Ubuntu 24.04 and `.AppImage` built on Ubuntu 22.04 plus native packages built on Debian 12 (`.deb`), Fedora 43 and openSUSE Leap 16 (`.rpm`), all for x86_64 + arm64, the browser extension zips, the Mozilla-signed Firefox `.xpi`, `SHA256SUMS.txt` and the signed `update.json`, then publishes the release. The `.xpi` is downloaded from addons.mozilla.org when that version is already there; otherwise, with the **`AMO_JWT_ISSUER`** and **`AMO_JWT_SECRET`** secrets set (API keys from addons.mozilla.org → Developer Hub → Manage API Keys), the workflow submits the version to Mozilla Add-ons and waits up to 20 minutes for it to be signed. Without either, the release is published without the `.xpi`. The **Firefox add-on sync** workflow (`.github/workflows/amo-sync.yml`) catches up afterwards: after every release, every 6 hours and by hand it checks addons.mozilla.org, submits the latest release's add-on version if AMO does not have it yet, and attaches the signed `.xpi` to the release once Mozilla approves it. The **SourceForge sync** workflow (`.github/workflows/sourceforge-sync.yml`) copies every release file that SourceForge does not have yet to a folder named after the tag on [sourceforge.net/projects/multron-download-manager](https://sourceforge.net/projects/multron-download-manager/files/), after every release, after the Firefox add-on sync and by hand. It needs the **`SF_USERNAME`** and **`SF_SSH_KEY`** secrets (the SourceForge username and a private SSH key whose public key is added under Account Settings → SSH Settings); with **`SF_API_KEY`** (Account Settings → Release API) it also makes the installers the "Download Latest Version" files. **macOS signing:** with the secrets **`APPLE_CERTIFICATE`** (the Developer ID Application certificate as base64 `.p12`), **`APPLE_CERTIFICATE_PASSWORD`** and **`APPLE_SIGNING_IDENTITY`** the app is signed with that certificate, and with **`APPLE_ID`**, **`APPLE_PASSWORD`** (an app-specific password) and **`APPLE_TEAM_ID`** Apple also notarizes it, so macOS opens it without a warning. Without them the app is ad-hoc signed. The PAD file for software download sites is not attached to the release: it is the `multron-download-manager.xml` file in the repository, at `https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml`. `npm run build:windows` rewrites it for the current version (`node scripts/pad.mjs` does the same from an installer in `dist/`); commit it together with the version change.
+4. The **Release** workflow runs on every push to `main` (and on `v*` tags). If the version in `src-tauri/tauri.conf.json` is not released yet it builds and publishes it, otherwise it stops right away with a notice to raise the version. So pushing a commit that raises the version is enough, a tag is optional. **Actions → Release → Run workflow** builds the current version by hand: *draft* keeps the release as a draft, *pre-release* publishes it without marking it as Latest. The workflow builds everything in parallel and attaches it to **one** GitHub release: Windows Inno Setup installer and portable zip, macOS DMGs (Apple Silicon + Intel), Linux `.deb` built on Ubuntu 24.04 and `.AppImage` built on Ubuntu 22.04 plus native packages built on Debian 12 (`.deb`), Fedora 43 and openSUSE Leap 16 (`.rpm`), all for x86_64 + arm64, the browser extension zips, the Mozilla-signed Firefox `.xpi`, `SHA256SUMS.txt` and the signed `update.json`, then publishes the release. The `.xpi` is downloaded from addons.mozilla.org when that version is already there; otherwise, with the **`AMO_JWT_ISSUER`** and **`AMO_JWT_SECRET`** secrets set (API keys from addons.mozilla.org → Developer Hub → Manage API Keys), the workflow submits the version to Mozilla Add-ons and waits up to 20 minutes for it to be signed. Without either, the release is published without the `.xpi`. The **Firefox add-on sync** workflow (`.github/workflows/amo-sync.yml`) catches up afterwards: after every release, every 6 hours and by hand it checks addons.mozilla.org, submits the latest release's add-on version if AMO does not have it yet, and attaches the signed `.xpi` to the release once Mozilla approves it. The **SourceForge sync** workflow (`.github/workflows/sourceforge-sync.yml`) copies every release file that SourceForge does not have yet to a folder named after the tag on [sourceforge.net/projects/multron-download-manager](https://sourceforge.net/projects/multron-download-manager/files/), after every release, after the Firefox add-on sync and by hand. It needs the **`SF_USERNAME`** and **`SF_SSH_KEY`** secrets (the SourceForge username and a private SSH key whose public key is added under Account Settings → SSH Settings); with **`SF_API_KEY`** (Account Settings → Release API) it also makes the installers the "Download Latest Version" files. The **Download badges** workflow (`.github/workflows/download-badges.yml`) counts the downloads on GitHub and SourceForge every 6 hours, after every release and SourceForge sync and by hand (`scripts/download-counts.mjs`; update checks and checksum files are not counted) and publishes the files the download badges at the top read on the `badges` branch. **macOS signing:** with the secrets **`APPLE_CERTIFICATE`** (the Developer ID Application certificate as base64 `.p12`), **`APPLE_CERTIFICATE_PASSWORD`** and **`APPLE_SIGNING_IDENTITY`** the app is signed with that certificate, and with **`APPLE_ID`**, **`APPLE_PASSWORD`** (an app-specific password) and **`APPLE_TEAM_ID`** Apple also notarizes it, so macOS opens it without a warning. Without them the app is ad-hoc signed. The PAD file for software download sites is not attached to the release: it is the `multron-download-manager.xml` file in the repository, at `https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml`. `npm run build:windows` rewrites it for the current version (`node scripts/pad.mjs` does the same from an installer in `dist/`); commit it together with the version change.
 
 5. **Snap and Flatpak** are built after the release is published, from its `.deb` packages, for x86_64 and arm64 (`.github/workflows/snap.yml` and `.github/workflows/flatpak.yml`; both can also be run by hand for any version under **Actions**). The snap (`snap/snapcraft.yaml`) is published to the Snap Store's stable channel when the **`SNAPCRAFT_STORE_CREDENTIALS`** secret is set; without it the snap is only kept as a workflow artifact. The Flatpak (`flatpak/io.github.Multron_Community.MultronDownloadManager.yml`, with its AppStream file next to it) is built as a `.flatpak` bundle that is kept as a workflow artifact and can be installed with `flatpak install --user <file>.flatpak`. Flathub builds apps itself, so publishing there means submitting this manifest to [flathub/flathub](https://github.com/flathub/flathub) once, with the local `app.deb` source replaced by the release `.deb` URLs and their SHA-256 for each architecture. That ready-to-submit copy is `packaging/flathub/`: after every stable release the workflow points it at the new `.deb` files (URLs and SHA-256) and the release list, and commits it to `main` (`node scripts/flathub-update.mjs <version>` does the same by hand). The snap needs no such file: its version comes from the release it is built from. Inside a snap or Flatpak, Multron Download Manager does not update itself (the store does), loads the browser extension from a folder the browser can see, and registers a native-messaging helper that starts it through `flatpak run` or `/snap/bin`. The **AUR sync** workflow (`.github/workflows/aur-sync.yml`) publishes the `multron-download-manager-bin` package on the Arch User Repository after every release: it fills the release version and checksums into `packaging/aur/PKGBUILD` (the `.deb` checksums must match `SHA256SUMS.txt`), builds the package once to check it, and pushes `PKGBUILD` and `.SRCINFO` with the **`AUR_SSH_KEY`** secret (the private key whose public key is in the aur.archlinux.org account). A copy installed by pacman leaves updates to pacman or the AUR helper, like a snap or Flatpak.
 
@@ -608,6 +670,7 @@ status|Completed=Tamamlandı
 - An `=` inside the English text is written `\=`; `\n` is a line break. Lines starting with `;` are comments. An empty translation falls back to English.
 - The same files translate the tray menu, notifications and category folder names.
 - `npm run check:i18n` lists every string a language file is missing (CI fails on missing strings).
+- `node scripts/add-language.mjs <code>` machine-translates a new language (for example `et`, `he`, `sw`) into `lang/<code>.ini`, and `--extension` adds the browser add-on too; `--update` fills in only the missing strings of existing languages after new text was added. It uses DeepL when it knows the language and Azure Translator otherwise, with the keys from the `DEEPL_API_KEY` or `AZURE_TRANSLATOR_KEY` (+ `AZURE_TRANSLATOR_REGION`) environment variables; both have a free monthly allowance (DeepL 500 000 characters, Azure 2 000 000), and one language is about 70 000. Without a key, `--provider opencode` uses a free model through an installed [OpenCode](https://opencode.ai) (`--model` picks another one); it is slower, but notes on short, ambiguous labels give it the context a plain translator lacks. Hand translations are never overwritten. `--dry-run` shows the size first.
 
 ## Contributing
 

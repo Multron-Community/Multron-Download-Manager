@@ -242,6 +242,8 @@ fn english(key: &str) -> &'static str {
         "pair" => "A browser extension wants to connect",
         "threat" => "Threat found in a download",
         "started" => "Download started",
+        "battery_paused" => "Downloads were paused because the computer is running on battery",
+        "battery_resumed" => "The computer is plugged in again, so the downloads continue",
         "captcha" => "A site asks you to solve a CAPTCHA",
         "hidden_program" => "this file is really a program, although its name says otherwise",
         "scan_cloud" => "Multron Cloud scan finished",

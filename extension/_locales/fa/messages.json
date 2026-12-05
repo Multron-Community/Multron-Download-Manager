@@ -1,0 +1,368 @@
+{
+  "extName": {
+    "message": "Multron Download Manager"
+  },
+  "Multron_Download_Manager_is_not_running_and_could_not_be_started_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager در حال اجرا نیست و نمی‌توان آن را راه‌اندازی کرد. برنامه را اجرا کنید و دوباره امتحان کنید."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_then_try_again": {
+    "message": "این مرورگر را در پنجرهٔ Multron Download Manager تأیید کنید، سپس دوباره امتحان کنید."
+  },
+  "Multron_Download_Manager_connection_request": {
+    "message": "Multron Download Manager: درخواست اتصال"
+  },
+  "The_app_rejected_the_download_HTTP_1": {
+    "message": "اپلیکیشن دانلود را رد کرد (HTTP $1)."
+  },
+  "Nothing_to_download_was_found_on_this_page": {
+    "message": "در این صفحه هیچ چیزی برای دانلود یافت نشد."
+  },
+  "Multron_Download_Manager_is_not_running_Start_the_app_and_try_again": {
+    "message": "Multron Download Manager در حال اجرا نیست. برنامه را اجرا کنید و دوباره امتحان کنید."
+  },
+  "Download_link_with_Multron_Download_Manager": {
+    "message": "لینک دانلود با Multron Download Manager"
+  },
+  "Download_video_audio_from_link_with_Multron_Download_Manager": {
+    "message": "دانلود ویدیو/صدا از لینک با استفاده از Multron Download Manager"
+  },
+  "Download_this_media_with_Multron_Download_Manager": {
+    "message": "این رسانه را با Multron Download Manager دانلود کنید."
+  },
+  "Download_video_on_this_page_with_Multron_Download_Manager": {
+    "message": "ویدیوی این صفحه را با Multron Download Manager دانلود کنید."
+  },
+  "Download_all_from_this_page_with_Multron_Download_Manager": {
+    "message": "تمام موارد این صفحه را با Multron Download Manager دانلود کنید…"
+  },
+  "Download_selected_link_with_Multron_Download_Manager": {
+    "message": "دانلود لینک انتخاب‌شده با Multron Download Manager"
+  },
+  "The_selection_is_not_a_link": {
+    "message": "انتخاب یک لینک نیست."
+  },
+  "Approve_this_browser_in_the_Multron_Download_Manager_window_The_download_waits_until_then": {
+    "message": "این مرورگر را در پنجرهٔ Multron Download Manager تأیید کنید. دانلود تا آن زمان متوقف می‌ماند."
+  },
+  "Sent_to_Multron_Download_Manager": {
+    "message": "ارسال شده به Multron Download Manager"
+  },
+  "Multron_Download_Manager_did_not_accept_the_download": {
+    "message": "Multron Download Manager دانلود را قبول نکرد."
+  },
+  "Save_videos_as_1": {
+    "message": "ویدیوها را با فرمت $1 ذخیره کنید"
+  },
+  "Use_the_video_format_set_in_Multron_Download_Manager": {
+    "message": "از فرمت ویدیویی تعیین‌شده در Multron Download Manager استفاده کنید."
+  },
+  "MP4_with_H_264_and_AAC_plays_everywhere_also_in_WhatsApp_and_on_older_phones_and_TVs_up_to_1080p_on_YouTube": {
+    "message": "MP4 با H.264 و AAC: در همه‌جا پخش می‌شود، حتی در واتس‌اپ و روی گوشی‌ها و تلویزیون‌های قدیمی‌تر (تا 1080p در یوتیوب)"
+  },
+  "Checking_sizes": {
+    "message": "در حال بررسی اندازه‌ها…"
+  },
+  "Sizes_are_not_available_for_this_video": {
+    "message": "ابعاد برای این ویدیو در دسترس نیست"
+  },
+  "Hide_on_this_page": {
+    "message": "در این صفحه پنهان شود"
+  },
+  "Download_1": {
+    "message": "دانلود: $1"
+  },
+  "Download_video": {
+    "message": "دانلود ویدیو"
+  },
+  "Drag_to_move_double_click_to_put_it_back": {
+    "message": "برای جابه‌جایی بکشید · برای بازگرداندن دوبار کلیک کنید"
+  },
+  "Download_with_Multron_Download_Manager": {
+    "message": "دانلود با Multron Download Manager"
+  },
+  "Hide_in_fullscreen_on_this_page_turn_it_off_everywhere_in_Multron_Download_Manager_Settings_Browser_Integration": {
+    "message": "در این صفحه در حالت تمام‌صفحه پنهان شود (در همه‌جا در Multron Download Manager غیرفعال کنید: تنظیمات → یکپارچگی مرورگر)"
+  },
+  "Hide_in_fullscreen_on_this_page": {
+    "message": "در این صفحه در حالت تمام‌صفحه پنهان شود"
+  },
+  "Multron_Download_Manager_is_not_running_downloading_in_the_browser": {
+    "message": "Multron Download Manager در حال اجرا نیست: دانلود در مرورگر"
+  },
+  "Best_quality": {
+    "message": "بهترین کیفیت"
+  },
+  "Audio_1": {
+    "message": "صدا ($1)"
+  },
+  "Default": {
+    "message": "پیش‌فرض"
+  },
+  "Reddit_post": {
+    "message": "پست ردیت"
+  },
+  "Facebook_video": {
+    "message": "ویدیوی فیسبوک"
+  },
+  "App_not_running": {
+    "message": "اپلیکیشن اجرا نمی‌شود"
+  },
+  "Not_approved_v_1": {
+    "message": "تأیید نشده · v$1"
+  },
+  "Connected_v_1": {
+    "message": "متصل · نسخه $1"
+  },
+  "Sizes_are_not_available_for_this_page": {
+    "message": "ابعاد برای این صفحه در دسترس نیست"
+  },
+  "Sending": {
+    "message": "در حال ارسال…"
+  },
+  "Multron_Download_Manager_did_not_accept_it_check_the_app": {
+    "message": "Multron Download Manager آن را قبول نکرد — برنامه را بررسی کنید."
+  },
+  "This_page": {
+    "message": "این صفحه"
+  },
+  "File_on_this_page": {
+    "message": "فایل در این صفحه"
+  },
+  "Scrolling_and_collecting": {
+    "message": "پیمایش و جمع‌آوری…"
+  },
+  "Collecting": {
+    "message": "در حال جمع‌آوری…"
+  },
+  "Found_1_items_Pick_them_in_Multron": {
+    "message": "$1 آیتم پیدا شد. آن‌ها را در Multron انتخاب کنید."
+  },
+  "Something_went_wrong": {
+    "message": "چیزی اشتباه پیش رفت."
+  },
+  "Enter_an_http_s_or_magnet_link": {
+    "message": "یک لینک http(s) یا مگنت وارد کنید."
+  },
+  "Access_granted_Reload_the_page_to_see_the_button": {
+    "message": "دسترسی مجاز است. صفحه را دوباره بارگذاری کنید تا دکمه را ببینید."
+  },
+  "Access_was_not_granted": {
+    "message": "دسترسی اعطا نشد."
+  },
+  "Connected": {
+    "message": "متصل ✓"
+  },
+  "Approve_the_request_in_the_Multron_Download_Manager_window": {
+    "message": "در پنجرهٔ Multron Download Manager درخواست را تأیید کنید."
+  },
+  "Checking": {
+    "message": "در حال بررسی…"
+  },
+  "Connect": {
+    "message": "اتصال"
+  },
+  "Multron_Download_Manager_needs_access_to_websites_to_show_the_Download_video_button_and_take_over_downloads": {
+    "message": "Multron Download Manager برای نمایش دکمه دانلود ویدیو و مدیریت دانلودها نیاز به دسترسی به وب‌سایت‌ها دارد."
+  },
+  "Allow_on_all_sites": {
+    "message": "اجازه دسترسی به همه سایت‌ها"
+  },
+  "Download": {
+    "message": "دانلود"
+  },
+  "Video_format": {
+    "message": "فرمت ویدیو"
+  },
+  "MP4_H_264_plays_everywhere": {
+    "message": "MP4 (H.264، در همه‌جا پخش می‌شود)"
+  },
+  "Everything_on_this_page": {
+    "message": "همه چیز در این صفحه"
+  },
+  "Visible_part": {
+    "message": "بخش قابل مشاهده"
+  },
+  "Scroll_5_screens": {
+    "message": "پیمایش ۵ صفحه"
+  },
+  "Scroll_20_screens": {
+    "message": "پیمایش ۲۰ صفحه"
+  },
+  "Scroll_60_screens": {
+    "message": "پیمایش ۶۰ صفحه"
+  },
+  "Download_all": {
+    "message": "دانلود همه…"
+  },
+  "Link_or_magnet": {
+    "message": "لینک یا مگنت"
+  },
+  "Send": {
+    "message": "ارسال"
+  },
+  "Take_over_browser_downloads": {
+    "message": "دانلودها را از مرورگر بر عهده بگیرید"
+  },
+  "Open_magnet_links_in_Multron_Download_Manager": {
+    "message": "لینک‌های مگنت را در Multron Download Manager باز کنید"
+  },
+  "Show_the_download_button_on_video_pages": {
+    "message": "دکمه دانلود را در صفحات ویدیو نمایش دهید"
+  },
+  "Send_site_cookies_private_login_only_files": {
+    "message": "ارسال کوکی‌های سایت (فایل‌های خصوصی / فقط ورود)"
+  },
+  "Ignore_files_smaller_than_KB": {
+    "message": "فایل‌های کوچکتر از (کیلوبایت) را نادیده بگیرید"
+  },
+  "Never_take_over_from": {
+    "message": "هرگز از جایگزین نکنید"
+  },
+  "Never_take_over_these_file_types": {
+    "message": "هرگز این نوع فایل‌ها را تصاحب نکنید"
+  },
+  "App_port": {
+    "message": "پورت برنامه"
+  },
+  "Infinite_feeds_Reddit_Instagram_X_load_more_while_scrolling": {
+    "message": "فیدهای نامحدود (ردیت، اینستاگرام، ایکس…) هنگام پیمایش، محتوای بیشتری بارگذاری می‌کنند."
+  },
+  "https_or_magnet": {
+    "message": "https://… یا magnet:?…"
+  },
+  "extDescription": {
+    "message": "دانلودها، ویدیوها (یوتیوب، ردیت، اینستاگرام، ایکس، تیک‌تاک…)، فایل‌های گوگل درایو/مگا و تورنت‌ها را به Multron Download Manager ارسال کنید."
+  },
+  "Caught_on_this_page": {
+    "message": "در این صفحه گیر افتاده"
+  },
+  "HLS_stream": {
+    "message": "جریان HLS"
+  },
+  "DASH_stream": {
+    "message": "جریان داش"
+  },
+  "Media_file": {
+    "message": "فایل رسانه‌ای"
+  },
+  "Appearance": {
+    "message": "ظاهر"
+  },
+  "Theme": {
+    "message": "تم"
+  },
+  "Follow_Multron": {
+    "message": "Multron را دنبال کنید"
+  },
+  "System": {
+    "message": "سیستم"
+  },
+  "Light": {
+    "message": "سبک"
+  },
+  "Dark": {
+    "message": "تیره"
+  },
+  "Accent_color": {
+    "message": "رنگ تأکید"
+  },
+  "Blue": {
+    "message": "آبی"
+  },
+  "Cyan": {
+    "message": "سایان"
+  },
+  "Green": {
+    "message": "سبز"
+  },
+  "Orange": {
+    "message": "نارنجی"
+  },
+  "Purple": {
+    "message": "بنفش"
+  },
+  "Red": {
+    "message": "قرمز"
+  },
+  "Pink": {
+    "message": "صورتی"
+  },
+  "Teal": {
+    "message": "آبی مایل به سبز"
+  },
+  "Gray": {
+    "message": "خاکستری"
+  },
+  "Custom": {
+    "message": "سفارشی"
+  },
+  "Custom_color": {
+    "message": "رنگ سفارشی"
+  },
+  "Video_button_style": {
+    "message": "سبک دکمهٔ ویدیو"
+  },
+  "Glass": {
+    "message": "شیشه"
+  },
+  "Solid": {
+    "message": "محکم"
+  },
+  "Torrent_with_Multron_Download_Manager": {
+    "message": "تورنت با Multron Download Manager"
+  },
+  "Download_with_Multron": {
+    "message": "دانلود با Multron"
+  },
+  "Watch_in_system_player": {
+    "message": "تماشا در پخش‌کنندهٔ سیستمی"
+  },
+  "Watch_in_browser": {
+    "message": "تماشا در مرورگر"
+  },
+  "This_link_is_not_a_magnet_or_torrent_link": {
+    "message": "این لینک یک لینک مگنت یا تورنت نیست."
+  },
+  "The_video_could_not_be_prepared": {
+    "message": "ویدیو آماده نشد."
+  },
+  "Open_in_system_player": {
+    "message": "در پخش‌کنندهٔ سیستمی باز شود"
+  },
+  "Cancel": {
+    "message": "لغو"
+  },
+  "Close": {
+    "message": "بستن"
+  },
+  "Start_again_from_the_link_in_the_page": {
+    "message": "از لینک موجود در صفحه دوباره شروع کنید."
+  },
+  "Getting_the_torrent_s_file_list": {
+    "message": "در حال دریافت فهرست فایل‌های تورنت…"
+  },
+  "Preparing_the_file_for_playback": {
+    "message": "در حال آماده‌سازی فایل برای پخش…"
+  },
+  "This_torrent_has_several_videos_Choose_one": {
+    "message": "این تورنت چندین ویدیو دارد. یکی را انتخاب کنید:"
+  },
+  "Plays_while_it_downloads_Keep_Multron_Download_Manager_running": {
+    "message": "در حین دانلود پخش می‌کند. Multron Download Manager را در حال اجرا نگه دارید."
+  },
+  "Opened_in_your_media_player": {
+    "message": "در پخش‌کنندهٔ رسانه‌ای شما باز شد."
+  },
+  "No_app_is_set_to_open_m3u_playlists_Show_the_playlist_and_open_it_with_your_player_for_example_VLC": {
+    "message": "هیچ اپلیکیشنی برای باز کردن فهرست‌های پخش .m3u تنظیم نشده است. فهرست پخش را نمایش دهید و آن را با پخش‌کننده‌ی خود، برای مثال VLC، باز کنید."
+  },
+  "The_file_downloads_while_it_plays_so_keep_Multron_Download_Manager_running": {
+    "message": "فایل هنگام پخش دانلود می‌شود، بنابراین برنامه‌ی Multron Download Manager را اجرا نگه دارید."
+  },
+  "Cancelled": {
+    "message": "لغو شد."
+  },
+  "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
+    "message": "مرورگر شما قادر به پخش این فرمت نیست. به‌جای آن آن را در پخش‌کنندهٔ سیستمی باز کنید."
+  }
+}

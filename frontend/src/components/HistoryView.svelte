@@ -43,7 +43,7 @@
 <div class="flex-1 flex flex-col min-w-0 min-h-0 bg-bg">
   <div class="px-5 pt-4 pb-3 border-b border-line flex items-center gap-2 flex-shrink-0">
     <Icon name="clock" size={16} class="text-accent" />
-    <span class="title-glow text-[15px] font-semibold mr-2 whitespace-nowrap">{t('Download history')}</span>
+    <span class="title-glow text-[15px] font-semibold me-2 whitespace-nowrap">{t('Download history')}</span>
     <div class="flex-1 min-w-0 h-[30px] px-[9px] bg-panel border border-line rounded-[8px] flex items-center gap-[7px] focus-within:border-accent">
       <Icon name="search" size={12} class="text-muted flex-shrink-0" />
       <input class="w-full bg-transparent text-[12px] outline-none" placeholder={t('Search by name, site or link…')} bind:value={search} />

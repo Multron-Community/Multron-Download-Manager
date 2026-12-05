@@ -68,6 +68,7 @@ jobs:
             IdentityFile ~/.ssh/sourceforge
             IdentitiesOnly yes
             StrictHostKeyChecking yes
+            LogLevel ERROR
           EOF
 
       - name: Copy new files to SourceForge
@@ -78,11 +79,12 @@ jobs:
           remote="frs.sourceforge.net:/home/frs/project/$PROJECT/$tag/"
           mkdir -p "out/$tag"
           # what SourceForge already has in this folder (none when the folder does not exist yet)
-          rsync --list-only "frs.sourceforge.net:/home/frs/project/$PROJECT/" 2> list.err | awk '{print $NF}' > top.txt || true
-          if [ -s list.err ]; then
-            echo "::error::SourceForge refused the SSH login: $(tr '\n' ' ' < list.err). Check that the public key is added at sourceforge.net → Account Settings → SSH Settings and that SF_USERNAME is the SourceForge username."
+          # the exit code decides: OpenSSH also prints harmless warnings (such as the post-quantum key exchange notice) on stderr
+          if ! rsync --list-only "frs.sourceforge.net:/home/frs/project/$PROJECT/" > top.raw 2> list.err; then
+            echo "::error::SourceForge refused the SSH login: $(grep -v 'post-quantum' list.err | tr '\n' ' '). Check that the public key is added at sourceforge.net → Account Settings → SSH Settings and that SF_USERNAME is the SourceForge username."
             exit 1
           fi
+          awk '{print $NF}' top.raw > top.txt
           if grep -qx "$tag" top.txt; then
             rsync --list-only "$remote" | awk '$1 !~ /^d/ {print $NF}' > have.txt
           else
