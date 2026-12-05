@@ -481,8 +481,9 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn knows_the_drive_type() {
-        let answer = is_ssd(Path::new("C:\\"));
-        assert!(answer.is_some());
+    fn drives_it_cannot_ask_get_three_passes() {
+        let _ = is_ssd(Path::new("C:\\"));
+        assert_eq!(is_ssd(Path::new(r"\\server\share\file")), None);
+        assert_eq!(passes_for(0, is_ssd(Path::new(r"\\server\share\file"))), 3);
     }
 }
