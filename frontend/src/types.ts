@@ -137,6 +137,13 @@ export interface Settings {
   backgroundBlurOn: boolean;
   mediaAvailableQualities: boolean;
   mediaPreloadSizes: boolean;
+  mediaReuseInfo: boolean;
+  replaceSlowConnections: boolean;
+  spreadConnections: boolean;
+  autoConnections: boolean;
+  fastStartBigFiles: boolean;
+  fastStartMinMb: number;
+  quickSmallFiles: boolean;
   clickNLoad: boolean;
   clickNLoadKnownOnly: boolean;
   checkRealType: boolean;
@@ -144,6 +151,23 @@ export interface Settings {
   torEnabled: boolean;
   torProxy: string;
   torBlockTorrents: boolean;
+  proxyMode: 'off' | 'system' | 'manual';
+  proxyType: 'http' | 'https' | 'socks4' | 'socks5' | 'socks5h';
+  proxyHost: string;
+  proxyPort: number;
+  proxyUser: string;
+  proxyPassword: string;
+  proxyBypass: string;
+  dnsMode: 'system' | 'custom';
+  dnsProvider: string;
+  dnsCustom: DnsEntry[];
+  bindAddress: string;
+  remoteEnabled: boolean;
+  remotePort: number;
+  remotePassword: string;
+  remoteLan: boolean;
+  remoteAllowAdd: boolean;
+  remoteAllowDelete: boolean;
   privacyNoReferrer: boolean;
   privacyClearFinishedOnExit: boolean;
   privacyClearCookiesOnExit: boolean;
@@ -166,6 +190,7 @@ export interface Settings {
   schedulerScope: 'later' | 'all';
   siteLogins: SiteLogin[];
   siteLimits: SiteLimit[];
+  serverExceptions: ServerException[];
   fileRules: FileRule[];
   historyEnabled: boolean;
   historyWarn: boolean;
@@ -204,6 +229,7 @@ export interface Settings {
   autoExtract: boolean;
   extractSubfolder: boolean;
   extractDeleteArchives: boolean;
+  archiveAfterExtract: 'keep' | 'recycle' | 'delete' | 'shred';
   extractPasswords: string[];
   extractAskPassword: boolean;
   httpsOnly: boolean;
@@ -215,6 +241,8 @@ export interface Settings {
   sidebarShortcuts: 'list' | 'tiles';
   roundedCorners: boolean;
   deleteFilesByDefault: boolean;
+  shredDownloads: boolean;
+  shredPasses: number;
   clipboardMonitor: boolean;
   categoryFolders: Record<string, string>;
   customCategories: CustomCategory[];
@@ -232,6 +260,9 @@ export interface Settings {
   maxConcurrent: number;
   sequential: boolean;
   speedLimit: number;
+  fullSpeedWhenAway: boolean;
+  pauseOnBattery: boolean;
+  awayMinutes: number;
   retries: number;
   userAgent: string;
   askSha256: boolean;
@@ -371,6 +402,31 @@ export interface CaptchaRequest {
   kind: string;
   download: string | null;
   createdAt: number;
+}
+
+export interface DnsEntry {
+  name: string;
+  servers: string;
+}
+
+export interface DnsPreset {
+  id: string;
+  name: string;
+  servers: string;
+  note: string;
+}
+
+export interface DnsTestResult {
+  id: string;
+  ms: number | null;
+  answered: number;
+  asked: number;
+}
+
+export interface ServerException {
+  host: string;
+  connections: number;
+  enabled: boolean;
 }
 
 export interface SiteLimit {
@@ -653,6 +709,7 @@ export interface GlobalStats {
   queued: number;
   torrent: SessionStatus | null;
   altSpeed: boolean;
+  away?: boolean;
 }
 
 export interface ToolStatus {
@@ -735,6 +792,7 @@ export type Pending =
   | { type: 'duplicate'; request: AddRequest; existing: Duplicate }
   | { type: 'pair'; origin: string }
   | { type: 'openTorrent'; path: string }
+  | { type: 'setupExtensions' }
   | { type: 'batch'; batch: PageBatch };
 
 export interface Bootstrap {

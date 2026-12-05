@@ -49,6 +49,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.1.0" date="2026-12-05">
+      <description>
+        <p>Downloads get faster on their own: big files start with 16 connections, more are added while they help, a download can use up to 100 connections, slow connections are reconnected, every server of a site is used, small files skip the queue and busy servers are no longer hammered. New settings for proxies, DNS servers, server exceptions and a network adapter that downloads must go through, such as a VPN. Downloads can be controlled from a phone through a QR code, limits can be lifted while you are away, downloads can pause on battery, files can be shredded so they cannot be recovered, and links can be passed on the command line. Lines that keep dropping and a full drive are handled better. Video downloads start sooner, the app speaks Persian with a right-to-left layout, and the source code is now licensed under the GNU GPL v3 or later.</p>
+      </description>
+    </release>
     <release version="1.0.9" date="2026-12-03">
       <description>
         <p>Eleven new languages in the app and the browser extension: Bengali, Malay, Danish, Finnish, Norwegian (Bokmål), Bulgarian, Slovak, Croatian, Serbian, Lithuanian and Catalan, for 35 languages in total. The Updates and About page now fits narrow windows, and yt-dlp shows a clear Not working state with the reason when it is installed but cannot run.</p>

@@ -107,11 +107,11 @@
     <div class="relative">
       <button class="icon-btn" title={t('Clear list')} onclick={(e) => { e.stopPropagation(); clearMenu = !clearMenu; }}><Icon name="check" size={14} /></button>
       {#if clearMenu}
-        <div class="absolute right-0 top-[34px] z-40 min-w-[200px] p-1 rounded-[10px] bg-menu border border-line shadow-2xl text-[12.5px]">
-          <button class="w-full text-left px-3 py-2 rounded-[7px] hover:bg-line" onclick={() => { clearMenu = false; app.run(api.clearFinished); }}>{t('Clear finished')}</button>
-          <button class="w-full text-left px-3 py-2 rounded-[7px] hover:bg-line" onclick={clearFailed}>{t('Clear failed')}</button>
+        <div class="absolute end-0 top-[34px] z-40 min-w-[200px] p-1 rounded-[10px] bg-menu border border-line shadow-2xl text-[12.5px]">
+          <button class="w-full text-start px-3 py-2 rounded-[7px] hover:bg-line" onclick={() => { clearMenu = false; app.run(api.clearFinished); }}>{t('Clear finished')}</button>
+          <button class="w-full text-start px-3 py-2 rounded-[7px] hover:bg-line" onclick={clearFailed}>{t('Clear failed')}</button>
           <div class="h-px bg-line my-1"></div>
-          <button class="w-full text-left px-3 py-2 rounded-[7px] hover:bg-line text-bad" onclick={() => { clearMenu = false; app.askRemove([...app.downloads]); }}>{t('Clear all…')}</button>
+          <button class="w-full text-start px-3 py-2 rounded-[7px] hover:bg-line text-bad" onclick={() => { clearMenu = false; app.askRemove([...app.downloads]); }}>{t('Clear all…')}</button>
         </div>
       {/if}
     </div>

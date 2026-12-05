@@ -403,7 +403,7 @@
     >
       {#if asTile}
         <Icon name={row.icon} size={16} /><span class="truncate max-w-full">{row.short}</span>
-        {#if row.dot}<span class="absolute top-1.5 right-1.5 w-[6px] h-[6px] rounded-full {row.dot === 'ok' ? 'bg-ok' : 'bg-warn'}"></span>{/if}
+        {#if row.dot}<span class="absolute top-1.5 end-1.5 w-[6px] h-[6px] rounded-full {row.dot === 'ok' ? 'bg-ok' : 'bg-warn'}"></span>{/if}
       {:else}
         <span class="flex items-center gap-[10px] min-w-0"><Icon name={row.icon} size={15} /><span class="truncate">{row.label}</span></span>
         {#if row.dot}
@@ -414,9 +414,9 @@
       {/if}
     </button>
     {#if editMode}
-      {@render eye(row.id, asTile ? 'absolute right-[3px] top-[3px]' : 'absolute right-[6px] top-[5px]')}
+      {@render eye(row.id, asTile ? 'absolute end-[3px] top-[3px]' : 'absolute end-[6px] top-[5px]')}
     {:else if row.edit !== undefined && !idrag?.moved && !asTile}
-      <button type="button" class="icon-btn !w-5 !h-5 absolute right-[6px] top-[5px] opacity-0 group-hover:opacity-100" title={t('Edit category')} aria-label={t('Edit category')} onclick={() => (app.categoryDialog = { index: row.edit! })}><Icon name="edit" size={11} /></button>
+      <button type="button" class="icon-btn !w-5 !h-5 absolute end-[6px] top-[5px] opacity-0 group-hover:opacity-100" title={t('Edit category')} aria-label={t('Edit category')} onclick={() => (app.categoryDialog = { index: row.edit! })}><Icon name="edit" size={11} /></button>
     {/if}
   </div>
 {/snippet}
@@ -444,7 +444,7 @@
 />
 
 {#snippet menuItem(icon: string, label: string, run: () => void, danger: boolean = false, disabled: boolean = false)}
-  <button type="button" role="menuitem" {disabled} class="w-full h-[30px] px-2.5 rounded-[7px] flex items-center gap-2 text-left cursor-pointer disabled:opacity-40 disabled:cursor-default {danger ? 'hover:bg-bad/15 hover:text-bad' : 'hover:bg-hover'}" onclick={run}><Icon name={icon} size={13} /><span class="truncate">{label}</span></button>
+  <button type="button" role="menuitem" {disabled} class="w-full h-[30px] px-2.5 rounded-[7px] flex items-center gap-2 text-start cursor-pointer disabled:opacity-40 disabled:cursor-default {danger ? 'hover:bg-bad/15 hover:text-bad' : 'hover:bg-hover'}" onclick={run}><Icon name={icon} size={13} /><span class="truncate">{label}</span></button>
 {/snippet}
 
 {#if menu}
@@ -463,7 +463,7 @@
       {@render menuItem('chevronDown', t('Move down'), () => menuRun(() => moveItemBy(m.id, 1)), false, pos.index === pos.count - 1)}
       {@render menuItem('folderOpen', t('Move to group'), () => (moveOpen = !moveOpen))}
       {#if moveOpen}
-        <div class="ml-5 pl-1 border-l border-line">
+        <div class="ms-5 ps-1 border-s border-line">
           {#each layout.filter((g) => acceptsItems(g) && g.id !== m.gid) as g (g.id)}
             {@render menuItem('list', titleOf(g), () => menuRun(() => moveItemTo(m.id, g.id)))}
           {/each}
@@ -497,9 +497,9 @@
   </div>
 {/if}
 
-<aside class="w-[220px] bg-panel border-r border-line flex flex-col p-[14px_12px] flex-shrink-0 h-full">
+<aside class="w-[220px] bg-panel border-e border-line flex flex-col p-[14px_12px] flex-shrink-0 h-full">
 
-  <div class="flex-1 overflow-y-auto pr-1">
+  <div class="flex-1 overflow-y-auto pe-1">
     <nav class="space-y-[2px] pb-4">
       {#each statuses as s}
         {@const on = app.view === 'downloads' && app.statusFilter === s.id && app.kindFilter === 'all' && app.categoryFilter === 'all'}
@@ -515,7 +515,7 @@
           <span class="flex items-center gap-[10px]"><Icon name={s.icon} size={15} />{t(s.label)}</span>
           <span class="flex items-center gap-1.5 text-[11px] {on ? 'text-white' : 'text-dim'} {editMode && s.id !== 'all' ? 'opacity-0' : ''}">{#if s.id === 'active' && (app.counts.active ?? 0) > 0}<span class="live-dot"></span>{/if}{#if s.id === 'all' && (app.counts.active ?? 0) > 0}<span class="live-dot live-dot-green" title={t('Downloading')}></span>{/if}{#key app.counts[s.id] ?? 0}<span class="count-bump">{app.counts[s.id] ?? 0}</span>{/key}</span>
         </button>
-        {#if editMode && s.id !== 'all'}{@render eye(sid, 'absolute right-[6px] top-[6px]')}{/if}
+        {#if editMode && s.id !== 'all'}{@render eye(sid, 'absolute end-[6px] top-[6px]')}{/if}
         </div>
         {/if}
       {/each}
@@ -531,10 +531,10 @@
         class="relative rounded-[10px] {shown(g) || (acceptsItems(g) && idrag?.moved) ? 'pb-3' : 'hidden'} {editMode && isHidden(`group:${g.id}`) ? 'opacity-45' : ''} {lifted ? 'z-20 bg-raised shadow-lg' : ''} {idrag?.moved && idrag.to === g.id && idrag.from !== g.id ? 'bg-accent/8 ring-1 ring-accent/40' : ''}"
         style={lifted ? `transform: translateY(${gdrag?.dy ?? 0}px)` : ''}
       >
-        <div class="group/h flex items-center h-[26px] pr-1" role="presentation" oncontextmenu={(e) => openMenu(e, 'group', `group:${g.id}`, g.id)}>
+        <div class="group/h flex items-center h-[26px] pe-1" role="presentation" oncontextmenu={(e) => openMenu(e, 'group', `group:${g.id}`, g.id)}>
           <button
             type="button"
-            class="w-[14px] h-[20px] -ml-[2px] flex items-center justify-center text-dim opacity-0 group-hover/h:opacity-100 cursor-grab active:cursor-grabbing touch-none select-none {lifted ? 'opacity-100' : ''}"
+            class="w-[14px] h-[20px] -ms-[2px] flex items-center justify-center text-dim opacity-0 group-hover/h:opacity-100 cursor-grab active:cursor-grabbing touch-none select-none {lifted ? 'opacity-100' : ''}"
             title={t('Drag to reorder')}
             aria-label={t('Drag to reorder')}
             onpointerdown={(e) => startGroupDrag(e, gi)}
@@ -555,11 +555,11 @@
               }}
             />
           {:else}
-            <button type="button" class="sidebar-heading flex-1 min-w-0 flex items-center gap-1 text-left cursor-pointer" onclick={() => toggleGroup(g.id)} title={g.collapsed ? t('Show') : t('Hide')}>
+            <button type="button" class="sidebar-heading flex-1 min-w-0 flex items-center gap-1 text-start cursor-pointer" onclick={() => toggleGroup(g.id)} title={g.collapsed ? t('Show') : t('Hide')}>
               <h3 class="text-[10.5px] font-semibold uppercase tracking-wider truncate">{titleOf(g)}</h3>
               <Icon name={g.collapsed ? 'chevron' : 'chevronDown'} size={10} class="flex-shrink-0 opacity-0 group-hover/h:opacity-100 {g.collapsed ? '!opacity-100' : ''}" />
               {#if g.collapsed}
-                <span class="text-[10.5px] text-dim/80 ml-auto pr-1">{g.id === 'tags' ? tagCounts.length : list.length}</span>
+                <span class="text-[10.5px] text-dim/80 ms-auto pe-1">{g.id === 'tags' ? tagCounts.length : list.length}</span>
               {/if}
             </button>
           {/if}
@@ -634,7 +634,7 @@
     {#if editMode}
       <p class="px-[10px] text-[10.5px] text-dim leading-snug">{t('Use the eye buttons to hide groups and items you do not need. Hidden ones stay here, faded, so you can show them again.')}</p>
     {:else if hidden.size}
-      <button type="button" class="w-full px-[10px] text-left text-[10.5px] text-dim hover:text-white cursor-pointer" onclick={() => (editMode = true)}>{t('{count} hidden', { count: hidden.size })}</button>
+      <button type="button" class="w-full px-[10px] text-start text-[10.5px] text-dim hover:text-white cursor-pointer" onclick={() => (editMode = true)}>{t('{count} hidden', { count: hidden.size })}</button>
     {/if}
   </div>
 

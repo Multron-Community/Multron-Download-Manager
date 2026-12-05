@@ -15,6 +15,10 @@
   let mode = $state<'store' | 'xpi' | 'folder' | null>(null);
   let xpiFile = $state<string | null>(null);
   let xpiFailed = $state(false);
+  type AllResult = { id: string; name: string; firefox: boolean; folder: string | null; error: string | null };
+  let allResults = $state<AllResult[] | null>(null);
+  let allBusy = $state(false);
+  let copiedFolder = $state<string | null>(null);
 
   let browser = $derived(browsers?.find((b) => b.id === picked) ?? null);
   let firefox = $derived(browser?.engine === 'firefox');
@@ -38,6 +42,10 @@
         const wanted = app.extensionSetupBrowser;
         app.extensionSetupBrowser = null;
         picked = (wanted && list.some((b) => b.id === wanted) ? wanted : null) ?? picked ?? list[0]?.id ?? null;
+        if (app.extensionSetupAll) {
+          app.extensionSetupAll = false;
+          if (list.length) setupAll();
+        }
       })
       .catch(() => (browsers = []));
   });
@@ -81,6 +89,30 @@
       error = errorText(e);
     } finally {
       busy = false;
+    }
+  }
+
+  async function setupAll() {
+    if (!browsers?.length || allBusy) return;
+    allBusy = true;
+    allResults = browsers.map((b) => ({ id: b.id, name: b.name, firefox: b.engine === 'firefox', folder: null, error: null }));
+    for (const r of allResults) {
+      try {
+        r.folder = await api.setupExtension(r.id, r.firefox);
+      } catch (e) {
+        r.error = errorText(e);
+      }
+    }
+    allBusy = false;
+  }
+
+  async function copyFolder(path: string) {
+    try {
+      await navigator.clipboard.writeText(path);
+      copiedFolder = path;
+      setTimeout(() => (copiedFolder = null), 1500);
+    } catch {
+      copiedFolder = null;
     }
   }
 
@@ -138,7 +170,45 @@
           </div>
         </div>
         <div class="flex justify-end"><button class="btn btn-accent" onclick={close}>{t('Done')}</button></div>
+      {:else if allResults}
+        <section class="space-y-2">
+          <h3 class="text-[11px] font-semibold text-dim uppercase tracking-wider">{t('All browsers')}</h3>
+          <p class="text-[12px] text-muted leading-relaxed">{t('Multron Download Manager opened every browser at the right page. Finish in each one; the extension connects by itself after you press “Allow”.')}</p>
+          {#each allResults as r (r.id)}
+            <div class="rounded-[10px] border border-line p-3 space-y-1.5">
+              <div class="flex items-center gap-2 text-[12.5px]">
+                <Icon name="globe" size={14} class="text-muted" />
+                <span class="font-medium flex-1 truncate">{r.name}</span>
+                {#if r.error}<span class="text-[11px] text-bad">{t('Could not open')}</span>
+                {:else if !r.folder}<span class="text-[11px] text-muted">{allBusy ? t('Preparing…') : t('Waiting')}</span>
+                {:else}<span class="text-[11px] text-ok">{t('Opened')}</span>{/if}
+              </div>
+              {#if r.error}
+                <p class="text-[11px] text-bad break-all">{r.error}</p>
+              {:else if r.folder && r.firefox}
+                <p class="text-[11.5px] text-muted">{t('Click “Add to Firefox”, then “Add”.')}</p>
+              {:else if r.folder}
+                <p class="text-[11.5px] text-muted">{t('Turn on “Developer mode”, click “Load unpacked” and paste this folder:')}</p>
+                <div class="flex items-center gap-2">
+                  <input class="field mono flex-1 !text-[11px]" readonly value={r.folder} onfocus={(e) => e.currentTarget.select()} />
+                  <button class="btn" onclick={() => copyFolder(r.folder ?? '')}><Icon name={copiedFolder === r.folder ? 'check' : 'copy'} size={13} />{copiedFolder === r.folder ? t('Copied') : t('Copy')}</button>
+                </div>
+              {/if}
+            </div>
+          {/each}
+          <div class="flex items-center gap-2 text-[12px] text-muted pt-1">
+            <span class="w-[8px] h-[8px] rounded-full bg-warn animate-pulse"></span>
+            {t('Waiting for the extension to connect…')}
+          </div>
+          <div class="flex justify-end gap-2">
+            <button class="btn" onclick={() => (allResults = null)}>{t('One browser at a time')}</button>
+            <button class="btn" onclick={close}>{t('Close')}</button>
+          </div>
+        </section>
       {:else}
+        {#if browsers && browsers.length > 1}
+          <button class="btn w-full justify-center" disabled={allBusy} onclick={setupAll}><Icon name="puzzle" size={13} />{t('Set up in all {count} browsers at once', { count: browsers.length })}</button>
+        {/if}
         <section class="space-y-2">
           <h3 class="text-[11px] font-semibold text-dim uppercase tracking-wider">1 · {t('Choose your browser')}</h3>
           {#if browsers === null}
@@ -159,7 +229,7 @@
                     xpiFile = null;
                     xpiFailed = false;
                   }}
-                  class="min-h-[46px] px-3 py-1.5 rounded-[9px] border text-left text-[12.5px] flex items-center gap-2 cursor-pointer transition-colors
+                  class="min-h-[46px] px-3 py-1.5 rounded-[9px] border text-start text-[12.5px] flex items-center gap-2 cursor-pointer transition-colors
                     {picked === b.id ? 'border-accent/70 bg-accent-strong/15 text-white' : 'border-line text-white/90 hover:bg-hover hover:text-white'}"
                 >
                   <Icon name="globe" size={15} class={picked === b.id ? 'text-accent' : 'text-muted'} />
@@ -210,7 +280,7 @@
           {#if folder && (mode === 'store' || mode === 'xpi')}
             <section class="space-y-2">
               <h3 class="text-[11px] font-semibold text-dim uppercase tracking-wider">3 · {t('In {name}', { name: browser.name })}</h3>
-              <ol class="text-[12.5px] list-decimal pl-5 space-y-1.5 leading-relaxed">
+              <ol class="text-[12.5px] list-decimal ps-5 space-y-1.5 leading-relaxed">
                 {#if mode === 'xpi'}
                   <li>{t('Firefox asks whether to add Multron Download Manager. Click “Add”.')}</li>
                 {:else}
@@ -230,7 +300,7 @@
           {:else if folder}
             <section class="space-y-2">
               <h3 class="text-[11px] font-semibold text-dim uppercase tracking-wider">3 · {t('In {name}', { name: browser.name })}</h3>
-              <ol class="text-[12.5px] list-decimal pl-5 space-y-1.5 leading-relaxed">
+              <ol class="text-[12.5px] list-decimal ps-5 space-y-1.5 leading-relaxed">
                 {#if firefox}
                   <li>{t('Click “Load Temporary Add-on…”.')}</li>
                   <li>{t('Press {mod}+V in the file name box and Enter. This picks manifest.json from the copied path.', { mod })}</li>

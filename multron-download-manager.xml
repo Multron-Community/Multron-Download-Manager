@@ -34,9 +34,9 @@
 </Company_Info>
 <Program_Info>
 <Program_Name>Multron Download Manager</Program_Name>
-<Program_Version>1.0.9</Program_Version>
+<Program_Version>1.1.0</Program_Version>
 <Program_Release_Month>12</Program_Release_Month>
-<Program_Release_Day>03</Program_Release_Day>
+<Program_Release_Day>05</Program_Release_Day>
 <Program_Release_Year>2026</Program_Release_Year>
 <Program_Cost_Dollars>0</Program_Cost_Dollars>
 <Program_Cost_Other_Code>USD</Program_Cost_Other_Code>
@@ -45,15 +45,15 @@
 <Program_Release_Status>Minor Update</Program_Release_Status>
 <Program_Install_Support>Install and Uninstall</Program_Install_Support>
 <Program_OS_Support>Windows 10,Windows 11,Mac OS X,Linux</Program_OS_Support>
-<Program_Language>English,Turkish,German,French,Spanish,Italian,Portuguese,Russian,Japanese,Korean,ChineseSimplified,ChineseTraditional,Polish,Dutch,Ukrainian,Czech,Swedish,Romanian,Hungarian,Greek,Indonesian,Vietnamese,Thai,Hindi,Bengali,Malay,Danish,Finnish,Norwegian,Bulgarian,Slovak,Croatian,Serbian,Lithuanian,Catalan</Program_Language>
-<Program_Change_Info>Archives of every common format unpack by themselves with a detailed progress bar, downloads can be dragged into any category, the extension's quality menu opens right away, yt-dlp works on computers with sandboxing security software, and each helper tool lives in its own folder. New: extract every common archive format, progress while extracting, put a download in any category, new category right in a group, quality menu opens right away, Start with Windows from the installer, very large archives. Fixes: yt-dlp &quot;started but printed nothing&quot;, helper tools in their own folders, locked RAR archives with an old password check.</Program_Change_Info>
+<Program_Language>English,Bengali,Bulgarian,Catalan,ChineseSimplified,ChineseTraditional,Croatian,Czech,Danish,Dutch,Finnish,French,German,Greek,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Lithuanian,Malay,Norwegian,Persian,Polish,Portuguese,Romanian,Russian,Serbian,Slovak,Spanish,Swedish,Thai,Turkish,Ukrainian,Vietnamese</Program_Language>
+<Program_Change_Info>Downloads get faster on their own, files can be shredded so they cannot be recovered, and there are new settings for proxies, DNS and controlling Multron from your phone. Videos start downloading sooner, the cloud scan window can filter its results, and the app now speaks Persian, with the whole window mirrored from right to left. Multron Download Manager is now licensed under the GNU GPL v3 or later. New: more connections when they help, sites that refuse extra connections are not hammered, small files do not wait, up to 100 connections, server exceptions, proxy settings, choose your dns, remote control, shred files so they cannot be recovered, what happens to an archive after extracting, set up the browser extension in every browser at once, video downloads start sooner, reconnect slow connections, use every server of a site, persian (فارسی), the windows installer in 36 languages, cloud scan results. Changes: site logins, redone, lighter and faster with long lists, a lighter…</Program_Change_Info>
 <Program_Specific_Category>Download Managers</Program_Specific_Category>
 <Program_Category_Class>Internet::Download Managers</Program_Category_Class>
 <Program_System_Requirements>Windows 10 or 11 (x64), macOS 11 or later (Apple Silicon or Intel), or Linux with glibc 2.35 or newer, such as Ubuntu 22.04+ (x86_64 or arm64). WebView2 on Windows is installed automatically.</Program_System_Requirements>
 <File_Info>
-<File_Size_Bytes>12653328</File_Size_Bytes>
-<File_Size_K>12357</File_Size_K>
-<File_Size_MB>12.07</File_Size_MB>
+<File_Size_Bytes>13444666</File_Size_Bytes>
+<File_Size_K>13130</File_Size_K>
+<File_Size_MB>12.82</File_Size_MB>
 </File_Info>
 <Expire_Info>
 <Has_Expire_Info>N</Has_Expire_Info>
@@ -71,10 +71,10 @@
 <Char_Desc_45>Fast download manager for files and videos</Char_Desc_45>
 <Char_Desc_80>Fast multi-connection download manager for files, videos and torrents</Char_Desc_80>
 <Char_Desc_250>Fast multi-connection download manager for Windows, macOS and Linux. Downloads files, videos and music from 1,800+ sites, cloud drives and torrents, with a browser extension, SHA-256 checks and signed automatic updates.</Char_Desc_250>
-<Char_Desc_450>Multron Download Manager is a fast, modern download manager for Windows, macOS and Linux. It splits every file across up to 64 connections and writes straight to disk, resumes safely and survives VPN and network changes. It downloads videos and music from 1,800+ sites, Google Drive and MEGA files and torrents, and its extension for 35+ browsers sends downloads to it automatically. SHA-256 checks, antivirus scans and 12 languages.</Char_Desc_450>
+<Char_Desc_450>Multron Download Manager is a fast, modern download manager for Windows, macOS and Linux. It splits every file across up to 100 connections and writes straight to disk, resumes safely and survives VPN and network changes. It downloads videos and music from 1,800+ sites, Google Drive and MEGA files and torrents, and its extension for 35+ browsers sends downloads to it automatically. SHA-256 checks, antivirus scans and 36 languages.</Char_Desc_450>
 <Char_Desc_2000>Multron Download Manager is a fast, modern download manager for Windows, macOS and Linux, for direct links, videos, cloud-drive files and torrents in one app.
 
-Speed: every file is split across 8 connections by default (1 to 64, changeable while the download runs). Connections that finish early take over the slowest parts, and data is written straight into the final file, so there is no merge step. Disk space is checked before a download starts, and global, per-download and scheduled speed limits are available.
+Speed: every file is split across 8 connections by default (1 to 100, changeable while the download runs). Connections that finish early take over the slowest parts, and data is written straight into the final file, so there is no merge step. Disk space is checked before a download starts, and global, per-download and scheduled speed limits are available.
 
 Reliability: downloads resume after a pause, crash or restart, and the app notices when a file changed on the server. Turning a VPN on or off or losing the connection does not fail a download; it waits for the network and continues.
 
@@ -86,7 +86,7 @@ Browser extension: for Chrome, Edge, Brave, Opera, Vivaldi, Firefox and 35+ brow
 
 Security: SHA-256 verification, antivirus scans of finished files on Windows, the SmartScreen mark and file-name spoofing protection. Updates are signed and verified before they are installed.
 
-Also: queue control, bulk actions, categories, tray icon, taskbar progress, light and dark themes and 12 languages.</Char_Desc_2000>
+Also: queue control, bulk actions, categories, tray icon, taskbar progress, light and dark themes and 36 languages.</Char_Desc_2000>
 </English>
 </Program_Descriptions>
 <Web_Info>
@@ -98,7 +98,7 @@ Also: queue control, bulk actions, categories, tray icon, taskbar progress, ligh
 <Application_XML_File_URL>https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml</Application_XML_File_URL>
 </Application_URLs>
 <Download_URLs>
-<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.0.9/Multron-Download-Manager-1.0.9-x64-Setup.exe</Primary_Download_URL>
+<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.1.0/Multron-Download-Manager-1.1.0-x64-Setup.exe</Primary_Download_URL>
 <Secondary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/latest</Secondary_Download_URL>
 <Additional_Download_URL_1></Additional_Download_URL_1>
 <Additional_Download_URL_2></Additional_Download_URL_2>

@@ -65,6 +65,183 @@ static LOW_DISK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::
 static OPENED_DIRS: parking_lot::Mutex<Option<HashMap<PathBuf, Instant>>> =
     parking_lot::Mutex::new(None);
 
+static IDLE: parking_lot::Mutex<Option<(Instant, Option<u64>)>> = parking_lot::Mutex::new(None);
+
+#[cfg(windows)]
+fn read_idle_secs() -> Option<u64> {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut info = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    if !unsafe { GetLastInputInfo(&mut info) }.as_bool() {
+        return None;
+    }
+    let now = unsafe { GetTickCount() };
+    Some(u64::from(now.wrapping_sub(info.dwTime)) / 1000)
+}
+
+#[cfg(target_os = "macos")]
+fn read_idle_secs() -> Option<u64> {
+    let out = std::process::Command::new("ioreg")
+        .args(["-c", "IOHIDSystem", "-d", "4"])
+        .output()
+        .ok()?;
+    parse_ioreg_idle(&String::from_utf8_lossy(&out.stdout))
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn parse_ioreg_idle(text: &str) -> Option<u64> {
+    let line = text.lines().find(|l| l.contains("\"HIDIdleTime\""))?;
+    let nanos: u64 = line.rsplit('=').next()?.trim().parse().ok()?;
+    Some(nanos / 1_000_000_000)
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn read_idle_secs() -> Option<u64> {
+    let gnome = std::process::Command::new("gdbus")
+        .args([
+            "call",
+            "--session",
+            "--dest",
+            "org.gnome.Mutter.IdleMonitor",
+            "--object-path",
+            "/org/gnome/Mutter/IdleMonitor/Core",
+            "--method",
+            "org.gnome.Mutter.IdleMonitor.GetIdletime",
+        ])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| parse_gdbus_idle(&String::from_utf8_lossy(&o.stdout)));
+    if gnome.is_some() {
+        return gnome;
+    }
+    let out = std::process::Command::new("xprintidle")
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
+    let millis: u64 = String::from_utf8_lossy(&out.stdout).trim().parse().ok()?;
+    Some(millis / 1000)
+}
+
+#[cfg(any(all(unix, not(target_os = "macos")), test))]
+fn parse_gdbus_idle(text: &str) -> Option<u64> {
+    let rest = text.trim().trim_start_matches('(').trim_start();
+    let rest = rest.strip_prefix("uint64").unwrap_or(rest);
+    let digits: String = rest
+        .chars()
+        .skip_while(|c| c.is_whitespace())
+        .take_while(|c| c.is_ascii_digit())
+        .collect();
+    Some(digits.parse::<u64>().ok()? / 1000)
+}
+
+static BATTERY_PAUSED: parking_lot::Mutex<Option<Vec<String>>> = parking_lot::Mutex::new(None);
+
+#[cfg(windows)]
+fn on_battery() -> Option<bool> {
+    use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    let mut status: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
+    if unsafe { GetSystemPowerStatus(&mut status) } == 0 {
+        return None;
+    }
+    match status.ACLineStatus {
+        0 => Some(true),
+        1 => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn on_battery() -> Option<bool> {
+    let out = std::process::Command::new("pmset")
+        .args(["-g", "batt"])
+        .output()
+        .ok()?;
+    parse_pmset(&String::from_utf8_lossy(&out.stdout))
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn parse_pmset(text: &str) -> Option<bool> {
+    let first = text.lines().next()?;
+    if first.contains("'Battery Power'") {
+        Some(true)
+    } else if first.contains("'AC Power'") {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn on_battery() -> Option<bool> {
+    let read = |p: std::path::PathBuf| {
+        std::fs::read_to_string(p)
+            .map(|s| s.trim().to_string())
+            .unwrap_or_default()
+    };
+    let supplies: Vec<(String, String)> = std::fs::read_dir("/sys/class/power_supply")
+        .ok()?
+        .flatten()
+        .map(|d| {
+            let dir = d.path();
+            let kind = read(dir.join("type"));
+            let state = if kind == "Mains" {
+                read(dir.join("online"))
+            } else {
+                read(dir.join("status"))
+            };
+            (kind, state)
+        })
+        .collect();
+    power_from_supplies(&supplies)
+}
+
+#[cfg(any(all(unix, not(target_os = "macos")), test))]
+fn power_from_supplies(supplies: &[(String, String)]) -> Option<bool> {
+    let batteries: Vec<&String> = supplies
+        .iter()
+        .filter(|(k, _)| k == "Battery")
+        .map(|(_, s)| s)
+        .collect();
+    if batteries.is_empty() {
+        return None;
+    }
+    let mains: Vec<&String> = supplies
+        .iter()
+        .filter(|(k, _)| k == "Mains")
+        .map(|(_, s)| s)
+        .collect();
+    if !mains.is_empty() {
+        return Some(!mains.iter().any(|s| s.as_str() == "1"));
+    }
+    Some(batteries.iter().any(|s| s.as_str() == "Discharging"))
+}
+
+fn idle_cache_for(value: Option<u64>) -> Duration {
+    if cfg!(windows) {
+        Duration::ZERO
+    } else if value.is_some_and(|v| v >= 30) {
+        Duration::from_secs(1)
+    } else {
+        Duration::from_secs(10)
+    }
+}
+
+fn idle_secs() -> Option<u64> {
+    let mut cached = IDLE.lock();
+    if let Some((at, value)) = *cached {
+        if at.elapsed() < idle_cache_for(value) {
+            return value.map(|v| v + at.elapsed().as_secs());
+        }
+    }
+    let value = read_idle_secs();
+    *cached = Some((Instant::now(), value));
+    value
+}
+
 fn retryable(error: Option<&str>) -> bool {
     let e = error.unwrap_or_default().to_ascii_lowercase();
     ![
@@ -456,6 +633,9 @@ impl Manager {
         if ticks % 20 == 3 {
             self.disk_guard_tick();
         }
+        if ticks % 10 == 9 {
+            self.battery_tick();
+        }
         if ticks % 30 == 11 {
             self.auto_retry_tick();
         }
@@ -484,10 +664,81 @@ impl Manager {
         }
     }
 
+    pub fn lifting_limits(&self) -> bool {
+        let limited = {
+            let s = self.settings.read();
+            s.speed_limit > 0 || s.torrent_download_limit > 0
+        };
+        (limited || self.alt_active()) && self.user_away()
+    }
+
+    fn battery_tick(self: &Arc<Self>) {
+        let wanted = self.settings.read().pause_on_battery;
+        let battery = if wanted { on_battery() } else { None };
+        let mut paused = BATTERY_PAUSED.lock();
+        if battery == Some(true) && paused.is_none() {
+            let ids: Vec<String> = self
+                .entries
+                .lock()
+                .iter()
+                .filter(|e| matches!(e.rec.status, Status::Active | Status::Queued))
+                .map(|e| e.rec.id.clone())
+                .collect();
+            *paused = Some(ids.clone());
+            if ids.is_empty() {
+                return;
+            }
+            tracing::info!("on battery: pausing {} downloads", ids.len());
+            self.toast("info", self.word("battery_paused"));
+            let this = self.clone();
+            tauri::async_runtime::spawn(async move {
+                for id in ids {
+                    let _ = this.pause(&id).await;
+                }
+            });
+            return;
+        }
+        if battery == Some(true) || (wanted && battery.is_none() && paused.is_some()) {
+            return;
+        }
+        let Some(ids) = paused.take() else {
+            return;
+        };
+        let ids: Vec<String> = {
+            let entries = self.entries.lock();
+            ids.into_iter()
+                .filter(|id| {
+                    entries
+                        .iter()
+                        .any(|e| &e.rec.id == id && e.rec.status == Status::Paused)
+                })
+                .collect()
+        };
+        if ids.is_empty() {
+            return;
+        }
+        tracing::info!("plugged in: resuming {} downloads", ids.len());
+        self.toast("info", self.word("battery_resumed"));
+        let this = self.clone();
+        tauri::async_runtime::spawn(async move {
+            for id in ids {
+                let _ = this.resume(&id).await;
+            }
+        });
+    }
+
+    pub fn user_away(&self) -> bool {
+        let (on, minutes) = {
+            let s = self.settings.read();
+            (s.full_speed_when_away, s.away_minutes)
+        };
+        on && idle_secs().is_some_and(|idle| idle >= u64::from(minutes) * 60)
+    }
+
     fn apply_effective_limits(&self) {
         let s = self.settings();
         let alt = self.alt_active();
-        let limits = if alt {
+        let mut limits = if alt {
             (
                 s.alt_download_limit,
                 s.alt_upload_limit,
@@ -500,6 +751,10 @@ impl Manager {
                 s.speed_limit,
             )
         };
+        if self.user_away() {
+            limits.0 = 0;
+            limits.2 = 0;
+        }
         let changed = {
             let mut st = self.auto.lock();
             let changed = st.applied != Some(limits);
@@ -732,7 +987,7 @@ impl Manager {
         let action = s.when_done.clone();
         let this = self.clone();
         tauri::async_runtime::spawn(async move {
-            let mut next = this.settings();
+            let mut next = this.settings_copy();
             next.when_done = "nothing".into();
             let _ = this.save_settings(next).await;
             this.persist();
@@ -1130,7 +1385,7 @@ impl Manager {
         id: &str,
         password: Option<String>,
     ) -> Result<()> {
-        let all = self.settings().extract_passwords;
+        let all = self.settings().extract_passwords.clone();
         let chosen = match password.map(|p| p.trim().to_string()) {
             Some(p) if !p.is_empty() => {
                 if !all.contains(&p) {
@@ -1310,9 +1565,18 @@ impl Manager {
                     Ok(out) => {
                         files += out.files;
                         dests.push(dest.to_string_lossy().into_owned());
-                        if s.extract_delete_archives {
-                            for p in crate::unpack::parts_of(archive) {
-                                let _ = std::fs::remove_file(p);
+                        for p in crate::unpack::parts_of(archive) {
+                            let done = match s.archive_after_extract.as_str() {
+                                "delete" => std::fs::remove_file(&p),
+                                "recycle" => crate::shred::to_recycle_bin(&p),
+                                "shred" => crate::shred::shred_path(&p, s.shred_passes).map(|_| ()),
+                                _ => Ok(()),
+                            };
+                            if let Err(e) = done {
+                                tracing::warn!(
+                                    "could not remove {} after extracting: {e}",
+                                    p.display()
+                                );
                             }
                         }
                     }
@@ -2065,7 +2329,7 @@ impl Manager {
     }
 
     pub fn rss_views(&self) -> Vec<FeedView> {
-        let feeds = self.settings().rss_feeds;
+        let feeds = self.settings().rss_feeds.clone();
         self.with_rss(|r| {
             let downloaded: HashSet<&String> = r.downloaded.iter().collect();
             feeds
@@ -2286,6 +2550,62 @@ pub(crate) fn end_cloud(rec: &mut DownloadRecord, result: Option<(&str, String)>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn limits_come_back_soon_after_you_return() {
+        assert!(idle_cache_for(Some(600)) <= Duration::from_secs(1));
+        assert!(idle_cache_for(Some(5)) + Duration::from_secs(5) < Duration::from_secs(60));
+    }
+
+    #[test]
+    fn reads_idle_time_from_system_tools() {
+        let ioreg = "    |   \"HIDIdleTime\" = 754000000000
+    |   \"Other\" = 1";
+        assert_eq!(parse_ioreg_idle(ioreg), Some(754));
+        assert_eq!(parse_ioreg_idle("nothing"), None);
+        assert_eq!(
+            parse_gdbus_idle(
+                "(uint64 125000,)
+"
+            ),
+            Some(125)
+        );
+        assert_eq!(parse_gdbus_idle(""), None);
+    }
+
+    #[test]
+    fn tells_battery_from_mains() {
+        assert_eq!(
+            parse_pmset(
+                "Now drawing from 'Battery Power'
+ -InternalBattery-0 80%"
+            ),
+            Some(true)
+        );
+        assert_eq!(
+            parse_pmset(
+                "Now drawing from 'AC Power'
+"
+            ),
+            Some(false)
+        );
+        assert_eq!(parse_pmset(""), None);
+        let s = |k: &str, v: &str| (k.to_string(), v.to_string());
+        assert_eq!(power_from_supplies(&[s("Mains", "1")]), None, "a desktop");
+        assert_eq!(
+            power_from_supplies(&[s("Mains", "0"), s("Battery", "Discharging")]),
+            Some(true)
+        );
+        assert_eq!(
+            power_from_supplies(&[s("Mains", "1"), s("Battery", "Charging")]),
+            Some(false)
+        );
+        assert_eq!(
+            power_from_supplies(&[s("Battery", "Discharging")]),
+            Some(true)
+        );
+        assert_eq!(power_from_supplies(&[s("Battery", "Full")]), Some(false));
+    }
 
     #[test]
     fn a_failed_or_stopped_scan_keeps_the_last_result() {

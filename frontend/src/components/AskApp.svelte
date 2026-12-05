@@ -44,7 +44,7 @@
   }
 
   const LIMIT_PRESETS = [64, 128, 256, 512, 1024, 2048, 5120];
-  const THREAD_PRESETS = [1, 2, 4, 8, 16, 32, 64];
+  const THREAD_PRESETS = [1, 2, 4, 8, 16, 32, 64, 100];
 
   $effect(() => {
     if (item && !limitApplied) {
@@ -87,7 +87,7 @@
 
   async function applyThreads(value: number) {
     if (!item) return;
-    threads = Math.min(64, Math.max(1, Math.round(Number(value) || 1)));
+    threads = Math.min(100, Math.max(1, Math.round(Number(value) || 1)));
     await act(() => api.setThreads(item!.id, threads));
   }
 
@@ -128,6 +128,7 @@
     converting: 'Converting',
     finishing: 'Finishing',
     'waiting for network': 'Waiting for the network',
+    'waiting for adapter': 'Waiting for the network adapter',
     retrying: 'Reconnecting'
   };
   let done = $derived(item?.status === 'completed');
@@ -217,6 +218,17 @@
         item = next;
         track(next);
       });
+      const stopPatch = await listen<Download[]>('downloads://patch', (e) => {
+        const next = id ? e.payload.find((d) => d.id === id) : undefined;
+        if (!next) return;
+        item = next;
+        track(next);
+      });
+      const stopList = stop;
+      stop = () => {
+        stopList();
+        stopPatch();
+      };
       loading = false;
       if (got) app.openAdd(got[0]);
       else await started(watch![0]);
@@ -244,7 +256,7 @@
         </div>
       </div>
 
-      <div class="ask-scroll flex-1 min-h-0 overflow-y-auto flex flex-col gap-4 -mr-3 pr-3">
+      <div class="ask-scroll flex-1 min-h-0 overflow-y-auto flex flex-col gap-4 -me-3 pe-3">
       {#if item && (item.cloudState === 'threat' || item.cloudState === 'suspicious')}
         <div class="rounded-[10px] overflow-hidden border border-bad/50 flex-shrink-0">
           <div class="px-3 py-2 flex items-center gap-2 text-[#fff] text-[12.5px] font-semibold" style="background: linear-gradient(135deg, #c62828, #ff5a4f)">
@@ -303,17 +315,17 @@
           <div class="download-card rounded-[10px] border border-line px-4 py-3 text-[12px] flex flex-col gap-3 flex-1 min-h-[150px]">
             <div class="relative w-full h-[14px] bg-line rounded-[4px] overflow-hidden flex-shrink-0">
               {#each item.segments as s, i (i)}
-                <div class="absolute top-0 h-full bg-accent/85 border-r border-bg" style="left: {item.total ? (s.start / item.total) * 100 : 0}%; width: {item.total ? ((s.pos - s.start) / item.total) * 100 : 0}%"></div>
+                <div class="absolute top-0 h-full bg-accent/85 border-e border-bg" style="inset-inline-start: {item.total ? (s.start / item.total) * 100 : 0}%; width: {item.total ? ((s.pos - s.start) / item.total) * 100 : 0}%"></div>
               {/each}
             </div>
-            <div class="segment-list grid grid-cols-2 gap-x-5 gap-y-1.5 content-start flex-1 min-h-0 overflow-y-auto -mr-2 pr-2">
+            <div class="segment-list grid grid-cols-2 gap-x-5 gap-y-1.5 content-start flex-1 min-h-0 overflow-y-auto -me-2 pe-2">
               {#each item.segments as s, i (i)}
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-dim mono w-[22px] text-right">{i + 1}</span>
+                  <span class="text-dim mono w-[22px] text-end">{i + 1}</span>
                   <div class="flex-1 h-[5px] bg-line rounded-full overflow-hidden">
                     <div class="h-full rounded-full {s.pos >= s.end ? 'bg-ok' : 'bg-accent'}" style="width: {percent(s.pos - s.start, s.end - s.start)}%"></div>
                   </div>
-                  <span class="mono text-[11px] text-muted w-[64px] text-right">{bytes(s.pos - s.start)}</span>
+                  <span class="mono text-[11px] text-muted w-[64px] text-end">{bytes(s.pos - s.start)}</span>
                 </div>
               {/each}
             </div>
@@ -327,8 +339,8 @@
               {/if}
             </div>
             <div class="flex items-center gap-3">
-              <input type="range" min="1" max="64" bind:value={threads} class="flex-1 accent-[var(--color-accent-strong)]" onchange={() => applyThreads(threads)} />
-              <input type="number" min="1" max="64" class="field !h-[30px] !w-[68px] mono text-[12px] text-center" bind:value={threads} onchange={() => applyThreads(threads)} />
+              <input type="range" min="1" max="100" bind:value={threads} class="flex-1 accent-[var(--color-accent-strong)]" onchange={() => applyThreads(threads)} />
+              <input type="number" min="1" max="100" class="field !h-[30px] !w-[68px] mono text-[12px] text-center" bind:value={threads} onchange={() => applyThreads(threads)} />
             </div>
             <div class="flex flex-wrap gap-1.5">
               {#each THREAD_PRESETS as p (p)}
@@ -401,7 +413,7 @@
             <div class="flex justify-between gap-2"><span class="text-muted">{t('Average')}</span><span class="mono">{average ? speed(average) : '—'}</span></div>
             <div class="flex justify-between gap-2"><span class="text-muted">{t('Peak')}</span><span class="mono">{peak ? speed(peak) : '—'}</span></div>
             {#if item.kind !== 'torrent'}
-              <div class="flex justify-between gap-2"><span class="text-muted">{t('Connections')}</span><span class="mono">{item.status === 'active' ? `${item.connections} / ${item.threads}` : item.threads}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-muted">{t('Connections')}</span><span class="mono">{item.status === 'active' ? `${item.connections} / ${Math.max(item.threads, item.connections)}` : item.threads}</span></div>
             {/if}
             {#if item.kind === 'http'}
               <div class="flex justify-between gap-2"><span class="text-muted">{t('Resumable')}</span><span class={item.resumable ? 'text-ok' : 'text-warn'}>{item.resumable ? t('Yes') : t('No')}</span></div>
@@ -439,7 +451,7 @@
     </div>
   {/if}
 
-  <div class="fixed bottom-3 left-3 right-3 flex flex-col gap-2 pointer-events-none">
+  <div class="fixed bottom-3 start-3 end-3 flex flex-col gap-2 pointer-events-none">
     {#each app.toasts as toast (toast.id)}
       <div class="toast-in pointer-events-auto border border-line rounded-[12px] px-3 py-2 text-[12px] {toast.kind === 'error' ? 'text-bad' : ''}">{toast.message}</div>
     {/each}

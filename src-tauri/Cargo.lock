@@ -2579,6 +2579,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "if-addrs"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c0a05c691e1fae256cf7013d99dad472dc52d5543322761f83ec8d47eab40d2b"
+dependencies = [
+ "libc",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "image"
 version = "0.25.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3483,7 +3493,7 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "multron-download-manager"
-version = "1.0.9"
+version = "1.1.0"
 dependencies = [
  "aes 0.8.4",
  "anyhow",
@@ -3503,11 +3513,13 @@ dependencies = [
  "fs4",
  "futures-util",
  "hex 0.4.3",
+ "if-addrs",
  "librqbit",
  "lzma-rust2",
  "mime_guess",
  "parking_lot",
  "percent-encoding",
+ "qrcode",
  "quick-xml 0.41.0",
  "regex",
  "reqwest",
@@ -4362,6 +4374,12 @@ name = "pxfm"
 version = "0.1.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
+
+[[package]]
+name = "qrcode"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ace1a365f55004297f2cf24acfd96d02966246ca423385273b58a7dc873ee14d"
 
 [[package]]
 name = "quanta"

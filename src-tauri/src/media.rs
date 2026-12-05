@@ -247,6 +247,52 @@ pub struct Tools {
     client: reqwest::Client,
     install_lock: tokio::sync::Mutex<()>,
     ytdlp_lock: tokio::sync::Mutex<()>,
+    info_cache:
+        parking_lot::Mutex<std::collections::HashMap<String, (std::time::Instant, Arc<Value>)>>,
+    probing: ProbeGates,
+}
+
+const INFO_CACHE_TTL: Duration = Duration::from_secs(15 * 60);
+
+type ProbeGates =
+    parking_lot::Mutex<std::collections::HashMap<String, Arc<tokio::sync::Mutex<()>>>>;
+
+struct ProbeTurn<'a> {
+    gates: &'a ProbeGates,
+    key: String,
+    gate: Arc<tokio::sync::Mutex<()>>,
+}
+
+impl<'a> ProbeTurn<'a> {
+    fn new(gates: &'a ProbeGates, key: &str) -> Self {
+        let gate = gates.lock().entry(key.to_string()).or_default().clone();
+        Self {
+            gates,
+            key: key.to_string(),
+            gate,
+        }
+    }
+}
+
+impl Drop for ProbeTurn<'_> {
+    fn drop(&mut self) {
+        let mut gates = self.gates.lock();
+        if gates
+            .get(&self.key)
+            .is_some_and(|g| Arc::ptr_eq(g, &self.gate) && Arc::strong_count(g) <= 2)
+        {
+            gates.remove(&self.key);
+        }
+    }
+}
+const INFO_CACHE_MAX: usize = 32;
+
+fn cacheable_info(v: &Value) -> bool {
+    v.get("_type").and_then(Value::as_str) != Some("playlist")
+        && v.get("is_live").and_then(Value::as_bool) != Some(true)
+        && v.get("formats")
+            .and_then(Value::as_array)
+            .is_some_and(|f| !f.is_empty())
 }
 
 fn exe(name: &str) -> String {
@@ -445,7 +491,42 @@ impl Tools {
             client,
             install_lock: tokio::sync::Mutex::new(()),
             ytdlp_lock: tokio::sync::Mutex::new(()),
+            info_cache: parking_lot::Mutex::new(std::collections::HashMap::new()),
+            probing: parking_lot::Mutex::new(std::collections::HashMap::new()),
         }
+    }
+
+    fn remember_info(&self, url: &str, info: Value) {
+        if !cacheable_info(&info) {
+            return;
+        }
+        let mut cache = self.info_cache.lock();
+        cache.retain(|_, (at, _)| at.elapsed() < INFO_CACHE_TTL);
+        if cache.len() >= INFO_CACHE_MAX {
+            if let Some(oldest) = cache
+                .iter()
+                .min_by_key(|(_, (at, _))| *at)
+                .map(|(k, _)| k.clone())
+            {
+                cache.remove(&oldest);
+            }
+        }
+        cache.insert(
+            url.trim().to_string(),
+            (std::time::Instant::now(), Arc::new(info)),
+        );
+    }
+
+    pub fn cached_info(&self, url: &str) -> Option<Arc<Value>> {
+        let cache = self.info_cache.lock();
+        cache
+            .get(url.trim())
+            .filter(|(at, _)| at.elapsed() < INFO_CACHE_TTL)
+            .map(|(_, info)| info.clone())
+    }
+
+    pub fn forget_info(&self, url: &str) {
+        self.info_cache.lock().remove(url.trim());
     }
 
     pub fn ytdlp_path(&self) -> PathBuf {
@@ -1118,6 +1199,29 @@ impl Tools {
         referer: Option<&str>,
         user_agent: Option<&str>,
     ) -> Result<MediaInfo> {
+        let reuse = || cookies.is_none().then(|| self.cached_info(url)).flatten();
+        if let Some(v) = reuse() {
+            return Ok(parse_info(&v));
+        }
+        let turn = ProbeTurn::new(&self.probing, url.trim());
+        let _turn = turn.gate.lock().await;
+        match reuse() {
+            Some(v) => Ok(parse_info(&v)),
+            None => {
+                self.run_probe(url, cookies, browser, referer, user_agent)
+                    .await
+            }
+        }
+    }
+
+    async fn run_probe(
+        &self,
+        url: &str,
+        cookies: Option<&Path>,
+        browser: &str,
+        referer: Option<&str>,
+        user_agent: Option<&str>,
+    ) -> Result<MediaInfo> {
         let exe = self.ensure_ytdlp(|_| {}).await?;
         let mut cmd = Command::new(exe);
         cmd.args(["--ignore-config", "--encoding", "utf-8"]);
@@ -1145,7 +1249,9 @@ impl Tools {
         }
         let v: Value =
             serde_json::from_slice(&out.stdout).context("yt-dlp returned invalid JSON")?;
-        Ok(parse_info(&v))
+        let info = parse_info(&v);
+        self.remember_info(url, v);
+        Ok(info)
     }
 }
 
@@ -1301,13 +1407,23 @@ pub fn cookies_rejected(error: &str) -> bool {
 
 static PROXY: parking_lot::RwLock<Option<String>> = parking_lot::RwLock::new(None);
 
+static SOURCE_ADDRESS: parking_lot::RwLock<Option<std::net::IpAddr>> =
+    parking_lot::RwLock::new(None);
+
 pub fn set_proxy(proxy: Option<String>) {
     *PROXY.write() = proxy;
+}
+
+pub fn set_source_address(ip: Option<std::net::IpAddr>) {
+    *SOURCE_ADDRESS.write() = ip;
 }
 
 fn apply_cookies(cmd: &mut Command, cookies: Option<&Path>, browser: &str) {
     if let Some(proxy) = PROXY.read().as_deref() {
         cmd.arg("--proxy").arg(proxy);
+    }
+    if let Some(ip) = *SOURCE_ADDRESS.read() {
+        cmd.arg("--source-address").arg(ip.to_string());
     }
     if let Some(file) = cookies {
         cmd.arg("--cookies").arg(file);
@@ -1607,7 +1723,68 @@ fn output_template(job: &MediaJob) -> String {
     }
 }
 
-pub async fn extract(job: &MediaJob) -> Result<Value> {
+pub async fn extract(job: &MediaJob, cached: Option<&Value>) -> Result<Value> {
+    if let Some(info) = cached {
+        match extract_from(job, info).await {
+            Ok(v) if direct_formats(&v).is_some() => return Ok(v),
+            Ok(_) => {}
+            Err(e) => tracing::info!("could not reuse the video information: {e:#}"),
+        }
+    }
+    extract_from_site(job).await
+}
+
+struct TempFile(PathBuf);
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+async fn extract_from(job: &MediaJob, info: &Value) -> Result<Value> {
+    let file =
+        TempFile(std::env::temp_dir().join(format!("mdm-info-{}.json", uuid::Uuid::new_v4())));
+    tokio::fs::write(&file.0, serde_json::to_vec(info)?).await?;
+    let mut cmd = Command::new(&job.exe);
+    cmd.args([
+        "--ignore-config",
+        "--encoding",
+        "utf-8",
+        "-J",
+        "--no-warnings",
+    ])
+    .arg("-P")
+    .arg(&job.dir)
+    .args(["-o", output_template(job).as_str()]);
+    if let Some(ff) = &job.ffmpeg {
+        cmd.arg("--ffmpeg-location").arg(ff);
+    }
+    cmd.args(format_args(
+        &job.quality,
+        job.ffmpeg.is_some(),
+        &job.container,
+    ));
+    apply_stream_headers(&mut cmd, job);
+    apply_js_runtime(&mut cmd, job.js_runtime.as_deref());
+    cmd.arg("--load-info-json").arg(&file.0);
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .env("PYTHONIOENCODING", "utf-8")
+        .env("PYTHONUTF8", "1")
+        .kill_on_drop(true);
+    hide_console(&mut cmd);
+    let out = tokio::time::timeout(Duration::from_secs(30), cmd.output()).await;
+    drop(file);
+    let out = out.map_err(|_| anyhow!("yt-dlp took too long to answer"))??;
+    if !out.status.success() {
+        bail!(last_error(&String::from_utf8_lossy(&out.stderr)));
+    }
+    serde_json::from_slice(&out.stdout).context("yt-dlp returned invalid JSON")
+}
+
+async fn extract_from_site(job: &MediaJob) -> Result<Value> {
     let mut cmd = Command::new(&job.exe);
     cmd.args([
         "--ignore-config",
@@ -2782,6 +2959,58 @@ mod tests {
         assert_eq!(parse_ffmpeg_version("ffprobe version 7.1"), None);
     }
 
+    #[tokio::test]
+    async fn answers_a_recent_lookup_from_memory() {
+        let dir = std::env::temp_dir().join(format!("multron-probe-cache-{}", std::process::id()));
+        let tools = Tools::new(dir.clone(), reqwest::Client::new());
+        let url = "https://example.com/watch?v=abc";
+        tools.remember_info(
+            url,
+            serde_json::json!({ "title": "Cached video", "formats": [{ "format_id": "18", "height": 360, "vcodec": "avc1", "acodec": "mp4a" }] }),
+        );
+        let info = tools
+            .probe(url, None, "")
+            .await
+            .expect("answered from memory");
+        assert_eq!(info.title, "Cached video");
+        assert!(tools.probing.lock().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_reuse_removes_its_temp_file() {
+        let dir = std::env::temp_dir().join(format!("multron-reuse-temp-{}", std::process::id()));
+        let path = dir.join("info.json");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, b"{}").unwrap();
+        let guarded = async {
+            let _file = TempFile(path.clone());
+            std::future::pending::<()>().await;
+        };
+        assert!(tokio::time::timeout(Duration::from_millis(20), guarded)
+            .await
+            .is_err());
+        assert!(!path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_lookup_leaves_nothing_behind() {
+        let dir = std::env::temp_dir().join(format!("multron-probe-gate-{}", std::process::id()));
+        let tools = Tools::new(dir.clone(), reqwest::Client::new());
+        let url = "https://example.com/watch?v=gate";
+        let first = ProbeTurn::new(&tools.probing, url);
+        let held = first.gate.lock().await;
+        let waited =
+            tokio::time::timeout(Duration::from_millis(50), tools.probe(url, None, "")).await;
+        assert!(waited.is_err());
+        assert_eq!(tools.probing.lock().len(), 1);
+        drop(held);
+        drop(first);
+        assert!(tools.probing.lock().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     #[ignore = "downloads yt-dlp from GitHub"]
     async fn live_installs_and_updates_ytdlp() {
@@ -2937,6 +3166,54 @@ mod tests {
         assert!(info.sizes.contains_key("best"));
     }
 
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "looks a video up with yt-dlp"]
+    async fn live_reuses_the_size_info() {
+        let tools = PathBuf::from(std::env::var("MULTRON_TOOLS_DIR").expect("MULTRON_TOOLS_DIR"));
+        let url = std::env::var("MULTRON_REUSE_URL")
+            .unwrap_or_else(|_| "https://archive.org/details/BigBuckBunny_124".into());
+        let dir = std::env::temp_dir().join(format!("multron-reuse-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let lookup = Tools::new(tools.clone(), reqwest::Client::new());
+        let started = std::time::Instant::now();
+        let sizes = lookup.probe(&url, None, "").await.unwrap();
+        println!("size lookup: {:?}", started.elapsed());
+        assert!(!sizes.sizes.is_empty());
+        let cached = lookup.cached_info(&url).expect("the lookup is kept");
+        let job = MediaJob {
+            exe: tools.join("yt-dlp").join(exe("yt-dlp")),
+            url: url.clone(),
+            dir: dir.clone(),
+            quality: "best".into(),
+            container: "mp4".into(),
+            playlist: false,
+            fragments: 1,
+            rate_limit: 0,
+            ffmpeg: None,
+            cookies_file: None,
+            cookies_browser: String::new(),
+            embed_metadata: false,
+            embed_thumbnail: false,
+            filename: None,
+            js_runtime: None,
+            local_info: None,
+            referer: None,
+            user_agent: None,
+        };
+        let started = std::time::Instant::now();
+        let reused = extract_from(&job, &cached).await.unwrap();
+        println!("from the kept info: {:?}", started.elapsed());
+        let formats = direct_formats(&reused).expect("direct formats from the kept info");
+        assert!(!formats.is_empty());
+        let via_extract = extract(&job, Some(&cached)).await.unwrap();
+        assert_eq!(via_extract.get("id"), reused.get("id"));
+        assert!(std::fs::read_dir(std::env::temp_dir())
+            .unwrap()
+            .flatten()
+            .all(|e| !e.file_name().to_string_lossy().starts_with("mdm-info-")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
     #[ignore = "downloads a YouTube video with the multi-connection engine"]
     async fn live_youtube_engine_qualities() {
@@ -2969,7 +3246,7 @@ mod tests {
                 user_agent: None,
             };
             let started = std::time::Instant::now();
-            let mut info = extract(&job).await.unwrap();
+            let mut info = extract(&job, None).await.unwrap();
             let formats = direct_formats(&info).expect("formats are not direct");
             if let Some(wait) = available_in(&formats, unix_now()) {
                 tokio::time::sleep(wait).await;

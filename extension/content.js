@@ -187,6 +187,7 @@
   function toast(message, ok = true) {
     const el = document.createElement('div');
     el.className = 'multron-toast' + (ok ? '' : ' multron-toast-bad');
+    el.dir = 'auto';
     el.textContent = message;
     document.documentElement.appendChild(el);
     setTimeout(() => el.remove(), 3500);
@@ -509,10 +510,16 @@
 
   let caughtStreams = [];
   const streamMenus = new Set();
-  chrome.runtime
-    .sendMessage({ type: 'streams' })
-    .then((list) => setStreams(list))
-    .catch(() => {});
+  // streams caught before this page script started are asked for once, when the first button needs them
+  let streamsAsked = false;
+  function askStreams() {
+    if (streamsAsked) return;
+    streamsAsked = true;
+    chrome.runtime
+      .sendMessage({ type: 'streams' })
+      .then((list) => setStreams(list))
+      .catch(() => (streamsAsked = false));
+  }
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === 'streams') setStreams(msg.list);
   });
@@ -587,6 +594,11 @@
   let videoFormat = 'default';
   const formatPickers = new Set();
   const qualityShapers = new Set();
+  // what each download button registered; dropped once the button has left the page
+  const buttonCleanups = new Map();
+  document.addEventListener('click', () => {
+    for (const wrap of buttonCleanups.keys()) wrap.querySelector('.multron-menu.open')?.classList.remove('open');
+  });
   chrome.storage.local
     .get('videoFormat')
     .then((v) => {
@@ -654,12 +666,19 @@
   const audioSite = () => AUDIO_SITES.some((d) => location.hostname === d || location.hostname.endsWith('.' + d));
 
   function qualityButton(label, onPick, itemOf) {
+    askStreams();
+    for (const [old, cleanup] of buttonCleanups) {
+      if (old.isConnected) continue;
+      cleanup();
+      buttonCleanups.delete(old);
+    }
     const wrap = document.createElement('div');
     const main = document.createElement('button');
     main.className = 'multron-btn';
     setButtonContent(main, label);
     const menu = document.createElement('div');
     menu.className = 'multron-menu';
+    menu.dir = 'auto';
     const status = document.createElement('div');
     status.className = 'multron-menu-status';
     status.hidden = true;
@@ -683,7 +702,8 @@
         if (id === 'best') row.firstChild.textContent = top && !audio ? `${tr('Best quality')} (${top}p)` : tr('Best quality');
       }
     };
-    qualityShapers.add(() => shape(lastInfo));
+    const reshape = () => shape(lastInfo);
+    qualityShapers.add(reshape);
     const showStatus = (text, busy) => {
       status.hidden = !text;
       status.classList.toggle('busy', !!busy);
@@ -784,7 +804,10 @@
       e.stopPropagation();
       if (menu.classList.toggle('open')) loadSizes();
     });
-    document.addEventListener('click', () => menu.classList.remove('open'));
+    buttonCleanups.set(wrap, () => {
+      qualityShapers.delete(reshape);
+      streamMenus.delete(renderStreams);
+    });
     wrap.append(main, menu);
     return wrap;
   }
@@ -866,7 +889,18 @@
     return host;
   }
 
-  const overlayResize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeOverlay()) : null;
+  // the player frame is looked up again only when the video changes or something is resized
+  let hostStale = true;
+  const overlayResize =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          hostStale = true;
+          placeSoon();
+        })
+      : null;
+
+  // live list: reading it does not search the page again
+  const pageVideos = document.getElementsByTagName('video');
 
   function visibleRect(el) {
     const r = el.getBoundingClientRect();
@@ -879,7 +913,7 @@
   function mainVideo() {
     let best = null;
     let bestArea = 0;
-    const candidates = [...document.querySelectorAll('video'), ...document.querySelectorAll(REDDIT_PLAYER)];
+    const candidates = on('reddit.com') ? [...pageVideos, ...document.querySelectorAll(REDDIT_PLAYER)] : pageVideos;
     for (const el of candidates) {
       if (el.matches(REDDIT_PLAYER) && el.hasAttribute('post-promoted')) continue;
       const r = visibleRect(el);
@@ -913,6 +947,17 @@
         return chrome.storage.local.set({ [PLACE_KEY]: all });
       })
       .catch(() => {});
+  }
+
+  // scroll and resize events come many times per frame; the button moves at most once per frame
+  let placeQueued = false;
+  function placeSoon() {
+    if (placeQueued || !overlay) return;
+    placeQueued = true;
+    requestAnimationFrame(() => {
+      placeQueued = false;
+      placeOverlay();
+    });
   }
 
   function placeOverlay() {
@@ -1012,9 +1057,11 @@
     if (overlayTarget !== target) {
       overlayResize?.disconnect();
       overlayResize?.observe(target);
+      hostStale = true;
     }
     overlayTarget = target;
-    const host = playerHost(target);
+    const host = hostStale || !overlayResize || (overlayHost && !overlayHost.contains(target)) ? playerHost(target) : overlayHost;
+    hostStale = false;
     if (host !== overlayHost || overlay.parentElement !== (host || document.documentElement)) {
       if (overlayHost) overlayResize?.unobserve(overlayHost);
       overlayHost = host;
@@ -1112,8 +1159,8 @@
     } else hideFab();
   }
 
-  addEventListener('scroll', placeOverlay, { passive: true, capture: true });
-  addEventListener('resize', placeOverlay, { passive: true });
+  addEventListener('scroll', placeSoon, { passive: true, capture: true });
+  addEventListener('resize', placeSoon, { passive: true });
 
   function bestImage(img) {
     const set = img.getAttribute('srcset');
@@ -1319,7 +1366,9 @@
     return true;
   });
 
-  chrome.runtime.sendMessage({ type: 'settings' }).then((s) => {
+  // read straight from the extension's storage: opening a page does not have to wake the background script
+  const PAGE_SETTINGS = ['mediaButton', 'fullscreenButton', 'availableQualities', 'preloadSizes', 'siteOptions', 'skipDomains', 'skipExtensions', 'intercept', 'interceptMagnets'];
+  chrome.storage.local.get(PAGE_SETTINGS).catch(() => ({})).then((s) => {
     enabled = s?.mediaButton !== false;
     fullscreenEnabled = s?.fullscreenButton !== false;
     onlyAvailable = s?.availableQualities !== false;
@@ -1337,11 +1386,17 @@
       if (changes.availableQualities || changes.siteOptions) qualityShapers.forEach((f) => f());
       if (changes.mediaButton || changes.fullscreenButton) refresh();
     });
-    setInterval(refresh, 1000);
+    // tabs in the background do no work; they catch up as soon as they are shown again
+    setInterval(() => document.hidden || refresh(), 1000);
+    document.addEventListener('visibilitychange', () => document.hidden || refresh());
 
     const skip = String(s?.skipDomains || '')
       .split(/[\s,]+/)
       .map((d) => d.trim().toLowerCase())
+      .filter(Boolean);
+    const skipTypes = String(s?.skipExtensions || '')
+      .split(/[\s,]+/)
+      .map((x) => x.trim().replace(/^\./, '').toLowerCase())
       .filter(Boolean);
     if (s?.intercept !== false && !skip.some((d) => on(d))) {
       document.addEventListener(
@@ -1353,10 +1408,6 @@
           const name = a.getAttribute('download') || pathOf(absolute(a.href) || a.href);
           const dot = String(name).lastIndexOf('.');
           const type = dot > 0 ? String(name).slice(dot + 1).toLowerCase() : '';
-          const skipTypes = String(s?.skipExtensions || '')
-            .split(/[\s,]+/)
-            .map((x) => x.trim().replace(/^\./, '').toLowerCase())
-            .filter(Boolean);
           if (type && skipTypes.includes(type)) return;
           e.preventDefault();
           e.stopPropagation();

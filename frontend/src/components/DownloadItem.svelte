@@ -61,6 +61,7 @@
     'installing Deno': 'Installing Deno',
     'extracting Deno': 'Extracting Deno',
     'waiting for network': 'Waiting for the network',
+    'waiting for adapter': 'Waiting for the network adapter',
     retrying: 'Reconnecting',
     'waiting for host': 'Waiting (the site asks to wait)',
     'refreshing link': 'Refreshing the link'
@@ -226,7 +227,7 @@
   onkeydown={(e) => e.key === 'Enter' && (app.selectedId = item.id)}
   ondblclick={openOnDoubleClick}
   data-state={item.cloudState === 'threat' || item.quarantined ? 'threat' : item.status}
-  class="download-card card-enter {flash === 'done' ? 'flash-done' : flash === 'fail' ? 'flash-fail' : ''} w-full p-[12px_14px] border rounded-[12px] transition-all group flex flex-col gap-[10px] cursor-default outline-none
+  class="download-card card-enter {speedMenu ? '' : 'lazy-row'} {flash === 'done' ? 'flash-done' : flash === 'fail' ? 'flash-fail' : ''} w-full p-[12px_14px] border rounded-[12px] transition-all group flex flex-col gap-[10px] cursor-default outline-none
     {selected ? 'border-accent/50 bg-raised' : item.status === 'active' ? 'border-line bg-panel' : 'border-card-line bg-bg hover:bg-subtle'}"
 >
   {#if item.status === 'active' && barTotal}
@@ -243,13 +244,13 @@
         {#if checked}
           <span class="status-pop absolute inset-0 bg-accent-strong/85 flex items-center justify-center text-white"><Icon name="check" size={18} stroke={3} /></span>
         {/if}
-        <span class="absolute -bottom-[1px] -right-[1px] w-[15px] h-[15px] rounded-[5px] bg-bg flex items-center justify-center text-muted">
+        <span class="absolute -bottom-[1px] -end-[1px] w-[15px] h-[15px] rounded-[5px] bg-bg flex items-center justify-center text-muted">
           <Icon name={kindIcon[item.kind]} size={10} />
         </span>
       </div>
 
       <div class="flex flex-col gap-[4px] min-w-0 flex-1">
-        <h3 class="text-[13.5px] font-medium truncate leading-tight" title={item.name}>{#if app.disguised(item)}<span class="pill bg-bad/15 text-bad mr-1.5 align-middle" title={t('The name of this file hides that it is a program, for example “invoice.pdf.exe”. This is a common trick of malware.')}>{t('Disguised program')}</span>{/if}{item.name}</h3>
+        <h3 class="text-[13.5px] font-medium truncate leading-tight" title={item.name}>{#if app.disguised(item)}<span class="pill bg-bad/15 text-bad me-1.5 align-middle" title={t('The name of this file hides that it is a program, for example “invoice.pdf.exe”. This is a common trick of malware.')}>{t('Disguised program')}</span>{/if}{item.name}</h3>
         <div class="flex flex-wrap items-center gap-x-[7px] gap-y-1 text-[11px] leading-tight text-muted whitespace-nowrap">
           {#if tool}
             <span class="text-accent">{tool}: {bytes(item.toolDownloaded)}{item.toolTotal ? ` / ${bytes(item.toolTotal)}` : ''}</span>
@@ -307,7 +308,7 @@
           {#if sigView && !sigView.valid}
             <span class="flex items-center gap-1 {sigView.tone === 'bad' ? 'text-bad' : 'text-warn'}" title={t('Programs from known publishers are digitally signed. This one is not, or its signature is broken.')}><Icon name="alert" size={11} />{t(sigView.text)}</span>
           {:else if sigView}
-            <span class="flex items-center gap-1 text-ok" title={t('Signed by {name}', { name: sigView.text })}><Icon name="shield" size={11} />{sigView.text}</span>
+            <span class="flex items-center gap-1 text-ok" title={t('Signed by {name}', { name: sigView.text })}><Icon name="shield" size={11} /><bdi>{sigView.text}</bdi></span>
           {/if}
           {#if item.later && item.status === 'paused'}
             <span class="flex items-center gap-1 text-accent" title={t('Starts when the scheduler runs (Settings → Scheduler).')}><Icon name="clock" size={11} />{t('Waiting for the scheduler')}</span>
@@ -344,7 +345,7 @@
 
     <div class="flex items-center gap-[12px] flex-shrink-0">
       {#if (item.status === 'active' && item.speed > 0) || item.uploadSpeed > 0}
-        <div class="flex flex-col items-end gap-[2px] leading-tight text-right">
+        <div class="flex flex-col items-end gap-[2px] leading-tight text-end">
           <span class="text-[12.5px] font-medium">{speed(item.speed)}</span>
           <span class="text-[10.5px] text-muted">
             {#if item.uploadSpeed > 0}↑ {speed(item.uploadSpeed)}{:else}{duration(item.eta)}{/if}
@@ -370,14 +371,14 @@
               <div
                 role="menu"
                 tabindex="-1"
-                class="absolute right-0 top-[32px] z-30 w-[170px] bg-menu border border-line rounded-[10px] shadow-xl p-1"
+                class="absolute end-0 top-[32px] z-30 w-[170px] bg-menu border border-line rounded-[10px] shadow-xl p-1"
                 onclick={(e) => e.stopPropagation()}
                 onkeydown={(e) => e.key === 'Escape' && (speedMenu = false)}
               >
                 <div class="px-2 py-1 text-[10.5px] text-dim uppercase tracking-wider">{t('Speed limit')}</div>
                 {#each speedPresets as kib}
                   <button
-                    class="w-full h-[28px] px-2 rounded-[6px] text-left text-[12px] flex items-center justify-between cursor-pointer hover:bg-hover {item.speedLimit === kib ? 'text-accent' : ''}"
+                    class="w-full h-[28px] px-2 rounded-[6px] text-start text-[12px] flex items-center justify-between cursor-pointer hover:bg-hover {item.speedLimit === kib ? 'text-accent' : ''}"
                     onclick={() => setLimit(kib)}
                   >
                     {kib === 0 ? t('Unlimited') : limitLabel(kib)}
@@ -434,7 +435,7 @@
         {:else if item.status === 'failed'}
           <Icon name="refresh" size={13} />
         {:else}
-          <Icon name="play" size={12} class="ml-[2px]" />
+          <Icon name="play" size={12} class="ms-[2px]" />
         {/if}
       </button>
     </div>

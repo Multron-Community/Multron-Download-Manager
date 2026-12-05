@@ -73,6 +73,12 @@
     >
       <Icon name="turtle" size={13} />
     </button>
+    {#if app.stats.away}
+      <span class="flex items-center gap-1 text-ok" title={t('Nobody is using the computer, so the speed limits are lifted until you return')}>
+        <Icon name="bolt" size={12} />
+        <span class="text-[11px]">{t('Full speed')}</span>
+      </span>
+    {/if}
     {#if app.settings?.torEnabled}
       <button
         type="button"

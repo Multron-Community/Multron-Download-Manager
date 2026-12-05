@@ -181,7 +181,7 @@
       <button class="btn !h-[26px]" onclick={() => (selection = new Set(files.map((f) => f.index)))}>{t('Select all')}</button>
       <button class="btn !h-[26px]" onclick={() => (selection = new Set())}>{t('Select none')}</button>
       <button class="btn btn-accent !h-[26px]" disabled={!selection || selected.size === 0} onclick={applyFiles}>{t('Apply')}</button>
-      <span class="text-muted ml-2">{selected.size}/{files.length} · {bytes(files.filter((f) => selected.has(f.index)).reduce((a, f) => a + f.length, 0))}</span>
+      <span class="text-muted ms-2">{selected.size}/{files.length} · {bytes(files.filter((f) => selected.has(f.index)).reduce((a, f) => a + f.length, 0))}</span>
     </div>
     <table class="grid-table">
       <thead><tr><th class="w-[30px]"></th><th>{t('Name')}</th><th>{t('Size')}</th><th>{t('Progress')}</th><th class="w-[90px]"></th></tr></thead>

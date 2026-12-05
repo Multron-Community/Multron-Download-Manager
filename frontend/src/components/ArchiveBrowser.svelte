@@ -207,8 +207,8 @@
       <p class="text-[11px] text-muted">{t('Pick the files to download. Only their bytes are downloaded, not the whole archive.')}</p>
       <div class="flex items-center gap-2">
         <div class="relative flex-1">
-          <Icon name="search" size={12} class="absolute left-2.5 top-1/2 -translate-y-1/2 text-dim" />
-          <input class="field !pl-7" placeholder={t('Search in the archive')} bind:value={query} />
+          <Icon name="search" size={12} class="absolute start-2.5 top-1/2 -translate-y-1/2 text-dim" />
+          <input class="field !ps-7" placeholder={t('Search in the archive')} bind:value={query} />
         </div>
         <button type="button" class="text-[11px] text-accent hover:underline" onclick={() => all(true)}>{t('Select all')}</button>
         <button type="button" class="text-[11px] text-accent hover:underline" onclick={() => all(false)}>{t('Select none')}</button>
@@ -223,7 +223,7 @@
         {@const folder = isFolder(node)}
         {@const st = pickState(node)}
         {@const disabled = !node.files.length}
-        <div class="flex items-center gap-1.5 pr-3 py-[3px] text-[11.5px] hover:bg-hover" style="padding-left: {12 + depth * 16}px" role="treeitem" aria-selected={st === 'all'}>
+        <div class="flex items-center gap-1.5 pe-3 py-[3px] text-[11.5px] hover:bg-hover" style="padding-inline-start: {12 + depth * 16}px" role="treeitem" aria-selected={st === 'all'}>
           {#if folder}
             <button type="button" class="icon-btn !w-[18px] !h-[18px] flex-shrink-0" aria-label={node.name} onclick={() => toggleOpen(node)}>
               <Icon name={open.has(node.path) ? 'chevronDown' : 'chevron'} size={10} />
@@ -234,7 +234,7 @@
           <input type="checkbox" class="check flex-shrink-0" checked={st === 'all'} use:indeterminate={st === 'some'} {disabled} onchange={() => toggle(node)} aria-label={node.name} />
           <Icon name={folder ? (open.has(node.path) ? 'folderOpen' : 'folder') : 'file'} size={12} class="flex-shrink-0 {folder ? 'text-accent' : 'text-dim'}" />
           {#if folder}
-            <button type="button" class="truncate flex-1 text-left" title={node.path} onclick={() => toggleOpen(node)}>{node.name}</button>
+            <button type="button" class="truncate flex-1 text-start" title={node.path} onclick={() => toggleOpen(node)}>{node.name}</button>
             <span class="text-dim flex-shrink-0">{node.files.length || ''}</span>
           {:else if e}
             <span class="truncate flex-1 {disabled ? 'text-dim' : ''}" title={node.path}>{node.name}</span>
@@ -243,8 +243,8 @@
             {:else if e.shared > 1}
               <span class="text-muted flex-shrink-0" title={t('Solid block: the whole block ({size}) is downloaded for this file', { size: bytes(e.fetch) })}>{t('needs {size}', { size: bytes(e.fetch) })}</span>
             {/if}
-            <span class="text-dim flex-shrink-0 w-[78px] text-right tabular-nums">{day(e.modified)}</span>
-            <span class="text-muted flex-shrink-0 w-[64px] text-right tabular-nums">{bytes(e.size)}</span>
+            <span class="text-dim flex-shrink-0 w-[78px] text-end tabular-nums">{day(e.modified)}</span>
+            <span class="text-muted flex-shrink-0 w-[64px] text-end tabular-nums">{bytes(e.size)}</span>
           {/if}
         </div>
       {:else}
