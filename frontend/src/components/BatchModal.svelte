@@ -187,7 +187,7 @@
         <button class="hover:text-white cursor-pointer" onclick={() => selectVisible(true)}>{t('Select all')}</button>
         <button class="hover:text-white cursor-pointer" onclick={() => selectVisible(false)}>{t('Select none')}</button>
         <button class="hover:text-white cursor-pointer" onclick={invertVisible}>{t('Invert')}</button>
-        <label class="flex items-center gap-1.5 cursor-pointer ml-auto">
+        <label class="flex items-center gap-1.5 cursor-pointer ms-auto">
           <input type="checkbox" class="check" bind:checked={hideKnown} />{t('Hide items already in Multron Download Manager')}
         </label>
       </div>

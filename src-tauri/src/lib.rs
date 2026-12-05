@@ -21,10 +21,12 @@ mod manager;
 mod media;
 mod model;
 pub mod nativehost;
+mod net;
 mod notice;
 mod portable;
 mod protection;
 mod providers;
+mod remote;
 mod remote_archive;
 mod resolver;
 mod rss;
@@ -34,6 +36,7 @@ mod secret;
 mod security;
 mod selfupdate;
 mod settings;
+mod shred;
 mod spinner;
 mod tor;
 mod torrent;
@@ -103,13 +106,21 @@ fn set_webview_active(app: &AppHandle, active: bool) {
     let _ = window;
 }
 
+fn is_web_link(lower: &str) -> bool {
+    ["http://", "https://"]
+        .iter()
+        .any(|p| lower.starts_with(p) && lower.len() > p.len())
+}
+
 fn handle_args(app: &AppHandle, args: impl IntoIterator<Item = String>) {
     let Some(mgr) = app.try_state::<Arc<Manager>>() else {
         return;
     };
     for arg in args {
         let lower = arg.to_ascii_lowercase();
-        if lower.starts_with("magnet:") {
+        if lower == "--setup-extensions" {
+            mgr.push_pending(Pending::SetupExtensions);
+        } else if lower.starts_with("magnet:") {
             mgr.push_pending(Pending::Add {
                 request: Box::new(AddRequest {
                     url: arg,
@@ -119,6 +130,13 @@ fn handle_args(app: &AppHandle, args: impl IntoIterator<Item = String>) {
             });
         } else if lower.ends_with(".torrent") && std::path::Path::new(&arg).is_file() {
             mgr.push_pending(Pending::OpenTorrent { path: arg });
+        } else if is_web_link(&lower) {
+            mgr.push_pending(Pending::Add {
+                request: Box::new(AddRequest {
+                    url: arg,
+                    ..Default::default()
+                }),
+            });
         }
     }
 }
@@ -152,7 +170,7 @@ pub fn run() {
             let mgr = Manager::new(handle.clone())?;
             app.manage(mgr.clone());
             selfupdate::init(&mgr.paths.data);
-            let settings = mgr.settings();
+            let settings = mgr.settings_copy();
             if portable::dir().is_none() {
                 use tauri_plugin_autostart::ManagerExt;
                 if let Ok(on) = handle.autolaunch().is_enabled() {
@@ -185,6 +203,7 @@ pub fn run() {
                 show_main_window(&handle);
             }
             bridge::restart(mgr.clone());
+            remote::restart(mgr.clone());
             clicknload::start(mgr.clone());
             tauri::async_runtime::spawn(mgr.clone().background());
             handle_args(&handle, std::env::args().skip(1));
@@ -261,6 +280,7 @@ pub fn run() {
             commands::resume_download,
             commands::remove_download,
             commands::remove_downloads,
+            commands::shred_drive,
             commands::pause_all,
             commands::resume_all,
             commands::clear_finished,
@@ -334,6 +354,14 @@ pub fn run() {
             commands::set_download_login,
             commands::tor_detect,
             commands::tor_check,
+            commands::dns_presets,
+            commands::dns_test,
+            commands::proxy_test,
+            commands::network_adapters,
+            commands::qr_svg,
+            commands::remote_status,
+            commands::remote_new_password,
+            commands::login_test,
             commands::virustotal_check,
             commands::cloud_history_clear,
             commands::quarantine_list,
@@ -413,4 +441,19 @@ pub fn run() {
         }
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spots_web_links_on_the_command_line() {
+        assert!(is_web_link("https://example.com/file.zip"));
+        assert!(is_web_link("http://a"));
+        assert!(!is_web_link("https://"));
+        assert!(!is_web_link("magnet:?xt=urn:btih:abc"));
+        assert!(!is_web_link(r"c:\files\a.torrent"));
+        assert!(!is_web_link("--minimized"));
+    }
 }

@@ -29,6 +29,72 @@ const MIN_GAIN_SECS: f64 = 0.5;
 const STALL_AFTER: Duration = Duration::from_secs(3);
 const MIN_INITIAL_SEGMENT: u64 = 1024 * 1024;
 const FLUSH_AT: usize = 1024 * 1024;
+const SLOW_AFTER: f64 = 6.0;
+const SLOW_SHARE: f64 = 0.3;
+const SLOW_MIN_LEFT: u64 = 4 * 1024 * 1024;
+const SLOW_CHECK_EVERY: Duration = Duration::from_secs(2);
+const GROW_WINDOW: Duration = Duration::from_millis(1500);
+const GROW_SETTLE: Duration = Duration::from_millis(500);
+const GROW_WARMUP: u32 = 2;
+const GROW_SHARE: f64 = 0.5;
+const GROW_MIN_GAIN: f64 = 1.1;
+const GROW_DOUBLE_BELOW: u32 = 16;
+const KEEP_TRYING_AFTER: u64 = 4 * 1024 * 1024;
+const GROW_MIN_LEFT: u64 = 32 * 1024 * 1024;
+pub const GROW_CAP: u32 = 64;
+pub const FAST_START: u32 = 16;
+
+pub static REPLACE_SLOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+pub struct SpreadResolver {
+    turn: std::sync::atomic::AtomicUsize,
+    spread: bool,
+    servers: Arc<Vec<std::net::IpAddr>>,
+}
+
+impl Default for SpreadResolver {
+    fn default() -> Self {
+        Self::new(true, Vec::new())
+    }
+}
+
+impl SpreadResolver {
+    pub fn new(spread: bool, servers: Vec<std::net::IpAddr>) -> Self {
+        Self {
+            turn: std::sync::atomic::AtomicUsize::new(0),
+            spread,
+            servers: Arc::new(servers),
+        }
+    }
+}
+
+impl reqwest::dns::Resolve for SpreadResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let turn = self.turn.fetch_add(1, Ordering::Relaxed);
+        let host = name.as_str().to_string();
+        let spread_on = self.spread;
+        let servers = self.servers.clone();
+        Box::pin(async move {
+            let mut addrs = crate::net::lookup(&host, &servers)
+                .await
+                .map_err(|e| Box::new(e) as Box<dyn std::error::Error + Send + Sync>)?;
+            if spread_on {
+                spread(&mut addrs, turn);
+            }
+            Ok(Box::new(addrs.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
+fn spread(addrs: &mut [std::net::SocketAddr], turn: usize) {
+    let Some(first) = addrs.first().map(|a| a.is_ipv4()) else {
+        return;
+    };
+    let same = addrs.iter().take_while(|a| a.is_ipv4() == first).count();
+    if same > 1 {
+        addrs[..same].rotate_left(turn % same);
+    }
+}
 
 #[derive(Clone, Copy, Debug)]
 struct Seg {
@@ -87,6 +153,9 @@ pub struct Progress {
     pub connections: AtomicU32,
     pub target: AtomicU32,
     retire: AtomicU32,
+    ceiling: AtomicU32,
+    working: AtomicU32,
+    proven: AtomicU32,
 }
 
 impl Progress {
@@ -111,6 +180,9 @@ impl Progress {
             connections: AtomicU32::new(0),
             target: AtomicU32::new(threads.max(1)),
             retire: AtomicU32::new(0),
+            ceiling: AtomicU32::new(0),
+            working: AtomicU32::new(0),
+            proven: AtomicU32::new(0),
         })
     }
 
@@ -122,10 +194,45 @@ impl Progress {
     }
 
     pub fn set_target(&self, threads: u32) {
+        self.ceiling.store(0, Ordering::Relaxed);
         self.target.store(
             threads.clamp(1, crate::settings::MAX_THREADS),
             Ordering::Relaxed,
         );
+    }
+
+    pub fn allow_growth(&self, up_to: u32) {
+        self.ceiling
+            .store(up_to.min(crate::settings::MAX_THREADS), Ordering::Relaxed);
+    }
+
+    fn give_way(&self) -> bool {
+        let busy = self.segs.lock().iter().filter(|s| s.busy).count() as u32;
+        if busy == 0 {
+            return false;
+        }
+        self.ceiling.store(0, Ordering::Relaxed);
+        let floor = busy.max(self.proven.load(Ordering::Relaxed));
+        let mut t = self.target.load(Ordering::Relaxed);
+        while t > floor {
+            match self
+                .target
+                .compare_exchange_weak(t, t - 1, Ordering::Relaxed, Ordering::Relaxed)
+            {
+                Ok(_) => return true,
+                Err(now) => t = now,
+            }
+        }
+        false
+    }
+
+    fn started_working(&self) {
+        let now = self.working.fetch_add(1, Ordering::Relaxed) + 1;
+        self.proven.fetch_max(now, Ordering::Relaxed);
+    }
+
+    fn stopped_working(&self) {
+        self.working.fetch_sub(1, Ordering::Relaxed);
     }
 
     pub fn downloaded(&self) -> u64 {
@@ -218,6 +325,33 @@ impl Progress {
         s.since = None;
         s.pos = s.written;
         speed
+    }
+
+    fn lagging(&self, idx: usize) -> bool {
+        let mut segs = self.segs.lock();
+        let now = Instant::now();
+        let mut rates: Vec<f64> = segs
+            .iter()
+            .filter(|s| s.busy)
+            .filter_map(|s| seg_rate(s, now, SLOW_AFTER))
+            .collect();
+        if rates.len() < 3 {
+            return false;
+        }
+        rates.sort_by(f64::total_cmp);
+        let typical = rates[rates.len() / 2];
+        let seg = &segs[idx];
+        let Some(own) = seg_rate(seg, now, SLOW_AFTER) else {
+            return false;
+        };
+        if typical < 64.0 * 1024.0
+            || own >= typical * SLOW_SHARE
+            || seg.end.saturating_sub(seg.pos) < SLOW_MIN_LEFT
+        {
+            return false;
+        }
+        segs[idx].since = Some((now, segs[idx].pos));
+        true
     }
 
     fn should_retire(&self) -> bool {
@@ -503,6 +637,103 @@ async fn single_attempt(job: &Job) -> Result<bool> {
     Ok(true)
 }
 
+struct Grower {
+    at: Instant,
+    from: u64,
+    windows: u32,
+    step: Option<(f64, u32, u32, u32)>,
+    settle: Option<Instant>,
+}
+
+pub fn fast_start(threads: u32, left: Option<u64>, min_size: u64) -> u32 {
+    if threads > 1 && left.is_some_and(|l| l >= min_size) {
+        threads.max(FAST_START)
+    } else {
+        threads
+    }
+}
+
+fn grow_step(target: u32) -> u32 {
+    if target < GROW_DOUBLE_BELOW {
+        target.max(2)
+    } else {
+        (target / 2).max(2)
+    }
+}
+
+fn grow_needed(was: u32, raised: u32) -> f64 {
+    let added = raised.saturating_sub(was) as f64 / was.max(1) as f64;
+    (1.0 + GROW_SHARE * added).max(GROW_MIN_GAIN)
+}
+
+impl Grower {
+    fn new(received: u64) -> Self {
+        Self {
+            at: Instant::now(),
+            from: received,
+            windows: 0,
+            step: None,
+            settle: None,
+        }
+    }
+
+    fn tick(&mut self, job: &Job, running: u32, failures: u32) {
+        let now = Instant::now();
+        if let Some(until) = self.settle {
+            if now < until {
+                return;
+            }
+            self.settle = None;
+            self.at = now;
+            self.from = job.progress.received.load(Ordering::Relaxed);
+            return;
+        }
+        let secs = now.duration_since(self.at).as_secs_f64();
+        if secs < GROW_WINDOW.as_secs_f64() {
+            return;
+        }
+        let p = &job.progress;
+        let received = p.received.load(Ordering::Relaxed);
+        let rate = received.saturating_sub(self.from) as f64 / secs;
+        self.at = now;
+        self.from = received;
+        self.windows += 1;
+        if p.ceiling.load(Ordering::Relaxed) == 0 {
+            self.step = None;
+            return;
+        }
+        if let Some((before, was, raised, failed)) = self.step.take() {
+            if rate < before * grow_needed(was, raised) || failures > failed {
+                let _ =
+                    p.target
+                        .compare_exchange(raised, was, Ordering::Relaxed, Ordering::Relaxed);
+                p.ceiling.store(0, Ordering::Relaxed);
+                return;
+            }
+        }
+        let target = p.target.load(Ordering::Relaxed);
+        if self.windows < GROW_WARMUP
+            || target >= p.ceiling.load(Ordering::Relaxed)
+            || running < target
+            || job.limiters.iter().any(|l| l.limited())
+        {
+            return;
+        }
+        let left = p.total().unwrap_or(0).saturating_sub(p.downloaded());
+        if left < GROW_MIN_LEFT {
+            return;
+        }
+        let next = (target + grow_step(target)).min(p.ceiling.load(Ordering::Relaxed));
+        if p.target
+            .compare_exchange(target, next, Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+        {
+            self.step = Some((rate, target, next, failures));
+            self.settle = Some(now + GROW_SETTLE);
+        }
+    }
+}
+
 async fn run_segmented(job: Arc<Job>, total: u64) -> Result<bool> {
     let part = job.part.clone();
     let file = tokio::task::spawn_blocking(move || -> std::io::Result<File> {
@@ -525,8 +756,11 @@ async fn run_segmented(job: Arc<Job>, total: u64) -> Result<bool> {
     let workers_cancel = job.cancel.child_token();
     let mut set: JoinSet<Result<()>> = JoinSet::new();
     let mut failures = 0u32;
+    let mut gave_up = 0u32;
+    let mut failed_at = 0u64;
     let mut last_error: Option<anyhow::Error> = None;
     let mut tick = tokio::time::interval(Duration::from_millis(200));
+    let mut grower = Grower::new(job.progress.received.load(Ordering::Relaxed));
 
     loop {
         let target = job.progress.target.load(Ordering::Relaxed).max(1);
@@ -547,6 +781,7 @@ async fn run_segmented(job: Arc<Job>, total: u64) -> Result<bool> {
                 .store(running - target, Ordering::Relaxed);
         }
         job.progress.connections.store(running, Ordering::Relaxed);
+        grower.tick(&job, running, gave_up);
 
         if set.is_empty() {
             if job.progress.is_complete() {
@@ -568,13 +803,25 @@ async fn run_segmented(job: Arc<Job>, total: u64) -> Result<bool> {
             Some(res) = set.join_next() => {
                 match res {
                     Ok(Ok(())) => {}
+                    Ok(Err(e)) if e.is::<DiskError>() => {
+                        workers_cancel.cancel();
+                        while set.join_next().await.is_some() {}
+                        return Err(e);
+                    }
                     Ok(Err(e)) => {
                         tracing::warn!("connection gave up: {e:#}");
+                        let received = job.progress.received.load(Ordering::Relaxed);
+                        if received >= failed_at + KEEP_TRYING_AFTER {
+                            failures = 0;
+                        }
+                        failed_at = received;
                         failures += 1;
+                        gave_up += 1;
                         last_error = Some(e);
                     }
                     Err(join) => {
                         failures += 1;
+                        gave_up += 1;
                         last_error = Some(anyhow!("worker crashed: {join}"));
                     }
                 }
@@ -596,9 +843,20 @@ enum SegEnd {
     Retired,
 }
 
+struct Working<'a>(&'a Progress, bool);
+
+impl Drop for Working<'_> {
+    fn drop(&mut self) {
+        if self.1 {
+            self.0.stopped_working();
+        }
+    }
+}
+
 async fn worker(job: Arc<Job>, file: Arc<File>, cancel: CancellationToken) -> Result<()> {
     let mut errors = 0u32;
     let mut speed = None;
+    let mut worked = Working(&job.progress, false);
     loop {
         if cancel.is_cancelled() {
             return Ok(());
@@ -606,6 +864,7 @@ async fn worker(job: Arc<Job>, file: Arc<File>, cancel: CancellationToken) -> Re
         let Some(idx) = job.progress.claim(speed) else {
             return Ok(());
         };
+        let started_at = job.progress.segs.lock()[idx].pos;
         let outcome = loop {
             let outcome = fetch_segment(&job, &file, idx, &cancel).await;
             if matches!(outcome, Ok(SegEnd::More)) && !cancel.is_cancelled() {
@@ -613,11 +872,24 @@ async fn worker(job: Arc<Job>, file: Arc<File>, cancel: CancellationToken) -> Re
             }
             break outcome;
         };
+        let moved = job.progress.segs.lock()[idx].pos.saturating_sub(started_at);
         speed = job.progress.release(idx).or(speed);
+        if moved > 0 && !worked.1 {
+            worked.1 = true;
+            job.progress.started_working();
+        }
         match outcome {
             Ok(SegEnd::Done) | Ok(SegEnd::More) => errors = 0,
             Ok(SegEnd::Cancelled) | Ok(SegEnd::Retired) => return Ok(()),
+            Err(e) if e.is::<Refused>() && !worked.1 && job.progress.give_way() => {
+                tracing::debug!("the site refused one more connection: {e:#}");
+                return Ok(());
+            }
+            Err(e) if e.is::<DiskError>() => return Err(e),
             Err(e) => {
+                if moved >= MIN_SPLIT {
+                    errors = 0;
+                }
                 errors += 1;
                 if errors > job.retries {
                     return Err(e);
@@ -699,7 +971,7 @@ async fn fetch_segment(
             bail!("server ignored the range request (HTTP {status})");
         }
         if let Some(wait) = host_wait(status, resp.headers()) {
-            bail!("HTTP {status}; the site asks to wait {wait} s");
+            return Err(Refused(format!("HTTP {status}; the site asks to wait {wait} s")).into());
         }
         bail!("HTTP {status}");
     }
@@ -726,6 +998,9 @@ async fn fetch_segment(
         offset: start,
     };
     let mut stream = resp.bytes_stream();
+    let replace_slow =
+        REPLACE_SLOW.load(Ordering::Relaxed) && !job.limiters.iter().any(|l| l.limited());
+    let mut slow_check = Instant::now();
     let result: Result<SegEnd> = async {
         let mut quiet_since = Instant::now();
         let mut others = job.progress.received.load(Ordering::Relaxed);
@@ -775,7 +1050,7 @@ async fn fetch_segment(
                 + take as u64;
             quiet_since = Instant::now();
             if writer.buf.len() >= FLUSH_AT || reached_end {
-                writer.flush()?;
+                writer.flush().map_err(DiskError)?;
             }
             if reached_end {
                 return Ok(SegEnd::Done);
@@ -783,14 +1058,49 @@ async fn fetch_segment(
             if job.progress.should_retire() {
                 return Ok(SegEnd::Retired);
             }
+            if replace_slow && slow_check.elapsed() >= SLOW_CHECK_EVERY {
+                slow_check = Instant::now();
+                if job.progress.lagging(idx) {
+                    tracing::debug!(
+                        "connection {idx} is much slower than the others; reconnecting it"
+                    );
+                    return Ok(SegEnd::More);
+                }
+            }
         }
     }
     .await;
-    writer.flush()?;
+    writer.flush().map_err(DiskError)?;
     result
 }
 
 pub const MAX_HOST_WAIT: u64 = 900;
+
+#[derive(Debug)]
+struct Refused(String);
+
+#[derive(Debug)]
+pub struct DiskError(pub std::io::Error);
+
+impl std::fmt::Display for DiskError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.0.kind() == std::io::ErrorKind::StorageFull {
+            f.write_str("the drive is full; free some space and resume the download")
+        } else {
+            write!(f, "could not write the file: {}", self.0)
+        }
+    }
+}
+
+impl std::error::Error for DiskError {}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Refused {}
 
 fn host_wait(status: StatusCode, headers: &HeaderMap) -> Option<u64> {
     if status != StatusCode::TOO_MANY_REQUESTS && status != StatusCode::SERVICE_UNAVAILABLE {
@@ -1091,6 +1401,64 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn spreads_connections_over_the_addresses_of_one_family() {
+        let a = |s: &str| s.parse::<std::net::SocketAddr>().unwrap();
+        let mut addrs = vec![a("1.1.1.1:0"), a("2.2.2.2:0"), a("3.3.3.3:0"), a("[::1]:0")];
+        spread(&mut addrs, 1);
+        assert_eq!(
+            addrs,
+            [a("2.2.2.2:0"), a("3.3.3.3:0"), a("1.1.1.1:0"), a("[::1]:0")]
+        );
+        let mut one = vec![a("1.1.1.1:0")];
+        spread(&mut one, 7);
+        assert_eq!(one, [a("1.1.1.1:0")]);
+        spread(&mut [], 3);
+    }
+
+    #[tokio::test]
+    #[ignore = "needs network access"]
+    async fn engine_network_spread_resolver_connects() {
+        let client = reqwest::Client::builder()
+            .dns_resolver(Arc::new(SpreadResolver::default()))
+            .build()
+            .unwrap();
+        for _ in 0..3 {
+            let r = client
+                .get("https://github.com/robots.txt")
+                .send()
+                .await
+                .unwrap();
+            assert!(r.status().is_success());
+            println!("{:?}", r.remote_addr());
+        }
+    }
+
+    #[test]
+    fn reconnects_only_a_connection_far_slower_than_the_others() {
+        let mb = 1024 * 1024;
+        let p = Progress::new(Some(400 * mb), &[], 4);
+        let started = Instant::now() - Duration::from_secs(10);
+        {
+            let mut segs = p.segs.lock();
+            for i in 0..4u64 {
+                let start = i * 100 * mb;
+                let done = if i == 3 { mb } else { 30 * mb };
+                segs.push(Seg {
+                    start,
+                    end: start + 100 * mb,
+                    pos: start + done,
+                    written: start + done,
+                    busy: true,
+                    since: Some((started, start)),
+                });
+            }
+        }
+        assert!(!p.lagging(0));
+        assert!(p.lagging(3));
+        assert!(!p.lagging(3), "measured again after the reconnect");
+    }
+
+    #[test]
     fn claims_and_steals() {
         let p = Progress::new(Some(64 * 1024 * 1024), &[], 4);
         p.init_segments(64 * 1024 * 1024);
@@ -1174,14 +1542,177 @@ pub(crate) mod tests {
         assert!(p.claim(None).is_none());
     }
 
+    #[test]
+    fn adds_connections_only_while_the_download_gets_faster() {
+        let mb = 1024 * 1024;
+        let job = local_job(
+            "http://127.0.0.1:9/x",
+            PathBuf::from("x.part"),
+            400 * mb,
+            None,
+        );
+        let p = &job.progress;
+        p.set_target(4);
+        p.allow_growth(16);
+        let mut g = Grower::new(0);
+        let window = |g: &mut Grower, bytes: u64| {
+            let running = p.target.load(Ordering::Relaxed);
+            if g.settle.is_some() {
+                g.settle = Some(Instant::now() - Duration::from_millis(1));
+                g.tick(&job, running, 0);
+            }
+            g.at -= GROW_WINDOW;
+            p.received.fetch_add(bytes, Ordering::Relaxed);
+            g.tick(&job, running, 0);
+            p.target.load(Ordering::Relaxed)
+        };
+        assert_eq!(
+            window(&mut g, 12 * mb),
+            4,
+            "waits while the connections start"
+        );
+        assert_eq!(window(&mut g, 12 * mb), 8, "doubles while there are few");
+        assert_eq!(
+            window(&mut g, 24 * mb),
+            16,
+            "8 connections were twice as fast, so try 16"
+        );
+        assert_eq!(
+            window(&mut g, 30 * mb),
+            8,
+            "16 were not fast enough, so back to 8"
+        );
+        assert_eq!(window(&mut g, 60 * mb), 8, "and it stops trying");
+
+        p.set_target(4);
+        p.allow_growth(16);
+        let mut g = Grower::new(p.received.load(Ordering::Relaxed));
+        window(&mut g, 12 * mb);
+        assert_eq!(window(&mut g, 12 * mb), 8);
+        p.set_target(3);
+        assert_eq!(
+            window(&mut g, 40 * mb),
+            3,
+            "a change by hand ends the growth"
+        );
+    }
+
+    #[test]
+    fn big_files_start_with_more_connections() {
+        let mb = 1024 * 1024;
+        let min = 32 * mb;
+        assert_eq!(fast_start(8, Some(200 * mb), min), FAST_START);
+        assert_eq!(fast_start(8, Some(32 * mb), min), FAST_START);
+        assert_eq!(fast_start(8, Some(31 * mb), min), 8);
+        assert_eq!(fast_start(8, Some(31 * mb), 10 * mb), FAST_START);
+        assert_eq!(fast_start(8, None, min), 8);
+        assert_eq!(fast_start(1, Some(200 * mb), min), 1);
+        assert_eq!(fast_start(32, Some(200 * mb), min), 32);
+    }
+
+    #[test]
+    fn grows_in_big_steps_first_and_asks_for_a_fair_gain() {
+        assert_eq!(grow_step(1), 2);
+        assert_eq!(grow_step(8), 8);
+        assert_eq!(grow_step(16), 8);
+        assert_eq!(grow_step(40), 20);
+        assert!((grow_needed(8, 16) - 1.5).abs() < 1e-9);
+        assert!((grow_needed(16, 24) - 1.25).abs() < 1e-9);
+        assert!((grow_needed(60, 64) - GROW_MIN_GAIN).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_full_drive_is_named_in_plain_words() {
+        let full = DiskError(std::io::Error::from(std::io::ErrorKind::StorageFull));
+        assert!(full.to_string().contains("drive is full"));
+        let other = DiskError(std::io::Error::other("locked"));
+        assert!(other.to_string().contains("could not write the file"));
+        let any: anyhow::Error = full.into();
+        assert!(any.is::<DiskError>());
+    }
+
+    #[test]
+    fn a_refused_connection_lowers_the_count_while_others_work() {
+        let p = Progress::new(Some(64 * 1024 * 1024), &[], 6);
+        p.init_segments(64 * 1024 * 1024);
+        p.allow_growth(12);
+        assert!(!p.give_way(), "nothing else is downloading");
+        for _ in 0..3 {
+            p.claim(None);
+        }
+        assert!(p.give_way());
+        assert_eq!(p.target.load(Ordering::Relaxed), 5);
+        assert_eq!(p.ceiling.load(Ordering::Relaxed), 0);
+        p.target.store(3, Ordering::Relaxed);
+        assert!(!p.give_way(), "the refused one tries again later");
+        assert_eq!(
+            p.target.load(Ordering::Relaxed),
+            3,
+            "never below the working ones"
+        );
+        p.target.store(5, Ordering::Relaxed);
+        for _ in 0..4 {
+            p.started_working();
+        }
+        p.stopped_working();
+        assert!(p.give_way());
+        assert_eq!(
+            p.target.load(Ordering::Relaxed),
+            4,
+            "never below what already worked side by side"
+        );
+        assert!(!p.give_way());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_site_that_allows_fewer_connections_is_not_hammered() {
+        let data: Vec<u8> = (0..4 * 1024 * 1024u32).map(|i| (i % 253) as u8).collect();
+        let expected = {
+            use sha2::Digest;
+            hex::encode(sha2::Sha256::digest(&data))
+        };
+        let total = data.len() as u64;
+        let url = paced_server(Arc::new(data), |n| {
+            if (2..=4).contains(&n) {
+                Pace::Refuse
+            } else {
+                Pace::Rate(2 << 20)
+            }
+        })
+        .await;
+        probe(&Client::new(), &url, &HeaderMap::new())
+            .await
+            .unwrap();
+        let dir = std::env::temp_dir().join(format!("mdm-refuse-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let part = dir.join("file.bin.part");
+        let mut job = local_job(&url, part.clone(), total, None);
+        Arc::get_mut(&mut job).unwrap().retries = 6;
+        let progress = job.progress.clone();
+        progress.set_target(4);
+        let started = Instant::now();
+        assert!(run(job).await.unwrap());
+        assert_eq!(sha256(&part), expected);
+        assert_eq!(progress.target.load(Ordering::Relaxed), 1);
+        assert!(
+            started.elapsed() < Duration::from_secs(12),
+            "{:?}",
+            started.elapsed()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[derive(Clone, Copy)]
     enum Pace {
         Rate(u64),
         StallAfter(u64),
+        DropAfter(u64),
+        Refuse,
     }
 
     async fn paced_server(data: Arc<Vec<u8>>, pace: fn(usize) -> Pace) -> String {
         use axum::http::{HeaderMap as H, StatusCode as S};
+        use axum::response::IntoResponse;
         use std::sync::atomic::AtomicUsize;
         let requests = Arc::new(AtomicUsize::new(0));
         let app = axum::Router::new().route(
@@ -1204,6 +1735,9 @@ pub(crate) mod tests {
                         })
                         .unwrap_or((0, total - 1));
                     let pace = if n == 0 { Pace::Rate(0) } else { pace(n) };
+                    if matches!(pace, Pace::Refuse) {
+                        return (S::SERVICE_UNAVAILABLE, [("retry-after", "1")]).into_response();
+                    }
                     const STEP: u64 = 16 * 1024;
                     let body = futures_util::stream::unfold(a, move |at| {
                         let data = data.clone();
@@ -1223,11 +1757,14 @@ pub(crate) mod tests {
                                 Pace::StallAfter(n) if at >= a + n => {
                                     std::future::pending::<()>().await
                                 }
-                                Pace::StallAfter(_) => {}
+                                Pace::DropAfter(n) if at >= a + n => {
+                                    return Some((Err(std::io::Error::other("dropped")), b + 1));
+                                }
+                                Pace::StallAfter(_) | Pace::DropAfter(_) | Pace::Refuse => {}
                             }
                             let chunk =
                                 bytes::Bytes::copy_from_slice(&data[at as usize..next as usize]);
-                            Some((Ok::<_, std::convert::Infallible>(chunk), next))
+                            Some((Ok::<_, std::io::Error>(chunk), next))
                         }
                     });
                     (
@@ -1238,6 +1775,7 @@ pub(crate) mod tests {
                         ],
                         axum::body::Body::from_stream(body),
                     )
+                        .into_response()
                 }
             }),
         );
@@ -1248,6 +1786,15 @@ pub(crate) mod tests {
     }
 
     async fn paced_download(total: usize, pace: fn(usize) -> Pace) -> Duration {
+        paced_download_with(total, pace, 8, 0).await.0
+    }
+
+    async fn paced_download_with(
+        total: usize,
+        pace: fn(usize) -> Pace,
+        threads: u32,
+        grow_to: u32,
+    ) -> (Duration, u32) {
         let data: Vec<u8> = (0..total as u32)
             .map(|i| (i.wrapping_mul(2654435761) >> 11) as u8)
             .collect();
@@ -1268,12 +1815,81 @@ pub(crate) mod tests {
         let mut job = local_job(&url, part.clone(), p.total.unwrap(), None);
         Arc::get_mut(&mut job).unwrap().client = client;
         Arc::get_mut(&mut job).unwrap().retries = 4;
+        let progress = job.progress.clone();
+        progress.set_target(threads);
+        progress.allow_growth(grow_to);
         let started = std::time::Instant::now();
         assert!(run(job).await.unwrap());
         let took = started.elapsed();
         assert_eq!(sha256(&part), expected);
         let _ = std::fs::remove_dir_all(&dir);
-        took
+        (took, progress.target.load(Ordering::Relaxed))
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_line_that_keeps_dropping_still_finishes() {
+        let (took, _) = paced_download_with(16 << 20, |_| Pace::DropAfter(300 << 10), 8, 0).await;
+        println!("16 MB with every connection dropped after 300 KB: {took:?}");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    #[ignore = "needs MDM_BENCH_URL, a server to measure against"]
+    async fn bench_external_server() {
+        let url = std::env::var("MDM_BENCH_URL").expect("MDM_BENCH_URL");
+        let threads: u32 = std::env::var("MDM_BENCH_THREADS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(8);
+        let grow: u32 = std::env::var("MDM_BENCH_GROW")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(GROW_CAP);
+        let client = Client::builder()
+            .http1_only()
+            .read_timeout(Duration::from_secs(30))
+            .build()
+            .unwrap();
+        let started = std::time::Instant::now();
+        let p = probe(&client, &url, &HeaderMap::new()).await.unwrap();
+        let dir = std::env::temp_dir().join(format!("mdm-bench-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut job = local_job(&url, dir.join("file.part"), p.total.unwrap(), None);
+        Arc::get_mut(&mut job).unwrap().client = client;
+        let progress = job.progress.clone();
+        progress.set_target(threads);
+        progress.allow_growth(grow);
+        assert!(run(job).await.unwrap());
+        println!(
+            "{url}: {:?}, ended with {} connections",
+            started.elapsed(),
+            progress.target.load(Ordering::Relaxed)
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    #[ignore = "timing benchmark"]
+    async fn bench_like_the_readme_comparison() {
+        let capped = |_| Pace::Rate(2 << 20);
+        let (fixed, _) = paced_download_with(200 << 20, capped, 8, 0).await;
+        println!("200 MB, 2 MB/s per connection, 8 connections: {fixed:?}");
+        let (grown, reached) = paced_download_with(200 << 20, capped, 8, GROW_CAP).await;
+        println!(
+            "200 MB, starting with 8 and adding while it helps: {grown:?}, ended with {reached}"
+        );
+        assert!(grown < fixed);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    #[ignore = "timing benchmark"]
+    async fn bench_growing_connections() {
+        let capped = |_| Pace::Rate(512 << 10);
+        let (fixed, _) = paced_download_with(48 << 20, capped, 4, 0).await;
+        println!("4 connections, each capped by the site: {fixed:?}");
+        let (grown, reached) = paced_download_with(48 << 20, capped, 4, 8).await;
+        println!("starting with 4 and adding while it helps: {grown:?}, ended with {reached}");
+        assert!(reached > 4);
+        assert!(grown < fixed);
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

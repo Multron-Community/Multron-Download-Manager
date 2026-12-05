@@ -32,7 +32,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | karem-adem-4 | https://unsplash.com/photos/nCk7iiQCn8Y |
 | karem-adem-5 | https://unsplash.com/photos/qPjTJttOByU |
 
-## Rust components (685)
+## Rust components (702)
 
 | Crate | Version | License |
 | --- | --- | --- |
@@ -45,6 +45,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | allocator-api2 | 0.2.21 | MIT OR Apache-2.0 |
 | android_system_properties | 0.1.6 | MIT OR Apache-2.0 |
 | anyhow | 1.0.104 | MIT OR Apache-2.0 |
+| arboard | 3.7.0 | MIT OR Apache-2.0 |
 | arc-swap | 1.9.2 | MIT OR Apache-2.0 |
 | arrayvec | 0.7.8 | MIT OR Apache-2.0 |
 | assert_cfg | 0.1.0 | Zlib |
@@ -96,6 +97,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | byteorder | 1.5.0 | Unlicense OR MIT |
 | byteorder-lite | 0.1.0 | Unlicense OR MIT |
 | bytes | 1.12.1 | MIT |
+| bzip2 | 0.6.1 | MIT OR Apache-2.0 |
 | cairo-rs | 0.18.5 | MIT |
 | cairo-sys-rs | 0.18.2 | MIT |
 | camino | 1.2.6 | MIT OR Apache-2.0 |
@@ -114,6 +116,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | chrono | 0.4.45 | MIT OR Apache-2.0 |
 | cipher | 0.4.4 | MIT OR Apache-2.0 |
 | cipher | 0.5.2 | MIT OR Apache-2.0 |
+| clipboard-win | 5.4.3 | BSL-1.0 |
 | cmake | 0.1.58 | MIT OR Apache-2.0 |
 | cmov | 0.5.4 | Apache-2.0 OR MIT |
 | combine | 4.6.9 | MIT |
@@ -192,12 +195,14 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | equivalent | 1.0.3 | Apache-2.0 OR MIT |
 | erased-serde | 0.4.10 | MIT OR Apache-2.0 |
 | errno | 0.3.14 | MIT OR Apache-2.0 |
+| error-code | 3.4.0 | BSL-1.0 |
 | event-listener | 5.4.2 | Apache-2.0 OR MIT |
 | event-listener-strategy | 0.5.4 | Apache-2.0 OR MIT |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 |
 | fiat-crypto | 0.2.9 | MIT OR Apache-2.0 OR BSD-1-Clause |
 | field-offset | 0.3.6 | MIT OR Apache-2.0 |
+| filetime | 0.2.30 | MIT OR Apache-2.0 |
 | find-msvc-tools | 0.1.14 | MIT OR Apache-2.0 |
 | flate2 | 1.1.10 | MIT OR Apache-2.0 |
 | fnv | 1.0.7 | Apache-2.0 / MIT |
@@ -231,6 +236,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | gdkx11-sys | 0.18.2 | MIT |
 | generic-array | 0.12.4 | MIT |
 | generic-array | 0.14.7 | MIT |
+| gethostname | 1.1.0 | Apache-2.0 |
 | getrandom | 0.2.17 | MIT OR Apache-2.0 |
 | getrandom | 0.3.4 | MIT OR Apache-2.0 |
 | getrandom | 0.4.3 | MIT OR Apache-2.0 |
@@ -269,7 +275,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | hyper-util | 0.1.21 | MIT |
 | iana-time-zone | 0.1.65 | MIT OR Apache-2.0 |
 | iana-time-zone-haiku | 0.1.2 | MIT OR Apache-2.0 |
-| ico | 0.5.0 | MIT |
+| ico | 0.6.0 | MIT |
 | icu_collections | 2.3.0 | Unicode-3.0 |
 | icu_locale_core | 2.3.0 | Unicode-3.0 |
 | icu_normalizer | 2.3.0 | Unicode-3.0 |
@@ -280,6 +286,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | ident_case | 1.0.1 | MIT/Apache-2.0 |
 | idna | 1.1.0 | MIT OR Apache-2.0 |
 | idna_adapter | 1.2.2 | Apache-2.0 OR MIT |
+| if-addrs | 0.15.0 | MIT OR BSD-3-Clause |
 | image | 0.25.10 | MIT OR Apache-2.0 |
 | indexmap | 1.9.3 | Apache-2.0 OR MIT |
 | indexmap | 2.14.2 | Apache-2.0 OR MIT |
@@ -314,6 +321,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | leaky-bucket | 1.1.2 | MIT OR Apache-2.0 |
 | libappindicator | 0.9.0 | Apache-2.0 OR MIT |
 | libappindicator-sys | 0.9.0 | Apache-2.0 OR MIT |
+| libbz2-rs-sys | 0.2.7 | bzip2-1.0.6 |
 | libc | 0.2.190 | MIT OR Apache-2.0 |
 | libdbus-sys | 0.2.7 | Apache-2.0/MIT |
 | libloading | 0.7.4 | ISC |
@@ -417,7 +425,6 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | pkcs8 | 0.10.2 | Apache-2.0 OR MIT |
 | pkg-config | 0.3.34 | MIT OR Apache-2.0 |
 | plist | 1.10.1 | MIT |
-| png | 0.17.16 | MIT OR Apache-2.0 |
 | png | 0.18.1 | MIT OR Apache-2.0 |
 | polling | 3.11.0 | Apache-2.0 OR MIT |
 | portable-atomic | 1.15.0 | Apache-2.0 OR MIT |
@@ -434,6 +441,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | proc-macro-error-attr | 1.0.4 | MIT OR Apache-2.0 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
+| qrcode | 0.15.0 | MIT OR Apache-2.0 |
 | quanta | 0.12.6 | MIT |
 | quick-xml | 0.41.0 | MIT |
 | quick-xml | 0.42.0 | MIT |
@@ -462,7 +470,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | regex-automata | 0.4.18 | MIT OR Apache-2.0 |
 | regex-syntax | 0.8.11 | MIT OR Apache-2.0 |
 | reqwest | 0.13.5 | MIT OR Apache-2.0 |
-| rfd | 0.16.0 | MIT |
+| rfd | 0.17.2 | MIT |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
 | ringbuf | 0.4.8 | MIT/Apache-2.0 |
 | rlimit | 0.11.0 | MIT |
@@ -476,6 +484,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | rustls-platform-verifier-android | 0.2.0 | MIT OR Apache-2.0 |
 | rustls-webpki | 0.103.15 | ISC |
 | rustversion | 1.0.23 | MIT OR Apache-2.0 |
+| ruzstd | 0.9.1 | MIT |
 | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 |
 | same-file | 1.0.6 | Unlicense/MIT |
 | schannel | 0.1.29 | MIT |
@@ -509,6 +518,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | sha1 | 0.10.7 | MIT OR Apache-2.0 |
 | sha1 | 0.11.0 | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
+| sha2 | 0.11.2 | MIT OR Apache-2.0 |
 | sharded-slab | 0.1.7 | MIT |
 | shlex | 2.0.1 | MIT OR Apache-2.0 |
 | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 |
@@ -546,21 +556,22 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | tao | 0.37.1 | Apache-2.0 |
 | tao-macros | 0.1.4 | MIT OR Apache-2.0 |
 | tap | 1.0.1 | MIT |
+| tar | 0.4.46 | MIT OR Apache-2.0 |
 | target-lexicon | 0.12.16 | Apache-2.0 WITH LLVM-exception |
-| tauri | 2.12.4 | Apache-2.0 OR MIT |
-| tauri-build | 2.7.3 | Apache-2.0 OR MIT |
-| tauri-codegen | 2.7.3 | Apache-2.0 OR MIT |
-| tauri-macros | 2.7.3 | Apache-2.0 OR MIT |
+| tauri | 2.12.7 | Apache-2.0 OR MIT |
+| tauri-build | 2.7.6 | Apache-2.0 OR MIT |
+| tauri-codegen | 2.7.6 | Apache-2.0 OR MIT |
+| tauri-macros | 2.7.6 | Apache-2.0 OR MIT |
 | tauri-plugin | 2.7.2 | Apache-2.0 OR MIT |
 | tauri-plugin-autostart | 2.7.0 | Apache-2.0 OR MIT |
-| tauri-plugin-dialog | 2.8.3 | Apache-2.0 OR MIT |
+| tauri-plugin-dialog | 2.8.4 | Apache-2.0 OR MIT |
 | tauri-plugin-fs | 2.7.1 | Apache-2.0 OR MIT |
-| tauri-plugin-notification | 2.7.0 | Apache-2.0 OR MIT |
-| tauri-plugin-opener | 2.7.2 | Apache-2.0 OR MIT |
-| tauri-plugin-single-instance | 2.5.4 | Apache-2.0 OR MIT |
-| tauri-runtime | 2.12.2 | Apache-2.0 OR MIT |
-| tauri-runtime-wry | 2.12.2 | Apache-2.0 OR MIT |
-| tauri-utils | 2.10.2 | Apache-2.0 OR MIT |
+| tauri-plugin-notification | 2.8.1 | Apache-2.0 OR MIT |
+| tauri-plugin-opener | 2.7.3 | Apache-2.0 OR MIT |
+| tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT |
+| tauri-runtime | 2.12.4 | Apache-2.0 OR MIT |
+| tauri-runtime-wry | 2.12.5 | Apache-2.0 OR MIT |
+| tauri-utils | 2.10.4 | Apache-2.0 OR MIT |
 | tauri-winres | 0.3.6 | MIT |
 | tauri-winrt-notification | 0.8.1 | MIT OR Apache-2.0 |
 | tempfile | 3.27.0 | MIT OR Apache-2.0 |
@@ -603,6 +614,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | tray-icon | 0.25.1 | MIT OR Apache-2.0 |
 | try-lock | 0.2.5 | MIT |
 | tungstenite | 0.28.0 | MIT OR Apache-2.0 |
+| twox-hash | 2.1.5 | MIT |
 | typed-path | 0.12.3 | MIT OR Apache-2.0 |
 | typeid | 1.0.3 | MIT OR Apache-2.0 |
 | typenum | 1.20.1 | MIT OR Apache-2.0 |
@@ -611,6 +623,8 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | unicase | 2.10.0 | MIT OR Apache-2.0 |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 |
+| unrar-ng | 0.7.7 | MIT OR Apache-2.0 |
+| unrar-ng-sys | 0.7.7 | MIT OR Apache-2.0 |
 | untrusted | 0.9.0 | ISC |
 | url | 2.5.8 | MIT OR Apache-2.0 |
 | urlencoding | 2.1.3 | MIT |
@@ -643,6 +657,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | webview2-com | 0.39.1 | MIT |
 | webview2-com-macros | 0.8.1 | MIT |
 | webview2-com-sys | 0.39.1 | MIT |
+| widestring | 1.2.1 | MIT OR Apache-2.0 |
 | winapi | 0.3.9 | MIT/Apache-2.0 |
 | winapi-i686-pc-windows-gnu | 0.4.0 | MIT/Apache-2.0 |
 | winapi-util | 0.1.11 | Unlicense OR MIT |
@@ -701,6 +716,8 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | wyz | 0.5.1 | MIT |
 | x11 | 2.21.0 | MIT |
 | x11-dl | 2.21.0 | MIT |
+| x11rb | 0.13.2 | MIT OR Apache-2.0 |
+| x11rb-protocol | 0.13.2 | MIT OR Apache-2.0 |
 | yoke | 0.8.3 | Unicode-3.0 |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
 | zbus | 5.19.0 | MIT |

@@ -64,10 +64,16 @@
         document.documentElement.style.background = 'var(--color-bg)';
         document.body.style.background = 'var(--color-bg)';
       }
-      stop = await listen<Download[]>('downloads://changed', (e) => {
+      const pick = (e: { payload: Download[] }) => {
         const next = e.payload.find((d) => d.id === id);
         if (next) item = next;
-      });
+      };
+      const stopList = await listen<Download[]>('downloads://changed', pick);
+      const stopPatch = await listen<Download[]>('downloads://patch', pick);
+      stop = () => {
+        stopList();
+        stopPatch();
+      };
     })();
     return () => stop?.();
   });

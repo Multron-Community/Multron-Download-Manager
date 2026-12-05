@@ -39,7 +39,7 @@ pub fn tone_of(kind: &str, ok: bool) -> &'static str {
 pub fn dark(app: &AppHandle) -> bool {
     let theme = app
         .try_state::<std::sync::Arc<crate::manager::Manager>>()
-        .map(|m| m.settings().theme)
+        .map(|m| m.settings().theme.clone())
         .unwrap_or_default();
     match theme.as_str() {
         "dark" => true,

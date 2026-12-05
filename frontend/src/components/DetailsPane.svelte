@@ -96,7 +96,7 @@
           <span>{speed(item.speed)} · ETA {duration(item.eta)}</span>
           <span class="text-muted">{t('Connections')}</span>
           <span class="flex items-center gap-3">
-            <input type="range" min="1" max="64" bind:value={threads} class="w-[220px] accent-[var(--color-accent-strong)]" onchange={() => app.run(() => api.setThreads(item.id, threads))} />
+            <input type="range" min="1" max="100" bind:value={threads} class="w-[220px] accent-[var(--color-accent-strong)]" onchange={() => app.run(() => api.setThreads(item.id, threads))} />
             <span class="w-[110px]">{threads} {item.status === 'active' && item.kind === 'http' ? `(${item.connections} open)` : ''}</span>
           </span>
           <span class="text-muted">{t('Speed limit')}</span>
@@ -146,7 +146,7 @@
           <div class="px-4 pt-4 pb-3">
             <div class="relative w-full h-[18px] bg-line rounded-[4px] overflow-hidden">
               {#each item.segments as s}
-                <div class="absolute top-0 h-full bg-accent/85 border-r border-bg" style="left: {(s.start / item.total) * 100}%; width: {((s.pos - s.start) / item.total) * 100}%"></div>
+                <div class="absolute top-0 h-full bg-accent/85 border-e border-bg" style="inset-inline-start: {(s.start / item.total) * 100}%; width: {((s.pos - s.start) / item.total) * 100}%"></div>
               {/each}
             </div>
           </div>

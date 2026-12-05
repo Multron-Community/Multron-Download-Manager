@@ -102,7 +102,7 @@
     "message": "Objava na Redditu"
   },
   "Facebook_video": {
-    "message": "Facebook video"
+    "message": "Facebook videozapis"
   },
   "App_not_running": {
     "message": "Aplikacija ne radi"
@@ -171,7 +171,7 @@
     "message": "Preuzimanje"
   },
   "Video_format": {
-    "message": "Video format"
+    "message": "Format videozapisa"
   },
   "MP4_H_264_plays_everywhere": {
     "message": "MP4 (H.264, reproducira se svugdje)"

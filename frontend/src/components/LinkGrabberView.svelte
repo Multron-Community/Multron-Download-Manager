@@ -220,7 +220,7 @@
 
 <div class="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden bg-bg">
   <div class="px-4 pt-3 pb-2.5 border-b border-line flex items-center gap-2 flex-shrink-0">
-    <span class="text-[14px] font-semibold flex items-center gap-2 mr-2 whitespace-nowrap"><Icon name="link" size={15} />LinkGrabber</span>
+    <span class="text-[14px] font-semibold flex items-center gap-2 me-2 whitespace-nowrap"><Icon name="link" size={15} />LinkGrabber</span>
     <div class="flex-1 min-w-0 h-[30px] px-[9px] bg-panel border border-line rounded-[8px] flex items-center gap-[7px] focus-within:border-accent">
       <Icon name="search" size={12} class="text-muted flex-shrink-0" />
       <input class="w-full bg-transparent text-[12px] outline-none" placeholder={t('Search by file name…')} bind:value={search} />
@@ -256,7 +256,7 @@
   {/if}
 
   <div class="table-head grid {cols} px-3 h-[30px] items-center text-[11px] font-semibold text-dim border-b border-line flex-shrink-0">
-    <span></span><span>{t('Name')}</span><span class="text-right pr-3">{t('Size')}</span><span>{t('Hoster')}</span><span>{t('Found in')}</span><span>{t('Availability')}</span>
+    <span></span><span>{t('Name')}</span><span class="text-end pe-3">{t('Size')}</span><span>{t('Hoster')}</span><span>{t('Found in')}</span><span>{t('Availability')}</span>
   </div>
 
   <div class="flex-1 overflow-y-auto min-h-0">
@@ -265,13 +265,13 @@
       {@const allOn = p.links.every((l) => selected.has(l.id))}
       <div class="grid {cols} px-3 min-h-[32px] items-center text-[12.5px] border-b border-line/50 bg-panel/60 hover:bg-hover">
         <input type="checkbox" class="check" checked={allOn} onchange={(e) => selectPackage(p.links, e.currentTarget.checked)} />
-        <button type="button" class="flex items-center gap-2 min-w-0 text-left font-medium cursor-pointer" onclick={() => (collapsed = flip(collapsed, p.name))}>
+        <button type="button" class="flex items-center gap-2 min-w-0 text-start font-medium cursor-pointer" onclick={() => (collapsed = flip(collapsed, p.name))}>
           <Icon name={open ? 'chevronDown' : 'chevron'} size={11} class="text-muted flex-shrink-0" />
           <Icon name="folder" size={14} class="text-accent flex-shrink-0" />
           <span class="truncate" title={p.name}>{p.name}</span>
           <span class="text-dim text-[11px] flex-shrink-0">[{p.links.length}]</span>
         </button>
-        <span class="text-right pr-3 mono text-[11.5px]">{p.size ? bytes(p.size) : p.unknownSize ? t('Unknown') : '—'}</span>
+        <span class="text-end pe-3 mono text-[11.5px]">{p.size ? bytes(p.size) : p.unknownSize ? t('Unknown') : '—'}</span>
         <span class="text-[11.5px] text-muted truncate" title={p.hosts.join(', ')}>{p.hosts.join(', ')}</span>
         <span></span>
         <span class="text-[11.5px] flex items-center gap-1.5 {p.checking ? 'text-muted' : p.offline === p.links.length ? 'text-bad' : p.online === p.links.length ? 'text-ok' : 'text-warn'}">
@@ -283,12 +283,12 @@
           {@const type = fileType(l.name, l.url)}
           <div class="grid {cols} px-3 min-h-[28px] items-center text-[12px] border-b border-line/30 hover:bg-hover {selected.has(l.id) ? 'bg-accent/10' : ''}">
             <input type="checkbox" class="check" checked={selected.has(l.id)} onchange={() => (selected = flip(selected, l.id))} />
-            <span class="flex items-center gap-2 min-w-0 pl-7">
+            <span class="flex items-center gap-2 min-w-0 ps-7">
               <Icon name={TYPE_LABELS[type].icon} size={12} class="text-muted flex-shrink-0" />
               <span class="truncate" title={l.url}>{l.name}</span>
               {#if l.text && l.text !== l.name}<span class="text-[11px] text-dim truncate min-w-0" title={l.text}>— {l.text}</span>{/if}
             </span>
-            <span class="text-right pr-3 mono text-[11px] text-muted">{l.size != null ? bytes(l.size) : l.status === 'checking' ? '…' : type === 'page' ? '—' : t('Unknown')}</span>
+            <span class="text-end pe-3 mono text-[11px] text-muted">{l.size != null ? bytes(l.size) : l.status === 'checking' ? '…' : type === 'page' ? '—' : t('Unknown')}</span>
             <span class="text-[11px] text-muted truncate" title={l.host}>{l.host}</span>
             <span class="text-[11px] text-dim truncate">{l.tag ? t(tagLabel[l.tag] ?? 'Link') : t('Added')}</span>
             <span class="text-[11px] flex items-center gap-1.5 min-w-0 {statusTone[l.status]}" title={l.error ?? ''}>
@@ -358,7 +358,7 @@
             </div>
           {/if}
         </div>
-        <div class="space-y-0.5 border-l border-line/50 pl-5">
+        <div class="space-y-0.5 border-s border-line/50 ps-5">
           <div class="text-[10.5px] font-semibold text-dim uppercase tracking-wider pb-1">{t('Options')}</div>
           {@render switchRow(prefs.showOffline, t('Show offline links'), '', () => setPref('showOffline', !prefs.showOffline))}
           {@render switchRow(prefs.sameSite, t('Only files from the same site'), t('Hide links that point to other websites.'), () => setPref('sameSite', !prefs.sameSite))}

@@ -228,3 +228,5 @@ document.addEventListener('DOMContentLoaded', async () => {
     setTimeout(() => refreshStatus(true), 1500);
   });
 });
+
+MultronAppearance.watchDirection((rtl) => (document.documentElement.dir = rtl ? 'rtl' : 'ltr'));

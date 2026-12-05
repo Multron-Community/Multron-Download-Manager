@@ -9,10 +9,14 @@
   import type { Download } from '../types';
 
   let deleteFiles = $state(false);
+  let shredFiles = $state(false);
   let removeOpen = false;
   $effect(() => {
     const open = app.removeTargets.length > 0;
-    if (open && !removeOpen) deleteFiles = app.settings?.deleteFilesByDefault ?? false;
+    if (open && !removeOpen) {
+      deleteFiles = app.settings?.deleteFilesByDefault ?? false;
+      shredFiles = app.settings?.shredDownloads ?? false;
+    }
     removeOpen = open;
   });
 
@@ -35,9 +39,11 @@
     if (app.selectedId && ids.includes(app.selectedId)) app.selectedId = null;
     app.checked = app.checked.filter((id) => !ids.includes(id));
     const files = deleteFiles;
+    const shred = files && shredFiles;
     deleteFiles = false;
-    if (ids.length === 1) await app.run(() => api.remove(ids[0], files));
-    else await app.run(() => api.removeMany(ids, files));
+    shredFiles = false;
+    if (ids.length === 1) await app.run(() => api.remove(ids[0], files, shred));
+    else await app.run(() => api.removeMany(ids, files, shred));
   }
 
   async function answerPair(origin: string, allow: boolean) {
@@ -321,7 +327,7 @@
 {/if}
 
 {#if app.captchaPanel && app.captchas.length}
-  <div class="download-card fixed bottom-9 right-3 z-40 w-[min(380px,calc(100vw-24px))] rounded-[12px] border border-line bg-menu shadow-2xl overflow-hidden">
+  <div class="download-card fixed bottom-9 end-3 z-40 w-[min(380px,calc(100vw-24px))] rounded-[12px] border border-line bg-menu shadow-2xl overflow-hidden">
     <div class="px-4 py-2.5 flex items-center gap-2 border-b border-line">
       <Icon name="lock" size={14} class="text-warn" />
       <span class="text-[12.5px] font-semibold flex-1">{t('Sites that wait for you to solve a CAPTCHA')}</span>
@@ -371,16 +377,23 @@
       <label class="flex items-center gap-2 text-[12.5px]">
         <input type="checkbox" class="check" bind:checked={deleteFiles} />{t('Also delete the downloaded files')}
       </label>
+      <label class="flex items-start gap-2 text-[12.5px] ps-6 -mt-2 {deleteFiles ? '' : 'opacity-45 pointer-events-none'}">
+        <input type="checkbox" class="check mt-[2px]" disabled={!deleteFiles} bind:checked={shredFiles} />
+        <span class="flex flex-col gap-[1px]">
+          <span>{t('Shred them so they cannot be recovered')}</span>
+          <span class="text-[11px] text-muted leading-snug">{t('Overwrites the files before deleting them. Slower, and they do not go to the Recycle Bin.')}</span>
+        </span>
+      </label>
       <div class="flex justify-end gap-2">
         <button class="btn" onclick={() => (app.removeTargets = [])}>{t('Cancel')}</button>
-        <button class="btn btn-danger" onclick={confirmRemove}>{t('Remove')}</button>
+        <button class="btn btn-danger" onclick={confirmRemove}>{deleteFiles && shredFiles ? t('Remove and shred') : t('Remove')}</button>
       </div>
     </div>
   </div>
 {/if}
 
 {#if app.grabbed.length}
-  <div class="download-card fixed bottom-9 left-1/2 -translate-x-1/2 z-[70] w-[min(520px,calc(100vw-32px))] bg-raised border border-line rounded-[12px] shadow-2xl pl-3 pr-2 py-2 flex gap-3 items-center">
+  <div class="download-card fixed bottom-9 left-1/2 -translate-x-1/2 z-[70] w-[min(520px,calc(100vw-32px))] bg-raised border border-line rounded-[12px] shadow-2xl ps-3 pe-2 py-2 flex gap-3 items-center">
     <div class="w-[32px] h-[32px] rounded-full flex items-center justify-center flex-shrink-0 bg-accent/20 text-accent"><Icon name="link" size={15} /></div>
     <div class="min-w-0 flex-1">
       <div class="text-[12.5px] font-semibold">{t('Link grabber')} · <span class="text-accent">{app.grabbed.length === 1 ? t('1 link copied') : t('{count} links copied', { count: app.grabbed.length })}</span></div>
@@ -434,12 +447,12 @@
   </div>
 {/if}
 
-<div class="fixed bottom-9 right-4 z-[70] flex flex-col gap-2 w-[340px] pointer-events-none">
+<div class="fixed bottom-9 end-4 z-[70] flex flex-col gap-2 w-[340px] pointer-events-none">
   {#each app.notices as n (n.id)}
     {@const d = app.downloads.find((x) => x.id === n.downloadId)}
     {@const view = n.kind === 'scan' ? cloudView(n.result ?? '', n.detail) : null}
     {@const tone = view ? (view.tone === 'muted' ? 'warn' : view.tone) : n.kind === 'started' ? 'accent' : n.kind === 'finished' ? 'ok' : 'bad'}
-    <div class="pointer-events-auto bg-raised border-l-4 border border-line {tone === 'accent' ? '!border-l-accent' : tone === 'ok' ? '!border-l-ok' : tone === 'warn' ? '!border-l-warn' : '!border-l-bad'} rounded-[10px] shadow-2xl p-3 flex gap-3 items-start">
+    <div class="pointer-events-auto bg-raised border-s-4 border border-line {tone === 'accent' ? '!border-s-accent' : tone === 'ok' ? '!border-s-ok' : tone === 'warn' ? '!border-s-warn' : '!border-s-bad'} rounded-[10px] shadow-2xl p-3 flex gap-3 items-start">
       <div class="w-[34px] h-[34px] rounded-full flex items-center justify-center flex-shrink-0 {tone === 'accent' ? 'bg-accent/20 text-accent' : tone === 'ok' ? 'bg-ok/20 text-ok' : tone === 'warn' ? 'bg-warn/20 text-warn' : 'bg-bad/20 text-bad'}">
         <Icon name={view ? (view.icon === 'shield' ? 'shield' : 'alert') : n.kind === 'started' ? 'down' : n.kind === 'finished' ? 'check' : 'alert'} size={17} />
       </div>

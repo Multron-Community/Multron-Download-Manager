@@ -70,7 +70,7 @@
       <div class="rounded-[10px] border px-3 py-2 flex items-center gap-2 text-[12.5px] {sv.valid ? toneBox.ok : sv.tone === 'bad' ? toneBox.bad : toneBox.warn}">
         <Icon name={sv.valid ? 'shield' : 'alert'} size={14} class={sv.valid ? 'text-ok' : sv.tone === 'bad' ? 'text-bad' : 'text-warn'} />
         <span class="font-medium">{t('Digital signature')}</span>
-        <span class="ml-auto text-right truncate {sv.valid ? 'text-ok' : sv.tone === 'bad' ? 'text-bad' : 'text-warn'}">{sv.valid ? sv.text : t(sv.text)}</span>
+        <span class="ms-auto text-end truncate {sv.valid ? 'text-ok' : sv.tone === 'bad' ? 'text-bad' : 'text-warn'}">{sv.valid ? sv.text : t(sv.text)}</span>
       </div>
     {/if}
     {#if app.disguised(d)}
@@ -83,7 +83,7 @@
       <div class="rounded-[10px] border px-3 py-2 flex items-center gap-2 text-[12.5px] {toneBox[result.tone]}">
         <Icon name={result.icon} size={14} class={toneText[result.tone]} />
         <span class="font-medium">Multron Cloud</span>
-        <span class="ml-auto {toneText[result.tone]}">{result.text}</span>
+        <span class="ms-auto {toneText[result.tone]}">{result.text}</span>
       </div>
       {#if result.reason}
         <div class="text-[11.5px] text-muted px-1 select-text leading-relaxed">{result.reason}</div>
@@ -92,13 +92,13 @@
         <div class="rounded-[10px] border px-3 py-2 flex items-center gap-2 text-[12.5px] {toneBox.bad}">
           <Icon name="alert" size={14} class="text-bad" />
           <span class="font-medium">{t('Antivirus')}</span>
-          <span class="ml-auto text-bad">{t('Blocked by your antivirus')}</span>
+          <span class="ms-auto text-bad">{t('Blocked by your antivirus')}</span>
         </div>
       {:else if d.scanState === 'marked'}
         <div class="rounded-[10px] border px-3 py-2 flex items-center gap-2 text-[12.5px] {toneBox.ok}">
           <Icon name="shield" size={14} class="text-ok" />
           <span class="font-medium">{shield}</span>
-          <span class="ml-auto text-ok text-right">{t('Checks the file when it starts')}</span>
+          <span class="ms-auto text-ok text-end">{t('Checks the file when it starts')}</span>
         </div>
       {/if}
     </div>
@@ -107,7 +107,7 @@
     {#if ['', 'skipped', 'error', 'partial'].includes(d.cloudState) && app.settings?.cloudScanButton !== false}
       <button class="btn" onclick={onScanFirst}><Icon name="shield" size={13} />{t('Scan first')}</button>
     {/if}
-    <div class="flex gap-2 ml-auto">
+    <div class="flex gap-2 ms-auto">
       <button class="btn" onclick={onCancel}>{t('Cancel')}</button>
       <button class="btn {danger ? 'btn-danger' : 'btn-accent'}" onclick={onConfirm}>{danger ? (program ? t('Start anyway') : t('Open anyway')) : program ? t('Start') : t('Open')}</button>
     </div>

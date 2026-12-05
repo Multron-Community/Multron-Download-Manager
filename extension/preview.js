@@ -229,3 +229,5 @@ if (!id) {
       done();
     });
 }
+
+MultronAppearance.watchDirection((rtl) => (document.documentElement.dir = rtl ? 'rtl' : 'ltr'));

@@ -197,12 +197,12 @@
     {:else}
     <div
       role="presentation"
-      class="relative bg-raised hover:bg-hover pl-4 pr-3 py-3 flex gap-3 items-start cursor-pointer transition-colors"
+      class="relative bg-raised hover:bg-hover ps-4 pe-3 py-3 flex gap-3 items-start cursor-pointer transition-colors"
       onmouseenter={() => hold(n, true)}
       onmouseleave={() => hold(n, false)}
       onclick={() => show(n)}
     >
-      <div class="absolute left-0 top-0 bottom-0 w-[4px] {n.tone === 'accent' ? 'bg-accent' : n.tone === 'ok' ? 'bg-ok' : n.tone === 'warn' ? 'bg-warn' : 'bg-bad'}"></div>
+      <div class="absolute start-0 top-0 bottom-0 w-[4px] {n.tone === 'accent' ? 'bg-accent' : n.tone === 'ok' ? 'bg-ok' : n.tone === 'warn' ? 'bg-warn' : 'bg-bad'}"></div>
       <div class="w-[34px] h-[34px] rounded-full flex items-center justify-center flex-shrink-0 {n.tone === 'accent' ? 'bg-accent/20 text-accent' : n.tone === 'ok' ? 'bg-ok/20 text-ok' : n.tone === 'warn' ? 'bg-warn/20 text-warn' : 'bg-bad/20 text-bad'}">
         <Icon name={icon[n.kind] ?? 'info'} size={17} />
       </div>

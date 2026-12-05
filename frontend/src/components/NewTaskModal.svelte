@@ -34,6 +34,8 @@
   let speedLimit = $state(0);
   let sha256 = $state('');
   let shaSource = $state<string | null>(null);
+  let autoName = '';
+  let autoSha = '';
   let startPaused = $state(false);
   let mirrorsText = $state('');
   let tagsText = $state('');
@@ -120,6 +122,8 @@
     speedLimit = 0;
     sha256 = p?.sha256 ?? '';
     shaSource = null;
+    autoName = filename;
+    autoSha = sha256;
     startPaused = false;
     mirrorsText = '';
     tagsText = '';
@@ -152,6 +156,13 @@
   }
 
   function onUrlInput() {
+    if (filename === autoName) filename = '';
+    if (sha256 === autoSha) {
+      sha256 = '';
+      shaSource = null;
+    }
+    autoName = '';
+    autoSha = '';
     const m = detectMode(url);
     if (m !== mode && !torrentFile) mode = m;
     browsing = false;
@@ -168,9 +179,9 @@
       const p = await api.probeUrl(u, extra.referrer, extra.cookies);
       if (url.trim() !== u) return;
       probe = p;
-      if (p.filename && !filename) filename = p.filename;
+      if (p.filename && !filename) filename = autoName = p.filename;
       if (p.sha256 && !sha256) {
-        sha256 = p.sha256;
+        sha256 = autoSha = p.sha256;
         shaSource = p.sha256Source;
       }
       if (p.kind === 'media' && mode === 'link') {
@@ -594,8 +605,8 @@
           <div class="grid grid-cols-2 gap-3">
             {#if mode !== 'torrent'}
               <div class="space-y-1.5">
-                <label for="th" class="label">{t('Connections')} (1–64)</label>
-                <input id="th" type="number" min="1" max="64" class="field" bind:value={threads} />
+                <label for="th" class="label">{t('Connections')} (1–100)</label>
+                <input id="th" type="number" min="1" max="100" class="field" bind:value={threads} />
               </div>
             {/if}
             <div class="space-y-1.5">

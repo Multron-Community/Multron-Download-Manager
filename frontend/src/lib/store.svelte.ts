@@ -80,8 +80,8 @@ class AppState {
   downloads = $state<Download[]>([]);
   settings = $state<Settings | null>(null);
   stats = $state<GlobalStats>({ downloadSpeed: 0, uploadSpeed: 0, active: 0, queued: 0, torrent: null, altSpeed: false });
-  speedHistory = $state<number[]>([]);
-  uploadHistory = $state<number[]>([]);
+  speedHistory = $state.raw<number[]>([]);
+  uploadHistory = $state.raw<number[]>([]);
 
   statusFilter = $state<StatusFilter>('all');
   kindFilter = $state<KindFilter>('all');
@@ -101,6 +101,7 @@ class AppState {
   pairOrigins = $state<string[]>([]);
   extensionSetupOpen = $state(false);
   extensionSetupBrowser = $state<string | null>(null);
+  extensionSetupAll = $state(false);
   batch = $state<PageBatch | null>(null);
   categoryLanguage = $state<CategoryLanguage | null>(null);
   grabbed = $state<string[]>([]);
@@ -175,20 +176,33 @@ class AppState {
   mandatoryUpdate = $state<MandatoryUpdate | null>(null);
   updateBusy = $state(false);
   disk = $state<{ free: number; total: number } | null>(null);
-  itemSpeeds = $state<Record<string, { down: number[]; up: number[] }>>({});
+  itemSpeeds = $state.raw<Record<string, { down: number[]; up: number[] }>>({});
   logs = $state<Record<string, string[]>>({});
   itemDrag = $state<{ ids: string[]; label: string; x: number; y: number; over: string | null } | null>(null);
 
   private toastSeq = 0;
 
+  private extCategory = $derived.by(() => {
+    const map = new Map<string, CategoryFilter>();
+    for (const c of this.settings?.customCategories ?? []) {
+      for (const ext of c.extensions) if (!map.has(ext)) map.set(ext, `custom:${c.name}`);
+    }
+    return map;
+  });
+  private choices = $derived.by(() => this.buildChoices());
+  private choiceIds = $derived(new Set<string>(this.choices.map((c) => c.id)));
+
   autoCategoryOf(d: Download): CategoryFilter {
     const dot = d.name.lastIndexOf('.');
     const ext = dot > 0 ? d.name.slice(dot + 1).toLowerCase() : '';
-    const custom = ext ? this.settings?.customCategories.find((c) => c.extensions.includes(ext)) : undefined;
-    return custom ? `custom:${custom.name}` : d.category;
+    return (ext && this.extCategory.get(ext)) || d.category;
   }
 
   categoryChoices(): { id: CategoryFilter; label: string }[] {
+    return this.choices;
+  }
+
+  private buildChoices(): { id: CategoryFilter; label: string }[] {
     const builtIn: [CategoryFilter, string][] = [
       ['video', 'Video'],
       ['music', 'Music'],
@@ -210,7 +224,7 @@ class AppState {
 
   categoryOf(d: Download): CategoryFilter {
     const chosen = d.categoryOverride;
-    if (chosen && this.categoryChoices().some((c) => c.id === chosen)) return chosen as CategoryFilter;
+    if (chosen && this.choiceIds.has(chosen)) return chosen as CategoryFilter;
     return this.autoCategoryOf(d);
   }
 
@@ -298,12 +312,35 @@ class AppState {
   }
 
   async init() {
-    const boot = await api.bootstrap();
+    let early: (() => void)[] | null = [];
+    const inOrder =
+      <T>(apply: (payload: T) => void) =>
+      (e: { payload: T }) =>
+        early ? early.push(() => apply(e.payload)) : apply(e.payload);
+    await listen<Download[]>(
+      'downloads://changed',
+      inOrder((list) => {
+        this.trackChanges(this.downloads, list, true);
+        this.downloads = list;
+      })
+    );
+    await listen<Download[]>(
+      'downloads://patch',
+      inOrder((items) => this.applyPatch(items))
+    );
+    const boot = await api.bootstrap().catch((e) => {
+      early = null;
+      throw e;
+    });
     this.version = boot.version;
     this.platform = boot.platform;
     this.dataDir = boot.dataDir;
     this.downloads = boot.downloads;
     this.settings = boot.settings;
+    for (const d of boot.downloads) this.log(d.id, 'Loaded (' + d.status + ')');
+    const missed = early ?? [];
+    early = null;
+    for (const apply of missed) apply();
     await setLanguage(boot.settings.language);
     if (boot.settings.privacyForgetLinkgrabber) {
       try {
@@ -318,12 +355,7 @@ class AppState {
       .appearanceSupport()
       .then((s) => (this.materials = s.materials))
       .catch(() => {});
-    for (const d of boot.downloads) this.log(d.id, 'Loaded (' + d.status + ')');
 
-    await listen<Download[]>('downloads://changed', (e) => {
-      this.trackChanges(this.downloads, e.payload);
-      this.downloads = e.payload;
-    });
     await listen<GlobalStats>('stats://global', (e) => {
       this.stats = e.payload;
       this.speedHistory = [...this.speedHistory.slice(-119), e.payload.downloadSpeed];
@@ -387,14 +419,36 @@ class AppState {
     this.logs[id] = [...list.slice(-199), '[' + stamp + '] ' + line];
   }
 
-  private trackChanges(prev: Download[], next: Download[]) {
+  private applyPatch(items: Download[]) {
+    const byId = new Map(this.downloads.map((d) => [d.id, d]));
+    this.trackChanges(
+      items.map((p) => byId.get(p.id)).filter((d): d is Download => !!d),
+      items
+    );
+    for (const p of items) {
+      const d = byId.get(p.id) as Record<string, unknown> | undefined;
+      if (!d) continue;
+      for (const k of Object.keys(d)) if (!(k in p)) delete d[k];
+      Object.assign(d, p);
+    }
+  }
+
+  private trackChanges(prev: Download[], next: Download[], whole = false) {
     const old = new Map(prev.map((d) => [d.id, d]));
+    const speeds: Record<string, { down: number[]; up: number[] }> = whole ? {} : { ...this.itemSpeeds };
+    if (whole) {
+      const kept = new Set(next.map((d) => d.id));
+      for (const id of Object.keys(this.logs)) if (!kept.has(id)) delete this.logs[id];
+    }
     for (const d of next) {
       const s = this.itemSpeeds[d.id] ?? { down: [], up: [] };
-      this.itemSpeeds[d.id] = {
+      speeds[d.id] = {
         down: [...s.down.slice(-119), d.speed],
         up: [...s.up.slice(-119), d.uploadSpeed]
       };
+    }
+    this.itemSpeeds = speeds;
+    for (const d of next) {
       const o = old.get(d.id);
       if (!o) {
         if (this.settings?.downloadNotices !== false) this.notice('started', d);
@@ -479,6 +533,10 @@ class AppState {
       }
       else if (p.type === 'categoryLanguage') this.categoryLanguage = { from: p.from, to: p.to, folders: p.folders };
       else if (p.type === 'openTorrent') this.openAdd({ url: '', kind: 'torrent' }, p.path);
+      else if (p.type === 'setupExtensions') {
+        this.extensionSetupAll = true;
+        this.extensionSetupOpen = true;
+      }
       else if (p.type === 'pair' && !this.pairOrigins.includes(p.origin)) {
         this.pairOrigins = [...this.pairOrigins, p.origin];
       }

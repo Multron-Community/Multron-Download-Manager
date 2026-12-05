@@ -26,9 +26,21 @@ const ownDownloads = new Set();
 let launching = null;
 let pingCache = { at: 0, value: null };
 
+// read from storage once and kept until one of these settings changes
+let settingsCache = null;
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && Object.keys(changes).some((k) => k in DEFAULTS)) settingsCache = null;
+});
+
 async function settings() {
-  const stored = await chrome.storage.local.get(DEFAULTS);
-  return { ...DEFAULTS, ...stored };
+  settingsCache ??= chrome.storage.local.get(DEFAULTS).then(
+    (stored) => ({ ...DEFAULTS, ...stored }),
+    (e) => {
+      settingsCache = null;
+      throw e;
+    }
+  );
+  return { ...(await settingsCache) };
 }
 
 function hostOf(url) {
@@ -67,8 +79,31 @@ async function call(path, body, timeoutMs = 4000) {
   }
 }
 
+// pages opening at the same time share one request to the app
+let pingRunning = null;
+let pingSeq = 0;
+let lastPingText = '';
+
 async function ping(force = false) {
   if (!force && Date.now() - pingCache.at < 4000) return pingCache.value;
+  if (!pingRunning) {
+    const run = askApp().finally(() => {
+      if (pingRunning === run) pingRunning = null;
+    });
+    pingRunning = run;
+  }
+  return pingRunning;
+}
+
+// after pairing or a change of port, a request that is already on its way may carry the old answer
+function forgetPing() {
+  settingsCache = null;
+  pingRunning = null;
+  pingCache.at = 0;
+}
+
+async function askApp() {
+  const seq = ++pingSeq;
   let value = null;
   try {
     const r = await call('ping', {}, 1500);
@@ -76,13 +111,19 @@ async function ping(force = false) {
   } catch {
     value = null;
   }
+  // a newer request was started meanwhile: its answer is the one to keep
+  if (seq !== pingSeq) return value;
   pingCache = { at: Date.now(), value };
   if (value?.uninstall) {
     removeSelf();
     return null;
   }
-  updateBadge(value);
   if (value && !value.paired) autoPair();
+  // the same answer as last time: badge, stored options, language and theme are already in sync
+  const text = JSON.stringify(value);
+  if (text === lastPingText) return value;
+  lastPingText = text;
+  updateBadge(value);
   if (value?.version) reloadIfUpdated(value.version);
   if (value?.extensionBuild) reloadIfRebuilt(value.extensionBuild);
   if (typeof value?.fullscreenButton === 'boolean') syncFullscreenButton(value.fullscreenButton);
@@ -285,7 +326,7 @@ function tr(text, ...subs) {
   return out || fill(text, subs);
 }
 
-const LOCALE_DIRS = { en: 'en', de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', ru: 'ru', tr: 'tr', 'pt-br': 'pt_BR', 'zh-cn': 'zh_CN', 'zh-tw': 'zh_TW', pl: 'pl', nl: 'nl', uk: 'uk', cs: 'cs', sv: 'sv', ro: 'ro', hu: 'hu', el: 'el', id: 'id', vi: 'vi', th: 'th', hi: 'hi', bn: 'bn', ms: 'ms', da: 'da', fi: 'fi', nb: 'no', bg: 'bg', sk: 'sk', hr: 'hr', sr: 'sr', lt: 'lt', ca: 'ca' };
+const LOCALE_DIRS = { en: 'en', de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', ru: 'ru', tr: 'tr', 'pt-br': 'pt_BR', 'zh-cn': 'zh_CN', 'zh-tw': 'zh_TW', pl: 'pl', nl: 'nl', uk: 'uk', cs: 'cs', sv: 'sv', ro: 'ro', hu: 'hu', el: 'el', id: 'id', vi: 'vi', th: 'th', hi: 'hi', bn: 'bn', ms: 'ms', da: 'da', fi: 'fi', nb: 'no', bg: 'bg', sk: 'sk', hr: 'hr', sr: 'sr', lt: 'lt', ca: 'ca', fa: 'fa' };
 
 chrome.storage.local.get({ uiMessages: null }).then(({ uiMessages: m }) => {
   if (m && typeof m === 'object') uiMessages = m;
@@ -375,7 +416,7 @@ async function send(req) {
   }
   if (r.status === 401) {
     notify(tr('Approve this browser in the Multron Download Manager window, then try again.'), tr('Multron Download Manager: connection request'));
-    pingCache.at = 0;
+    forgetPing();
     return false;
   }
   if (r.ok && r.data?.browser) return 'browser';
@@ -678,7 +719,9 @@ async function pollJobs() {
 }
 
 function syncBrowserJobs(value) {
-  jobsWanted = !!value?.browserJobs && !!value?.paired;
+  const wanted = !!value?.browserJobs && !!value?.paired;
+  if (wanted === jobsWanted && (!wanted || jobsPolling)) return;
+  jobsWanted = wanted;
   if (jobsWanted) {
     chrome.alarms?.create('multron-jobs', { periodInMinutes: 1 });
     pollJobs();
@@ -834,7 +877,16 @@ function header(headers, name) {
   return headers?.find((h) => h.name.toLowerCase() === name)?.value || '';
 }
 
+// a quick look at the type and the address before anything is parsed: most requests are not media
+const MEDIA_HINT = /\.(m3u8|mpd|mp4|m4v|webm|mkv|mov|flv|m4a|mp3|ogg|oga|opus|wav|flac)([?#]|$)/i;
+
+function maybeMedia(d) {
+  const type = header(d.responseHeaders, 'content-type').split(';')[0].trim().toLowerCase();
+  return MANIFEST_TYPES.test(type) || type === 'application/dash+xml' || /^(video|audio)\//.test(type) || MEDIA_HINT.test(d.url);
+}
+
 function streamOf(d) {
+  if (!maybeMedia(d)) return null;
   let u;
   try {
     u = new URL(d.url);
@@ -918,12 +970,13 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         reply(sender?.tab?.id != null ? streams.get(sender.tab.id) || [] : []);
         break;
       case 'ping':
+        if (msg.force) forgetPing();
         reply(await ping(!!msg.force));
         break;
       case 'pair': {
         try {
           const r = await call('pair', {}, 4000);
-          pingCache.at = 0;
+          forgetPing();
           reply(r.data ?? { paired: false });
         } catch {
           reply(null);

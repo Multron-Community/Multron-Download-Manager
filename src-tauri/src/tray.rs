@@ -144,6 +144,11 @@ fn build_frames(app: &AppHandle, accent: &str) -> Frames {
     }
 }
 
+fn wake() -> &'static tokio::sync::Notify {
+    static WAKE: std::sync::OnceLock<tokio::sync::Notify> = std::sync::OnceLock::new();
+    WAKE.get_or_init(tokio::sync::Notify::new)
+}
+
 pub fn start_animation(app: &AppHandle) {
     use std::sync::atomic::Ordering;
     use tauri::image::Image;
@@ -164,6 +169,8 @@ pub fn start_animation(app: &AppHandle) {
                         let _ = t.set_icon(Some(icon.clone()));
                     }
                 }
+                wake().notified().await;
+                tick.reset();
                 continue;
             }
             let accent = app
@@ -171,9 +178,9 @@ pub fn start_animation(app: &AppHandle) {
                 .map(|m| {
                     let s = m.settings();
                     if s.accent_color == "custom" {
-                        s.accent_custom
+                        s.accent_custom.clone()
                     } else {
-                        s.accent_color
+                        s.accent_color.clone()
                     }
                 })
                 .unwrap_or_default();
@@ -195,10 +202,11 @@ pub fn start_animation(app: &AppHandle) {
 }
 
 pub fn set_progress(app: &AppHandle, progress: OverallProgress) {
-    BUSY.store(
-        !matches!(progress, OverallProgress::Idle),
-        std::sync::atomic::Ordering::Relaxed,
-    );
+    let busy = !matches!(progress, OverallProgress::Idle);
+    BUSY.store(busy, std::sync::atomic::Ordering::Relaxed);
+    if busy {
+        wake().notify_one();
+    }
     use std::sync::Mutex;
     use tauri::window::{ProgressBarState, ProgressBarStatus};
     static LAST: Mutex<Option<(u8, u64)>> = Mutex::new(None);
@@ -251,6 +259,11 @@ pub fn set_tooltip(app: &AppHandle, stats: &GlobalStats) {
                 stats.active
             )
         };
-        let _ = tray.set_tooltip(Some(text));
+        static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if *last != text {
+            let _ = tray.set_tooltip(Some(text.as_str()));
+            *last = text;
+        }
     }
 }

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Multron Remote</title>
+<style>
+:root { --bg:#0f1318; --panel:#161c23; --line:#252e38; --text:#e8edf2; --muted:#8a96a3; --accent:#4fc3d1; --accent2:#2aa9b8; --ok:#4cc38a; --bad:#ef6b6b; --warn:#e6b450; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+button,input,textarea,select { font:inherit; color:inherit; }
+.hidden { display:none !important; }
+.wrap { max-width:980px; margin:0 auto; padding:14px 14px 90px; }
+header { position:sticky; top:0; z-index:5; background:rgba(15,19,24,.92); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+.bar { max-width:980px; margin:0 auto; padding:10px 14px; display:flex; align-items:center; gap:12px; }
+.logo { width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:grid; place-items:center; font-weight:800; color:#06262b; }
+.title { font-weight:650; }
+.sub { color:var(--muted); font-size:12px; }
+.grow { flex:1; }
+.btn { border:1px solid var(--line); background:var(--panel); border-radius:10px; padding:8px 12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.btn:hover { border-color:#3a4652; }
+.btn:disabled { opacity:.5; cursor:default; }
+.btn.primary { background:var(--accent2); border-color:var(--accent2); color:#fff; font-weight:600; }
+.btn.danger:hover { border-color:var(--bad); color:var(--bad); }
+.btn.small { padding:5px 9px; font-size:12.5px; border-radius:8px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0; }
+.stat .v { font-size:20px; font-weight:650; font-variant-numeric:tabular-nums; }
+.stat .k { color:var(--muted); font-size:12px; }
+textarea,input[type=password],input[type=number],input[type=search] { width:100%; background:#0c1014; border:1px solid var(--line); border-radius:10px; padding:10px 12px; outline:none; }
+textarea:focus,input:focus { border-color:var(--accent2); }
+textarea { min-height:74px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.tabs { display:flex; gap:6px; overflow-x:auto; margin:16px 0 10px; padding-bottom:2px; }
+.tab { white-space:nowrap; border:1px solid var(--line); background:transparent; border-radius:999px; padding:6px 12px; cursor:pointer; color:var(--muted); }
+.tab.on { background:rgba(79,195,209,.14); border-color:rgba(79,195,209,.5); color:var(--text); }
+.tab b { font-weight:600; margin-left:4px; color:var(--muted); }
+.list { display:flex; flex-direction:column; gap:8px; }
+.item { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:11px 12px; display:grid; grid-template-columns:22px minmax(0,1fr) auto; gap:10px; align-items:center; }
+.item.sel { border-color:rgba(79,195,209,.6); }
+.name { font-weight:560; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.meta { color:var(--muted); font-size:12px; display:flex; gap:10px; flex-wrap:wrap; margin-top:2px; font-variant-numeric:tabular-nums; }
+.prog { height:5px; border-radius:99px; background:#0c1014; overflow:hidden; margin-top:7px; }
+.prog i { display:block; height:100%; background:linear-gradient(90deg,var(--accent2),var(--accent)); border-radius:99px; transition:width .4s; }
+.st-completed .prog i { background:var(--ok); }
+.st-failed .prog i { background:var(--bad); }
+.st-paused .prog i { background:#5d6b78; }
+.badge { font-size:11px; border-radius:6px; padding:1px 6px; border:1px solid var(--line); }
+.b-active { color:var(--accent); border-color:rgba(79,195,209,.4); }
+.b-completed { color:var(--ok); border-color:rgba(76,195,138,.4); }
+.b-failed { color:var(--bad); border-color:rgba(239,107,107,.4); }
+.b-queued { color:var(--warn); border-color:rgba(230,180,80,.4); }
+.acts { display:flex; gap:6px; }
+.empty { text-align:center; color:var(--muted); padding:40px 10px; }
+.err { color:var(--bad); font-size:12.5px; margin-top:8px; min-height:1em; }
+.login { max-width:380px; margin:12vh auto 0; }
+.login h1 { font-size:20px; margin:14px 0 4px; }
+.selbar { position:fixed; left:0; right:0; bottom:0; background:rgba(22,28,35,.97); border-top:1px solid var(--line); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); }
+.selbar .row { max-width:980px; margin:0 auto; }
+.toast { position:fixed; left:50%; bottom:80px; transform:translateX(-50%); background:#222b35; border:1px solid var(--line); padding:9px 14px; border-radius:10px; font-size:13px; z-index:20; max-width:92vw; }
+input[type=checkbox] { width:17px; height:17px; accent-color:var(--accent2); }
+@media (max-width:640px) {
+  .stats { grid-template-columns:repeat(2,1fr); }
+  .item { grid-template-columns:22px minmax(0,1fr); }
+  .acts { grid-column:2; }
+  .hide-sm { display:none; }
+}
+</style>
+</head>
+<body>
+<section id="login" class="wrap hidden">
+  <div class="login card">
+    <div class="logo">M</div>
+    <h1>Multron Remote</h1>
+    <p class="sub">Control the downloads of Multron Download Manager from this device. Enter the password set in Multron under Settings → Remote control.</p>
+    <form id="loginForm">
+      <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+      <div class="row" style="margin-top:10px"><button class="btn primary" type="submit">Log in</button></div>
+      <div id="loginError" class="err"></div>
+    </form>
+  </div>
+</section>
+
+<section id="app" class="hidden">
+  <header>
+    <div class="bar">
+      <div class="logo">M</div>
+      <div class="grow"><div class="title">Multron Remote</div><div class="sub" id="version"></div></div>
+      <button class="btn small" id="pauseAll" title="Pause all">Pause all</button>
+      <button class="btn small" id="resumeAll" title="Resume all">Resume all</button>
+      <button class="btn small" id="logout">Log out</button>
+    </div>
+  </header>
+  <div class="wrap">
+    <div class="stats">
+      <div class="card stat"><div class="v" id="sSpeed">0 KB/s</div><div class="k">Download speed</div></div>
+      <div class="card stat"><div class="v" id="sActive">0</div><div class="k">Downloading</div></div>
+      <div class="card stat"><div class="v" id="sQueued">0</div><div class="k">Waiting</div></div>
+      <div class="card stat">
+        <div class="row" style="flex-wrap:nowrap"><input id="limit" type="number" min="0" step="100" style="padding:6px 8px"><button class="btn small" id="setLimit">Set</button></div>
+        <div class="k">Speed limit, KB/s (0 = none)</div>
+      </div>
+    </div>
+
+    <div class="card" id="addCard">
+      <div class="title" style="margin-bottom:8px">Add downloads</div>
+      <textarea id="links" placeholder="Paste links here, one per line (http, https or magnet)"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn primary" id="addBtn">Add</button>
+        <label class="row sub" style="gap:6px"><input type="checkbox" id="addPaused"> Add paused</label>
+      </div>
+      <div id="addMsg" class="err"></div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+    <input id="search" type="search" placeholder="Search by name or site" style="margin-bottom:10px">
+    <div class="list" id="list"></div>
+  </div>
+  <div class="selbar hidden" id="selbar">
+    <div class="row">
+      <span id="selCount" class="grow"></span>
+      <button class="btn small" data-bulk="pause">Pause</button>
+      <button class="btn small" data-bulk="resume">Resume</button>
+      <button class="btn small danger" data-bulk="remove">Remove</button>
+      <button class="btn small danger" data-bulk="delete">Delete files</button>
+      <button class="btn small" id="selClear">Cancel</button>
+    </div>
+  </div>
+</section>
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>

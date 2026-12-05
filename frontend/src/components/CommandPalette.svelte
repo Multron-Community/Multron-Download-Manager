@@ -182,7 +182,7 @@
       </div>
       <div class="max-h-[52vh] overflow-y-auto py-1.5">
         {#each results as r, i (r.id)}
-          <button type="button" class="w-full px-4 h-[36px] flex items-center gap-3 text-left text-[12.5px] {i === index ? 'bg-accent/15 text-white' : 'text-muted hover:bg-hover'}" onmouseenter={() => (index = i)} onclick={() => choose(r)}>
+          <button type="button" class="w-full px-4 h-[36px] flex items-center gap-3 text-start text-[12.5px] {i === index ? 'bg-accent/15 text-white' : 'text-muted hover:bg-hover'}" onmouseenter={() => (index = i)} onclick={() => choose(r)}>
             <Icon name={r.icon} size={14} class={i === index ? 'text-accent' : ''} />
             <span class="flex-1 truncate">{r.label}</span>
             {#if r.hint}<span class="text-[11px] text-dim">{r.hint}</span>{/if}

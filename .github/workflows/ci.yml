@@ -63,6 +63,9 @@ jobs:
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
       - name: Tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Custom DNS test (Linux)
+        if: startsWith(matrix.os, 'ubuntu')
+        run: cargo test --manifest-path src-tauri/Cargo.toml net_resolves_through_public_dns -- --ignored --nocapture
 
   extension:
     name: Browser extension

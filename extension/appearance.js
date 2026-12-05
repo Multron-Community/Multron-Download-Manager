@@ -79,5 +79,16 @@
     lightQuery()?.addEventListener?.('change', run);
   }
 
-  globalThis.MultronAppearance = { PRESETS, DEFAULTS, HEX, resolve, watch };
+  // languages written right to left; the popup and the player window are mirrored for them
+  const RTL = ['fa', 'ar', 'he', 'ur', 'ps', 'ckb', 'yi'];
+  function watchDirection(apply) {
+    // uiLang is the app's language (such as 'fa@1.1.0'); without the app, the browser's language decides
+    const run = (uiLang) => apply(RTL.includes(String(uiLang || chrome.i18n?.getUILanguage?.() || '').split('@')[0].toLowerCase().split(/[-_]/)[0]));
+    chrome.storage.local.get({ uiLang: '' }).then(({ uiLang }) => run(uiLang)).catch(() => run(''));
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.uiLang) run(changes.uiLang.newValue);
+    });
+  }
+
+  globalThis.MultronAppearance = { PRESETS, DEFAULTS, HEX, resolve, watch, watchDirection };
 })();

@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_THREADS: u32 = 8;
-pub const MAX_THREADS: u32 = 64;
+pub const MAX_THREADS: u32 = 100;
 pub const DEFAULT_BRIDGE_PORT: u16 = 6801;
 pub const DEFAULT_USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
@@ -33,6 +33,8 @@ pub struct Settings {
     pub sidebar_shortcuts: String,
     pub rounded_corners: bool,
     pub delete_files_by_default: bool,
+    pub shred_downloads: bool,
+    pub shred_passes: u32,
     pub clipboard_monitor: bool,
     pub transparency: bool,
     pub backdrop_material: String,
@@ -59,6 +61,9 @@ pub struct Settings {
     pub max_concurrent: u32,
     pub sequential: bool,
     pub speed_limit: u64,
+    pub full_speed_when_away: bool,
+    pub pause_on_battery: bool,
+    pub away_minutes: u32,
     pub retries: u32,
     pub user_agent: String,
 
@@ -78,11 +83,35 @@ pub struct Settings {
     pub media_quality: String,
     pub media_available_qualities: bool,
     pub media_preload_sizes: bool,
+    pub media_reuse_info: bool,
+    pub replace_slow_connections: bool,
+    pub spread_connections: bool,
+    pub auto_connections: bool,
+    pub fast_start_big_files: bool,
+    pub fast_start_min_mb: u32,
+    pub quick_small_files: bool,
     pub click_n_load: bool,
     pub click_n_load_known_only: bool,
     pub tor_enabled: bool,
     pub tor_proxy: String,
     pub tor_block_torrents: bool,
+    pub proxy_mode: String,
+    pub proxy_type: String,
+    pub proxy_host: String,
+    pub proxy_port: u16,
+    pub proxy_user: String,
+    pub proxy_password: String,
+    pub proxy_bypass: String,
+    pub dns_mode: String,
+    pub dns_provider: String,
+    pub dns_custom: Vec<DnsEntry>,
+    pub bind_address: String,
+    pub remote_enabled: bool,
+    pub remote_port: u16,
+    pub remote_password: String,
+    pub remote_lan: bool,
+    pub remote_allow_add: bool,
+    pub remote_allow_delete: bool,
     pub privacy_no_referrer: bool,
     pub privacy_clear_finished_on_exit: bool,
     pub privacy_clear_cookies_on_exit: bool,
@@ -103,6 +132,7 @@ pub struct Settings {
     pub scheduler_scope: String,
     pub site_logins: Vec<SiteLogin>,
     pub site_limits: Vec<SiteLimit>,
+    pub server_exceptions: Vec<ServerException>,
     pub file_rules: Vec<FileRule>,
     pub history_enabled: bool,
     pub history_warn: bool,
@@ -144,6 +174,7 @@ pub struct Settings {
     pub auto_extract: bool,
     pub extract_subfolder: bool,
     pub extract_delete_archives: bool,
+    pub archive_after_extract: String,
     pub extract_passwords: Vec<String>,
     pub extract_ask_password: bool,
     pub https_only: bool,
@@ -267,6 +298,8 @@ impl Default for Settings {
             sidebar_shortcuts: "list".into(),
             rounded_corners: true,
             delete_files_by_default: false,
+            shred_downloads: false,
+            shred_passes: 0,
             clipboard_monitor: false,
             transparency: true,
             backdrop_material: "auto".into(),
@@ -293,6 +326,9 @@ impl Default for Settings {
             max_concurrent: 4,
             sequential: false,
             speed_limit: 0,
+            full_speed_when_away: false,
+            pause_on_battery: false,
+            away_minutes: 5,
             retries: 6,
             user_agent: DEFAULT_USER_AGENT.into(),
 
@@ -312,11 +348,35 @@ impl Default for Settings {
             media_quality: "best".into(),
             media_available_qualities: true,
             media_preload_sizes: true,
+            media_reuse_info: true,
+            replace_slow_connections: true,
+            spread_connections: true,
+            auto_connections: true,
+            fast_start_big_files: true,
+            fast_start_min_mb: 32,
+            quick_small_files: true,
             click_n_load: true,
             click_n_load_known_only: false,
             tor_enabled: false,
             tor_proxy: crate::tor::DEFAULT_PROXY.into(),
             tor_block_torrents: true,
+            proxy_mode: "off".into(),
+            proxy_type: "http".into(),
+            proxy_host: String::new(),
+            proxy_port: 8080,
+            proxy_user: String::new(),
+            proxy_password: String::new(),
+            proxy_bypass: "localhost, 127.0.0.1, ::1".into(),
+            dns_mode: "system".into(),
+            bind_address: String::new(),
+            dns_provider: "cloudflare".into(),
+            dns_custom: Vec::new(),
+            remote_enabled: false,
+            remote_port: 6810,
+            remote_password: String::new(),
+            remote_lan: false,
+            remote_allow_add: true,
+            remote_allow_delete: false,
             privacy_no_referrer: false,
             privacy_clear_finished_on_exit: false,
             privacy_clear_cookies_on_exit: false,
@@ -337,6 +397,7 @@ impl Default for Settings {
             scheduler_scope: "later".into(),
             site_logins: Vec::new(),
             site_limits: Vec::new(),
+            server_exceptions: Vec::new(),
             file_rules: Vec::new(),
             history_enabled: true,
             history_warn: true,
@@ -378,6 +439,7 @@ impl Default for Settings {
             auto_extract: true,
             extract_subfolder: true,
             extract_delete_archives: false,
+            archive_after_extract: String::new(),
             extract_passwords: Vec::new(),
             extract_ask_password: true,
             https_only: false,
@@ -503,6 +565,11 @@ impl Settings {
                 l.password = crate::secret::unprotect(&l.password).unwrap_or_default();
             }
         }
+        for secret in [&mut s.proxy_password, &mut s.remote_password] {
+            if secret.starts_with(crate::secret::PREFIX) {
+                *secret = crate::secret::unprotect(secret).unwrap_or_default();
+            }
+        }
         if s.virustotal_key.is_empty() && !s.virustotal_key_protected.is_empty() {
             s.virustotal_key =
                 crate::secret::unprotect(&s.virustotal_key_protected).unwrap_or_default();
@@ -517,6 +584,13 @@ impl Settings {
             if !l.password.is_empty() {
                 if let Some(sealed) = crate::secret::protect(&l.password) {
                     l.password = sealed;
+                }
+            }
+        }
+        for secret in [&mut s.proxy_password, &mut s.remote_password] {
+            if !secret.is_empty() {
+                if let Some(sealed) = crate::secret::protect(secret) {
+                    *secret = sealed;
                 }
             }
         }
@@ -542,6 +616,19 @@ impl Settings {
     }
 
     pub fn normalized(mut self) -> Self {
+        self.shred_passes = self.shred_passes.min(crate::shred::MAX_PASSES);
+        if !matches!(
+            self.archive_after_extract.as_str(),
+            "keep" | "recycle" | "delete" | "shred"
+        ) {
+            self.archive_after_extract = if self.extract_delete_archives {
+                "delete"
+            } else {
+                "keep"
+            }
+            .into();
+        }
+        self.extract_delete_archives = self.archive_after_extract != "keep";
         if !["auto", "exact"].contains(&self.accent_contrast.as_str()) {
             self.accent_contrast = "auto".into();
         }
@@ -680,6 +767,8 @@ impl Settings {
         self.cloud_rescan_days = self.cloud_rescan_days.clamp(1, 365);
         self.auto_retry_minutes = self.auto_retry_minutes.min(1440);
         self.auto_retry_max = self.auto_retry_max.clamp(1, 50);
+        self.away_minutes = self.away_minutes.clamp(1, 240);
+        self.fast_start_min_mb = self.fast_start_min_mb.clamp(1, 102_400);
         self.auto_clear_days = self.auto_clear_days.min(3650);
         self.min_free_gb = self.min_free_gb.min(10_000);
         self.torrent_dir = self.torrent_dir.trim().to_string();
@@ -716,9 +805,16 @@ impl Settings {
             .retain(|l| !l.host.is_empty() && hosts.insert(l.host.clone()));
         for l in &mut self.site_limits {
             l.host = clean_host(&l.host);
-            l.max_connections = l.max_connections.min(64);
+            l.max_connections = l.max_connections.min(MAX_THREADS);
         }
         self.site_limits.retain(|l| !l.host.is_empty());
+        let mut servers = std::collections::HashSet::new();
+        for e in &mut self.server_exceptions {
+            e.host = clean_host(&e.host);
+            e.connections = e.connections.clamp(1, MAX_THREADS);
+        }
+        self.server_exceptions
+            .retain(|e| !e.host.is_empty() && servers.insert(e.host.clone()));
         for r in &mut self.file_rules {
             if !matches!(r.field.as_str(), "host" | "ext" | "name") {
                 r.field = "ext".into();
@@ -728,6 +824,64 @@ impl Settings {
             }
         }
         self.file_rules.retain(|r| !r.pattern.trim().is_empty());
+        if self.remote_port < 1024 {
+            self.remote_port = 6810;
+        }
+        self.remote_password = self.remote_password.trim().to_string();
+        if self.dns_mode != "custom" {
+            self.dns_mode = "system".into();
+        }
+        self.bind_address = self
+            .bind_address
+            .trim()
+            .parse::<std::net::IpAddr>()
+            .map(|ip| ip.to_string())
+            .unwrap_or_default();
+        let mut names = std::collections::HashSet::new();
+        for d in &mut self.dns_custom {
+            d.name = d.name.trim().to_string();
+            d.servers = crate::net::parse_servers(&d.servers)
+                .iter()
+                .map(|ip| ip.to_string())
+                .collect::<Vec<_>>()
+                .join(", ");
+        }
+        self.dns_custom.retain(|d| {
+            !d.name.is_empty()
+                && !d.servers.is_empty()
+                && crate::net::preset_servers(&d.name).is_none()
+                && names.insert(d.name.to_lowercase())
+        });
+        if crate::net::preset_servers(&self.dns_provider).is_none()
+            && !self.dns_custom.iter().any(|d| d.name == self.dns_provider)
+        {
+            self.dns_provider = "cloudflare".into();
+        }
+        if !matches!(self.proxy_mode.as_str(), "system" | "manual") {
+            self.proxy_mode = "off".into();
+        }
+        if !matches!(
+            self.proxy_type.as_str(),
+            "https" | "socks4" | "socks5" | "socks5h"
+        ) {
+            self.proxy_type = "http".into();
+        }
+        self.proxy_host = self.proxy_host.trim().to_string();
+        if let Some((_, rest)) = self.proxy_host.clone().split_once("://") {
+            self.proxy_host = rest.trim_end_matches('/').to_string();
+        }
+        if let Some((host, port)) = self.proxy_host.clone().rsplit_once(':') {
+            if !host.contains(':') || host.ends_with(']') {
+                if let Ok(port) = port.parse::<u16>() {
+                    self.proxy_host = host.trim_matches(['[', ']']).to_string();
+                    self.proxy_port = port;
+                }
+            }
+        }
+        if self.proxy_port == 0 {
+            self.proxy_port = 8080;
+        }
+        self.proxy_user = self.proxy_user.trim().to_string();
         if !crate::tor::valid_proxy(&self.tor_proxy) {
             self.tor_proxy = crate::tor::DEFAULT_PROXY.into();
         }
@@ -930,6 +1084,31 @@ impl Default for SiteLimit {
     }
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DnsEntry {
+    pub name: String,
+    pub servers: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ServerException {
+    pub host: String,
+    pub connections: u32,
+    pub enabled: bool,
+}
+
+impl Default for ServerException {
+    fn default() -> Self {
+        ServerException {
+            host: String::new(),
+            connections: DEFAULT_THREADS,
+            enabled: true,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct FileRule {
@@ -959,6 +1138,79 @@ impl Settings {
         self.site_limits
             .iter()
             .find(|l| l.enabled && (host == l.host || host.ends_with(&format!(".{}", l.host))))
+    }
+
+    pub fn proxy_url(&self) -> Option<String> {
+        if self.proxy_mode != "manual" || self.proxy_host.is_empty() {
+            return None;
+        }
+        let host = if self.proxy_host.contains(':') && !self.proxy_host.starts_with('[') {
+            format!("[{}]", self.proxy_host)
+        } else {
+            self.proxy_host.clone()
+        };
+        let mut url =
+            url::Url::parse(&format!("{}://{host}:{}", self.proxy_type, self.proxy_port)).ok()?;
+        if !self.proxy_user.is_empty() {
+            url.set_username(&self.proxy_user).ok()?;
+            url.set_password(Some(&self.proxy_password)).ok()?;
+        }
+        Some(url.to_string().trim_end_matches('/').to_string())
+    }
+
+    pub fn dns_servers(&self) -> Vec<std::net::IpAddr> {
+        if self.dns_mode != "custom" || self.tor_enabled {
+            return Vec::new();
+        }
+        crate::net::preset_servers(&self.dns_provider).unwrap_or_else(|| {
+            self.dns_custom
+                .iter()
+                .find(|d| d.name == self.dns_provider)
+                .map(|d| crate::net::parse_servers(&d.servers))
+                .unwrap_or_default()
+        })
+    }
+
+    pub fn media_proxy(&self) -> Option<String> {
+        if self.tor_enabled {
+            Some(self.tor_proxy.clone())
+        } else {
+            self.proxy_url()
+        }
+    }
+
+    pub fn remote_differs(&self, other: &Settings) -> bool {
+        self.remote_enabled != other.remote_enabled
+            || self.remote_port != other.remote_port
+            || self.remote_password != other.remote_password
+            || self.remote_lan != other.remote_lan
+    }
+
+    pub fn network_differs(&self, other: &Settings) -> bool {
+        self.tls_accept_invalid_certs != other.tls_accept_invalid_certs
+            || self.block_insecure_redirects != other.block_insecure_redirects
+            || self.tor_enabled != other.tor_enabled
+            || self.tor_proxy != other.tor_proxy
+            || self.spread_connections != other.spread_connections
+            || self.proxy_mode != other.proxy_mode
+            || self.proxy_url() != other.proxy_url()
+            || self.proxy_bypass != other.proxy_bypass
+            || self.dns_servers() != other.dns_servers()
+            || self.bind_address != other.bind_address
+    }
+
+    pub fn bind_ip(&self) -> Option<std::net::IpAddr> {
+        self.bind_address.parse().ok()
+    }
+
+    pub fn server_connections(&self, url: &str) -> Option<u32> {
+        let host = url::Url::parse(url).ok()?.host_str()?.to_string();
+        let host = clean_host(&host);
+        self.server_exceptions
+            .iter()
+            .filter(|e| e.enabled && (host == e.host || host.ends_with(&format!(".{}", e.host))))
+            .max_by_key(|e| e.host.len())
+            .map(|e| e.connections)
     }
 }
 
@@ -1094,6 +1346,80 @@ pub fn parse_hhmm(s: &str) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_the_away_time_in_range() {
+        let s = Settings {
+            away_minutes: 0,
+            ..Default::default()
+        }
+        .normalized();
+        assert_eq!(s.away_minutes, 1);
+        assert!(!s.full_speed_when_away);
+        let s = Settings {
+            away_minutes: 9999,
+            ..Default::default()
+        }
+        .normalized();
+        assert_eq!(s.away_minutes, 240);
+    }
+
+    #[test]
+    fn keeps_the_big_file_size_in_range() {
+        let s = Settings {
+            fast_start_min_mb: 0,
+            ..Default::default()
+        }
+        .normalized();
+        assert_eq!(s.fast_start_min_mb, 1);
+        assert_eq!(Settings::default().fast_start_min_mb, 32);
+    }
+
+    #[test]
+    fn keeps_only_a_valid_bind_address() {
+        let mut s = Settings {
+            bind_address: " 192.168.1.20 ".into(),
+            ..Default::default()
+        }
+        .normalized();
+        assert_eq!(s.bind_address, "192.168.1.20");
+        assert_eq!(s.bind_ip(), Some("192.168.1.20".parse().unwrap()));
+        s.bind_address = "vpn0".into();
+        let s = s.normalized();
+        assert_eq!(s.bind_address, "");
+        assert_eq!(s.bind_ip(), None);
+    }
+
+    #[test]
+    fn server_exceptions_set_the_connections_of_their_server() {
+        let mut s = Settings::default();
+        let e = |host: &str, connections, enabled| ServerException {
+            host: host.into(),
+            connections,
+            enabled,
+        };
+        s.server_exceptions = vec![
+            e("https://Example.com/", 300, true),
+            e("mirror.example.com", 4, true),
+            e("off.org", 50, false),
+            e("example.com", 2, true),
+            e(" ", 9, true),
+        ];
+        let s = s.normalized();
+        assert_eq!(s.server_exceptions.len(), 3);
+        assert_eq!(s.server_exceptions[0].host, "example.com");
+        assert_eq!(s.server_exceptions[0].connections, MAX_THREADS);
+        assert_eq!(
+            s.server_connections("https://dl.example.com/a.iso"),
+            Some(100)
+        );
+        assert_eq!(
+            s.server_connections("https://mirror.example.com/a.iso"),
+            Some(4)
+        );
+        assert_eq!(s.server_connections("https://off.org/a.iso"), None);
+        assert_eq!(s.server_connections("https://notexample.com/a.iso"), None);
+    }
 
     #[test]
     fn matches_site_logins_by_host() {

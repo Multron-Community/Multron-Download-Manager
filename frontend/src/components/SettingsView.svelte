@@ -1,12 +1,13 @@
 <script lang="ts">
   import { CONTAINERS, QUALITIES } from '../lib/qualities';
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import settingNames from 'virtual:settings-index';
   import { open as openDialog, ask } from '@tauri-apps/plugin-dialog';
   import { app, doneSound } from '../lib/store.svelte';
   import { api, errorText } from '../lib/api';
   import { t, i18n, LANGUAGES, setLanguage, reloadLanguages, openLanguageFolder } from '../lib/i18n.svelte';
   import { bytes, date, duration, percent, speed } from '../lib/format';
-  import type { BackupFile, SiteRule, HistoryEntry, QuarantineItem, BridgeStatus, FilterStatus, Settings, ToolStatus, UpdateReport } from '../types';
+  import type { BackupFile, SiteLogin, DnsPreset, DnsTestResult, SiteRule, HistoryEntry, QuarantineItem, BridgeStatus, FilterStatus, Settings, ToolStatus, UpdateReport } from '../types';
   import Icon from './Icon.svelte';
   import { ACCENTS, MATERIALS, resolveTheme } from '../lib/theme';
   import { BUILTIN_BACKGROUNDS, builtinBackground } from '../lib/backgrounds';
@@ -24,10 +25,12 @@
     { id: 'general', label: 'Startup & Shutdown', icon: 'bolt', keywords: 'start minimized tray close notifications resume' },
     { id: 'language', label: 'Language', icon: 'globe', keywords: 'language translation locale dil sprache idioma langue lingua extension' },
     { id: 'files', label: 'Files', icon: 'folder', keywords: 'download folder directory organize category' },
-    { id: 'connection', label: 'Connection', icon: 'link', keywords: 'threads connections parallel concurrent retries user agent' },
-    { id: 'transfer', label: 'Transfer', icon: 'down', keywords: 'speed limit bandwidth queue' },
+    { id: 'connection', label: 'Connection', icon: 'link', keywords: 'threads connections parallel concurrent retries user agent big large files fast start 16' },
+    { id: 'network', label: 'Proxy & DNS', icon: 'shield', parent: 'connection', keywords: 'proxy socks http https dns resolver name server cloudflare google quad9 adguard speed test bypass adapter interface vpn network card bind kill switch' },
+    { id: 'transfer', label: 'Transfer', icon: 'down', keywords: 'speed limit bandwidth queue away idle full speed battery laptop power unplugged' },
     { id: 'integrity', label: 'Integrity (SHA-256)', icon: 'hash', keywords: 'sha256 hash checksum verify' },
     { id: 'browser', label: 'Browser Integration', icon: 'globe', keywords: 'extension bridge port chrome firefox edge download window remember folder save to open file open folder close window finished' },
+    { id: 'remote', label: 'Remote control', icon: 'globe', keywords: 'remote control web phone mobile tablet browser lan wifi network access password qr code camera scan' },
     { id: 'media', label: 'Media (yt-dlp)', icon: 'film', keywords: 'youtube reddit instagram yt-dlp ffmpeg quality cookies' },
     { id: 'torrent', label: 'Torrent', icon: 'magnet', keywords: 'port listen tcp udp utp upnp dht lsd peers' },
     { id: 'trackers', label: 'Trackers', icon: 'list', parent: 'torrent', keywords: 'tracker announce scrape public' },
@@ -474,7 +477,12 @@
       autoClearDays: Number(draft.autoClearDays) || 0,
       minFreeGb: Number(draft.minFreeGb) || 0,
       speedLimit: Number(draft.speedLimit) || 0,
+      awayMinutes: Math.min(240, Math.max(1, Number(draft.awayMinutes) || 5)),
+      fastStartMinMb: Math.min(102400, Math.max(1, Math.round(Number(draft.fastStartMinMb)) || 32)),
       bridgePort: Number(draft.bridgePort),
+      proxyPort: Number(draft.proxyPort) || 8080,
+      remotePort: Number(draft.remotePort) || 6810,
+      serverExceptions: draft.serverExceptions.map((e) => ({ ...e, connections: Number(e.connections) || 8 })),
       torrentPort: Number(draft.torrentPort),
       torrentPeerLimit: Number(draft.torrentPeerLimit),
       cloudScanLimitMb: Number(draft.cloudScanLimitMb) || 15,
@@ -498,12 +506,59 @@
     }
   }
 
-  let visible = $derived.by(() => {
+  let settingHits = $derived.by(() => {
     const q = filter.trim().toLowerCase();
-    if (!q) return sections;
-    return sections.filter((s) => (s.label + ' ' + s.keywords).toLowerCase().includes(q));
+    const hits: Record<string, string[]> = {};
+    if (!q) return hits;
+    for (const s of sections) {
+      const found = (settingNames[s.id] ?? []).filter((n) => n.toLowerCase().includes(q) || t(n).toLowerCase().includes(q));
+      if (found.length) hits[s.id] = found;
+    }
+    return hits;
   });
 
+  let bySection = $derived.by(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return sections;
+    return sections.filter((s) => (s.label + ' ' + t(s.label) + ' ' + s.keywords).toLowerCase().includes(q));
+  });
+
+  let visible = $derived(bySection.length || !filter.trim() ? bySection : sections.filter((s) => settingHits[s.id]));
+  let showHits = $derived(!!filter.trim() && !bySection.length);
+
+  let content = $state<HTMLDivElement | null>(null);
+
+  async function goToSetting(section: string, name: string) {
+    app.settingsSection = section;
+    await tick();
+    const label = t(name);
+    const target = [...(content?.querySelectorAll('span, h4') ?? [])].find((el) => el.textContent?.trim() === label);
+    if (!target) return;
+    const box = (target.closest('label, h4, div') ?? target) as HTMLElement;
+    box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    box.animate([{ backgroundColor: 'rgba(80, 140, 255, 0.28)' }, { backgroundColor: 'transparent' }], { duration: 1800, easing: 'ease-out' });
+  }
+
+  const AFTER_EXTRACT: { id: 'keep' | 'recycle' | 'delete' | 'shred'; icon: string; title: string; desc: string }[] = [
+    { id: 'keep', icon: 'archive', title: 'Keep the archive', desc: 'Nothing is deleted.' },
+    { id: 'recycle', icon: 'refresh', title: 'Move it to the Recycle Bin', desc: 'You can still get it back from the Recycle Bin.' },
+    { id: 'delete', icon: 'trash', title: 'Delete it', desc: 'Deleted for good, without the Recycle Bin.' },
+    { id: 'shred', icon: 'shield', title: 'Shred it', desc: 'Overwritten before it is deleted, so it cannot be recovered.' },
+  ];
+  const SHRED_PASSES: { n: number; title: string; desc: string }[] = [
+    { n: 0, title: 'Automatic (recommended)', desc: '1 pass on SSDs, 3 passes on hard disks' },
+    { n: 1, title: '1 pass', desc: 'Random data. Fast, enough for SSDs and modern disks' },
+    { n: 3, title: '3 passes', desc: 'Random, random, zeros (DoD 5220.22-M style)' },
+    { n: 7, title: '7 passes', desc: 'Thorough and slow, for hard disks' },
+  ];
+  let shredDriveSsd = $state<boolean | null | undefined>(undefined);
+  let shredDriveFor = '';
+  $effect(() => {
+    const dir = draft?.downloadDir;
+    if (current.id !== 'files' || !dir || dir === shredDriveFor) return;
+    shredDriveFor = dir;
+    api.shredDrive(dir).then((v) => (shredDriveSsd = v)).catch(() => (shredDriveSsd = null));
+  });
   const CATEGORY_NAMES: [string, string][] = [
     ['video', 'Video'],
     ['music', 'Music'],
@@ -635,6 +690,118 @@
     newLimit = { host: '', speedKb: 0, maxConnections: 0 };
   }
 
+  let dnsPresets = $state<DnsPreset[]>([]);
+  let dnsResults = $state<Record<string, DnsTestResult>>({});
+  let dnsTesting = $state(false);
+  let newDns = $state({ name: '', servers: '' });
+  let proxyState = $state<{ busy: boolean; text: string; tone: 'ok' | 'bad' | 'muted' }>({ busy: false, text: '', tone: 'muted' });
+  let dnsChoices = $derived([
+    ...dnsPresets.map((p) => ({ id: p.id, name: p.name, servers: p.servers, note: t(p.note), custom: false })),
+    ...(draft?.dnsCustom ?? []).map((d) => ({ id: d.name, name: d.name, servers: d.servers, note: t('Added by you'), custom: true })),
+  ]);
+  let fastestDns = $derived(
+    Object.values(dnsResults)
+      .filter((r) => r.ms != null && dnsChoices.some((c) => c.id === r.id))
+      .sort((a, b) => (a.ms ?? 0) - (b.ms ?? 0))[0] ?? null,
+  );
+  $effect(() => {
+    if (current.id === 'network' && !dnsPresets.length) api.dnsPresets().then((p) => (dnsPresets = p)).catch(() => {});
+  });
+  async function testDns() {
+    dnsTesting = true;
+    try {
+      const results = await api.dnsTest(dnsChoices.map((c) => ({ id: c.id, servers: c.servers })));
+      dnsResults = Object.fromEntries(results.map((r) => [r.id, r]));
+    } catch (e) {
+      app.toast('error', errorText(e));
+    } finally {
+      dnsTesting = false;
+    }
+  }
+  function chooseDns(id: string) {
+    if (!draft) return;
+    draft.dnsMode = 'custom';
+    draft.dnsProvider = id;
+  }
+  function addDns() {
+    if (!draft) return;
+    const name = newDns.name.trim();
+    const servers = newDns.servers.trim();
+    if (!name || !servers) return;
+    if (dnsChoices.some((c) => c.id.toLowerCase() === name.toLowerCase())) {
+      app.toast('error', t('A DNS server with this name is already in the list.'));
+      return;
+    }
+    draft.dnsCustom = [...draft.dnsCustom, { name, servers }];
+    newDns = { name: '', servers: '' };
+  }
+  function removeDns(name: string) {
+    if (!draft) return;
+    draft.dnsCustom = draft.dnsCustom.filter((d) => d.name !== name);
+    if (draft.dnsProvider === name) draft.dnsProvider = 'cloudflare';
+  }
+  let adapters = $state<{ name: string; ip: string }[]>([]);
+  function loadAdapters() {
+    api.networkAdapters().then((a) => (adapters = a)).catch(() => {});
+  }
+  $effect(() => {
+    if (current.id === 'network') loadAdapters();
+  });
+  let bindMissing = $derived(!!draft?.bindAddress && adapters.length > 0 && !adapters.some((a) => a.ip === draft?.bindAddress));
+  async function testProxy() {
+    if (!draft) return;
+    proxyState = { busy: true, text: t('Checking the connection…'), tone: 'muted' };
+    try {
+      const r = await api.proxyTest($state.snapshot(draft) as Settings);
+      const where = [r.ip, r.country].filter(Boolean).join(', ');
+      proxyState = { busy: false, text: t('Connected in {ms} ms. Sites see {address}.', { ms: r.ms, address: where || '?' }), tone: 'ok' };
+    } catch (e) {
+      proxyState = { busy: false, text: errorText(e), tone: 'bad' };
+    }
+  }
+
+  let remote = $state<{ running: boolean; port: number; addresses: string[]; error: string | null } | null>(null);
+  let showRemotePassword = $state(false);
+  let remoteQr = $state<{ address: string; svg: string } | null>(null);
+  async function toggleQr(address: string) {
+    if (remoteQr?.address === address) {
+      remoteQr = null;
+      return;
+    }
+    try {
+      remoteQr = { address, svg: await api.qrSvg(address) };
+    } catch (e) {
+      app.toast('error', errorText(e));
+    }
+  }
+  function refreshRemote() {
+    api.remoteStatus().then((r) => (remote = r)).catch(() => {});
+  }
+  $effect(() => {
+    if (current.id !== 'remote') return;
+    refreshRemote();
+    const timer = setInterval(refreshRemote, 2000);
+    return () => clearInterval(timer);
+  });
+  async function newRemotePassword() {
+    if (!draft) return;
+    draft.remotePassword = await api.remoteNewPassword();
+    showRemotePassword = true;
+  }
+  async function copyText(text: string) {
+    await navigator.clipboard.writeText(text).catch(() => {});
+    app.toast('success', t('Copied'));
+  }
+
+  let newException = $state({ host: '', connections: 16 });
+  function addException() {
+    const host = cleanHost(newException.host);
+    if (!draft || !host) return;
+    const connections = Math.min(100, Math.max(1, Math.round(Number(newException.connections) || 8)));
+    draft.serverExceptions = [...draft.serverExceptions.filter((e) => cleanHost(e.host) !== host), { host, connections, enabled: true }];
+    newException = { host: '', connections: 16 };
+  }
+
   function addFileRule() {
     if (!draft) return;
     draft.fileRules = [...draft.fileRules, { enabled: true, field: 'ext', pattern: '', action: 'move', target: '' }];
@@ -684,13 +851,42 @@
     }
   }
 
-  let newLogin = $state({ host: '', user: '', password: '', kind: 'basic' as 'basic' | 'bearer' });
+  let newLogin = $state({ host: '', user: '', password: '', kind: 'basic' as 'basic' | 'bearer', subdomains: true });
   let showPasswords = $state(false);
+  let loginSearch = $state('');
+  let loginEdit = $state<number | null>(null);
+  let loginReveal = $state<Record<number, boolean>>({});
+  let loginTests = $state<Record<string, { busy: boolean; text: string; tone: 'ok' | 'bad' | 'muted' }>>({});
+  const cleanHost = (h: string) => h.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').split(/[/?#]/)[0].replace(/^.*@/, '').replace(/^www\./, '');
+  let shownLogins = $derived.by(() => {
+    const q = loginSearch.trim().toLowerCase();
+    return (draft?.siteLogins ?? []).map((l, i) => ({ l, i })).filter(({ l }) => !q || l.host.includes(q) || l.user.toLowerCase().includes(q));
+  });
+  let newLoginHost = $derived(cleanHost(newLogin.host));
+  let newLoginReplaces = $derived(!!newLoginHost && !!draft?.siteLogins.some((l) => l.host === newLoginHost));
+  let newLoginReady = $derived(!!newLoginHost && !!newLogin.password && (newLogin.kind === 'bearer' || !!newLogin.user.trim()));
 
   function addLogin() {
-    if (!draft || !newLogin.host.trim()) return;
-    draft.siteLogins = [...draft.siteLogins, { host: newLogin.host.trim(), user: newLogin.user.trim(), password: newLogin.password, kind: newLogin.kind, subdomains: true, enabled: true }];
-    newLogin = { host: '', user: '', password: '', kind: 'basic' };
+    if (!draft || !newLoginReady) return;
+    const login: SiteLogin = { host: newLoginHost, user: newLogin.kind === 'bearer' ? '' : newLogin.user.trim(), password: newLogin.password, kind: newLogin.kind, subdomains: newLogin.subdomains, enabled: true };
+    draft.siteLogins = [...draft.siteLogins.filter((l) => l.host !== login.host), login];
+    newLogin = { host: '', user: '', password: '', kind: 'basic', subdomains: true };
+    loginEdit = null;
+  }
+
+  async function testLogin(l: SiteLogin, key: string) {
+    loginTests[key] = { busy: true, text: t('Asking the site…'), tone: 'muted' };
+    try {
+      const code = await api.loginTest($state.snapshot(l) as SiteLogin);
+      loginTests[key] =
+        code === 401 || code === 403
+          ? { busy: false, text: t('The site refused this login (HTTP {code}).', { code }), tone: 'bad' }
+          : code < 400
+            ? { busy: false, text: t('The site accepted the request (HTTP {code}). Some sites only check the login on the file itself.', { code }), tone: 'ok' }
+            : { busy: false, text: t('The site answered HTTP {code}. Its front page may not need a login; try a download.', { code }), tone: 'muted' };
+    } catch (e) {
+      loginTests[key] = { busy: false, text: errorText(e), tone: 'bad' };
+    }
   }
 
   function toggleDay(d: number) {
@@ -970,17 +1166,25 @@
 {/snippet}
 
 <div class="flex-1 flex min-w-0 min-h-0 bg-bg">
-  <aside class="w-[240px] border-r border-line bg-panel flex flex-col min-h-0">
+  <aside class="w-[240px] border-e border-line bg-panel flex flex-col min-h-0">
     <div class="px-4 pt-4 pb-2 text-[14px] font-semibold flex items-center gap-2"><Icon name="settings" size={15} />{t('Options')}</div>
     <nav class="flex-1 overflow-y-auto px-2 space-y-[1px]">
       {#each visible as s}
         <button
-          class="glow-target w-full h-[30px] rounded-[7px] flex items-center gap-2 text-[12.5px] cursor-pointer transition-colors {s.parent ? 'pl-[30px]' : 'px-[10px]'} {app.settingsSection === s.id ? 'bg-line text-white' : 'text-muted hover:bg-hover hover:text-white'}"
+          class="glow-target w-full h-[30px] rounded-[7px] flex items-center gap-2 text-[12.5px] cursor-pointer transition-colors {s.parent ? 'ps-[30px]' : 'px-[10px]'} {app.settingsSection === s.id ? 'bg-line text-white' : 'text-muted hover:bg-hover hover:text-white'}"
           onclick={() => (app.settingsSection = s.id)}
         >
           <Icon name={s.icon} size={14} />{t(s.label)}
         </button>
+        {#if showHits}
+          {#each settingHits[s.id] ?? [] as name}
+            <button class="w-full text-start ps-[30px] pe-2 py-[3px] rounded-[6px] text-[11.5px] text-muted hover:bg-hover hover:text-white cursor-pointer truncate" title={t(name)} onclick={() => goToSetting(s.id, name)}>{t(name)}</button>
+          {/each}
+        {/if}
       {/each}
+      {#if filter.trim() && !visible.length}
+        <p class="px-[10px] py-2 text-[11.5px] text-muted">{t('Nothing found.')}</p>
+      {/if}
     </nav>
     <div class="p-3 border-t border-line">
       <div class="h-[30px] px-[10px] bg-bg border border-line rounded-full flex items-center gap-2">
@@ -997,7 +1201,7 @@
         {#if dirty}<span class="pill bg-warn/15 text-warn">{t('Unsaved changes')}</span>{/if}
       </div>
 
-      <div class="flex-1 overflow-y-auto px-6 py-4 min-h-0">
+      <div class="flex-1 overflow-y-auto px-6 py-4 min-h-0" bind:this={content}>
         <div class="max-w-[760px]">
           {#if current.id === 'appearance'}
             {@render row(t('Theme'))}
@@ -1034,7 +1238,7 @@
                 <button
                   type="button"
                   title={t(a.name)}
-                  class="h-[34px] pl-2 pr-3 rounded-[8px] border text-[12px] flex items-center gap-2 cursor-pointer transition-colors {draft.accentColor === a.id ? 'border-accent/70 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}"
+                  class="h-[34px] ps-2 pe-3 rounded-[8px] border text-[12px] flex items-center gap-2 cursor-pointer transition-colors {draft.accentColor === a.id ? 'border-accent/70 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}"
                   onclick={() => (draft!.accentColor = a.id)}
                 >
                   <span class="w-[16px] h-[16px] rounded-full flex items-center justify-center" style="background: {a.color}">
@@ -1045,7 +1249,7 @@
               {/each}
               <label
                 title={t('Custom color')}
-                class="h-[34px] pl-2 pr-3 rounded-[8px] border text-[12px] flex items-center gap-2 cursor-pointer transition-colors {draft.accentColor === 'custom' ? 'border-accent/70 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}"
+                class="h-[34px] ps-2 pe-3 rounded-[8px] border text-[12px] flex items-center gap-2 cursor-pointer transition-colors {draft.accentColor === 'custom' ? 'border-accent/70 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}"
               >
                 <span class="relative w-[16px] h-[16px] rounded-full overflow-hidden flex items-center justify-center" style="background: {draft.accentCustom}">
                   {#if draft.accentColor === 'custom'}<Icon name="check" size={10} stroke={3} class="text-white relative z-[1]" />{/if}
@@ -1081,7 +1285,7 @@
               </label>
             </div>
             <div class="flex flex-wrap items-center gap-2 mt-3 p-3 rounded-[10px] border border-line">
-              <span class="text-[11px] text-dim mr-1">{t('Preview')}</span>
+              <span class="text-[11px] text-dim me-1">{t('Preview')}</span>
               <button type="button" class="btn">{t('Browse')}</button>
               <button type="button" class="chip-btn chip-accent">{t('Scan for malware')}</button>
               <button type="button" class="chip-btn">VirusTotal</button>
@@ -1092,7 +1296,7 @@
 
             {@render group(t('Glass effect'))}
             {@render toggle(t('Glass effect'), t('On by default. Cards, buttons and fields get a soft sheen and a light top edge, like Multron Win Cleaner.'), draft.glassEffect, (v) => (draft!.glassEffect = v))}
-            <div class="pl-[42px] {draft.glassEffect ? '' : 'opacity-45 pointer-events-none'}">
+            <div class="ps-[42px] {draft.glassEffect ? '' : 'opacity-45 pointer-events-none'}">
               {@render toggle(t('Glow under the mouse'), t('On by default. Buttons, cards and fields light up softly where the mouse is. Works together with the glass effect.'), draft.hoverGlow, (v) => (draft!.hoverGlow = v))}
             </div>
             {@render row('Animations', 'Moving effects such as the click ripple, the light on downloads and the soft moving background. Follow Windows turns them off when Windows is set to show fewer animations.')}
@@ -1106,7 +1310,7 @@
               <button type="button" class="btn !h-[28px]" onclick={() => allEffects(true)}><Icon name="check" size={12} />{t('Turn all effects on')}</button>
               <span class="text-[11px] text-dim">{t('Off gives a plain, still look: no animations, glow, glass sheen, ripple or state colors.')}</span>
             </div>
-            <div class="pl-[42px] mb-2 {draft.motion === 'off' ? 'opacity-45 pointer-events-none' : ''}">
+            <div class="ps-[42px] mb-2 {draft.motion === 'off' ? 'opacity-45 pointer-events-none' : ''}">
               {#each EFFECTS as [id, label, desc] (id)}
                 {@render toggle(label, desc, !(draft.effectsOff ?? []).includes(id), (v) => setEffect(id, v))}
               {/each}
@@ -1167,10 +1371,10 @@
               <div class="grid grid-cols-[180px_minmax(0,1fr)_48px] gap-x-3 gap-y-2 items-center max-w-[560px] mt-1">
                 <span class="text-[12.5px]">{t('Panel opacity')}</span>
                 <input type="range" min="20" max="98" bind:value={draft.backgroundOpacity} class="accent-[var(--color-accent-strong)]" />
-                <span class="text-[11.5px] text-muted text-right">{draft.backgroundOpacity}%</span>
+                <span class="text-[11.5px] text-muted text-end">{draft.backgroundOpacity}%</span>
                 <span class="text-[12.5px] {draft.backgroundBlurOn ? '' : 'opacity-45'}">{t('Blur strength')}</span>
                 <input type="range" min="1" max="30" bind:value={draft.backgroundBlur} disabled={!draft.backgroundBlurOn} class="accent-[var(--color-accent-strong)] {draft.backgroundBlurOn ? '' : 'opacity-45'}" />
-                <span class="text-[11.5px] text-muted text-right {draft.backgroundBlurOn ? '' : 'opacity-45'}">{draft.backgroundBlurOn ? `${draft.backgroundBlur}px` : t('Off')}</span>
+                <span class="text-[11.5px] text-muted text-end {draft.backgroundBlurOn ? '' : 'opacity-45'}">{draft.backgroundBlurOn ? `${draft.backgroundBlur}px` : t('Off')}</span>
               </div>
             </div>
 
@@ -1195,7 +1399,7 @@
             {@render group(t('Transparency'))}
             {#if app.materials.length}
               {@render toggle(t('Transparency effects'), t('Window backgrounds are see-through and tinted with the color above.'), draft.transparency, (v) => (draft!.transparency = v))}
-              <div class="flex gap-4 flex-wrap pl-[42px] {draft.transparency ? '' : 'opacity-45 pointer-events-none'}">
+              <div class="flex gap-4 flex-wrap ps-[42px] {draft.transparency ? '' : 'opacity-45 pointer-events-none'}">
                 {#if app.materials.length > 1}
                   <label class="flex flex-col gap-1">
                     <span class="label">{t('Material')}</span>
@@ -1223,14 +1427,14 @@
               {#each [{ code: 'auto', name: t('System language') }, ...LANGUAGES] as l (l.code)}
                 <button
                   type="button"
-                  class="h-[36px] px-3 rounded-[8px] border text-[12.5px] flex items-center gap-2 cursor-pointer transition-colors text-left {draft.language === l.code ? 'border-accent/60 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}"
+                  class="h-[36px] px-3 rounded-[8px] border text-[12.5px] flex items-center gap-2 cursor-pointer transition-colors text-start {draft.language === l.code ? 'border-accent/60 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}"
                   onclick={() => (draft!.language = l.code)}
                 >
                   <span class="w-[14px] h-[14px] rounded-full border flex-shrink-0 flex items-center justify-center {draft.language === l.code ? 'border-accent' : 'border-line'}">
                     {#if draft.language === l.code}<span class="w-[6px] h-[6px] rounded-full bg-accent"></span>{/if}
                   </span>
                   <span class="truncate">{l.name}</span>
-                  {#if 'english' in l && l.english && l.english !== l.name}<span class="ml-auto pl-1 text-[11px] text-dim truncate">{l.english}</span>{/if}
+                  {#if 'english' in l && l.english && l.english !== l.name}<span class="ms-auto ps-1 text-[11px] text-dim truncate">{l.english}</span>{/if}
                 </button>
               {/each}
             </div>
@@ -1273,6 +1477,22 @@
             </div>
             {@render toggle('Link grabber: watch the clipboard for links', 'Off by default. Links you copy (http, https and magnet, also several at once) are collected, and a card offers to add them, like JDownloader’s link grabber. Links already in the list are skipped.', draft.clipboardMonitor, (v) => (draft!.clipboardMonitor = v))}
             {@render toggle('Delete downloaded files when removing a download', 'Ticks “Also delete the downloaded files” in the remove dialog by default, so removing a download also deletes its files from the disk. You can still untick it each time.', draft.deleteFilesByDefault, (v) => (draft!.deleteFilesByDefault = v))}
+            {@render toggle('Always shred downloaded files when deleting them', 'Off by default. Files deleted from Multron Download Manager are overwritten before they are deleted, so programs like Recuva or Disk Drill cannot bring them back. Unfinished parts are shredded too. The remove dialog lets you choose each time.', draft.shredDownloads, (v) => (draft!.shredDownloads = v))}
+            {@render row('Shredding', 'How shredded files are overwritten. Used when you shred in the remove dialog, with the setting above, and for archives set to “Shred it”.')}
+            <div class="grid grid-cols-2 gap-2 mt-2 max-w-[560px]">
+              {#each SHRED_PASSES as { n, title, desc } (n)}
+                <button type="button" class="text-start rounded-[10px] border px-3 py-2 transition-colors cursor-pointer {draft.shredPasses === n ? 'border-accent/60 bg-raised' : 'border-line hover:bg-hover'}" onclick={() => (draft!.shredPasses = n)}>
+                  <span class="block text-[12.5px] {draft.shredPasses === n ? 'text-white' : ''}">{t(title)}</span>
+                  <span class="block text-[11px] text-muted leading-snug mt-0.5">{t(desc)}</span>
+                </button>
+              {/each}
+            </div>
+            <p class="text-[11px] text-muted leading-snug mt-2 max-w-[560px]">
+              {#if shredDriveSsd === true}{t('The download folder is on an SSD: {count} pass(es). On SSDs one pass is enough; the drive also wipes the freed space by itself (TRIM).', { count: draft.shredPasses || 1 })}
+              {:else if shredDriveSsd === false}{t('The download folder is on a hard disk: {count} pass(es).', { count: draft.shredPasses || 3 })}
+              {:else if shredDriveSsd === null}{t('The drive type of the download folder is unknown, so Automatic uses 3 passes.')}{/if}
+              {t('Alternate data streams and the file name are wiped too.')}
+            </p>
             {@render toggle('Sort into category folders', 'Video, Music, Documents, Archives, Programs, Images and Other sub-folders.', draft.organizeByCategory, (v) => (draft!.organizeByCategory = v))}
             {#if draft.organizeByCategory}
               {@render row('Category folders', 'Leave a folder empty to use a sub-folder named after the category in the download folder. The names follow the app language.')}
@@ -1306,15 +1526,23 @@
 
             {@render group('Archives')}
             {@render toggle('Extract archives automatically', 'On by default. Finished archives are unpacked by themselves: ZIP, 7z, RAR, tar and compressed files (.gz, .tgz, .bz2, .xz, .zst, .lz), also when they are larger than 50 GB. Split archives (name.part1.rar, name.7z.001, name.zip.001) are unpacked when all of their parts have finished. No other program is needed.', draft.autoExtract, (v) => (draft!.autoExtract = v))}
-            <div class="pl-[42px] {draft.autoExtract ? '' : 'opacity-45 pointer-events-none'}">
+            <div class="ps-[42px] {draft.autoExtract ? '' : 'opacity-45 pointer-events-none'}">
               {@render toggle('Extract into a folder named after the archive', 'On by default, so the files of different archives do not mix.', draft.extractSubfolder, (v) => (draft!.extractSubfolder = v))}
-              {@render toggle('Delete the archive after extracting', 'The archive and all of its parts are deleted once everything was extracted without errors.', draft.extractDeleteArchives, (v) => (draft!.extractDeleteArchives = v))}
+              {@render row('After extracting', 'What happens to the archive and all of its parts once everything was extracted without errors.')}
+              <div class="grid grid-cols-2 gap-2 mt-2 max-w-[560px]">
+                {#each AFTER_EXTRACT as o (o.id)}
+                  <button type="button" class="text-start rounded-[10px] border px-3 py-2 transition-colors cursor-pointer {draft.archiveAfterExtract === o.id ? 'border-accent/60 bg-raised' : 'border-line hover:bg-hover'}" onclick={() => (draft!.archiveAfterExtract = o.id)}>
+                    <span class="flex items-center gap-1.5 text-[12.5px] {draft.archiveAfterExtract === o.id ? 'text-white' : ''}"><Icon name={o.icon} size={12} />{t(o.title)}</span>
+                    <span class="block text-[11px] text-muted leading-snug mt-0.5">{t(o.desc)}</span>
+                  </button>
+                {/each}
+              </div>
             </div>
             {@render row('Passwords for archives', 'With one saved password, locked archives use it by themselves. With several, you choose which one to use, or they are tried one after another. Passwords that link-protection sites send with Click\'n\'Load are added here by themselves.')}
             <div class="mt-2 max-w-[560px] rounded-[10px] border border-line overflow-hidden">
               {#each draft.extractPasswords as _, i (i)}
                 <div class="flex items-center gap-2 px-2.5 h-[38px] border-b border-line/60 bg-panel/40">
-                  <span class="w-[18px] text-[11px] text-dim text-right flex-shrink-0">{i + 1}</span>
+                  <span class="w-[18px] text-[11px] text-dim text-end flex-shrink-0">{i + 1}</span>
                   <Icon name="lock" size={12} class="text-muted flex-shrink-0" />
                   <input class="flex-1 min-w-0 h-[28px] px-2 bg-transparent text-[12.5px] mono outline-none rounded-[6px] focus:bg-bg" type={shownPasswords.has(i) ? 'text' : 'password'} autocomplete="off" bind:value={draft.extractPasswords[i]} />
                   <button class="icon-btn !w-7 !h-7" title={shownPasswords.has(i) ? t('Hide') : t('Show')} onclick={() => { const n = new Set(shownPasswords); if (n.has(i)) n.delete(i); else n.add(i); shownPasswords = n; }}><Icon name="eye" size={12} /></button>
@@ -1334,12 +1562,41 @@
           {:else if current.id === 'connection'}
             {@render row('Connections per download', 'Each download is split into this many parallel connections (default 8). Idle connections take over the slowest ranges so the line stays saturated until the end. You can also change it per download while it runs.')}
             <div class="flex items-center gap-3 mt-2">
-              <input type="range" min="1" max="64" bind:value={draft.threads} class="w-[300px] accent-[var(--color-accent-strong)]" />
-              <input type="number" min="1" max="64" class="field !w-[80px]" bind:value={draft.threads} />
+              <input type="range" min="1" max="100" bind:value={draft.threads} class="w-[300px] accent-[var(--color-accent-strong)]" />
+              <input type="number" min="1" max="100" class="field !w-[80px]" bind:value={draft.threads} />
             </div>
+            {@render toggle('Reconnect slow connections', 'On by default. A connection that stays far slower than the others of the same download is closed and opened again, often to a faster server of the site. Not used while a speed limit is on.', draft.replaceSlowConnections, (v) => (draft!.replaceSlowConnections = v))}
+            {@render toggle('Use every server of a site', 'On by default. Many download sites answer from several servers. The connections of a download are spread over all of them instead of all going to the first one, which is faster when one server is busy. Not used with the Tor proxy.', draft.spreadConnections, (v) => (draft!.spreadConnections = v))}
+            {@render toggle('Add connections automatically', 'On by default. Adds more connections, up to 64, as long as each step makes the download clearly faster. Uses fewer if the site refuses them.', draft.autoConnections, (v) => (draft!.autoConnections = v))}
+            {#if draft.autoConnections}
+              {@render toggle('Start big files with 16 connections', 'On by default. Files at least as big as the size below start with 16 connections instead of the number above, so they reach full speed sooner. Only when the number above is lower than 16, the server allows resuming and no speed limit, site limit or server exception applies.', draft.fastStartBigFiles, (v) => (draft!.fastStartBigFiles = v))}
+              {#if draft.fastStartBigFiles}
+                {@render row('Big files from (MB)', 'Default 32 MB.')}
+                <input type="number" min="1" max="102400" class="field !w-[120px] mt-1" bind:value={draft.fastStartMinMb} />
+              {/if}
+            {/if}
+            {@render group('Server exceptions')}
+            <p class="text-[11.5px] text-muted leading-relaxed mb-2">{t('Downloads from these servers always use their own number of connections instead of the one above: more for a fast mirror, fewer for a host that allows only a few. Subdomains are included.')}</p>
+            {#each draft.serverExceptions as e, i (i)}
+              <div class="grid grid-cols-[22px_minmax(0,1fr)_150px_auto] gap-2 items-center py-1.5 border-b border-line/40">
+                <input type="checkbox" class="check" bind:checked={e.enabled} />
+                <input class="field !h-[30px] mono text-[12px]" bind:value={e.host} />
+                <label class="flex items-center gap-1.5 text-[11px] text-muted"><input type="number" min="1" max="100" class="field !h-[30px] !w-[70px] text-[12px]" bind:value={e.connections} />{t('connections')}</label>
+                <button class="icon-btn hover:!text-bad" title={t('Remove')} onclick={() => (draft!.serverExceptions = draft!.serverExceptions.filter((_, j) => j !== i))}><Icon name="trash" size={12} /></button>
+              </div>
+            {:else}
+              <p class="py-2 text-[12px] text-muted">{t('No server exceptions yet.')}</p>
+            {/each}
+            <div class="grid grid-cols-[minmax(0,1fr)_150px_auto] gap-2 items-center mt-2">
+              <input class="field !h-[30px] mono text-[12px]" placeholder={t('Server, for example mirror.example.com')} bind:value={newException.host} onkeydown={(e) => e.key === 'Enter' && addException()} />
+              <label class="flex items-center gap-1.5 text-[11px] text-muted"><input type="number" min="1" max="100" class="field !h-[30px] !w-[70px] text-[12px]" bind:value={newException.connections} />{t('connections')}</label>
+              <button class="btn !h-[30px]" disabled={!newException.host.trim()} onclick={addException}><Icon name="plus" size={12} />{t('Add server')}</button>
+            </div>
+            {@render group('Queue')}
             {@render toggle(t('Sequential download (one at a time)'), t('Direct and media downloads start one after another in queue order. Reorder them with the arrows on queued downloads. Same as the “One at a time” button at the top.'), draft.sequential, (v) => (draft!.sequential = v))}
             {@render row('Simultaneous downloads', 'How many direct/media downloads run at once; the rest wait in the queue. Torrents are not limited.')}
             <input type="number" min="1" max="32" class="field !w-[100px] mt-1" bind:value={draft.maxConcurrent} />
+            {@render toggle('Don’t make small files wait', 'On by default. Files under 10 MB start at once even when all download slots are busy. Up to 4 such files can run on top of the limit above.', draft.quickSmallFiles, (v) => (draft!.quickSmallFiles = v))}
             {@render row('Retries per connection')}
             <input type="number" min="0" max="50" class="field !w-[100px] mt-1" bind:value={draft.retries} />
             {@render group('Failed downloads')}
@@ -1353,10 +1610,119 @@
             <input type="number" min="0" max="10000" class="field !w-[100px] mt-1" bind:value={draft.minFreeGb} />
             {@render row('User-Agent', 'Sent with direct downloads unless the browser extension provides its own.')}
             <input class="field mono mt-1" bind:value={draft.userAgent} />
+          {:else if current.id === 'network'}
+            {@render group('Proxy')}
+            {@render row('Proxy for downloads', 'Used for direct downloads and videos. Torrents have their own proxy under Torrent → Privacy. While Download through Tor is on, Tor is used instead.')}
+            <select class="field !w-[340px] mt-1.5" bind:value={draft.proxyMode}>
+              <option value="off">{t('No proxy, connect directly')}</option>
+              <option value="system">{t('Use the Windows proxy settings')}</option>
+              <option value="manual">{t('Use this proxy')}</option>
+            </select>
+            {#if draft.proxyMode === 'manual'}
+              <div class="grid grid-cols-[150px_minmax(0,1fr)_100px] gap-2 mt-3">
+                <label class="flex flex-col gap-1 text-[11px] text-muted">{t('Type')}
+                  <select class="field" bind:value={draft.proxyType}>
+                    <option value="http">HTTP</option>
+                    <option value="https">HTTPS</option>
+                    <option value="socks5">SOCKS5</option>
+                    <option value="socks5h">{t('SOCKS5, names looked up by the proxy')}</option>
+                    <option value="socks4">SOCKS4</option>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 text-[11px] text-muted">{t('Address')}
+                  <input class="field mono" placeholder="proxy.example.com" bind:value={draft.proxyHost} />
+                </label>
+                <label class="flex flex-col gap-1 text-[11px] text-muted">{t('Port')}
+                  <input type="number" min="1" max="65535" class="field" bind:value={draft.proxyPort} />
+                </label>
+              </div>
+              <div class="grid grid-cols-2 gap-2 mt-2">
+                <label class="flex flex-col gap-1 text-[11px] text-muted">{t('User name (optional)')}
+                  <input class="field" autocomplete="off" bind:value={draft.proxyUser} />
+                </label>
+                <label class="flex flex-col gap-1 text-[11px] text-muted">{t('Password (optional)')}
+                  <input class="field" type="password" autocomplete="off" bind:value={draft.proxyPassword} />
+                </label>
+              </div>
+              {@render row('Connect directly to', 'Sites listed here skip the proxy, separated by commas. Subdomains are included.')}
+              <input class="field mono mt-1" bind:value={draft.proxyBypass} />
+            {/if}
+            {#if draft.proxyMode !== 'off'}
+              <div class="flex items-center gap-2 mt-3">
+                <button class="btn" type="button" disabled={proxyState.busy || (draft.proxyMode === 'manual' && !draft.proxyHost.trim())} onclick={testProxy}>{t('Test')}</button>
+                {#if proxyState.text}
+                  <p class="text-[11.5px] {proxyState.tone === 'ok' ? 'text-ok' : proxyState.tone === 'bad' ? 'text-bad' : 'text-muted'}">{proxyState.text}</p>
+                {/if}
+              </div>
+            {/if}
+            {@render group('DNS')}
+            {@render row('Name lookups', 'The DNS server finds the address of each download site. A faster one makes downloads start sooner. Used for direct downloads; videos and torrents use the system’s DNS.')}
+            <select class="field !w-[340px] mt-1.5" bind:value={draft.dnsMode}>
+              <option value="system">{t('Use the system’s DNS')}</option>
+              <option value="custom">{t('Use the DNS server chosen below')}</option>
+            </select>
+            <div class="rounded-[10px] border border-line mt-3 overflow-hidden {draft.dnsMode === 'system' ? 'opacity-70' : ''}">
+              {#each dnsChoices as c (c.id)}
+                {@const r = dnsResults[c.id]}
+                <label class="grid grid-cols-[22px_minmax(0,1fr)_minmax(0,1fr)_96px_28px] gap-2 items-center px-3 py-2 border-b border-line/50 last:border-b-0 cursor-pointer hover:bg-white/[0.03]">
+                  <input type="radio" name="dns-provider" class="check" checked={draft.dnsMode === 'custom' && draft.dnsProvider === c.id} onchange={() => chooseDns(c.id)} />
+                  <span class="flex flex-col min-w-0">
+                    <span class="text-[12.5px] truncate">{c.name}</span>
+                    <span class="text-[10.5px] text-muted truncate">{c.note}</span>
+                  </span>
+                  <span class="mono text-[11px] text-muted truncate">{c.servers}</span>
+                  <span class="text-[11px] text-end">
+                    {#if r?.ms != null}
+                      <span class={fastestDns?.id === c.id ? 'text-ok font-semibold' : ''}>{Math.round(r.ms)} ms</span>
+                      {#if fastestDns?.id === c.id}<span class="block text-[10px] text-ok">{t('Fastest')}</span>{/if}
+                    {:else if r}
+                      <span class="text-bad">{t('No answer')}</span>
+                    {/if}
+                  </span>
+                  {#if c.custom}
+                    <button class="icon-btn hover:!text-bad" type="button" title={t('Remove')} onclick={(e) => { e.preventDefault(); removeDns(c.id); }}><Icon name="trash" size={12} /></button>
+                  {:else}
+                    <span></span>
+                  {/if}
+                </label>
+              {/each}
+            </div>
+            <div class="flex items-center gap-2 mt-2 flex-wrap">
+              <button class="btn" type="button" disabled={dnsTesting || !dnsChoices.length} onclick={testDns}>{dnsTesting ? t('Testing…') : t('Test speed')}</button>
+              <button class="btn" type="button" disabled={!fastestDns || dnsTesting} onclick={() => fastestDns && chooseDns(fastestDns.id)}>{t('Use the fastest')}</button>
+              {#if fastestDns}<span class="text-[11px] text-muted">{t('Fastest here: {name}', { name: dnsChoices.find((c) => c.id === fastestDns?.id)?.name ?? '' })}</span>{/if}
+            </div>
+            {@render row('Add your own DNS server', 'For example the one your provider or your company gives you. Several addresses can be separated by commas; IPv6 works too.')}
+            <div class="grid grid-cols-[180px_minmax(0,1fr)_auto] gap-2 mt-1.5">
+              <input class="field !h-[30px] text-[12px]" placeholder={t('Name')} bind:value={newDns.name} />
+              <input class="field !h-[30px] mono text-[12px]" placeholder="192.168.1.1, 2001:db8::53" bind:value={newDns.servers} onkeydown={(e) => e.key === 'Enter' && addDns()} />
+              <button class="btn !h-[30px]" type="button" disabled={!newDns.name.trim() || !newDns.servers.trim()} onclick={addDns}><Icon name="plus" size={12} />{t('Add')}</button>
+            </div>
+            {@render group('Network adapter')}
+            {@render row('Send downloads through', 'Direct and video downloads use only this network adapter. If it is not connected, for example while the VPN is off, they stop instead of going out another way. Torrents have their own setting.')}
+            <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+              <select class="field !w-[340px]" bind:value={draft.bindAddress}>
+                <option value="">{t('Any adapter (the system decides)')}</option>
+                {#each adapters as a (a.name + a.ip)}
+                  <option value={a.ip}>{a.name} — {a.ip}</option>
+                {/each}
+                {#if bindMissing}
+                  <option value={draft.bindAddress}>{draft.bindAddress} — {t('Not connected')}</option>
+                {/if}
+              </select>
+              <button class="btn" type="button" onclick={loadAdapters}>{t('Refresh')}</button>
+            </div>
+            {#if bindMissing}<p class="text-[11px] text-warn mt-1.5">{t('This adapter is not connected now, so downloads cannot start.')}</p>{/if}
           {:else if current.id === 'transfer'}
             {@render row('Global download speed limit (KB/s)', '0 = unlimited (use the full line). Applies to direct and media downloads; torrents have their own limits.')}
             <input type="number" min="0" class="field !w-[160px] mt-1" bind:value={draft.speedLimit} />
             <p class="text-[11px] text-muted mt-3">{t('Slower limits for certain hours are in Speed Scheduler.')}</p>
+            {@render toggle('Full speed while you are away', 'When nobody has used the keyboard or mouse for a while, the global and the alternative download limits are lifted, and they come back as soon as you return. Limits set on a single download or a site stay.', draft.fullSpeedWhenAway, (v) => (draft!.fullSpeedWhenAway = v))}
+            {#if draft.fullSpeedWhenAway}
+              {@render row('Away after (minutes)')}
+              <input type="number" min="1" max="240" class="field !w-[120px] mt-1" bind:value={draft.awayMinutes} />
+            {/if}
+            {@render toggle('Pause downloads on battery', 'When a laptop is unplugged, running and queued downloads pause, and they continue by themselves when it is plugged in again.', draft.pauseOnBattery, (v) => (draft!.pauseOnBattery = v))}
           {:else if current.id === 'sitelimits'}
             <p class="text-[11.5px] text-muted leading-relaxed mb-2">{t('Give a site its own speed limit or a maximum number of connections, for example to keep a slow host from being overloaded or to leave room for other downloads. A speed set on the download itself always wins. Subdomains are included.')}</p>
             {#each draft.siteLimits as l, i (i)}
@@ -1364,7 +1730,7 @@
                 <input type="checkbox" class="check" bind:checked={l.enabled} />
                 <input class="field !h-[30px] mono text-[12px]" bind:value={l.host} />
                 <label class="flex items-center gap-1.5 text-[11px] text-muted"><input type="number" min="0" class="field !h-[30px] !w-[80px] text-[12px]" bind:value={l.speedKb} />KB/s</label>
-                <label class="flex items-center gap-1.5 text-[11px] text-muted"><input type="number" min="0" max="64" class="field !h-[30px] !w-[64px] text-[12px]" bind:value={l.maxConnections} />{t('conn.')}</label>
+                <label class="flex items-center gap-1.5 text-[11px] text-muted"><input type="number" min="0" max="100" class="field !h-[30px] !w-[64px] text-[12px]" bind:value={l.maxConnections} />{t('conn.')}</label>
                 <button class="icon-btn hover:!text-bad" title={t('Remove')} onclick={() => (draft!.siteLimits = draft!.siteLimits.filter((_, j) => j !== i))}><Icon name="trash" size={12} /></button>
               </div>
             {:else}
@@ -1373,7 +1739,7 @@
             <div class="grid grid-cols-[minmax(0,1.4fr)_130px_130px_auto] gap-2 items-center mt-3">
               <input class="field !h-[30px] mono text-[12px]" placeholder={t('Site, for example files.example.com')} bind:value={newLimit.host} onkeydown={(e) => e.key === 'Enter' && addLimit()} />
               <label class="flex items-center gap-1.5 text-[11px] text-muted"><input type="number" min="0" class="field !h-[30px] !w-[80px] text-[12px]" bind:value={newLimit.speedKb} />KB/s</label>
-              <label class="flex items-center gap-1.5 text-[11px] text-muted"><input type="number" min="0" max="64" class="field !h-[30px] !w-[64px] text-[12px]" bind:value={newLimit.maxConnections} />{t('conn.')}</label>
+              <label class="flex items-center gap-1.5 text-[11px] text-muted"><input type="number" min="0" max="100" class="field !h-[30px] !w-[64px] text-[12px]" bind:value={newLimit.maxConnections} />{t('conn.')}</label>
               <button class="btn !h-[30px]" disabled={!newLimit.host.trim()} onclick={addLimit}><Icon name="plus" size={12} />{t('Add site')}</button>
             </div>
             <p class="text-[11px] text-muted mt-2">{t('0 = no limit. The limits apply to direct downloads.')}</p>
@@ -1395,7 +1761,7 @@
                   <button class="icon-btn" title={t('Move down')} disabled={i === draft.fileRules.length - 1} onclick={() => moveRule(i, 1)}><Icon name="chevronDown" size={12} /></button>
                   <button class="icon-btn hover:!text-bad" title={t('Remove')} onclick={() => (draft!.fileRules = draft!.fileRules.filter((_, j) => j !== i))}><Icon name="trash" size={12} /></button>
                 </div>
-                <div class="flex items-center gap-2 flex-wrap pl-[26px]">
+                <div class="flex items-center gap-2 flex-wrap ps-[26px]">
                   <select class="field !h-[30px] !w-auto !text-[12px]" bind:value={r.action}>
                     <option value="move">{t('move it to')}</option>
                     <option value="rename">{t('rename it to')}</option>
@@ -1432,12 +1798,12 @@
                     <span class="text-muted">{t('Link pattern')}</span>
                     <input class="field !h-[30px] mono text-[12px]" placeholder={'href="(https://cdn\.example\.com/[^"]+)"'} bind:value={r.pattern} />
                   </div>
-                  <div class="flex flex-wrap gap-x-5 gap-y-1.5 pl-[122px] text-[12px] text-muted">
+                  <div class="flex flex-wrap gap-x-5 gap-y-1.5 ps-[122px] text-[12px] text-muted">
                     <label class="flex items-center gap-1.5 cursor-pointer" title={t('Off: the links the rule finds are added to everything LinkGrabber finds on the page.')}><input type="checkbox" class="check" bind:checked={r.onlyRule} />{t('Only the links the rule finds')}</label>
                     <label class="flex items-center gap-1.5 cursor-pointer" title={t('Opens each link the rule finds (up to 20) and uses the pattern again there. For sites with a download page in between.')}><input type="checkbox" class="check" bind:checked={r.follow} />{t('Follow the found links one step')}</label>
                     <label class="flex items-center gap-1.5 cursor-pointer" title={t('When you add a page link of this site as a download, the first link the rule finds is downloaded instead.')}><input type="checkbox" class="check" bind:checked={r.onAdd} />{t('Use when adding a download')}</label>
                   </div>
-                  <div class="pl-[122px]">
+                  <div class="ps-[122px]">
                     {#if ruleTest?.index === i}
                       <div class="flex gap-2">
                         <input class="field !h-[30px] flex-1 min-w-0 text-[12px]" placeholder={t('A page address of this site to test the rule on')} bind:value={ruleTest.url} onkeydown={(e) => e.key === 'Enter' && testRule(i)} />
@@ -1468,7 +1834,7 @@
                 <div class="flex-1"><div class="text-[13px] font-semibold">{t('Create a backup')}</div><div class="text-[11.5px] text-muted">{t('Saves everything into a .json file.')}</div></div>
                 <button class="btn btn-primary" disabled={backupBusy} onclick={exportBackup}>{t('Save backup…')}</button>
               </div>
-              <label class="flex items-start gap-2 text-[12px] cursor-pointer pl-[48px]"><input type="checkbox" class="check mt-[2px]" bind:checked={backupSecrets} /><span>{t('Include passwords and keys')}<span class="block text-[11px] text-warn">{t('They are written into the file as plain text, so keep the file safe. Without this, saved passwords stay only on this computer.')}</span></span></label>
+              <label class="flex items-start gap-2 text-[12px] cursor-pointer ps-[48px]"><input type="checkbox" class="check mt-[2px]" bind:checked={backupSecrets} /><span>{t('Include passwords and keys')}<span class="block text-[11px] text-warn">{t('They are written into the file as plain text, so keep the file safe. Without this, saved passwords stay only on this computer.')}</span></span></label>
             </div>
             <div class="rounded-[12px] border border-line p-4 mt-3 max-w-[620px]">
               <div class="flex items-center gap-3">
@@ -1490,7 +1856,7 @@
                 <div class="flex-1"><div class="text-[13px] font-semibold">{t('Automatic backup')}</div><div class="text-[11.5px] text-muted">{t('Off by default. Saves a backup by itself on a schedule, without passwords and keys.')}</div></div>
                 <input type="checkbox" class="toggle" aria-label={t('Automatic backup')} bind:checked={draft.autoBackup} />
               </div>
-              <div class="pl-[48px] space-y-3 {draft.autoBackup ? '' : 'opacity-45 pointer-events-none'}">
+              <div class="ps-[48px] space-y-3 {draft.autoBackup ? '' : 'opacity-45 pointer-events-none'}">
                 <div class="flex flex-wrap gap-1.5">
                   {#each BACKUP_PRESETS as p (p.id)}
                     <button type="button" class="h-[30px] px-3 rounded-[8px] border text-[12px] cursor-pointer {backupPreset === p.id && !customBackup ? 'border-accent/60 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}" onclick={() => { draft!.autoBackupCount = p.count; draft!.autoBackupUnit = p.unit; customBackup = false; }}>{t(p.label)}</button>
@@ -1522,13 +1888,13 @@
                   </div>
                 </div>
               </div>
-              <div class="pl-[48px] flex items-center gap-2 flex-wrap">
+              <div class="ps-[48px] flex items-center gap-2 flex-wrap">
                 <button class="btn !h-[30px]" disabled={backingUp} onclick={backupNow}><Icon name={backingUp ? 'refresh' : 'down'} size={12} class={backingUp ? 'animate-spin' : ''} />{t('Back up now')}</button>
                 {#if backupDir}<button class="btn !h-[30px]" onclick={() => api.openPath(backupDir).catch(() => app.toast('info', t('No backups yet.')))}><Icon name="folderOpen" size={12} />{t('Open folder')}</button>{/if}
                 <span class="text-[11.5px] text-dim">{backupFiles.length ? t('Last backup: {date}', { date: new Date(backupFiles[0].created).toLocaleString() }) : t('No backups yet.')}</span>
               </div>
               {#if backupFiles.length}
-                <div class="pl-[48px]">
+                <div class="ps-[48px]">
                   <div class="rounded-[10px] border border-line max-h-[180px] overflow-y-auto">
                     {#each backupFiles as b (b.path)}
                       <div class="flex items-center gap-2 px-3 h-[32px] border-b border-line/50 text-[12px]">
@@ -1542,33 +1908,144 @@
                 </div>
               {/if}
             </div>
-          {:else if current.id === 'logins'}
-            <p class="text-[11.5px] text-muted leading-relaxed mb-2">{t('Save a login once and every download from that site, including several links at once and LinkGrabber, logs in by itself. Logins are only sent over HTTPS, and passwords are encrypted with your Windows account.')}</p>
-            {@render toggle('Use saved logins automatically', 'On by default. Downloads from a saved site use its login without asking. A login typed in the new download window always wins.', draft.loginsAuto, (v) => (draft!.loginsAuto = v))}
-            {@render group('Saved sites')}
-            {#each draft.siteLogins as l, i (i)}
-              <div class="grid grid-cols-[22px_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_90px_auto] gap-2 items-center py-1.5 border-b border-line/40">
-                <input type="checkbox" class="check" title={t('Use this login')} bind:checked={l.enabled} />
-                <input class="field !h-[30px] mono text-[12px]" bind:value={l.host} placeholder="files.example.com" />
-                <input class="field !h-[30px] text-[12px]" bind:value={l.user} placeholder={l.kind === 'bearer' ? t('(not needed)') : t('User name')} disabled={l.kind === 'bearer'} />
-                <input class="field !h-[30px] text-[12px]" type={showPasswords ? 'text' : 'password'} bind:value={l.password} placeholder={l.kind === 'bearer' ? t('Token') : t('Password')} />
-                <select class="field !h-[30px] !text-[11.5px]" bind:value={l.kind}><option value="basic">{t('Password')}</option><option value="bearer">{t('Token')}</option></select>
-                <div class="flex items-center gap-1">
-                  <label class="flex items-center gap-1 text-[11px] text-muted whitespace-nowrap" title={t('Also use it for subdomains such as cdn.{site}', { site: l.host || 'example.com' })}><input type="checkbox" class="check" bind:checked={l.subdomains} />{t('Subdomains')}</label>
-                  <button class="icon-btn hover:!text-bad" title={t('Remove')} onclick={() => (draft!.siteLogins = draft!.siteLogins.filter((_, j) => j !== i))}><Icon name="trash" size={12} /></button>
+          {:else if current.id === 'remote'}
+            <p class="text-[11.5px] text-muted leading-relaxed mb-2">{t('Control Multron from your phone, a tablet or another computer: see the downloads with their speed, add links, pause, resume, remove and change the speed limit in a web browser. Nothing needs to be installed on the other device.')}</p>
+            {@render toggle('Turn on remote control', 'Off by default. Changes take effect when you save.', draft.remoteEnabled, (v) => (draft!.remoteEnabled = v))}
+            {@render row('Password', 'At least 8 characters. Anyone who knows it can control your downloads, so use a long one.')}
+            <div class="flex items-center gap-2 mt-1.5">
+              <input class="field mono flex-1" type={showRemotePassword ? 'text' : 'password'} autocomplete="new-password" bind:value={draft.remotePassword} />
+              <button class="icon-btn" type="button" title={showRemotePassword ? t('Hide') : t('Show')} onclick={() => (showRemotePassword = !showRemotePassword)}><Icon name={showRemotePassword ? 'eyeOff' : 'eye'} size={14} /></button>
+              <button class="btn" type="button" onclick={newRemotePassword}><Icon name="refresh" size={12} />{t('Create one')}</button>
+              <button class="btn" type="button" disabled={!draft.remotePassword} onclick={() => copyText(draft!.remotePassword)}><Icon name="copy" size={12} />{t('Copy')}</button>
+            </div>
+            {#if draft.remoteEnabled && draft.remotePassword.trim().length < 8}
+              <p class="text-[11.5px] text-bad mt-1">{t('The password needs at least 8 characters; until then remote control stays off.')}</p>
+            {/if}
+            {@render row('Port')}
+            <input type="number" min="1024" max="65535" class="field !w-[110px] mt-1" bind:value={draft.remotePort} />
+            {@render toggle('Allow other devices on my network', 'Off by default, so only this computer can open it. Turn it on to use your phone on the same Wi-Fi. Windows may ask once whether Multron may accept connections. Do not open this port on your router.', draft.remoteLan, (v) => (draft!.remoteLan = v))}
+            {@render group('What the remote control may do')}
+            {@render toggle('Add downloads', 'On by default. Links pasted on the other device are added here.', draft.remoteAllowAdd, (v) => (draft!.remoteAllowAdd = v))}
+            {@render toggle('Remove downloads and delete their files', 'Off by default.', draft.remoteAllowDelete, (v) => (draft!.remoteAllowDelete = v))}
+            {@render group('Status')}
+            {#if remote?.running}
+              <p class="text-[12px] text-ok">{t('Running. Open one of these addresses in a browser:')}</p>
+              {#each remote.addresses as address (address)}
+                <div class="flex items-center gap-2 mt-1.5">
+                  <span class="mono text-[12.5px] flex-1 select-text">{address}</span>
+                  <button class="btn !h-[28px]" type="button" onclick={() => api.openUrl(address)}>{t('Open')}</button>
+                  <button class="btn !h-[28px]" type="button" onclick={() => copyText(address)}><Icon name="copy" size={12} />{t('Copy')}</button>
+                  <button class="btn !h-[28px]" type="button" onclick={() => toggleQr(address)}>{t('QR code')}</button>
                 </div>
+                {#if remoteQr?.address === address}
+                  <div class="flex items-center gap-3 mt-2">
+                    <div class="w-[180px] h-[180px] rounded-[8px] overflow-hidden bg-white shrink-0">{@html remoteQr.svg}</div>
+                    <p class="text-[11.5px] text-muted">{t('Scan it with the phone camera to open the remote control. The phone has to be on the same network.')}</p>
+                  </div>
+                {/if}
+              {/each}
+            {:else if remote?.error}
+              <p class="text-[12px] text-bad">{remote.error}</p>
+            {:else}
+              <p class="text-[12px] text-muted">{t('Off.')}</p>
+            {/if}
+            <ul class="text-[11px] text-muted leading-relaxed mt-3 list-disc ps-4 space-y-0.5">
+              <li>{t('After 5 wrong passwords a device has to wait 10 minutes.')}</li>
+              <li>{t('The connection is not encrypted, so use it only on networks you trust, such as your home Wi-Fi.')}</li>
+              <li>{t('Saving a new password logs out every device.')}</li>
+            </ul>
+          {:else if current.id === 'logins'}
+            <div class="rounded-[12px] border border-line bg-white/[0.02] p-3.5 mb-3 flex gap-3">
+              <div class="w-9 h-9 rounded-[10px] grid place-items-center shrink-0" style="background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent)"><Icon name="lock" size={16} /></div>
+              <div class="text-[11.5px] text-muted leading-relaxed">
+                <p class="text-[12.5px] text-white/90 font-medium mb-0.5">{t('Sites that need a login')}</p>
+                <p>{t('Save a login once and every download from that site, including several links at once and LinkGrabber, logs in by itself. Logins are only sent over HTTPS, and passwords are encrypted with your Windows account.')}</p>
+              </div>
+            </div>
+            {@render toggle('Use saved logins automatically', 'On by default. Downloads from a saved site use its login without asking. A login typed in the new download window always wins.', draft.loginsAuto, (v) => (draft!.loginsAuto = v))}
+
+            {@render group('Add a login')}
+            <div class="rounded-[12px] border border-line p-3.5 space-y-3">
+              <div class="grid grid-cols-2 gap-2">
+                {#each [{ id: 'basic', title: 'User name and password', desc: 'The usual login of a site or file server.' }, { id: 'bearer', title: 'Access token', desc: 'A key the site gives you, sent as Bearer token.' }] as k (k.id)}
+                  <button type="button" class="text-start rounded-[10px] border px-3 py-2.5 transition-colors cursor-pointer {newLogin.kind === k.id ? 'border-accent/60 bg-raised' : 'border-line hover:bg-hover'}" onclick={() => (newLogin.kind = k.id as 'basic' | 'bearer')}>
+                    <span class="block text-[12.5px] {newLogin.kind === k.id ? 'text-white' : ''}">{t(k.title)}</span>
+                    <span class="block text-[11px] text-muted leading-snug mt-0.5">{t(k.desc)}</span>
+                  </button>
+                {/each}
+              </div>
+              <label class="flex flex-col gap-1 text-[11px] text-muted">{t('Site')}
+                <input class="field mono" bind:value={newLogin.host} placeholder="files.example.com" onkeydown={(e) => e.key === 'Enter' && addLogin()} />
+              </label>
+              <div class="grid {newLogin.kind === 'basic' ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+                {#if newLogin.kind === 'basic'}
+                  <label class="flex flex-col gap-1 text-[11px] text-muted">{t('User name')}
+                    <input class="field" autocomplete="off" bind:value={newLogin.user} />
+                  </label>
+                {/if}
+                <label class="flex flex-col gap-1 text-[11px] text-muted">{newLogin.kind === 'bearer' ? t('Token') : t('Password')}
+                  <input class="field {newLogin.kind === 'bearer' ? 'mono' : ''}" type={showPasswords ? 'text' : 'password'} autocomplete="new-password" bind:value={newLogin.password} onkeydown={(e) => e.key === 'Enter' && addLogin()} />
+                </label>
+              </div>
+              <div class="flex items-center gap-3 flex-wrap">
+                <label class="flex items-center gap-2 text-[11.5px] cursor-pointer"><input type="checkbox" class="check" bind:checked={newLogin.subdomains} />{t('Also use it for subdomains such as cdn.{site}', { site: newLoginHost || 'example.com' })}</label>
+                <span class="flex-1"></span>
+                {#if newLoginReplaces}<span class="text-[11px] text-warn">{t('Replaces the saved login of this site.')}</span>{/if}
+                <button class="btn btn-accent" type="button" disabled={!newLoginReady} onclick={addLogin}><Icon name="plus" size={12} />{t('Save login')}</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 mt-6 mb-2">
+              <h4 class="settings-group text-[12px] font-semibold text-white/90 flex items-center gap-2 flex-1"><span class="settings-group-dot"></span>{t('Saved sites')} <span class="text-muted font-normal">{draft.siteLogins.length}</span></h4>
+              {#if draft.siteLogins.length > 3}
+                <input class="field !h-[28px] !w-[200px] text-[12px]" placeholder={t('Search')} bind:value={loginSearch} />
+              {/if}
+              <label class="flex items-center gap-1.5 text-[11.5px] text-muted cursor-pointer"><input type="checkbox" class="check" bind:checked={showPasswords} />{t('Show passwords')}</label>
+            </div>
+            {#each shownLogins as { l, i } (i)}
+              {@const key = l.host + '#' + i}
+              <div class="rounded-[12px] border border-line mb-2 {l.enabled ? '' : 'opacity-60'}">
+                <div class="flex items-center gap-3 px-3 py-2.5">
+                  <div class="w-8 h-8 rounded-full grid place-items-center text-[13px] font-semibold uppercase shrink-0" style="background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent)">{(l.host || '?').charAt(0)}</div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="mono text-[12.5px] truncate">{l.host || t('(no site)')}</span>
+                      <span class="text-[10.5px] rounded-[5px] border border-line px-1.5 py-[1px] text-muted shrink-0">{l.kind === 'bearer' ? t('Token') : t('Password')}</span>
+                      {#if l.subdomains}<span class="text-[10.5px] text-muted shrink-0">{t('+ subdomains')}</span>{/if}
+                    </div>
+                    <div class="text-[11px] text-muted truncate">
+                      {l.kind === 'bearer' ? t('Sent as Bearer token') : l.user || t('(no user name)')}
+                      {#if showPasswords || loginReveal[i]}<span class="mono ms-2">{l.password}</span>{:else}<span class="ms-2">••••••••</span>{/if}
+                    </div>
+                  </div>
+                  <button class="icon-btn" type="button" title={loginReveal[i] ? t('Hide') : t('Show')} onclick={() => (loginReveal[i] = !loginReveal[i])}><Icon name={loginReveal[i] ? 'eyeOff' : 'eye'} size={13} /></button>
+                  <button class="btn !h-[28px]" type="button" disabled={loginTests[key]?.busy} onclick={() => testLogin(l, key)}>{t('Test')}</button>
+                  <button class="btn !h-[28px]" type="button" onclick={() => (loginEdit = loginEdit === i ? null : i)}><Icon name="edit" size={12} />{loginEdit === i ? t('Done') : t('Edit')}</button>
+                  <input type="checkbox" class="toggle" title={t('Use this login')} bind:checked={l.enabled} />
+                  <button class="icon-btn hover:!text-bad" type="button" title={t('Remove')} onclick={() => { draft!.siteLogins = draft!.siteLogins.filter((_, j) => j !== i); loginEdit = null; }}><Icon name="trash" size={12} /></button>
+                </div>
+                {#if loginTests[key]?.text}
+                  <p class="px-3 pb-2 -mt-1 text-[11px] {loginTests[key].tone === 'ok' ? 'text-ok' : loginTests[key].tone === 'bad' ? 'text-bad' : 'text-muted'}">{loginTests[key].text}</p>
+                {/if}
+                {#if loginEdit === i}
+                  <div class="border-t border-line/60 px-3 py-3 grid grid-cols-2 gap-2">
+                    <label class="flex flex-col gap-1 text-[11px] text-muted">{t('Site')}<input class="field mono" bind:value={l.host} /></label>
+                    <label class="flex flex-col gap-1 text-[11px] text-muted">{t('Type')}
+                      <select class="field" bind:value={l.kind}><option value="basic">{t('User name and password')}</option><option value="bearer">{t('Access token')}</option></select>
+                    </label>
+                    {#if l.kind === 'basic'}
+                      <label class="flex flex-col gap-1 text-[11px] text-muted">{t('User name')}<input class="field" autocomplete="off" bind:value={l.user} /></label>
+                    {/if}
+                    <label class="flex flex-col gap-1 text-[11px] text-muted {l.kind === 'bearer' ? 'col-span-2' : ''}">{l.kind === 'bearer' ? t('Token') : t('Password')}<input class="field" type={showPasswords || loginReveal[i] ? 'text' : 'password'} autocomplete="new-password" bind:value={l.password} /></label>
+                    <label class="col-span-2 flex items-center gap-2 text-[11.5px] cursor-pointer"><input type="checkbox" class="check" bind:checked={l.subdomains} />{t('Also use it for subdomains such as cdn.{site}', { site: l.host || 'example.com' })}</label>
+                  </div>
+                {/if}
               </div>
             {:else}
-              <p class="py-3 text-[12px] text-muted">{t('No saved sites yet. Add one below, or tick “Remember for this site” when a download asks for a login.')}</p>
+              <div class="rounded-[12px] border border-dashed border-line px-4 py-6 text-center text-[12px] text-muted">
+                {draft.siteLogins.length ? t('No saved site matches.') : t('No saved sites yet. Add one above, or tick “Remember for this site” when a download asks for a login.')}
+              </div>
             {/each}
-            <div class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_90px_auto] gap-2 items-center mt-3">
-              <input class="field !h-[30px] mono text-[12px]" bind:value={newLogin.host} placeholder={t('Site, for example files.example.com')} onkeydown={(e) => e.key === 'Enter' && addLogin()} />
-              <input class="field !h-[30px] text-[12px]" bind:value={newLogin.user} placeholder={t('User name')} disabled={newLogin.kind === 'bearer'} />
-              <input class="field !h-[30px] text-[12px]" type={showPasswords ? 'text' : 'password'} bind:value={newLogin.password} placeholder={newLogin.kind === 'bearer' ? t('Token') : t('Password')} onkeydown={(e) => e.key === 'Enter' && addLogin()} />
-              <select class="field !h-[30px] !text-[11.5px]" bind:value={newLogin.kind}><option value="basic">{t('Password')}</option><option value="bearer">{t('Token')}</option></select>
-              <button class="btn !h-[30px]" disabled={!newLogin.host.trim()} onclick={addLogin}><Icon name="plus" size={12} />{t('Add site')}</button>
-            </div>
-            <label class="flex items-center gap-2 text-[11.5px] text-muted mt-2 cursor-pointer"><input type="checkbox" class="check" bind:checked={showPasswords} />{t('Show passwords')}</label>
           {:else if current.id === 'scheduler'}
             {@render group('Download scheduler')}
             {@render toggle('Start and stop downloads on a schedule', 'Off by default. At the start time the queue starts by itself, for example at night when the line is free. With “Download later” in the new download window you put downloads into this queue without starting them.', draft.schedulerEnabled, (v) => (draft!.schedulerEnabled = v))}
@@ -1622,7 +2099,7 @@
             {@render row('Bridge port', 'Must match the port set in the extension (default 6801).')}
             <input type="number" min="1024" max="65535" class="field !w-[120px] mt-1" bind:value={draft.bridgePort} />
             {@render toggle('Click\'n\'Load for link-protection sites', 'On by default. Link-protection sites (filecrypt, keeplinks, linkcrypt and others) have a Click\'n\'Load button that sends their links to a download manager. Their links then open here for review, together with the archive passwords. If such a page shows a CAPTCHA, solve it in the browser first; Multron Download Manager never solves CAPTCHAs by itself.', draft.clickNLoad, (v) => (draft!.clickNLoad = v))}
-            <div class="pl-[42px] {draft.clickNLoad ? '' : 'opacity-45 pointer-events-none'}">
+            <div class="ps-[42px] {draft.clickNLoad ? '' : 'opacity-45 pointer-events-none'}">
               {@render toggle('Only from known link-protection sites', 'Click\'n\'Load links are accepted only from known link-protection sites, not from any web page.', draft.clickNLoadKnownOnly, (v) => (draft!.clickNLoadKnownOnly = v))}
             </div>
             {@render toggle('Show a progress window for each browser download', 'On by default. Downloads the browser extension sends start right away and a small window shows their progress, speed and details, with a speed limiter and what to do when they finish. With Ask before every download on, that window asks first.', draft.progressWindow, (v) => (draft!.progressWindow = v))}
@@ -1632,14 +2109,14 @@
             {@render group('Download window')}
             {@render toggle('Remember the folder I choose', 'The new download window opens with the folder you saved to last time. Turn this off to forget it and use the default download folder again.', draft.rememberDir, (v) => { draft!.rememberDir = v; if (!v) draft!.rememberedDir = ''; })}
             {#if draft.rememberDir && draft.rememberedDir}
-              <div class="pl-[42px] flex items-center gap-2 text-[11.5px] text-muted min-w-0">
+              <div class="ps-[42px] flex items-center gap-2 text-[11.5px] text-muted min-w-0">
                 <Icon name="folder" size={12} class="flex-shrink-0" />
                 <span class="truncate" title={draft.rememberedDir}>{draft.rememberedDir}</span>
                 <button type="button" class="btn !py-0.5 !px-2 !text-[11px] flex-shrink-0" onclick={() => (draft!.rememberedDir = '')}>{t('Forget')}</button>
               </div>
             {/if}
             {@render toggle('Remember what to do when a download finishes', 'The choices on the When finished tab of the download window are kept for the next downloads.', draft.askRememberFinish, (v) => { draft!.askRememberFinish = v; if (!v) { draft!.askOpenFile = false; draft!.askOpenFolder = false; draft!.askCloseWindow = false; } })}
-            <div class="pl-[42px] {draft.askRememberFinish ? '' : 'opacity-45 pointer-events-none'}">
+            <div class="ps-[42px] {draft.askRememberFinish ? '' : 'opacity-45 pointer-events-none'}">
               {@render toggle('Open the file when this download finishes', '', draft.askOpenFile, (v) => (draft!.askOpenFile = v))}
               {@render toggle('Open its folder when this download finishes', '', draft.askOpenFolder, (v) => (draft!.askOpenFolder = v))}
               {@render toggle('Close this window when this download finishes', '', draft.askCloseWindow, (v) => (draft!.askCloseWindow = v))}
@@ -1745,6 +2222,7 @@
             </select>
             {@render toggle('Show only the qualities the video has', 'On by default. The quality list in the new download window and in the browser extension goes up to the highest quality of the video, and Best shows which one that is. A default quality the video does not have becomes Best.', draft.mediaAvailableQualities, (v) => (draft!.mediaAvailableQualities = v))}
             {@render toggle('Load video sizes in advance', 'On by default. The browser extension finds out the size of each quality as soon as its download button appears on a video page, so the quality menu opens right away with the sizes already there instead of showing Checking sizes. Turn it off to look the sizes up only when you open the menu.', draft.mediaPreloadSizes, (v) => (draft!.mediaPreloadSizes = v))}
+            {@render toggle('Start video downloads faster', 'On by default. When you pick a quality right after the sizes were looked up, the download reuses what was found then instead of asking the site again, so it starts a few seconds sooner. If that information has expired, the video is looked up again by itself.', draft.mediaReuseInfo, (v) => (draft!.mediaReuseInfo = v))}
             {@render row('Video container')}
             <select class="field !w-[220px] mt-1" bind:value={draft.mediaContainer}>
               {#each CONTAINERS as c}<option value={c.id}>{c.label}</option>{/each}
@@ -1765,7 +2243,7 @@
             </div>
             {@render toggle('Add torrents paused', 'New torrents wait in the list until you start them, or until the scheduler starts them.', draft.torrentStartPaused, (v) => (draft!.torrentStartPaused = v))}
             {@render toggle('Leave extra files unticked', 'Samples, .nfo, .txt and similar files that come with many torrents are not selected in the new download window.', draft.torrentSkipEnabled, (v) => (draft!.torrentSkipEnabled = v))}
-            <div class="pl-[42px] {draft.torrentSkipEnabled ? '' : 'opacity-45 pointer-events-none'}">
+            <div class="ps-[42px] {draft.torrentSkipEnabled ? '' : 'opacity-45 pointer-events-none'}">
               <input class="field mono text-[12px] max-w-[520px]" bind:value={draft.torrentSkipPatterns} />
               <p class="text-[11px] text-muted mt-1">{t('Separate with commas. A word matches anywhere in the file name, an entry starting with a dot matches the end (.nfo).')}</p>
             </div>
@@ -2013,12 +2491,12 @@
             {@render toggle('Move threats to quarantine', 'On by default. Files that Multron Cloud finds malicious are moved to a locked quarantine folder and renamed, so they cannot be started by accident. You can restore or delete them below.', draft.cloudQuarantine, (v) => (draft!.cloudQuarantine = v))}
             {@render toggle('Block opening threats', 'On by default. Files marked as a threat or suspicious do not open from Multron Download Manager until you confirm it in a warning.', draft.cloudBlockThreats, (v) => (draft!.cloudBlockThreats = v))}
             {@render toggle('Check again before opening', 'On by default. When you open a download that was never scanned or whose last scan is older than the days below, Multron Cloud checks it first and the file opens when it is clean.', draft.cloudRescanOnOpen, (v) => (draft!.cloudRescanOnOpen = v))}
-            <div class="grid grid-cols-[minmax(0,1fr)_120px] gap-x-4 items-center max-w-[560px] mt-1 pl-[42px] {draft.cloudRescanOnOpen ? '' : 'opacity-45 pointer-events-none'}">
+            <div class="grid grid-cols-[minmax(0,1fr)_120px] gap-x-4 items-center max-w-[560px] mt-1 ps-[42px] {draft.cloudRescanOnOpen ? '' : 'opacity-45 pointer-events-none'}">
               <span class="text-[12.5px]">{t('Scan again when the last scan is older than (days)')}</span>
               <input type="number" min="1" max="365" class="field" bind:value={draft.cloudRescanDays} />
             </div>
             {@render toggle('Keep a scan history', 'On by default. Every finished scan is listed below with its date, result and details.', draft.cloudHistory, (v) => (draft!.cloudHistory = v))}
-            <div class="flex items-center gap-3 pl-[42px] mt-1 {draft.cloudHistory ? '' : 'opacity-45 pointer-events-none'}">
+            <div class="flex items-center gap-3 ps-[42px] mt-1 {draft.cloudHistory ? '' : 'opacity-45 pointer-events-none'}">
               <span class="text-[12.5px]">{t('Delete history older than')}</span>
               <select class="field !w-auto !h-[30px] !text-[12px]" bind:value={draft.cloudHistoryDays}>
                 <option value={7}>{t('1 week')}</option>
@@ -2066,7 +2544,7 @@
                   <span class="flex items-center gap-1 {stateTone[h.state] ?? 'text-muted'}">
                     <Icon name={h.state === 'threat' || h.state === 'suspicious' ? 'alert' : 'shield'} size={11} />{t(stateLabel[h.state] ?? 'Not finished')}{h.quarantined ? ' · ' + t('Quarantined') : ''}
                   </span>
-                  <span class="text-[11px] text-dim text-right">{new Date(h.at).toLocaleString()}</span>
+                  <span class="text-[11px] text-dim text-end">{new Date(h.at).toLocaleString()}</span>
                 </div>
               {:else}
                 <p class="py-6 text-center text-[12px] text-muted">{t('No scans yet.')}</p>
@@ -2091,7 +2569,7 @@
 
             {@render group('Download history')}
             {@render toggle('Remember finished downloads', 'On by default. Finished downloads are kept in the download history, also after they are removed from the list.', draft.historyEnabled, (v) => (draft!.historyEnabled = v))}
-            <div class="pl-[42px] {draft.historyEnabled ? '' : 'opacity-45 pointer-events-none'}">
+            <div class="ps-[42px] {draft.historyEnabled ? '' : 'opacity-45 pointer-events-none'}">
               {@render toggle('Warn about links downloaded before', 'On by default. Adding a link that is already in the history asks before downloading it again.', draft.historyWarn, (v) => (draft!.historyWarn = v))}
               {@render toggle('Clear the download history on exit', 'The history is kept only while the app is open.', draft.privacyClearHistoryOnExit, (v) => (draft!.privacyClearHistoryOnExit = v))}
             </div>
@@ -2292,7 +2770,7 @@
                     <div class="text-[11.5px] mono text-dim mt-1">{t('Installed')} {app.version}{updates?.app.latest ? ` · ${t('Latest release')} ${updates.app.latest}` : ''}{checkedTimes.app ? ` · ${t('Checked at {time}', { time: clock(checkedTimes.app) })}` : ''}</div>
                     {#if updates?.app.error}<div class="text-[11.5px] text-bad mt-1 break-words">{updates.app.error}</div>{/if}
                   </div>
-                  <div class="flex-shrink-0 flex items-center gap-2 flex-wrap ml-auto">
+                  <div class="flex-shrink-0 flex items-center gap-2 flex-wrap ms-auto">
                     {@render checkButton('app')}
                     {#if app.updateReady}
                       <button class="btn btn-primary" onclick={() => app.installUpdate()}>{t('Restart and update')}</button>
@@ -2333,7 +2811,7 @@
                       {/if}
                       {#if info?.error}<div class="text-[11.5px] text-bad mt-1 break-words">{info.error}</div>{/if}
                     </div>
-                    <div class="flex-shrink-0 flex items-center gap-2 flex-wrap ml-auto">
+                    <div class="flex-shrink-0 flex items-center gap-2 flex-wrap ms-auto">
                       {@render checkButton(c.id)}
                       {#if info && (info.updateAvailable || !info.installed)}
                         <button class="btn {info.updateAvailable ? 'btn-primary' : ''}" disabled={toolBusy !== null} onclick={() => runTool(c.id)}>{toolBusy === c.id ? t('Downloading…') : info.updateAvailable ? t('Update now') : t('Install')}</button>
@@ -2370,7 +2848,7 @@
                     <p class="text-[11.5px] text-muted leading-snug mt-0.5">{t('Loaded again every {days} days from the source set in Torrent → IP Filters.', { days: Number(draft.ipFilterReloadDays) || 7 })}</p>
                     <div class="text-[11.5px] mono text-dim mt-1 truncate" title={draft.ipFilterSource}>{draft.ipFilterSource}</div>
                   </div>
-                  <button class="btn flex-shrink-0 ml-auto" onclick={loadFilterNow}>{t('Reload now')}</button>
+                  <button class="btn flex-shrink-0 ms-auto" onclick={loadFilterNow}>{t('Reload now')}</button>
                 </div>
               {/if}
             </div>
@@ -2378,7 +2856,7 @@
             <div class="flex flex-wrap gap-2 mt-5">
               <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/Multron-Download-Manager')}><Icon name="globe" size={13} />GitHub</button>
               <button class="btn" onclick={() => api.openUrl('https://discord.gg/xXmQw3MUAR')}><svg width="13" height="13" viewBox="-0.5 2 25 25" fill="#5865F2" aria-hidden="true"><path d="M17.5 4.96c-1.33-.6-2.76-1.03-4.26-1.25-.19.34-.4.75-.56 1.12-1.57-.23-3.14-.23-4.69 0-.17-.37-.38-.78-.57-1.12-1.5.22-2.93.65-4.26 1.25C.13 10.63-.4 16.2.22 21.68c1.78 1.3 3.51 2.08 5.23 2.6.43-.58.82-1.19 1.16-1.83-1.68-.62-2.31-1.65-2.31-1.65s.19.12.51.29c.14.07.28.14.41.21.32.14.65.26.98.37 2.1.72 4.31.96 6.55.96 2.23 0 4.45-.24 6.55-.96.33-.11.66-.23.98-.37.14-.07.27-.14.41-.21.32-.17.51-.29.51-.29s-.62 1.03-2.31 1.65c.34.64.73 1.25 1.16 1.83 1.72-.52 3.45-1.3 5.23-2.6.68-6.17-.43-11.64-2.92-16.72zM7.74 17.54c-1.14 0-2.07-1.04-2.07-2.31 0-1.27.92-2.31 2.07-2.31 1.16 0 2.08 1.05 2.07 2.31 0 1.27-.92 2.31-2.07 2.31zm8.52 0c-1.14 0-2.07-1.04-2.07-2.31 0-1.27.92-2.31 2.07-2.31 1.16 0 2.08 1.05 2.07 2.31 0 1.27-.92 2.31-2.07 2.31z" /></svg>Discord</button>
-              <button class="btn max-w-full whitespace-normal h-auto min-h-[30px] py-1 text-left" onclick={() => api.openUrl('https://www.patreon.com/cw/multron')}><svg width="12" height="12" viewBox="0 0 24 24" fill="#FF424D" aria-hidden="true" class="flex-shrink-0"><path d="M15.386.524c-4.764 0-8.64 3.876-8.64 8.64 0 4.75 3.876 8.613 8.64 8.613 4.75 0 8.614-3.864 8.614-8.613C24 4.4 20.136.524 15.386.524M.003 23.537h4.22V.524H.003" /></svg>{t('Support Multron Download Manager on Patreon')}</button>
+              <button class="btn max-w-full whitespace-normal h-auto min-h-[30px] py-1 text-start" onclick={() => api.openUrl('https://www.patreon.com/cw/multron')}><svg width="12" height="12" viewBox="0 0 24 24" fill="#FF424D" aria-hidden="true" class="flex-shrink-0"><path d="M15.386.524c-4.764 0-8.64 3.876-8.64 8.64 0 4.75 3.876 8.613 8.64 8.613 4.75 0 8.614-3.864 8.614-8.613C24 4.4 20.136.524 15.386.524M.003 23.537h4.22V.524H.003" /></svg>{t('Support Multron Download Manager on Patreon')}</button>
               <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/Multron-Download-Manager/releases')}>{t('Releases')}</button>
             </div>
           {/if}

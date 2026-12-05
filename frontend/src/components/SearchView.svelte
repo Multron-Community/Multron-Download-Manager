@@ -186,7 +186,7 @@
 </script>
 
 <div class="flex-1 flex min-h-0 min-w-0 overflow-hidden bg-bg">
-  <aside class="w-[260px] border-r border-line bg-panel flex flex-col min-h-0">
+  <aside class="w-[260px] border-e border-line bg-panel flex flex-col min-h-0">
     <div class="px-4 pt-4 pb-1">
       <span class="text-[14px] font-semibold flex items-center gap-2"><Icon name="search" size={15} />{t('Torrent search')}</span>
       <p class="text-[11px] text-dim mt-1">{t('Sites to search')}</p>
@@ -202,7 +202,7 @@
             class="relative w-[30px] h-[17px] rounded-full flex-shrink-0 transition-colors {s.enabled ? 'bg-accent' : 'bg-line'}"
             onclick={() => toggle(s)}
           >
-            <span class="absolute top-[2px] w-[13px] h-[13px] rounded-full bg-white shadow transition-all {s.enabled ? 'left-[15px]' : 'left-[2px]'}"></span>
+            <span class="absolute top-[2px] w-[13px] h-[13px] rounded-full bg-white shadow transition-all {s.enabled ? 'start-[15px]' : 'start-[2px]'}"></span>
           </button>
           <span class="site-avatar w-[24px] h-[24px] rounded-[7px] flex items-center justify-center text-[11px] font-bold flex-shrink-0 uppercase" style="--hue: {[...s.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">{s.name.trim().charAt(0)}</span>
           <span class="flex-1 min-w-0">

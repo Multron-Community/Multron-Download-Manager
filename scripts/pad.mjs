@@ -7,6 +7,25 @@ const REPO = 'https://github.com/Multron-Community/Multron-Download-Manager';
 const RAW = 'https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main';
 const EMAIL = 'winball501@gmail.com';
 
+const PAD_LANGUAGE_NAMES = {
+  'Chinese (Simplified)': 'ChineseSimplified',
+  'Chinese (Traditional)': 'ChineseTraditional',
+  'Norwegian Bokmål': 'Norwegian',
+  'Portuguese (Brazil)': 'Portuguese'
+};
+
+function languages() {
+  const names = fs
+    .readdirSync(path.join(root, 'lang'))
+    .filter((f) => f.endsWith('.ini'))
+    .map((f) => fs.readFileSync(path.join(root, 'lang', f), 'utf8').match(/^english=(.+)$/m)?.[1].trim())
+    .filter(Boolean)
+    .map((name) => PAD_LANGUAGE_NAMES[name] ?? name.replace(/[^A-Za-z]/g, ''));
+  return ['English', ...[...new Set(names)].filter((n) => n !== 'English').sort()];
+}
+
+const LANGUAGES = languages();
+
 export const PAD_NAME = 'multron-download-manager.xml';
 export const PAD_URL = `${RAW}/${PAD_NAME}`;
 
@@ -16,16 +35,16 @@ const DESCRIPTIONS = {
   Char_Desc_250:
     'Fast multi-connection download manager for Windows, macOS and Linux. Downloads files, videos and music from 1,800+ sites, cloud drives and torrents, with a browser extension, SHA-256 checks and signed automatic updates.',
   Char_Desc_450:
-    'Multron Download Manager is a fast, modern download manager for Windows, macOS and Linux. It splits every file across up to 64 connections and writes straight to disk, resumes safely and survives VPN and network changes. It downloads videos and music from 1,800+ sites, Google Drive and MEGA files and torrents, and its extension for 35+ browsers sends downloads to it automatically. SHA-256 checks, antivirus scans and 12 languages.',
+    `Multron Download Manager is a fast, modern download manager for Windows, macOS and Linux. It splits every file across up to 100 connections and writes straight to disk, resumes safely and survives VPN and network changes. It downloads videos and music from 1,800+ sites, Google Drive and MEGA files and torrents, and its extension for 35+ browsers sends downloads to it automatically. SHA-256 checks, antivirus scans and ${LANGUAGES.length} languages.`,
   Char_Desc_2000: [
     'Multron Download Manager is a fast, modern download manager for Windows, macOS and Linux, for direct links, videos, cloud-drive files and torrents in one app.',
-    'Speed: every file is split across 8 connections by default (1 to 64, changeable while the download runs). Connections that finish early take over the slowest parts, and data is written straight into the final file, so there is no merge step. Disk space is checked before a download starts, and global, per-download and scheduled speed limits are available.',
+    'Speed: every file is split across 8 connections by default (1 to 100, changeable while the download runs). Connections that finish early take over the slowest parts, and data is written straight into the final file, so there is no merge step. Disk space is checked before a download starts, and global, per-download and scheduled speed limits are available.',
     'Reliability: downloads resume after a pause, crash or restart, and the app notices when a file changed on the server. Turning a VPN on or off or losing the connection does not fail a download; it waits for the network and continues.',
     'Videos and music: YouTube, Reddit, Instagram, X, TikTok, Facebook, Vimeo, Twitch, SoundCloud and 1,800+ other sites through yt-dlp, in 4K, 1080p, 720p or as MP3. yt-dlp and FFmpeg are installed and updated automatically. Google Drive, MEGA, Dropbox, MediaFire and Pixeldrain links are downloaded directly.',
     'Torrents: magnet links and .torrent files, file selection, play while downloading, DHT, uTP, UPnP, trackers, seeding rules, RSS feeds, a watch folder, torrent creation, SOCKS5 proxy and IP filters.',
     'Browser extension: for Chrome, Edge, Brave, Opera, Vivaldi, Firefox and 35+ browsers. It takes over browser downloads with their cookies, adds a download button to videos, can download everything on a page and starts the app when it is closed.',
     'Security: SHA-256 verification, antivirus scans of finished files on Windows, the SmartScreen mark and file-name spoofing protection. Updates are signed and verified before they are installed.',
-    'Also: queue control, bulk actions, categories, tray icon, taskbar progress, light and dark themes and 12 languages.'
+    `Also: queue control, bulk actions, categories, tray icon, taskbar progress, light and dark themes and ${LANGUAGES.length} languages.`
   ].join('\n\n')
 };
 const LIMITS = { Char_Desc_45: 45, Char_Desc_80: 80, Char_Desc_250: 250, Char_Desc_450: 450, Char_Desc_2000: 2000 };
@@ -132,10 +151,7 @@ export function padXml({ version, date, size }) {
       tag('Program_Release_Status', 'Minor Update'),
       tag('Program_Install_Support', 'Install and Uninstall'),
       tag('Program_OS_Support', 'Windows 10,Windows 11,Mac OS X,Linux'),
-      tag(
-        'Program_Language',
-        'English,Turkish,German,French,Spanish,Italian,Portuguese,Russian,Japanese,Korean,ChineseSimplified,ChineseTraditional'
-      ),
+      tag('Program_Language', LANGUAGES.join(',')),
       tag('Program_Change_Info', changeInfo(version)),
       tag('Program_Specific_Category', 'Download Managers'),
       tag('Program_Category_Class', 'Internet::Download Managers'),

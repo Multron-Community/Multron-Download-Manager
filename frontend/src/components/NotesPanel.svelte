@@ -80,7 +80,7 @@
   <div class="space-y-1.5">
     <div class="field !h-auto min-h-[34px] py-1 flex flex-wrap items-center gap-1.5">
       {#each tags as tag (tag)}
-        <span class="h-[22px] pl-2 pr-1 rounded-full border text-[11.5px] flex items-center gap-1" style={tagStyle(tag)}>{tag}<button type="button" class="w-[15px] h-[15px] rounded-full hover:bg-white/15 flex items-center justify-center" aria-label={t('Remove')} onclick={() => { tags = tags.filter((x) => x !== tag); dirty = true; }}><Icon name="x" size={9} /></button></span>
+        <span class="h-[22px] ps-2 pe-1 rounded-full border text-[11.5px] flex items-center gap-1" style={tagStyle(tag)}>{tag}<button type="button" class="w-[15px] h-[15px] rounded-full hover:bg-white/15 flex items-center justify-center" aria-label={t('Remove')} onclick={() => { tags = tags.filter((x) => x !== tag); dirty = true; }}><Icon name="x" size={9} /></button></span>
       {/each}
       <input class="flex-1 min-w-[120px] bg-transparent outline-none text-[12px]" placeholder={tags.length ? '' : t('Add a tag and press Enter')} bind:value={tagInput} onkeydown={onKey} />
     </div>

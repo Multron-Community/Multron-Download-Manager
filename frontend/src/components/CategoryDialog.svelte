@@ -156,7 +156,7 @@
           <span class="label">{t('File types')}</span>
           <div class="field !h-auto min-h-[38px] py-1.5 flex flex-wrap items-center gap-1.5 cursor-text" role="presentation" onclick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
             {#each exts as e (e)}
-              <span class="h-[24px] pl-2 pr-1 rounded-full text-[11.5px] mono flex items-center gap-1 {taken.includes(e) ? 'bg-warn/15 text-warn' : 'bg-accent/15 text-accent'}">.{e}<button type="button" class="w-[16px] h-[16px] rounded-full hover:bg-white/15 flex items-center justify-center" aria-label={t('Remove')} onclick={() => (exts = exts.filter((x) => x !== e))}><Icon name="x" size={9} /></button></span>
+              <span class="h-[24px] ps-2 pe-1 rounded-full text-[11.5px] mono flex items-center gap-1 {taken.includes(e) ? 'bg-warn/15 text-warn' : 'bg-accent/15 text-accent'}">.{e}<button type="button" class="w-[16px] h-[16px] rounded-full hover:bg-white/15 flex items-center justify-center" aria-label={t('Remove')} onclick={() => (exts = exts.filter((x) => x !== e))}><Icon name="x" size={9} /></button></span>
             {/each}
             <input class="flex-1 min-w-[140px] bg-transparent outline-none text-[12.5px] mono" placeholder={exts.length ? '' : 'epub mobi azw3'} bind:value={extInput} onkeydown={onExtKey} onblur={() => { addExts(extInput); extInput = ''; }} />
           </div>
@@ -168,13 +168,13 @@
           <label class="flex items-start gap-2 text-[12.5px] cursor-pointer"><input type="radio" class="mt-[3px]" checked={!ownFolder} onchange={() => (ownFolder = false)} /><span>{t('A folder named after the category inside the download folder')}</span></label>
           <label class="flex items-start gap-2 text-[12.5px] cursor-pointer"><input type="radio" class="mt-[3px]" checked={ownFolder} onchange={() => (ownFolder = true)} /><span>{t('A folder of my choice')}</span></label>
           {#if ownFolder}
-            <div class="flex gap-2 pl-6">
+            <div class="flex gap-2 ps-6">
               <input class="field flex-1 min-w-0" bind:value={folder} placeholder={t('Choose a folder')} />
               <button type="button" class="btn" onclick={browse}><Icon name="folder" size={13} />{t('Browse')}</button>
             </div>
           {/if}
           {#if !app.settings?.organizeByCategory}
-            <p class="text-[11px] text-warn pl-6">{t('Files are only sorted into folders while “Sort into category folders” is on in Settings → Files. The category is listed in the sidebar either way.')}</p>
+            <p class="text-[11px] text-warn ps-6">{t('Files are only sorted into folders while “Sort into category folders” is on in Settings → Files. The category is listed in the sidebar either way.')}</p>
           {/if}
         </div>
 
