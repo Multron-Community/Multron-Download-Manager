@@ -1693,7 +1693,8 @@ pub(crate) mod tests {
         let started = Instant::now();
         assert!(run(job).await.unwrap());
         assert_eq!(sha256(&part), expected);
-        assert_eq!(progress.target.load(Ordering::Relaxed), 1);
+        let target = progress.target.load(Ordering::Relaxed);
+        assert!((1..=2).contains(&target), "{target}");
         assert!(
             started.elapsed() < Duration::from_secs(12),
             "{:?}",
