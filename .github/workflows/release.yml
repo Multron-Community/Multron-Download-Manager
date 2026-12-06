@@ -501,6 +501,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      # web-ext uploads fail with "Unsupported file type" on Node 24, so this job runs on Node 22
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
       - run: node scripts/package-extension.mjs
       - name: Get the Mozilla-signed Firefox add-on
         env:
