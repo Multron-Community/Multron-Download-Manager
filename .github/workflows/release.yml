@@ -76,6 +76,9 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           PRERELEASE: ${{ github.event.inputs.prerelease || 'false' }}
         with:
+          # GITHUB_TOKEN may not create or publish a release whose commits change .github/workflows;
+          # RELEASE_TOKEN (a token with Contents and Workflows write access) can
+          github-token: ${{ secrets.RELEASE_TOKEN || github.token }}
           script: |
             const fs = require('fs');
             const { owner, repo } = context.repo;
@@ -139,18 +142,26 @@ jobs:
               '',
               'macOS builds are not notarized by Apple. The first time, open the app once, then go to System Settings → Privacy & Security and click **Open Anyway**. If macOS says the app is damaged, run `xattr -cr "/Applications/Multron Download Manager.app"` in Terminal.'
             ].join('\n');
-            if (release) {
-              await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, body });
-            } else {
-              release = (await github.rest.repos.createRelease({
-                owner, repo,
-                tag_name: tag,
-                target_commitish: context.sha,
-                name: `Multron Download Manager ${tag}`,
-                body,
-                draft: true,
-                prerelease: tag.includes('-') || process.env.PRERELEASE === 'true',
-              })).data;
+            try {
+              if (release) {
+                await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, body });
+              } else {
+                release = (await github.rest.repos.createRelease({
+                  owner, repo,
+                  tag_name: tag,
+                  target_commitish: context.sha,
+                  name: `Multron Download Manager ${tag}`,
+                  body,
+                  draft: true,
+                  prerelease: tag.includes('-') || process.env.PRERELEASE === 'true',
+                })).data;
+              }
+            } catch (e) {
+              if (e.status === 403) {
+                core.setFailed(`GitHub did not let this workflow create the release ${tag}, most likely because the release changes files in .github/workflows. Add a RELEASE_TOKEN repository secret (a fine-grained token for this repository with Contents and Workflows read and write access) and run the workflow again.`);
+                return;
+              }
+              throw e;
             }
             core.setOutput('release_id', String(release.id));
 
@@ -697,6 +708,7 @@ jobs:
           VERSION: ${{ needs.create-release.outputs.version }}
           PRERELEASE: ${{ github.event.inputs.prerelease || 'false' }}
         with:
+          github-token: ${{ secrets.RELEASE_TOKEN || github.token }}
           script: |
             const { owner, repo } = context.repo;
             const prerelease = process.env.PRERELEASE === 'true';
@@ -712,9 +724,8 @@ jobs:
                 make_latest: prerelease ? 'false' : 'true',
               });
             } catch (e) {
-              // GITHUB_TOKEN may not create a tag on a commit that changed files in .github/workflows
               if (e.status === 403) {
-                core.setFailed(`GitHub did not let this workflow create the tag ${tag}, most likely because the release changes files in .github/workflows. The release is ready as a draft. Push the tag yourself (git tag -a ${tag} ${context.sha} -m ${tag} && git push origin ${tag}), cancel the Release run that the tag starts, and re-run this failed job.`);
+                core.setFailed(`GitHub did not let this workflow publish ${tag}, most likely because the release changes files in .github/workflows. Add a RELEASE_TOKEN repository secret (a fine-grained token for this repository with Contents and Workflows read and write access) and re-run this failed job.`);
                 return;
               }
               throw e;
