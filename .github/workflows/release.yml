@@ -700,15 +700,25 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const prerelease = process.env.PRERELEASE === 'true';
-            await github.rest.repos.updateRelease({
-              owner, repo,
-              release_id: Number(process.env.RELEASE_ID),
-              tag_name: `v${process.env.VERSION}`,
-              target_commitish: context.sha,
-              draft: false,
-              prerelease: prerelease || undefined,
-              make_latest: prerelease ? 'false' : 'true',
-            });
+            const tag = `v${process.env.VERSION}`;
+            try {
+              await github.rest.repos.updateRelease({
+                owner, repo,
+                release_id: Number(process.env.RELEASE_ID),
+                tag_name: tag,
+                target_commitish: context.sha,
+                draft: false,
+                prerelease: prerelease || undefined,
+                make_latest: prerelease ? 'false' : 'true',
+              });
+            } catch (e) {
+              // GITHUB_TOKEN may not create a tag on a commit that changed files in .github/workflows
+              if (e.status === 403) {
+                core.setFailed(`GitHub did not let this workflow create the tag ${tag}, most likely because the release changes files in .github/workflows. The release is ready as a draft. Push the tag yourself (git tag -a ${tag} ${context.sha} -m ${tag} && git push origin ${tag}), cancel the Release run that the tag starts, and re-run this failed job.`);
+                return;
+              }
+              throw e;
+            }
 
   snap:
     name: Snap

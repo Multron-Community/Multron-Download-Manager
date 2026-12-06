@@ -438,7 +438,15 @@ mnt=$(mktemp -d)
 hdiutil attach -nobrowse -quiet -mountpoint "$mnt" {dmg} || exit 1
 app=$(ls -d "$mnt"/*.app | head -n 1)
 if [ -n "$app" ]; then
-  rm -rf {bundle}.old && mv {bundle} {bundle}.old && ditto "$app" {bundle} && rm -rf {bundle}.old || mv {bundle}.old {bundle}
+  rm -rf {bundle}.old
+  if mv {bundle} {bundle}.old; then
+    if ditto "$app" {bundle}; then
+      rm -rf {bundle}.old
+    else
+      rm -rf {bundle}
+      mv {bundle}.old {bundle}
+    fi
+  fi
 fi
 hdiutil detach -quiet "$mnt"
 xattr -rd com.apple.quarantine {bundle} 2>/dev/null || true
