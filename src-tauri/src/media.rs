@@ -807,7 +807,28 @@ impl Tools {
         self.fetch_ytdlp(&on_progress).await
     }
 
+    fn ytdlp_stamp_path(&self) -> PathBuf {
+        self.dir.join("yt-dlp-version.txt")
+    }
+
+    pub async fn ytdlp_installed_version(&self) -> Option<String> {
+        if !self.ytdlp_path().is_file() {
+            return None;
+        }
+        if let Some(v) = self.ytdlp_version().await {
+            return Some(v);
+        }
+        let stamp = std::fs::read_to_string(self.ytdlp_stamp_path()).ok()?;
+        parse_ytdlp_version(&stamp)
+    }
+
     async fn fetch_ytdlp(&self, on_progress: &impl Fn(ToolProgress)) -> Result<String> {
+        let version = self.fetch_ytdlp_files(on_progress).await?;
+        let _ = std::fs::write(self.ytdlp_stamp_path(), &version);
+        Ok(version)
+    }
+
+    async fn fetch_ytdlp_files(&self, on_progress: &impl Fn(ToolProgress)) -> Result<String> {
         tokio::fs::create_dir_all(&self.dir).await?;
         let base = format!("https://github.com/{YTDLP_REPO}/releases/latest/download");
         if let Some(asset) = ytdlp_bundle_asset() {
@@ -3027,6 +3048,23 @@ mod tests {
         assert_eq!(first, again);
         assert!(!dir.join("yt-dlp.new").exists() && !dir.join("yt-dlp.old").exists());
         println!("yt-dlp {first} at {}", tools.ytdlp_path().display());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_silent_ytdlp_is_not_installed_again_and_again() {
+        let dir =
+            std::env::temp_dir().join(format!("multron-ytdlp-stamp-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let tools = Tools::new(dir.clone(), reqwest::Client::new());
+        std::fs::write(tools.ytdlp_stamp_path(), "2026.12.06").unwrap();
+        assert_eq!(tools.ytdlp_installed_version().await, None);
+        std::fs::create_dir_all(tools.ytdlp_path().parent().unwrap()).unwrap();
+        std::fs::write(tools.ytdlp_path(), b"does not run").unwrap();
+        assert_eq!(
+            tools.ytdlp_installed_version().await.as_deref(),
+            Some("2026.12.06")
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
