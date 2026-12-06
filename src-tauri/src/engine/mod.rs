@@ -1608,6 +1608,7 @@ pub(crate) mod tests {
         assert_eq!(fast_start(8, None, min), 8);
         assert_eq!(fast_start(1, Some(200 * mb), min), 1);
         assert_eq!(fast_start(32, Some(200 * mb), min), 32);
+        assert_eq!(fast_start(100, Some(200 * mb), min), 100);
     }
 
     #[test]

@@ -61,8 +61,22 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           # a key pasted on Windows has CRLF line endings, which ssh cannot read ("error in libcrypto")
           printf '%s\n' "$SF_SSH_KEY" | tr -d '\r' > ~/.ssh/sourceforge && chmod 600 ~/.ssh/sourceforge
-          if ! ssh-keygen -y -P '' -f ~/.ssh/sourceforge > /dev/null 2>&1; then
-            echo "::error::The SF_SSH_KEY secret is not a readable private key without a passphrase. Paste the whole private key file, from the -----BEGIN line to the -----END line."
+          # a key pasted as one line (newlines turned into spaces) is put back into lines
+          if [ "$(grep -c '' ~/.ssh/sourceforge)" -le 2 ] && grep -q -- '-----BEGIN .* KEY----- ' ~/.ssh/sourceforge; then
+            sed -E 's/(-----BEGIN [A-Z ]+KEY-----) /\1\n/; s/ (-----END [A-Z ]+KEY-----)/\n\1/' ~/.ssh/sourceforge \
+              | awk 'NR==2 { gsub(/ /, "\n") } { print }' > ~/.ssh/sourceforge.tmp && mv ~/.ssh/sourceforge.tmp ~/.ssh/sourceforge
+            chmod 600 ~/.ssh/sourceforge
+          fi
+          if ! err=$(ssh-keygen -y -P '' -f ~/.ssh/sourceforge 2>&1 > /dev/null); then
+            # only the header line and the line count are shown, never the key itself
+            head=$(head -n1 ~/.ssh/sourceforge | cut -c1-40)
+            case "$head" in
+              PuTTY-User-Key-File*) hint="This is a PuTTY .ppk key. Convert it in PuTTYgen with Conversions → Export OpenSSH key and paste that file." ;;
+              ssh-*|ecdsa-*) hint="This is a public key (.pub). Paste the private key file instead, the one without .pub." ;;
+              -----BEGIN*ENCRYPTED*|-----BEGIN*) hint="The key may have a passphrase; SourceForge sync needs a key without one (ssh-keygen -p -N '' -f keyfile removes it)." ;;
+              *) hint="Paste the whole private key file, from the -----BEGIN line to the -----END line." ;;
+            esac
+            echo "::error::The SF_SSH_KEY secret is not a readable private key without a passphrase (first line \"$head\", $(grep -c '' ~/.ssh/sourceforge) lines; ssh-keygen: ${err:0:120}). $hint"
             exit 1
           fi
           # SourceForge's published host key (SHA256:209BDmH3jsRyO9UeGPPgLWPSegKmYCBIya0nR/AWWCY)
