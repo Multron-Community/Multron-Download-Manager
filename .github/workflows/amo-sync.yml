@@ -66,14 +66,38 @@ jobs:
             error) echo "::warning::addons.mozilla.org could not be checked; the next run tries again." ;;
           esac
 
-      - name: Submit the add-on to addons.mozilla.org
+      # every upload makes Mozilla send mail, so a version is sent once; a failed upload is not
+      # retried every 6 hours (the marker lasts until the cache entry expires, about a week).
+      # Running the workflow by hand always sends it again.
+      - name: Check whether this version was already sent
         if: steps.amo.outputs.status == 'missing'
+        id: sent
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: amo-sent
+          key: amo-sent-${{ steps.amo.outputs.ext }}
+          lookup-only: true
+
+      - name: Already sent
+        if: steps.amo.outputs.status == 'missing' && steps.sent.outputs.cache-hit == 'true' && github.event_name != 'workflow_dispatch'
+        run: echo "::notice::Add-on ${{ steps.amo.outputs.ext }} was already sent to addons.mozilla.org once and is not sent again automatically. Run this workflow by hand (Run workflow) to send it again."
+
+      # web-ext uploads fail with "Unsupported file type" on Node 24, so the upload runs on Node 22
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: steps.amo.outputs.status == 'missing' && (steps.sent.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
+        with:
+          node-version: 22
+
+      - name: Submit the add-on to addons.mozilla.org
+        if: steps.amo.outputs.status == 'missing' && (steps.sent.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
+        id: submit
         run: |
           if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
             echo "::warning::Add-on ${{ steps.amo.outputs.ext }} is not on addons.mozilla.org and the AMO_JWT_ISSUER / AMO_JWT_SECRET repository secrets are not set. Add them under Settings → Secrets and variables → Actions → Repository secrets."
             exit 0
           fi
           node scripts/package-extension.mjs
+          echo "tried=true" >> "$GITHUB_OUTPUT"
           # submit only; a later run attaches the .xpi once Mozilla has approved it
           if ! npx --yes web-ext@8.3.0 sign \
             --source-dir extension-build/firefox \
@@ -92,6 +116,16 @@ jobs:
           fi
           cat web-ext.log
           echo "::notice::Add-on ${{ steps.amo.outputs.ext }} was submitted to addons.mozilla.org and is waiting for Mozilla's review."
+
+      - name: Remember that this version was sent
+        if: steps.submit.outputs.tried == 'true' && steps.sent.outputs.cache-hit != 'true'
+        run: mkdir -p amo-sent && date -u > "amo-sent/${{ steps.amo.outputs.ext }}"
+
+      - if: steps.submit.outputs.tried == 'true' && steps.sent.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: amo-sent
+          key: amo-sent-${{ steps.amo.outputs.ext }}
 
       - name: Waiting for review
         if: steps.amo.outputs.status != 'missing' && steps.amo.outputs.status != 'public'

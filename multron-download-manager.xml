@@ -34,9 +34,9 @@
 </Company_Info>
 <Program_Info>
 <Program_Name>Multron Download Manager</Program_Name>
-<Program_Version>1.1.0</Program_Version>
+<Program_Version>1.1.1</Program_Version>
 <Program_Release_Month>12</Program_Release_Month>
-<Program_Release_Day>05</Program_Release_Day>
+<Program_Release_Day>06</Program_Release_Day>
 <Program_Release_Year>2026</Program_Release_Year>
 <Program_Cost_Dollars>0</Program_Cost_Dollars>
 <Program_Cost_Other_Code>USD</Program_Cost_Other_Code>
@@ -46,7 +46,7 @@
 <Program_Install_Support>Install and Uninstall</Program_Install_Support>
 <Program_OS_Support>Windows 10,Windows 11,Mac OS X,Linux</Program_OS_Support>
 <Program_Language>English,Bengali,Bulgarian,Catalan,ChineseSimplified,ChineseTraditional,Croatian,Czech,Danish,Dutch,Finnish,French,German,Greek,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Lithuanian,Malay,Norwegian,Persian,Polish,Portuguese,Romanian,Russian,Serbian,Slovak,Spanish,Swedish,Thai,Turkish,Ukrainian,Vietnamese</Program_Language>
-<Program_Change_Info>Downloads get faster on their own, files can be shredded so they cannot be recovered, and there are new settings for proxies, DNS and controlling Multron from your phone. Videos start downloading sooner, the cloud scan window can filter its results, and the app now speaks Persian, with the whole window mirrored from right to left. Multron Download Manager is now licensed under the GNU GPL v3 or later. New: more connections when they help, sites that refuse extra connections are not hammered, small files do not wait, up to 100 connections, server exceptions, proxy settings, choose your dns, remote control, shred files so they cannot be recovered, what happens to an archive after extracting, set up the browser extension in every browser at once, video downloads start sooner, reconnect slow connections, use every server of a site, persian (فارسی), the windows installer in 36 languages, cloud scan results. Changes: site logins, redone, lighter and faster with long lists, a lighter…</Program_Change_Info>
+<Program_Change_Info>A small update for macOS and Linux: the settings no longer talk about Windows where Windows is not involved, and the connection settings explain when big files already start with your own number of connections. Fixes: settings fit your system on macos and linux. Changes: clearer setting for big files.</Program_Change_Info>
 <Program_Specific_Category>Download Managers</Program_Specific_Category>
 <Program_Category_Class>Internet::Download Managers</Program_Category_Class>
 <Program_System_Requirements>Windows 10 or 11 (x64), macOS 11 or later (Apple Silicon or Intel), or Linux with glibc 2.35 or newer, such as Ubuntu 22.04+ (x86_64 or arm64). WebView2 on Windows is installed automatically.</Program_System_Requirements>
@@ -98,7 +98,7 @@ Also: queue control, bulk actions, categories, tray icon, taskbar progress, ligh
 <Application_XML_File_URL>https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml</Application_XML_File_URL>
 </Application_URLs>
 <Download_URLs>
-<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.1.0/Multron-Download-Manager-1.1.0-x64-Setup.exe</Primary_Download_URL>
+<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.1.1/Multron-Download-Manager-1.1.1-x64-Setup.exe</Primary_Download_URL>
 <Secondary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/latest</Secondary_Download_URL>
 <Additional_Download_URL_1></Additional_Download_URL_1>
 <Additional_Download_URL_2></Additional_Download_URL_2>
