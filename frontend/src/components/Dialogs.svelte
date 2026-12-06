@@ -278,7 +278,7 @@
       <input class="field" placeholder={t('User name')} autocomplete="username" bind:value={loginUser} use:focusOnMount />
       <input class="field" type="password" placeholder={t('Password')} autocomplete="current-password" bind:value={loginPass} />
       <label class="flex items-center gap-2 text-[12px] text-muted"><input type="checkbox" class="check" bind:checked={loginRemember} />{t('Remember for this site, so its other downloads log in by themselves')}</label>
-      <p class="text-[11px] text-dim">{t('The login is only sent over HTTPS. Saved passwords are encrypted with your Windows account.')}</p>
+      <p class="text-[11px] text-dim">{app.platform === 'windows' ? t('The login is only sent over HTTPS. Saved passwords are encrypted with your Windows account.') : t('The login is only sent over HTTPS. Saved passwords are kept in a file that only your user account can read.')}</p>
       <div class="flex justify-end gap-2">
         <button type="button" class="btn" onclick={() => (app.loginFor = null)}>{t('Cancel')}</button>
         <button type="submit" class="btn btn-primary" disabled={!loginUser.trim()}>{t('Log in and retry')}</button>

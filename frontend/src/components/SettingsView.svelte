@@ -1299,9 +1299,9 @@
             <div class="ps-[42px] {draft.glassEffect ? '' : 'opacity-45 pointer-events-none'}">
               {@render toggle(t('Glow under the mouse'), t('On by default. Buttons, cards and fields light up softly where the mouse is. Works together with the glass effect.'), draft.hoverGlow, (v) => (draft!.hoverGlow = v))}
             </div>
-            {@render row('Animations', 'Moving effects such as the click ripple, the light on downloads and the soft moving background. Follow Windows turns them off when Windows is set to show fewer animations.')}
+            {@render row('Animations', app.platform === 'windows' ? t('Moving effects such as the click ripple, the light on downloads and the soft moving background. Follow Windows turns them off when Windows is set to show fewer animations.') : t('Moving effects such as the click ripple, the light on downloads and the soft moving background. Follow the system turns them off when the system is set to show fewer animations.'))}
             <div class="flex flex-wrap gap-1.5 mt-2 mb-2">
-              {#each [['on', 'Always on'], ['system', 'Follow Windows'], ['off', 'Off']] as [id, label] (id)}
+              {#each [['on', 'Always on'], ['system', app.platform === 'windows' ? t('Follow Windows') : t('Follow the system')], ['off', 'Off']] as [id, label] (id)}
                 <button type="button" class="h-[30px] px-3 rounded-[8px] border text-[12px] cursor-pointer {draft.motion === id ? 'border-accent/60 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}" onclick={() => (draft!.motion = id as Settings['motion'])}>{t(label)}</button>
               {/each}
             </div>
@@ -1569,10 +1569,15 @@
             {@render toggle('Use every server of a site', 'On by default. Many download sites answer from several servers. The connections of a download are spread over all of them instead of all going to the first one, which is faster when one server is busy. Not used with the Tor proxy.', draft.spreadConnections, (v) => (draft!.spreadConnections = v))}
             {@render toggle('Add connections automatically', 'On by default. Adds more connections, up to 64, as long as each step makes the download clearly faster. Uses fewer if the site refuses them.', draft.autoConnections, (v) => (draft!.autoConnections = v))}
             {#if draft.autoConnections}
-              {@render toggle('Start big files with 16 connections', 'On by default. Files at least as big as the size below start with 16 connections instead of the number above, so they reach full speed sooner. Only when the number above is lower than 16, the server allows resuming and no speed limit, site limit or server exception applies.', draft.fastStartBigFiles, (v) => (draft!.fastStartBigFiles = v))}
-              {#if draft.fastStartBigFiles}
-                {@render row('Big files from (MB)', 'Default 32 MB.')}
-                <input type="number" min="1" max="102400" class="field !w-[120px] mt-1" bind:value={draft.fastStartMinMb} />
+              <div class={Number(draft.threads) >= 16 ? 'opacity-45' : ''}>
+                {@render toggle('Start big files with 16 connections', 'On by default. Files at least as big as the size below start with 16 connections instead of the number above, so they reach full speed sooner. Only when the number above is lower than 16, the server allows resuming and no speed limit, site limit or server exception applies.', draft.fastStartBigFiles, (v) => (draft!.fastStartBigFiles = v))}
+                {#if draft.fastStartBigFiles}
+                  {@render row('Big files from (MB)', 'Default 32 MB.')}
+                  <input type="number" min="1" max="102400" class="field !w-[120px] mt-1" bind:value={draft.fastStartMinMb} />
+                {/if}
+              </div>
+              {#if Number(draft.threads) >= 16}
+                <p class="text-[11px] text-muted ps-[42px]">{t('Your number of connections is already 16 or more, so big files start with that number.')}</p>
               {/if}
             {/if}
             {@render group('Server exceptions')}
@@ -1615,7 +1620,7 @@
             {@render row('Proxy for downloads', 'Used for direct downloads and videos. Torrents have their own proxy under Torrent → Privacy. While Download through Tor is on, Tor is used instead.')}
             <select class="field !w-[340px] mt-1.5" bind:value={draft.proxyMode}>
               <option value="off">{t('No proxy, connect directly')}</option>
-              <option value="system">{t('Use the Windows proxy settings')}</option>
+              <option value="system">{app.platform === 'windows' ? t('Use the Windows proxy settings') : t('Use the system proxy settings')}</option>
               <option value="manual">{t('Use this proxy')}</option>
             </select>
             {#if draft.proxyMode === 'manual'}
@@ -1923,7 +1928,7 @@
             {/if}
             {@render row('Port')}
             <input type="number" min="1024" max="65535" class="field !w-[110px] mt-1" bind:value={draft.remotePort} />
-            {@render toggle('Allow other devices on my network', 'Off by default, so only this computer can open it. Turn it on to use your phone on the same Wi-Fi. Windows may ask once whether Multron may accept connections. Do not open this port on your router.', draft.remoteLan, (v) => (draft!.remoteLan = v))}
+            {@render toggle('Allow other devices on my network', app.platform === 'windows' ? t('Off by default, so only this computer can open it. Turn it on to use your phone on the same Wi-Fi. Windows may ask once whether Multron may accept connections. Do not open this port on your router.') : t('Off by default, so only this computer can open it. Turn it on to use your phone on the same Wi-Fi. Your firewall may ask once whether Multron may accept connections. Do not open this port on your router.'), draft.remoteLan, (v) => (draft!.remoteLan = v))}
             {@render group('What the remote control may do')}
             {@render toggle('Add downloads', 'On by default. Links pasted on the other device are added here.', draft.remoteAllowAdd, (v) => (draft!.remoteAllowAdd = v))}
             {@render toggle('Remove downloads and delete their files', 'Off by default.', draft.remoteAllowDelete, (v) => (draft!.remoteAllowDelete = v))}
@@ -1959,7 +1964,7 @@
               <div class="w-9 h-9 rounded-[10px] grid place-items-center shrink-0" style="background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent)"><Icon name="lock" size={16} /></div>
               <div class="text-[11.5px] text-muted leading-relaxed">
                 <p class="text-[12.5px] text-white/90 font-medium mb-0.5">{t('Sites that need a login')}</p>
-                <p>{t('Save a login once and every download from that site, including several links at once and LinkGrabber, logs in by itself. Logins are only sent over HTTPS, and passwords are encrypted with your Windows account.')}</p>
+                <p>{app.platform === 'windows' ? t('Save a login once and every download from that site, including several links at once and LinkGrabber, logs in by itself. Logins are only sent over HTTPS, and passwords are encrypted with your Windows account.') : t('Save a login once and every download from that site, including several links at once and LinkGrabber, logs in by itself. Logins are only sent over HTTPS, and passwords are kept in a file that only your user account can read.')}</p>
               </div>
             </div>
             {@render toggle('Use saved logins automatically', 'On by default. Downloads from a saved site use its login without asking. A login typed in the new download window always wins.', draft.loginsAuto, (v) => (draft!.loginsAuto = v))}
@@ -2338,7 +2343,7 @@
               <option value="shutdown">{t('Shut down the computer')}</option>
               <option value="quit">{t('Quit Multron Download Manager')}</option>
             </select>
-            <p class="text-[11px] text-muted mt-2">{t('Runs once, then switches back to “Do nothing”. Windows waits 60 seconds before shutting down (cancel with “shutdown /a”). Seeding torrents do not count as downloads.')}</p>
+            <p class="text-[11px] text-muted mt-2">{app.platform === 'windows' ? t('Runs once, then switches back to “Do nothing”. Windows waits 60 seconds before shutting down (cancel with “shutdown /a”). Seeding torrents do not count as downloads.') : t('Runs once, then switches back to “Do nothing”. Seeding torrents do not count as downloads.')}</p>
           {:else if current.id === 'trackers'}
             {@render row('Extra trackers', 'Announced for every torrent, one URL per line.')}
             <textarea class="field mt-1" rows="10" bind:value={trackersText} placeholder="udp://tracker.opentrackr.org:1337/announce"></textarea>
@@ -2684,7 +2689,7 @@
               {#if smartscreen === 'missing'}
                 <div class="rounded-[10px] border border-bad/40 bg-bad/10 p-3 text-[12px] flex gap-2 items-start mb-2">
                   <Icon name="alert" size={14} class="text-bad mt-[1px] flex-shrink-0" />
-                  <span>{t('{name} was not found on this system. It may have been removed from the Windows image (for example a modified ISO), so these options are turned off.', { name: shield })}</span>
+                  <span>{app.platform === 'macos' ? t('Gatekeeper could not be checked on this Mac, so these options are turned off.') : t('{name} was not found on this system. It may have been removed from the Windows image (for example a modified ISO), so these options are turned off.', { name: shield })}</span>
                 </div>
               {:else if smartscreen === 'off'}
                 <div class="rounded-[10px] border border-warn/40 bg-warn/10 p-3 text-[12px] flex gap-2 items-start mb-2">
