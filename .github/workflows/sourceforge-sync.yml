@@ -59,7 +59,12 @@ jobs:
         if: steps.keys.outputs.ok == 'true'
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SF_SSH_KEY" > ~/.ssh/sourceforge && chmod 600 ~/.ssh/sourceforge
+          # a key pasted on Windows has CRLF line endings, which ssh cannot read ("error in libcrypto")
+          printf '%s\n' "$SF_SSH_KEY" | tr -d '\r' > ~/.ssh/sourceforge && chmod 600 ~/.ssh/sourceforge
+          if ! ssh-keygen -y -P '' -f ~/.ssh/sourceforge > /dev/null 2>&1; then
+            echo "::error::The SF_SSH_KEY secret is not a readable private key without a passphrase. Paste the whole private key file, from the -----BEGIN line to the -----END line."
+            exit 1
+          fi
           # SourceForge's published host key (SHA256:209BDmH3jsRyO9UeGPPgLWPSegKmYCBIya0nR/AWWCY)
           echo 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > ~/.ssh/known_hosts
           cat > ~/.ssh/config <<EOF

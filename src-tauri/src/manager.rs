@@ -4442,7 +4442,7 @@ impl Manager {
     }
 
     async fn auto_update_ytdlp(self: Arc<Self>) {
-        let installed = self.tools.ytdlp_version().await;
+        let installed = self.tools.ytdlp_installed_version().await;
         let latest = match self.tools.latest_ytdlp_version().await {
             Ok(v) => v,
             Err(e) => {

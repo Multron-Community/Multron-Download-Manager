@@ -71,7 +71,12 @@ jobs:
         if: steps.keys.outputs.ok == 'true'
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$AUR_SSH_KEY" > ~/.ssh/aur && chmod 600 ~/.ssh/aur
+          # a key pasted on Windows has CRLF line endings, which ssh cannot read ("error in libcrypto")
+          printf '%s\n' "$AUR_SSH_KEY" | tr -d '\r' > ~/.ssh/aur && chmod 600 ~/.ssh/aur
+          if ! ssh-keygen -y -P '' -f ~/.ssh/aur > /dev/null 2>&1; then
+            echo "::error::The AUR_SSH_KEY secret is not a readable private key without a passphrase. Paste the whole private key file, from the -----BEGIN line to the -----END line."
+            exit 1
+          fi
           # the AUR's published host key (SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4)
           echo 'aur.archlinux.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuBKrPzbawxA/k2g6NcyV5jmqwJ2s+zpgZGZ7tpLIcN' > ~/.ssh/known_hosts
           printf 'Host aur.archlinux.org\n  User aur\n  IdentityFile ~/.ssh/aur\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  LogLevel ERROR\n' > ~/.ssh/config
