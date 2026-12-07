@@ -565,7 +565,7 @@ Aynı bilgisayarda çalışan bir tarama sunucusuna karşı Multron Cloud tarama
 | `npm run build:windows` | Windows Inno Setup kurulum dosyası ve `dist/` içinde taşınabilir zip (`-x64-portable.zip`) |
 | `npm run build:mac` | `.app` ve `.dmg` |
 | `npm run build:linux` | `.deb` (apt), `.rpm` (dnf, zypper) ve `.AppImage` |
-| `npm run package:extension` | `dist/multron-browser-extension-chromium-v<sürüm>.zip` ve `-firefox-` (Firefox `background.scripts` içeren kendi bildirim dosyasını alır) |
+| `npm run package:extension` | `dist/multron-browser-extension-chromium-v<sürüm>.zip` ve `-firefox-` (Firefox `background.scripts` içeren kendi bildirim dosyasını alır), ayrıca Chrome Web Store için `dist/store/multron-browser-extension-chrome-web-store-v<sürüm>.zip` (mağazanın kabul etmediği `key` alanı olmayan aynı derleme) |
 
 Derlemeler her platformda hız için ayarlanmıştır:
 

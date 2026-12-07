@@ -565,7 +565,7 @@ To try the Multron Cloud scan against a scan server running on the same computer
 | `npm run build:windows` | Windows Inno Setup installer and the portable zip (`-x64-portable.zip`) in `dist/` |
 | `npm run build:mac` | `.app` and `.dmg` |
 | `npm run build:linux` | `.deb` (apt), `.rpm` (dnf, zypper) and `.AppImage` |
-| `npm run package:extension` | `dist/multron-browser-extension-chromium-v<version>.zip` and `-firefox-` (Firefox gets its own manifest with `background.scripts`) |
+| `npm run package:extension` | `dist/multron-browser-extension-chromium-v<version>.zip` and `-firefox-` (Firefox gets its own manifest with `background.scripts`), plus `dist/store/multron-browser-extension-chrome-web-store-v<version>.zip` for the Chrome Web Store (the same build without the manifest `key`, which the store refuses) |
 
 Builds are tuned for speed on every platform:
 
