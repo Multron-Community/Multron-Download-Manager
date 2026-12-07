@@ -158,7 +158,7 @@ jobs:
               }
             } catch (e) {
               if (e.status === 403) {
-                core.setFailed(`GitHub did not let this workflow create the release ${tag}, most likely because the release changes files in .github/workflows. Add a RELEASE_TOKEN repository secret (a fine-grained token for this repository with Contents and Workflows read and write access) and run the workflow again.`);
+                core.setFailed(`GitHub did not let this workflow create the release ${tag}, most likely because the release changes files in .github/workflows. Add a RELEASE_TOKEN repository secret (a fine-grained token for this repository with Contents and Workflows read and write access) and run the workflow again. GitHub said: ${e.message}`);
                 return;
               }
               throw e;
@@ -729,7 +729,7 @@ jobs:
               });
             } catch (e) {
               if (e.status === 403) {
-                core.setFailed(`GitHub did not let this workflow publish ${tag}, most likely because the release changes files in .github/workflows. Add a RELEASE_TOKEN repository secret (a fine-grained token for this repository with Contents and Workflows read and write access) and re-run this failed job.`);
+                core.setFailed(`GitHub did not let this workflow publish ${tag}, most likely because the release changes files in .github/workflows. Add a RELEASE_TOKEN repository secret (a fine-grained token for this repository with Contents and Workflows read and write access) and re-run this failed job. GitHub said: ${e.message}`);
                 return;
               }
               throw e;
