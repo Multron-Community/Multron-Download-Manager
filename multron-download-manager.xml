@@ -46,13 +46,13 @@
 <Program_Install_Support>Install and Uninstall</Program_Install_Support>
 <Program_OS_Support>Windows 10,Windows 11,Mac OS X,Linux</Program_OS_Support>
 <Program_Language>English,Arabic,Bengali,Bulgarian,Catalan,ChineseSimplified,ChineseTraditional,Croatian,Czech,Danish,Dutch,Finnish,French,German,Greek,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Lithuanian,Malay,Norwegian,Persian,Polish,Portuguese,Romanian,Russian,Serbian,Slovak,Spanish,Swedish,Thai,Turkish,Ukrainian,Vietnamese</Program_Language>
-<Program_Change_Info>Watch can now keep the video in memory instead of writing it to the disk, finished torrent files can be opened in other programs on Windows, and the built-in JacRed search works again. Fixes: Finished torrent files are no longer locked on Windows; Force recheck no longer leaves a torrent stuck; JacRed search works again. Changes: Watch without writing to the disk.</Program_Change_Info>
+<Program_Change_Info>Watch can now keep the video in memory instead of writing it to the disk, finished torrent files can be opened in other programs on Windows, and the built-in JacRed search works again. Fixes: Finished torrent files are no longer locked on Windows; Force recheck no longer leaves a torrent stuck; JacRed search works again. Changes: Only matching titles, for every search site; Watch without writing to the disk.</Program_Change_Info>
 <Program_Specific_Category>Download Managers</Program_Specific_Category>
 <Program_Category_Class>Internet::Download Managers</Program_Category_Class>
 <Program_System_Requirements>Windows 10 or 11 (x64), macOS 11 or later (Apple Silicon or Intel), or Linux with glibc 2.35 or newer, such as Ubuntu 22.04+ (x86_64 or arm64). WebView2 on Windows is installed automatically.</Program_System_Requirements>
 <File_Info>
-<File_Size_Bytes>14335789</File_Size_Bytes>
-<File_Size_K>14000</File_Size_K>
+<File_Size_Bytes>14338999</File_Size_Bytes>
+<File_Size_K>14003</File_Size_K>
 <File_Size_MB>13.67</File_Size_MB>
 </File_Info>
 <Expire_Info>
