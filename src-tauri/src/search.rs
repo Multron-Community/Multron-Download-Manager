@@ -69,6 +69,7 @@ pub struct SiteView {
     pub builtin: bool,
     pub enabled: bool,
     pub protected: bool,
+    pub match_titles: bool,
 }
 
 fn on_by_default(id: &str, s: &Settings) -> bool {
@@ -95,6 +96,7 @@ pub fn sites(s: &Settings) -> Vec<SiteView> {
             builtin: true,
             enabled: builtin_enabled(id, s),
             protected: false,
+            match_titles: match_titles(s, id),
         })
         .collect();
     out.extend(crate::providers::ALL.iter().map(|p| SiteView {
@@ -108,6 +110,7 @@ pub fn sites(s: &Settings) -> Vec<SiteView> {
             !s.search_disabled.iter().any(|d| d == p.id)
         },
         protected: p.protected,
+        match_titles: match_titles(s, p.id),
     }));
     out.extend(s.search_sites.iter().map(|c| SiteView {
         id: c.url.clone(),
@@ -116,8 +119,17 @@ pub fn sites(s: &Settings) -> Vec<SiteView> {
         builtin: false,
         enabled: c.enabled,
         protected: false,
+        match_titles: match_titles(s, &c.url),
     }));
     out
+}
+
+pub fn match_titles(s: &Settings, site: &str) -> bool {
+    s.search_match_titles.iter().any(|m| m == site)
+}
+
+pub fn keep_matching(found: &mut Vec<SearchResult>, query: &str) {
+    found.retain(|r| matches_query(&r.title, query));
 }
 
 pub fn is_jacred(url: &str) -> bool {
@@ -308,8 +320,8 @@ async fn query_site(
             parse_feed(&site.id, &body)
         }
     };
-    if site.id == JACRED {
-        found.retain(|r| matches_query(&r.title, query));
+    if site.match_titles {
+        keep_matching(&mut found, query);
     }
     found.truncate(MAX_RESULTS);
     Ok(found)
@@ -486,6 +498,52 @@ mod tests {
             "Матрица / The Matrix (1999)",
             "матрица 2003"
         ));
+    }
+
+    #[test]
+    fn every_site_can_hide_titles_that_do_not_match() {
+        let mut s = Settings::default();
+        s.search_sites.push(crate::settings::SearchSite {
+            name: "Mine".into(),
+            url: "https://idx.example/api?t=search&q={query}".into(),
+            enabled: true,
+        });
+        let on: Vec<String> = sites(&s)
+            .into_iter()
+            .filter(|v| v.match_titles)
+            .map(|v| v.id)
+            .collect();
+        assert_eq!(on, [JACRED]);
+
+        s.search_match_titles = vec![
+            ARCHIVE.into(),
+            "https://idx.example/api?t=search&q={query}".into(),
+        ];
+        let views = sites(&s);
+        let flag = |id: &str| views.iter().find(|v| v.id == id).unwrap().match_titles;
+        assert!(!flag(JACRED));
+        assert!(flag(ARCHIVE));
+        assert!(flag("https://idx.example/api?t=search&q={query}"));
+        let provider = crate::providers::ALL[0].id;
+        assert!(!flag(provider));
+        s.search_match_titles.push(provider.into());
+        assert!(match_titles(&s, provider));
+
+        let mut found: Vec<SearchResult> = ["Debian 13 DVD", "Strade Bianche"]
+            .iter()
+            .map(|t| SearchResult {
+                title: t.to_string(),
+                ..Default::default()
+            })
+            .collect();
+        keep_matching(&mut found, "debian");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].title, "Debian 13 DVD");
+
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.search_match_titles, [JACRED]);
+        let none: Settings = serde_json::from_str(r#"{"searchMatchTitles":[]}"#).unwrap();
+        assert!(none.search_match_titles.is_empty());
     }
 
     #[test]

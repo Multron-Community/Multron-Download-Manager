@@ -310,6 +310,7 @@ export interface Settings {
   searchSites: SearchSite[];
   searchDisabled: string[];
   searchEnabled: string[];
+  searchMatchTitles: string[];
   onCompleteCommand: string;
   markDownloads: boolean;
   cloudScan: boolean;
@@ -855,6 +856,7 @@ export interface SearchSiteView {
   builtin: boolean;
   enabled: boolean;
   protected: boolean;
+  matchTitles: boolean;
 }
 
 export interface SearchResult {

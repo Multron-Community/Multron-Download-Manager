@@ -64,7 +64,7 @@
   <releases>
     <release version="1.1.4" date="2026-12-10">
       <description>
-        <p>Watch can keep the video in memory instead of a temporary file, with a memory limit you choose, so watching torrents causes no writes to the disk. The parts already watched are dropped first when the limit is reached. On Windows, finished torrent files are no longer locked while Multron runs, and a torrent whose recheck finds missing parts downloads them again instead of stopping. The built-in JacRed torrent search source works again and only shows results that match the search.</p>
+        <p>Watch can keep the video in memory instead of a temporary file, with a memory limit you choose, so watching torrents causes no writes to the disk. The parts already watched are dropped first when the limit is reached. On Windows, finished torrent files are no longer locked while Multron runs, and a torrent whose recheck finds missing parts downloads them again instead of stopping. The built-in JacRed torrent search source works again. Each torrent search site has a new option that hides results whose title does not contain the searched words; it is on for JacRed.</p>
       </description>
     </release>
     <release version="1.1.3" date="2026-12-10">

@@ -148,10 +148,25 @@
     if (await app.saveSettings(next)) await load();
   }
 
+  async function toggleMatch(site: SearchSiteView) {
+    const s = app.settings;
+    if (!s) return;
+    const list = s.searchMatchTitles ?? [];
+    const next = { ...s, searchMatchTitles: site.matchTitles ? list.filter((d) => d !== site.id) : [...list, site.id] };
+    if (!(await app.saveSettings(next))) return;
+    await load();
+    if (searched && query.trim() === searched) await run();
+  }
+
   async function removeSite(site: SearchSiteView) {
     const s = app.settings;
     if (!s || site.builtin) return;
-    if (await app.saveSettings({ ...s, searchSites: s.searchSites.filter((c) => c.url !== site.id) })) await load();
+    const next = {
+      ...s,
+      searchSites: s.searchSites.filter((c) => c.url !== site.id),
+      searchMatchTitles: (s.searchMatchTitles ?? []).filter((d) => d !== site.id)
+    };
+    if (await app.saveSettings(next)) await load();
   }
 
   async function addSite() {
@@ -209,6 +224,11 @@
           <span class="flex-1 min-w-0">
             <span class="block truncate {s.enabled ? 'text-white' : 'text-muted'}">{s.name}</span>
             <span class="block text-[10.5px] text-dim truncate" title={s.url}>{s.protected ? t('Uses your browser session') : s.builtin ? t('Built in') : t('Added by you')}{counts[s.id] !== undefined ? ` · ${counts[s.id]}` : ''}</span>
+            {#if s.enabled}
+              <label class="flex items-center gap-1.5 mt-0.5 text-[10.5px] text-dim cursor-pointer" title={t('Hide results whose title does not contain the words you searched for')}>
+                <input type="checkbox" class="check flex-shrink-0" checked={s.matchTitles} onchange={() => toggleMatch(s)} />{t('Only matching titles')}
+              </label>
+            {/if}
             {#if s.protected && s.enabled}
               {@const a = access[s.id]}
               <span class="block text-[10.5px] {ACCESS_TONE[a?.state ?? 'unknown']}" title={a?.message || ''}>
