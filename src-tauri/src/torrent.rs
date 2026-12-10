@@ -318,6 +318,7 @@ async fn new_session(cfg: &EngineConfig, port: u16) -> Result<Arc<Session>> {
         ipv4_only: cfg.ipv4_only,
         bind_device_name: (!cfg.bind_interface.trim().is_empty())
             .then(|| cfg.bind_interface.trim().to_string()),
+        default_storage_factory: crate::torrent_paths::storage_factory(),
         client_name_and_version: Some(if cfg.hide_client {
             "BitTorrent".to_string()
         } else {
@@ -484,6 +485,29 @@ impl TorrentEngine {
         }
     }
 
+    pub async fn resolve_hash(
+        &self,
+        src: &TorrentSource,
+        preview_hash: Option<&str>,
+    ) -> Result<String> {
+        let known = preview_hash
+            .map(str::to_ascii_lowercase)
+            .or_else(|| src.magnet().and_then(trackers::magnet_info_hash))
+            .filter(|h| self.previews.lock().contains_key(h));
+        Ok(match known {
+            Some(h) => h,
+            None => self.inspect(src).await?.info_hash,
+        })
+    }
+
+    pub fn torrents_under(&self, dir: &Path) -> Vec<String> {
+        self.session.with_torrents(|it| {
+            it.filter(|(_, h)| h.output_folder().starts_with(dir))
+                .map(|(_, h)| h.info_hash().as_string())
+                .collect()
+        })
+    }
+
     pub async fn add(
         &self,
         src: &TorrentSource,
@@ -493,14 +517,7 @@ impl TorrentEngine {
         paused: bool,
         extra_trackers: Vec<String>,
     ) -> Result<AddedTorrent> {
-        let known = preview_hash
-            .map(str::to_ascii_lowercase)
-            .or_else(|| src.magnet().and_then(trackers::magnet_info_hash))
-            .filter(|h| self.previews.lock().contains_key(h));
-        let hash = match known {
-            Some(h) => h,
-            None => self.inspect(src).await?.info_hash,
-        };
+        let hash = self.resolve_hash(src, preview_hash).await?;
         let bytes = self
             .previews
             .lock()
