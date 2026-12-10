@@ -3501,6 +3501,7 @@ impl Manager {
         let mut to_pause = Vec::new();
         let mut finished_now = Vec::new();
         let mut to_web_seed = Vec::new();
+        let mut changed = false;
         for (id, hash) in items {
             let Some(snap) = engine.snapshot(&hash) else {
                 continue;
@@ -3525,6 +3526,12 @@ impl Manager {
                 }
             }
             self.with_entry(&id, |e| {
+                let before = (
+                    e.rec.status,
+                    e.live.phase.clone(),
+                    e.live.seeding,
+                    e.rec.error.clone(),
+                );
                 let user_paused = e
                     .rec
                     .torrent
@@ -3592,7 +3599,20 @@ impl Manager {
                     e.rec.completed_at = Some(now_ms());
                     finished_now.push(e.rec.clone());
                 }
+                if before
+                    != (
+                        e.rec.status,
+                        e.live.phase.clone(),
+                        e.live.seeding,
+                        e.rec.error.clone(),
+                    )
+                {
+                    changed = true;
+                }
             });
+        }
+        if changed {
+            self.mark_dirty();
         }
         for rec in finished_now {
             self.notify(Some(&rec.id), "done", &rec.name);

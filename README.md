@@ -7,7 +7,7 @@
 ### Fast downloads for files, videos and torrents — in one lightweight app
 
 Multi-connection downloads · videos from YouTube and 1,800+ sites up to 12K · a built-in BitTorrent client<br>
-a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windows, macOS and Linux · 36 languages
+a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windows, macOS and Linux · 37 languages
 
 [![Latest release](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=flat-square&label=release&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
 [![Total downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Ftotal.json&style=flat-square)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
@@ -16,7 +16,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 [![In-app updates](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fupdates.json&style=flat-square)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
 [![Snap Store](https://img.shields.io/snapcraft/v/multron-download-manager/latest/stable?style=flat-square&logo=snapcraft&logoColor=white&label=snap)](https://snapcraft.io/multron-download-manager)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#install)
-[![Languages](https://img.shields.io/badge/languages-36-8250df?style=flat-square)](#translating)
+[![Languages](https://img.shields.io/badge/languages-37-8250df?style=flat-square)](#translating)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/xXmQw3MUAR)
 
 <br>
@@ -69,7 +69,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
     </td>
     <td width="33%" valign="top">
       <h3>🎨 Made to fit you</h3>
-      Light and dark themes, nine accent colours or your own, Mica and Acrylic, background images, automatic extraction of every common archive and 36 languages.
+      Light and dark themes, nine accent colours or your own, Mica and Acrylic, background images, automatic extraction of every common archive and 37 languages.
     </td>
   </tr>
 </table>
@@ -85,7 +85,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 | <img src="docs/screenshots/background-dark.png" alt="The downloads list over a built-in background by Karem Adem" /> | <img src="docs/screenshots/cloud-dark.png" alt="Multron Cloud settings with cloud-based malware protection" /> |
 | **Background image** — your own picture or one of five built-in backgrounds (photos by Karem Adem on Unsplash) shines through the panels. | **Multron Cloud** — cloud-based malware protection that checks every finished download, separately from your antivirus; the status bar shows *Protected*. |
 | <img src="docs/screenshots/downloads-light-tr.png" alt="The app in Turkish with the light theme" /> | |
-| **36 languages** — follows the system language (Turkish shown here). | |
+| **37 languages** — follows the system language (Turkish shown here). | |
 
 <div align="center">
   <a href="https://www.youtube.com/watch?v=PWFvtYX3gwo"><img src=".github/assets/DownloadManager_Preview_EN.webp" width="700" alt="Setup and overview video"></a>
@@ -266,7 +266,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 - **Mandatory updates** — when Multron Download Manager starts it checks GitHub Releases; if a new version exists it shows *Updating Multron Download Manager to x.y.z* with the download progress, checks the release's signed `update.json` and the file's SHA-256 (see [How updates are verified](#how-updates-are-verified)), installs it and restarts before the app can be used. Without an internet connection Multron Download Manager starts normally and tries again next time; if the download fails three times it lets you continue and retries at the next start. Releases found while Multron Download Manager runs are downloaded in the background and installed when it quits. Development builds never update themselves.
 - **Updates in one place** — *Settings → Updates & About* lists the app, yt-dlp, FFmpeg, Deno, the browser extension and the IP filter list with what each is for, the installed and newest version and its state (up to date, update available, not installed, from your system). Each one has its own *Update automatically* switch and an *Update now* button, and the page checks again whenever you open it.
 - **Community links** — the Discord and Patreon buttons in *Settings → Updates & About* open the [Multron Download Manager Discord server](https://discord.gg/xXmQw3MUAR) and [Multron Download Manager on Patreon](https://www.patreon.com/cw/multron).
-- **Languages from language files** — follows the Windows / macOS / Linux language by default (English when there is no translation) — 36 languages: English, Turkish, German, French, Spanish, Italian, Portuguese (Brazil), Russian, Japanese, Chinese (Simplified), Chinese (Traditional), Korean, Polish, Dutch, Ukrainian, Czech, Swedish, Romanian, Hungarian, Greek, Indonesian, Vietnamese, Thai, Hindi, Bengali, Malay, Danish, Finnish, Norwegian (Bokmål), Bulgarian, Slovak, Croatian, Serbian, Lithuanian, Catalan and Persian (right to left); a language can also be picked by hand. Translations are plain `lang/<code>.ini` files next to the program, so a language can be added without rebuilding (see [Translating](#translating)).
+- **Languages from language files** — follows the Windows / macOS / Linux language by default (English when there is no translation) — 37 languages: English, Turkish, German, French, Spanish, Italian, Portuguese (Brazil), Russian, Japanese, Chinese (Simplified), Chinese (Traditional), Korean, Polish, Dutch, Ukrainian, Czech, Swedish, Romanian, Hungarian, Greek, Indonesian, Vietnamese, Thai, Hindi, Bengali, Malay, Danish, Finnish, Norwegian (Bokmål), Bulgarian, Slovak, Croatian, Serbian, Lithuanian, Catalan, Persian and Arabic (both right to left); a language can also be picked by hand. Translations are plain `lang/<code>.ini` files next to the program, so a language can be added without rebuilding (see [Translating](#translating)).
 
 </details>
 
@@ -333,7 +333,7 @@ The extension (any Chromium-based browser — Chrome, Edge, Brave, Opera, Vivald
 - **Own look** — the popup's *Appearance* section sets the theme (Follow Multron, System, Light, Dark), the accent color (Follow Multron, presets or a custom color) and the video button style (Glass or Solid). The choice is kept even when the app's theme changes; *Follow Multron* uses the app's look and remembers the last one while the app is closed, and *System* follows the operating system live.
 - **Updates with the app** — browsers do not reload an unpacked or temporary extension when its files change, so the extension checks the app's version whenever it connects and reloads itself from the updated folder when the app is newer (once per version). The AppImage and Flatpak browsers use a copy of the extension, which is refreshed every time Multron Download Manager starts.
 - **Never takes over the file types you list** — *Never take over these file types* in the popup (for example `pdf torrent`) leaves those downloads to the browser.
-- **36 languages** — the popup, menus, buttons and notifications use the app's language (the same 36 languages as the app).
+- **37 languages** — the popup, menus, buttons and notifications use the app's language (the same 37 languages as the app).
 - Opens **magnet links** in Multron.
 - Context menu: *Download link*, *Download video/audio from link*, *Download this media*, *Download video on this page*, *Download all from this page*, *Download selected link*.
 - Popup: connection status, quick quality picker for the current page, *Download all…* with a scroll depth, paste-a-link box and options (minimum file size, domains to skip, port).
@@ -510,7 +510,7 @@ The Options window is organised like a classic torrent client, with a searchable
 | --- | --- |
 | Appearance | Theme (system / dark / light), accent color, transparency effects, material and strength, brightness for each theme — previewed live |
 | Startup & Shutdown | Start with the system (wording follows Windows / macOS / Linux), start minimized, keep running in the tray, resume on startup, update check, notifications |
-| Language | App language (36 languages or the system language), language files, reload |
+| Language | App language (37 languages or the system language), language files, reload |
 | Files | Default folder, sort into category folders |
 | Connection | Connections per download (default 8, up to 100), adding connections automatically, reconnecting slow connections, using every server of a site, letting small files skip the queue, server exceptions, sequential download, simultaneous downloads, retries, User-Agent |
 | Proxy & DNS | System proxy, no proxy or your own HTTP / HTTPS / SOCKS4 / SOCKS5 proxy with a test, DNS servers with a speed test, the network adapter downloads go through |

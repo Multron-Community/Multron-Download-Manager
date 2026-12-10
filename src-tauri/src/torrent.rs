@@ -301,6 +301,7 @@ async fn new_session(cfg: &EngineConfig, port: u16) -> Result<Arc<Session>> {
                 connect_timeout: Some(PEER_CONNECT_TIMEOUT),
                 read_write_timeout: Some(PEER_IDLE_TIMEOUT),
                 keep_alive_interval: Some(PEER_KEEP_ALIVE),
+                ..Default::default()
             }),
             ..Default::default()
         }),

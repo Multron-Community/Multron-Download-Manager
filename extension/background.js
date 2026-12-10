@@ -326,7 +326,7 @@ function tr(text, ...subs) {
   return out || fill(text, subs);
 }
 
-const LOCALE_DIRS = { en: 'en', de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', ru: 'ru', tr: 'tr', 'pt-br': 'pt_BR', 'zh-cn': 'zh_CN', 'zh-tw': 'zh_TW', pl: 'pl', nl: 'nl', uk: 'uk', cs: 'cs', sv: 'sv', ro: 'ro', hu: 'hu', el: 'el', id: 'id', vi: 'vi', th: 'th', hi: 'hi', bn: 'bn', ms: 'ms', da: 'da', fi: 'fi', nb: 'no', bg: 'bg', sk: 'sk', hr: 'hr', sr: 'sr', lt: 'lt', ca: 'ca', fa: 'fa' };
+const LOCALE_DIRS = { en: 'en', de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', ru: 'ru', tr: 'tr', 'pt-br': 'pt_BR', 'zh-cn': 'zh_CN', 'zh-tw': 'zh_TW', pl: 'pl', nl: 'nl', uk: 'uk', cs: 'cs', sv: 'sv', ro: 'ro', hu: 'hu', el: 'el', id: 'id', vi: 'vi', th: 'th', hi: 'hi', bn: 'bn', ms: 'ms', da: 'da', fi: 'fi', nb: 'no', bg: 'bg', sk: 'sk', hr: 'hr', sr: 'sr', lt: 'lt', ca: 'ca', fa: 'fa', ar: 'ar' };
 
 chrome.storage.local.get({ uiMessages: null }).then(({ uiMessages: m }) => {
   if (m && typeof m === 'object') uiMessages = m;

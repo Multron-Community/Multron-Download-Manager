@@ -46,7 +46,7 @@ jobs:
         run: pacman -Syu --noconfirm --needed git openssh pacman-contrib jq
 
       # the template always comes from the default branch, so older tags can be published too
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: steps.keys.outputs.ok == 'true'
         with:
           sparse-checkout: packaging/aur

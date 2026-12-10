@@ -79,9 +79,9 @@ export function changeInfo(version) {
     if (/^updating$/i.test(heading)) continue;
     const labels = [];
     for (let j = i + 1; j < blocks.length && !blocks[j].startsWith('#'); j++) {
-      for (const m of blocks[j].matchAll(/^- \*\*([^*]+?)\*\*/gm)) labels.push(m[1].replace(/[.:]$/, '').trim().toLowerCase());
+      for (const m of blocks[j].matchAll(/^- \*\*(.+?)\*\*(?=\s|$)/gm)) labels.push(m[1].replace(/\*/g, '').replace(/[.:]$/, '').trim());
     }
-    sections.push(labels.length ? `${heading}: ${labels.join(', ')}.` : `${heading}.`);
+    sections.push(labels.length ? `${heading}: ${labels.join('; ')}.` : `${heading}.`);
   }
   const text = plain([intro, ...sections].filter(Boolean).join(' '));
   return text.length > 1000 ? text.slice(0, 997).replace(/\s+\S*$/, '') + '…' : text;
