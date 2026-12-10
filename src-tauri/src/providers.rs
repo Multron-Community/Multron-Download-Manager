@@ -100,6 +100,21 @@ pub fn allowed(p: &Provider, op: &str, url: &str) -> bool {
     }
 }
 
+pub fn allowed_redirect(p: &Provider, u: &url::Url) -> bool {
+    let origin = url::Url::parse(p.origin).ok();
+    let (Some(site), Some(host)) = (origin.as_ref().and_then(|o| o.host_str()), u.host_str())
+    else {
+        return false;
+    };
+    let host = host.to_ascii_lowercase();
+    u.scheme() == "https"
+        && u.port().is_none()
+        && (host == site
+            || host
+                .strip_suffix(site)
+                .is_some_and(|rest| rest.ends_with('.')))
+}
+
 pub fn decode(p: &Provider, bytes: &[u8], content_type: Option<&str>) -> String {
     let declared = content_type.and_then(|t| {
         t.to_ascii_lowercase()
@@ -375,6 +390,20 @@ mod tests {
 </tr>
 <tr id="trs-tr-1" class="tCenter hl-tr"><td>no link here</td></tr>
 </tbody></table>"#;
+
+    #[test]
+    fn redirects_stay_on_the_site_over_https() {
+        let p = &get("rutor").unwrap();
+        let ok = |s: &str| allowed_redirect(p, &url::Url::parse(s).unwrap());
+        assert!(ok("https://rutor.info/search/0/0/000/0/x"));
+        assert!(ok("https://www.rutor.info/"));
+        assert!(ok("https://RUTOR.info/"));
+        assert!(!ok("http://rutor.info/"));
+        assert!(!ok("https://rutor.info:8443/"));
+        assert!(!ok("https://evilrutor.info/"));
+        assert!(!ok("https://rutor.info.example.com/"));
+        assert!(!ok("https://example.com/rutor.info"));
+    }
 
     #[test]
     fn reads_rutracker_rows() {

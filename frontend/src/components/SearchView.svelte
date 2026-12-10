@@ -141,7 +141,8 @@
       : site.builtin
       ? {
           ...s,
-          searchDisabled: site.enabled ? [...s.searchDisabled, site.id] : s.searchDisabled.filter((d) => d !== site.id)
+          searchDisabled: site.enabled ? [...s.searchDisabled, site.id] : s.searchDisabled.filter((d) => d !== site.id),
+          searchEnabled: site.enabled ? (s.searchEnabled ?? []).filter((d) => d !== site.id) : [...(s.searchEnabled ?? []), site.id]
         }
       : { ...s, searchSites: s.searchSites.map((c) => (c.url === site.id ? { ...c, enabled: !site.enabled } : c)) };
     if (await app.saveSettings(next)) await load();

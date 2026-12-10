@@ -11,6 +11,7 @@ use crate::search::{SearchOutcome, SearchResult, SiteError};
 use crate::util::now_ms;
 
 const JOB_TIMEOUT: Duration = Duration::from_secs(45);
+const MAX_PAGE_BYTES: usize = 8 << 20;
 
 pub struct Fetched {
     pub status: u16,
@@ -72,32 +73,26 @@ impl Manager {
                 body,
             });
         }
-        let resp = self
-            .api_client
-            .get(url)
-            .timeout(Duration::from_secs(20))
-            .send()
-            .await
-            .map_err(|e| anyhow!("could not reach {}: {e}", p.name))?;
-        let header = |n: &str| {
-            resp.headers()
-                .get(n)
-                .and_then(|v| v.to_str().ok())
-                .map(str::to_string)
-        };
-        let (status, final_url) = (resp.status().as_u16(), resp.url().to_string());
-        let (content_type, cf_mitigated, retry_after) = (
-            header("content-type"),
-            header("cf-mitigated"),
-            header("retry-after"),
-        );
+        let allow = |u: &url::Url| providers::allowed_redirect(p, u);
+        let reply = crate::http_helper::get(
+            &self.api_client,
+            url,
+            &crate::http_helper::Options {
+                headers: Vec::new(),
+                timeout: Duration::from_secs(20),
+                max_bytes: MAX_PAGE_BYTES,
+                allow_redirect: &allow,
+            },
+        )
+        .await
+        .map_err(|e| anyhow!("could not reach {}: {e:#}", p.name))?;
         Ok(Fetched {
-            status,
-            final_url,
-            content_type,
-            cf_mitigated,
-            retry_after,
-            body: resp.bytes().await?.to_vec(),
+            status: reply.status,
+            final_url: reply.final_url,
+            content_type: reply.content_type,
+            cf_mitigated: reply.cf_mitigated,
+            retry_after: reply.retry_after,
+            body: reply.body,
         })
     }
 

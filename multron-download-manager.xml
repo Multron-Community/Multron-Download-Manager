@@ -34,9 +34,9 @@
 </Company_Info>
 <Program_Info>
 <Program_Name>Multron Download Manager</Program_Name>
-<Program_Version>1.1.1</Program_Version>
+<Program_Version>1.1.2</Program_Version>
 <Program_Release_Month>12</Program_Release_Month>
-<Program_Release_Day>06</Program_Release_Day>
+<Program_Release_Day>09</Program_Release_Day>
 <Program_Release_Year>2026</Program_Release_Year>
 <Program_Cost_Dollars>0</Program_Cost_Dollars>
 <Program_Cost_Other_Code>USD</Program_Cost_Other_Code>
@@ -46,14 +46,14 @@
 <Program_Install_Support>Install and Uninstall</Program_Install_Support>
 <Program_OS_Support>Windows 10,Windows 11,Mac OS X,Linux</Program_OS_Support>
 <Program_Language>English,Bengali,Bulgarian,Catalan,ChineseSimplified,ChineseTraditional,Croatian,Czech,Danish,Dutch,Finnish,French,German,Greek,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Lithuanian,Malay,Norwegian,Persian,Polish,Portuguese,Romanian,Russian,Serbian,Slovak,Spanish,Swedish,Thai,Turkish,Ukrainian,Vietnamese</Program_Language>
-<Program_Change_Info>A small update for macOS and Linux: the settings no longer talk about Windows where Windows is not involved, and the connection settings explain when big files already start with your own number of connections. Fixes: settings fit your system on macos and linux. Changes: clearer setting for big files.</Program_Change_Info>
+<Program_Change_Info>Torrent files whose names contain a colon now arrive as normal files on Windows, Watch no longer leaves downloads behind, and the window always fits on your screen. Fixes: torrent files with a colon in the name are saved correctly on windows, archives with names like a: story.txt are extracted, the window fits on your screen, a second copy no longer disconnects the browser extension from the first. Changes: watch keeps no download behind, torrent search works with vpn split tunneling on windows, jacred in the torrent search.</Program_Change_Info>
 <Program_Specific_Category>Download Managers</Program_Specific_Category>
 <Program_Category_Class>Internet::Download Managers</Program_Category_Class>
 <Program_System_Requirements>Windows 10 or 11 (x64), macOS 11 or later (Apple Silicon or Intel), or Linux with glibc 2.35 or newer, such as Ubuntu 22.04+ (x86_64 or arm64). WebView2 on Windows is installed automatically.</Program_System_Requirements>
 <File_Info>
-<File_Size_Bytes>13444666</File_Size_Bytes>
-<File_Size_K>13130</File_Size_K>
-<File_Size_MB>12.82</File_Size_MB>
+<File_Size_Bytes>14135251</File_Size_Bytes>
+<File_Size_K>13804</File_Size_K>
+<File_Size_MB>13.48</File_Size_MB>
 </File_Info>
 <Expire_Info>
 <Has_Expire_Info>N</Has_Expire_Info>
@@ -98,7 +98,7 @@ Also: queue control, bulk actions, categories, tray icon, taskbar progress, ligh
 <Application_XML_File_URL>https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml</Application_XML_File_URL>
 </Application_URLs>
 <Download_URLs>
-<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.1.1/Multron-Download-Manager-1.1.1-x64-Setup.exe</Primary_Download_URL>
+<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.1.2/Multron-Download-Manager-1.1.2-x64-Setup.exe</Primary_Download_URL>
 <Secondary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/latest</Secondary_Download_URL>
 <Additional_Download_URL_1></Additional_Download_URL_1>
 <Additional_Download_URL_2></Additional_Download_URL_2>

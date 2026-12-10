@@ -485,7 +485,7 @@ cargo test --release --manifest-path src-tauri/Cargo.toml engine_network -- --ig
 - **Speed scheduler:** alternative speed limits ("turtle" button in the status bar) for all downloads and torrents, switched on by hand or automatically for chosen hours and days.
 - **When downloads finish:** run a program for each finished download (`{file}`, `{dir}`, `{name}`, `{url}`), and once everything is done sleep, shut down or quit Multron.
 - Not available in the torrent engine Multron Download Manager uses (librqbit): protocol encryption, per-file priorities, moving finished data and super-seeding.
-- **Privacy:** SOCKS5 proxy for all peer connections, bind to a network interface (VPN kill-switch style, Linux/macOS), IPv4-only, hide client name, disable DHT/LSD/trackers.
+- **Privacy:** SOCKS5 proxy for all peer connections, bind to a network interface (VPN kill-switch style, Linux/macOS), IPv4-only, hide client name, disable DHT/LSD/trackers. On Windows, torrent site searches and `.torrent` downloads are made by a separate `multron-http-helper.exe`, so VPN split tunneling can keep them inside the VPN while `multron-download-manager.exe` (and the peer connections) stays outside.
 - **IP filters:** block-list or allow-list mode, auto-load from a file or URL (eMule DAT, PeerGuardian P2P, CIDR; plain, gzip or zip), separate IPv6 list, manual ranges, auto reload period, *Load Now*.
 
 </details>

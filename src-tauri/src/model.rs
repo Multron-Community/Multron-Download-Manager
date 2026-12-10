@@ -200,6 +200,17 @@ pub struct DownloadRecord {
     pub category_override: Option<String>,
 }
 
+impl DownloadRecord {
+    pub fn path(&self) -> std::path::PathBuf {
+        let dir = std::path::Path::new(&self.dir);
+        if self.kind == Kind::Torrent {
+            dir.join(crate::torrent_paths::disk_relative(&self.name))
+        } else {
+            dir.join(&self.name)
+        }
+    }
+}
+
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Live {

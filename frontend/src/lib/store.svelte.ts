@@ -143,6 +143,14 @@ class AppState {
     if (cancel) this.playback = null;
   }
 
+  async stopPlayback() {
+    const current = this.playback;
+    if (!current) return;
+    clearTimeout(this.playbackTimer);
+    await api.playbackCancel(current.id);
+    this.playback = null;
+  }
+
   private pollPlayback() {
     clearTimeout(this.playbackTimer);
     const current = this.playback;

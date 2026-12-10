@@ -10,6 +10,9 @@
 #ifndef SourceExe
   #define SourceExe "..\..\src-tauri\target\release\multron-download-manager.exe"
 #endif
+#ifndef HelperExe
+  #define HelperExe "..\..\src-tauri\target\release\multron-http-helper.exe"
+#endif
 #ifndef OutputDir
   #define OutputDir "..\..\dist"
 #endif
@@ -352,6 +355,7 @@ Name: "autostart"; Description: "{cm:AutoStartProgram,{#AppName}}"; GroupDescrip
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "{#AppExe}"; Flags: ignoreversion
+Source: "{#HelperExe}"; DestDir: "{app}"; DestName: "multron-http-helper.exe"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE-EXCEPTION.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\lang\*.ini"; DestDir: "{app}\lang"; Flags: ignoreversion

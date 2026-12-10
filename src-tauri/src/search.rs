@@ -9,7 +9,9 @@ use crate::settings::Settings;
 
 pub const TORRENTS_CSV: &str = "torrents-csv";
 pub const ARCHIVE: &str = "archive";
-pub const BUILTIN: [(&str, &str, &str); 2] = [
+pub const JACRED: &str = "jacred";
+pub const JACRED_URL: &str = "https://jac.red/torznab/api?t=search&q={query}";
+pub const BUILTIN: [(&str, &str, &str); 3] = [
     (
         TORRENTS_CSV,
         "Torrents-CSV",
@@ -20,6 +22,7 @@ pub const BUILTIN: [(&str, &str, &str); 2] = [
         "Internet Archive",
         "https://archive.org/advancedsearch.php?q=title%3A({query})+AND+btih%3A*&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=item_size&fl%5B%5D=publicdate&rows=100&output=json",
     ),
+    (JACRED, "JacRed", JACRED_URL),
 ];
 const TRACKERS: [&str; 4] = [
     "udp://tracker.opentrackr.org:1337/announce",
@@ -29,6 +32,7 @@ const TRACKERS: [&str; 4] = [
 ];
 const MAX_RESULTS: usize = 100;
 const TIMEOUT: Duration = Duration::from_secs(20);
+const MAX_ANSWER_BYTES: usize = 8 << 20;
 
 #[derive(Serialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
@@ -66,6 +70,20 @@ pub struct SiteView {
     pub protected: bool,
 }
 
+fn on_by_default(id: &str, s: &Settings) -> bool {
+    id != JACRED || crate::i18n::resolve(&s.language) == "ru"
+}
+
+fn builtin_enabled(id: &str, s: &Settings) -> bool {
+    if s.search_enabled.iter().any(|d| d == id) {
+        true
+    } else if s.search_disabled.iter().any(|d| d == id) {
+        false
+    } else {
+        on_by_default(id, s)
+    }
+}
+
 pub fn sites(s: &Settings) -> Vec<SiteView> {
     let mut out: Vec<SiteView> = BUILTIN
         .iter()
@@ -74,7 +92,7 @@ pub fn sites(s: &Settings) -> Vec<SiteView> {
             name: name.to_string(),
             url: url.to_string(),
             builtin: true,
-            enabled: !s.search_disabled.iter().any(|d| d == id),
+            enabled: builtin_enabled(id, s),
             protected: false,
         })
         .collect();
@@ -227,16 +245,24 @@ async fn query_site(
     site: &SiteView,
     query: &str,
 ) -> Result<Vec<SearchResult>> {
-    let resp = client
-        .get(fill(&site.url, query))
-        .timeout(TIMEOUT)
-        .send()
-        .await?;
-    let status = resp.status();
-    if !status.is_success() {
-        bail!("the site answered HTTP {status}");
+    let reply = crate::http_helper::get(
+        client,
+        &fill(&site.url, query),
+        &crate::http_helper::Options {
+            headers: Vec::new(),
+            timeout: TIMEOUT,
+            max_bytes: MAX_ANSWER_BYTES,
+            allow_redirect: &crate::http_helper::any_redirect,
+        },
+    )
+    .await?;
+    if !(200..300).contains(&reply.status) {
+        match reqwest::StatusCode::from_u16(reply.status) {
+            Ok(status) => bail!("the site answered HTTP {status}"),
+            Err(_) => bail!("the site answered HTTP {}", reply.status),
+        }
     }
-    let body = resp.text().await?;
+    let body = String::from_utf8_lossy(&reply.body).into_owned();
     let mut found = match site.id.as_str() {
         TORRENTS_CSV => parse_torrents_csv(&serde_json::from_str(&body)?),
         ARCHIVE => parse_archive(&serde_json::from_str(&body)?),
@@ -367,5 +393,56 @@ mod tests {
             fill("https://idx.example/s?q={query}", " debian 13 & more "),
             "https://idx.example/s?q=debian+13+%26+more"
         );
+    }
+
+    fn jacred(s: &Settings) -> bool {
+        sites(s).iter().find(|v| v.id == JACRED).unwrap().enabled
+    }
+
+    #[test]
+    fn jacred_is_on_by_default_only_for_russian() {
+        let mut s = Settings {
+            language: "ru".into(),
+            ..Default::default()
+        };
+        assert!(jacred(&s));
+        s.language = "en".into();
+        assert!(!jacred(&s));
+        s.search_enabled.push(JACRED.into());
+        assert!(jacred(&s));
+        s.language = "ru".into();
+        s.search_enabled.clear();
+        s.search_disabled.push(JACRED.into());
+        assert!(!jacred(&s));
+        assert!(sites(&s)
+            .iter()
+            .filter(|v| v.id == TORRENTS_CSV)
+            .all(|v| v.enabled));
+    }
+
+    #[test]
+    fn a_custom_jacred_entry_becomes_the_builtin_one() {
+        let custom = |enabled| crate::settings::SearchSite {
+            name: "jac.red".into(),
+            url: format!(" {} ", JACRED_URL),
+            enabled,
+        };
+        let s = Settings {
+            language: "en".into(),
+            search_sites: vec![custom(true)],
+            ..Default::default()
+        }
+        .normalized();
+        assert!(s.search_sites.is_empty());
+        assert!(jacred(&s));
+        let s = Settings {
+            language: "ru".into(),
+            search_sites: vec![custom(false)],
+            ..Default::default()
+        }
+        .normalized();
+        assert!(s.search_sites.is_empty());
+        assert!(!jacred(&s));
+        assert_eq!(sites(&s).iter().filter(|v| v.url == JACRED_URL).count(), 1);
     }
 }

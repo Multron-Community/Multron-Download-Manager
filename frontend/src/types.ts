@@ -618,7 +618,7 @@ export interface PlaybackRequest {
 
 export interface PlaybackView {
   id: string;
-  state: 'resolving' | 'choose' | 'adding' | 'ready' | 'failed' | 'cancelled';
+  state: 'resolving' | 'choose' | 'adding' | 'ready' | 'ended' | 'failed' | 'cancelled';
   mode: string;
   title: string;
   files: { index: number; name: string; size: number }[];
@@ -626,6 +626,7 @@ export interface PlaybackView {
   url: string | null;
   downloadId: string | null;
   reused: boolean;
+  temporary: boolean;
   opened: boolean;
   error: string | null;
 }

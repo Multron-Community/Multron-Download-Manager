@@ -1,7 +1,7 @@
 {
   "name": "multron-download-manager",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.1.2",
   "license": "GPL-3.0-or-later",
   "description": "Multron Download Manager - Rust + Tauri desktop app",
   "scripts": {
@@ -15,7 +15,7 @@
     "build:windows": "node scripts/build-windows.mjs",
     "build:windows:full": "node scripts/build-windows.mjs --full",
     "test": "node scripts/extension-builds.mjs && cargo test --manifest-path src-tauri/Cargo.toml",
-    "check": "node scripts/extension-builds.mjs && cargo clippy --manifest-path src-tauri/Cargo.toml && npm --prefix frontend run check && npm run check:i18n",
+    "check": "node scripts/extension-builds.mjs && cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets && npm --prefix frontend run check && npm run check:i18n",
     "check:i18n": "node scripts/i18n-check.mjs",
     "icons": "tauri icon src-tauri/icons/app-icon.png -o src-tauri/icons",
     "package:extension": "node scripts/package-extension.mjs",

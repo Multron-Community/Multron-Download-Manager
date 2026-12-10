@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -10,8 +10,8 @@ use tauri_plugin_opener::OpenerExt;
 use tokio_util::sync::CancellationToken;
 
 use super::Manager;
-use crate::model::{AddRequest, BrowserCookie};
-use crate::torrent::TorrentSource;
+use crate::model::BrowserCookie;
+use crate::torrent::{TorrentEngine, TorrentSource};
 
 const MEDIA: &[&str] = &[
     "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "flv", "ts", "m2ts", "mts", "mpg", "mpeg",
@@ -19,11 +19,36 @@ const MEDIA: &[&str] = &[
 ];
 const MAX_TORRENT_BYTES: usize = 16 << 20;
 const JOB_LIFETIME: Duration = Duration::from_secs(6 * 3600);
+const TEMP_IDLE: Duration = Duration::from_secs(300);
+const TEMP_CHECK: Duration = Duration::from_secs(10);
+const CACHE_DIR: &str = "playback-cache";
 
 #[derive(Default)]
 pub struct PlaybackState {
     jobs: HashMap<String, Job>,
     grants: HashMap<String, Grant>,
+    temps: HashMap<String, Temp>,
+    removing: HashSet<String>,
+}
+
+struct Temp {
+    job: String,
+    streams: usize,
+    idle_since: Instant,
+}
+
+pub struct PlaybackStream {
+    mgr: Arc<Manager>,
+    hash: String,
+}
+
+impl Drop for PlaybackStream {
+    fn drop(&mut self) {
+        if let Some(t) = self.mgr.playback.lock().temps.get_mut(&self.hash) {
+            t.streams = t.streams.saturating_sub(1);
+            t.idle_since = Instant::now();
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -52,6 +77,7 @@ pub struct PlaybackView {
     pub url: Option<String>,
     pub download_id: Option<String>,
     pub reused: bool,
+    pub temporary: bool,
     pub opened: bool,
     pub error: Option<String>,
 }
@@ -123,14 +149,150 @@ impl Manager {
         self.playback.lock().jobs.get(id).map(|j| j.view.clone())
     }
 
-    pub fn playback_cancel(&self, id: &str) {
+    pub fn playback_cancel(self: &Arc<Self>, id: &str) {
+        let temp = {
+            let mut st = self.playback.lock();
+            if let Some(job) = st.jobs.get_mut(id) {
+                job.cancel.cancel();
+                if !matches!(job.view.state.as_str(), "ready" | "failed") {
+                    job.view.state = "cancelled".into();
+                }
+            }
+            st.temps
+                .iter()
+                .find(|(_, t)| t.job == id)
+                .map(|(hash, _)| hash.clone())
+        };
+        if let Some(hash) = temp {
+            let this = self.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Ok(engine) = this.torrent_engine().await {
+                    this.end_temporary_playback(&engine, &hash).await;
+                }
+            });
+        }
+    }
+
+    pub fn playback_stream_opened(self: &Arc<Self>, hash: &str) -> Option<PlaybackStream> {
         let mut st = self.playback.lock();
-        if let Some(job) = st.jobs.get_mut(id) {
-            job.cancel.cancel();
-            if !matches!(job.view.state.as_str(), "ready" | "failed") {
-                job.view.state = "cancelled".into();
+        let temp = st.temps.get_mut(hash)?;
+        temp.streams += 1;
+        Some(PlaybackStream {
+            mgr: self.clone(),
+            hash: hash.to_string(),
+        })
+    }
+
+    fn playback_cache(&self) -> PathBuf {
+        self.paths.data.join(CACHE_DIR)
+    }
+
+    pub(super) async fn purge_playback_cache(&self, engine: &Arc<TorrentEngine>) {
+        let dir = self.playback_cache();
+        for hash in engine.torrents_under(&dir) {
+            if let Err(e) = engine.remove(&hash, true).await {
+                tracing::warn!("could not remove the playback torrent {hash}: {e:#}");
             }
         }
+        if dir.exists() {
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+
+    pub(super) async fn end_temporary_playback(&self, engine: &Arc<TorrentEngine>, hash: &str) {
+        let job = {
+            let mut st = self.playback.lock();
+            let Some(temp) = st.temps.remove(hash) else {
+                return;
+            };
+            st.grants.retain(|_, g| g.hash != hash);
+            st.removing.insert(hash.to_string());
+            temp.job
+        };
+        self.update_job(&job, |v| {
+            if v.state == "ready" {
+                v.state = "ended".into();
+                v.url = None;
+            }
+        });
+        if let Err(e) = engine.remove(hash, true).await {
+            tracing::warn!("could not remove the playback torrent {hash}: {e:#}");
+        }
+        let _ = std::fs::remove_dir_all(self.playback_cache().join(hash));
+        self.playback.lock().removing.remove(hash);
+    }
+
+    async fn start_temporary_playback(
+        self: &Arc<Self>,
+        engine: &Arc<TorrentEngine>,
+        job: &str,
+        src: &TorrentSource,
+        hash: &str,
+        pick: usize,
+    ) -> Result<()> {
+        let others: Vec<String> = self
+            .playback
+            .lock()
+            .temps
+            .keys()
+            .filter(|h| h.as_str() != hash)
+            .cloned()
+            .collect();
+        for other in others {
+            self.end_temporary_playback(engine, &other).await;
+        }
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while self.playback.lock().removing.contains(hash) {
+            if Instant::now() > deadline {
+                bail!("the previous playback of this torrent is still being cleaned up");
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        let reused = {
+            let mut st = self.playback.lock();
+            match st.temps.get_mut(hash) {
+                Some(t) => {
+                    t.job = job.to_string();
+                    t.idle_since = Instant::now();
+                    true
+                }
+                None => false,
+            }
+        };
+        if reused && engine.handle(hash).is_some() {
+            return engine.set_only_files(hash, &[pick]).await;
+        }
+        let dir = self.playback_cache().join(hash);
+        std::fs::create_dir_all(&dir)?;
+        engine
+            .add(src, Some(hash), &dir, Some(vec![pick]), false, Vec::new())
+            .await?;
+        self.playback.lock().temps.insert(
+            hash.to_string(),
+            Temp {
+                job: job.to_string(),
+                streams: 0,
+                idle_since: Instant::now(),
+            },
+        );
+        let this = self.clone();
+        let hash = hash.to_string();
+        tauri::async_runtime::spawn(async move {
+            loop {
+                tokio::time::sleep(TEMP_CHECK).await;
+                let idle = match this.playback.lock().temps.get(&hash) {
+                    Some(t) => t.streams == 0 && t.idle_since.elapsed() >= TEMP_IDLE,
+                    None => return,
+                };
+                if idle {
+                    if let Ok(engine) = this.torrent_engine().await {
+                        this.end_temporary_playback(&engine, &hash).await;
+                    }
+                    return;
+                }
+            }
+        });
+        Ok(())
     }
 
     pub fn playback_playlist(&self, id: &str) -> Option<PathBuf> {
@@ -239,41 +401,40 @@ impl Manager {
     ) -> Result<()> {
         let engine = self.torrent_engine().await?;
         let source = req.source.trim().to_string();
-        let (hash, all_files, existing, torrent_file) =
-            if let Some(download) = req.download_id.clone() {
-                let hash = self.torrent_hash(&download)?;
-                (hash.clone(), engine.files(&hash), Some(download), None)
-            } else {
-                let torrent_file = match (&req.torrent_file, source.starts_with("magnet:")) {
-                    (Some(f), _) => Some(PathBuf::from(f)),
-                    (None, true) => None,
-                    (None, false) => Some(self.fetch_torrent(&req).await?),
-                };
-                let src = match &torrent_file {
-                    Some(f) => TorrentSource::File(f.clone()),
-                    None => TorrentSource::Url(source.clone()),
-                };
-                let preview = engine.inspect(&src).await?;
-                let existing = self
-                    .entries
-                    .lock()
-                    .iter()
-                    .find(|e| {
-                        e.rec.torrent.as_ref().and_then(|t| t.info_hash.as_deref())
-                            == Some(preview.info_hash.as_str())
-                    })
-                    .map(|e| e.rec.id.clone());
-                if req.title.as_deref().unwrap_or("").is_empty() {
-                    let name = preview.name.clone();
-                    self.update_job(id, |v| v.title = name);
-                }
-                (
-                    preview.info_hash.clone(),
-                    preview.files,
-                    existing,
-                    torrent_file,
-                )
+        let (hash, all_files, existing, src) = if let Some(download) = req.download_id.clone() {
+            let hash = self.torrent_hash(&download)?;
+            (hash.clone(), engine.files(&hash), Some(download), None)
+        } else {
+            let torrent_file = match (&req.torrent_file, source.starts_with("magnet:")) {
+                (Some(f), _) => Some(PathBuf::from(f)),
+                (None, true) => None,
+                (None, false) => Some(self.fetch_torrent(&req).await?),
             };
+            let src = match &torrent_file {
+                Some(f) => TorrentSource::File(f.clone()),
+                None => TorrentSource::Url(source.clone()),
+            };
+            let preview = engine.inspect(&src).await?;
+            let existing = self
+                .entries
+                .lock()
+                .iter()
+                .find(|e| {
+                    e.rec.torrent.as_ref().and_then(|t| t.info_hash.as_deref())
+                        == Some(preview.info_hash.as_str())
+                })
+                .map(|e| e.rec.id.clone());
+            if req.title.as_deref().unwrap_or("").is_empty() {
+                let name = preview.name.clone();
+                self.update_job(id, |v| v.title = name);
+            }
+            (
+                preview.info_hash.clone(),
+                preview.files,
+                existing,
+                Some(src),
+            )
+        };
         if cancel.is_cancelled() {
             return Ok(());
         }
@@ -315,8 +476,8 @@ impl Manager {
                 v.title = name.clone();
             }
         });
-        let download_id = match existing {
-            Some(download) => {
+        let download_id = match (existing, src) {
+            (Some(download), _) => {
                 let rec = self.record(&download)?;
                 if let Some(only) = rec.torrent.as_ref().and_then(|t| t.only_files.clone()) {
                     if !only.contains(&pick) {
@@ -332,27 +493,17 @@ impl Manager {
                     self.resume(&download).await?;
                 }
                 self.update_job(id, |v| v.reused = true);
-                download
+                Some(download)
             }
-            None => {
-                self.add(AddRequest {
-                    url: if source.is_empty() {
-                        name.clone()
-                    } else {
-                        source.clone()
-                    },
-                    kind: Some("torrent".into()),
-                    torrent_file: torrent_file.map(|p| p.to_string_lossy().into_owned()),
-                    info_hash: Some(hash.clone()),
-                    only_files: Some(vec![pick]),
-                    page_title: req.title.clone(),
-                    allow_duplicate: true,
-                    ..Default::default()
-                })
-                .await?
+            (None, Some(src)) => {
+                self.start_temporary_playback(&engine, id, &src, &hash, pick)
+                    .await?;
+                self.update_job(id, |v| v.temporary = true);
+                None
             }
+            (None, None) => bail!("the torrent was not found"),
         };
-        self.update_job(id, |v| v.download_id = Some(download_id.clone()));
+        self.update_job(id, |v| v.download_id = download_id.clone());
         let deadline = Instant::now() + Duration::from_secs(120);
         while engine.handle(&hash).is_none() {
             if cancel.is_cancelled() {
@@ -475,44 +626,46 @@ pub async fn fetch_torrent_bytes(
     referrer: Option<&str>,
     user_agent: Option<&str>,
 ) -> Result<Vec<u8>> {
-    let mut r = client.get(url);
+    let mut headers = Vec::new();
     if let Some(cookie) = super::cookie_header(cookies, url) {
-        r = r.header(COOKIE, cookie);
+        headers.push((COOKIE.to_string(), cookie));
     }
     if let Some(referrer) = referrer.filter(|r| r.starts_with("http")) {
-        r = r.header(REFERER, referrer);
+        headers.push((REFERER.to_string(), referrer.to_string()));
     }
     if let Some(ua) = user_agent.filter(|u| !u.is_empty()) {
-        r = r.header(USER_AGENT, ua);
+        headers.push((USER_AGENT.to_string(), ua.to_string()));
     }
-    let resp = r
-        .send()
-        .await
-        .map_err(|e| anyhow!("could not reach the site: {e}"))?;
-    let header = |name: &str| {
-        resp.headers()
-            .get(name)
-            .and_then(|v| v.to_str().ok())
-            .map(str::to_string)
-    };
+    let reply = crate::http_helper::get(
+        client,
+        url,
+        &crate::http_helper::Options {
+            headers,
+            timeout: Duration::from_secs(120),
+            max_bytes: MAX_TORRENT_BYTES,
+            allow_redirect: &crate::http_helper::any_redirect,
+        },
+    )
+    .await
+    .map_err(|e| {
+        if crate::http_helper::is_too_large(&e) {
+            anyhow!("the torrent file is too large")
+        } else {
+            anyhow!("could not reach the site: {e:#}")
+        }
+    })?;
     if let Some(problem) = access_problem(
-        resp.status().as_u16(),
-        header("cf-mitigated").as_deref(),
-        header("retry-after").as_deref(),
+        reply.status,
+        reply.cf_mitigated.as_deref(),
+        reply.retry_after.as_deref(),
     ) {
         bail!(problem);
     }
-    let html = header("content-type").is_some_and(|t| t.to_ascii_lowercase().contains("text/html"));
-    if resp
-        .content_length()
-        .is_some_and(|l| l as usize > MAX_TORRENT_BYTES)
-    {
-        bail!("the torrent file is too large");
-    }
-    let bytes = resp.bytes().await?;
-    if bytes.len() > MAX_TORRENT_BYTES {
-        bail!("the torrent file is too large");
-    }
+    let html = reply
+        .content_type
+        .as_deref()
+        .is_some_and(|t| t.to_ascii_lowercase().contains("text/html"));
+    let bytes = reply.body;
     if crate::trackers::Bencode::parse(&bytes).is_some_and(|b| b.get("info").is_some()) {
         return Ok(bytes.to_vec());
     }

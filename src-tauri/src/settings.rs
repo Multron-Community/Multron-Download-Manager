@@ -983,6 +983,22 @@ impl Settings {
                 Some(s)
             })
             .collect();
+        let builtin = crate::search::JACRED_URL;
+        if let Some(i) = self
+            .search_sites
+            .iter()
+            .position(|s| s.url.eq_ignore_ascii_case(builtin))
+        {
+            let site = self.search_sites.remove(i);
+            let id = crate::search::JACRED.to_string();
+            self.search_enabled.retain(|d| *d != id);
+            self.search_disabled.retain(|d| *d != id);
+            if site.enabled {
+                self.search_enabled.push(id);
+            } else {
+                self.search_disabled.push(id);
+            }
+        }
         self.search_disabled.sort();
         self.search_disabled.dedup();
         self.search_enabled.sort();
