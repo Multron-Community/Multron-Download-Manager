@@ -10,8 +10,9 @@ use tauri_plugin_opener::OpenerExt;
 use tokio_util::sync::CancellationToken;
 
 use super::Manager;
+use crate::memory_cache::{CacheStream, MemoryCache};
 use crate::model::BrowserCookie;
-use crate::torrent::{TorrentEngine, TorrentSource};
+use crate::torrent::{ReadSeek, TorrentEngine, TorrentSource};
 
 const MEDIA: &[&str] = &[
     "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "flv", "ts", "m2ts", "mts", "mpg", "mpeg",
@@ -22,6 +23,7 @@ const JOB_LIFETIME: Duration = Duration::from_secs(6 * 3600);
 const TEMP_IDLE: Duration = Duration::from_secs(300);
 const TEMP_CHECK: Duration = Duration::from_secs(10);
 const CACHE_DIR: &str = "playback-cache";
+const MEMORY_CHECK: Duration = Duration::from_millis(500);
 
 #[derive(Default)]
 pub struct PlaybackState {
@@ -35,6 +37,16 @@ struct Temp {
     job: String,
     streams: usize,
     idle_since: Instant,
+    memory: Option<Memory>,
+}
+
+#[derive(Clone)]
+struct Memory {
+    cache: Arc<MemoryCache>,
+    src: TorrentSource,
+    pick: usize,
+    dir: PathBuf,
+    reload: Arc<tokio::sync::Mutex<()>>,
 }
 
 pub struct PlaybackStream {
@@ -248,33 +260,61 @@ impl Manager {
             }
             tokio::time::sleep(Duration::from_millis(200)).await;
         }
-        let reused = {
+        let (reused, reloading) = {
             let mut st = self.playback.lock();
             match st.temps.get_mut(hash) {
                 Some(t) => {
                     t.job = job.to_string();
                     t.idle_since = Instant::now();
-                    true
+                    let reloading = t.memory.as_mut().map(|m| {
+                        m.pick = pick;
+                        m.reload.clone()
+                    });
+                    (true, reloading)
                 }
-                None => false,
+                None => (false, None),
             }
         };
+        if let Some(reload) = reloading {
+            drop(reload.lock().await);
+        }
         if reused && engine.handle(hash).is_some() {
             return engine.set_only_files(hash, &[pick]).await;
         }
         let dir = self.playback_cache().join(hash);
         std::fs::create_dir_all(&dir)?;
-        engine
-            .add(src, Some(hash), &dir, Some(vec![pick]), false, Vec::new())
-            .await?;
+        let settings = self.settings();
+        let memory = settings.watch_in_memory.then(|| Memory {
+            cache: MemoryCache::new(settings.watch_memory_mb),
+            src: src.clone(),
+            pick,
+            dir: dir.clone(),
+            reload: Arc::default(),
+        });
+        match &memory {
+            Some(m) => {
+                engine
+                    .add_in_memory(src, hash, &dir, vec![pick], &m.cache)
+                    .await?
+            }
+            None => {
+                engine
+                    .add(src, Some(hash), &dir, Some(vec![pick]), false, Vec::new())
+                    .await?
+            }
+        };
         self.playback.lock().temps.insert(
             hash.to_string(),
             Temp {
                 job: job.to_string(),
                 streams: 0,
                 idle_since: Instant::now(),
+                memory: memory.clone(),
             },
         );
+        if let Some(m) = memory {
+            self.control_memory_playback(hash, m);
+        }
         let this = self.clone();
         let hash = hash.to_string();
         tauri::async_runtime::spawn(async move {
@@ -293,6 +333,131 @@ impl Manager {
             }
         });
         Ok(())
+    }
+
+    fn control_memory_playback(self: &Arc<Self>, hash: &str, memory: Memory) {
+        let this = self.clone();
+        let hash = hash.to_string();
+        tauri::async_runtime::spawn(async move {
+            loop {
+                tokio::time::sleep(MEMORY_CHECK).await;
+                let current = this
+                    .playback
+                    .lock()
+                    .temps
+                    .get(&hash)
+                    .and_then(|t| t.memory.as_ref())
+                    .is_some_and(|m| Arc::ptr_eq(&m.cache, &memory.cache));
+                if !current {
+                    return;
+                }
+                let Ok(_reloading) = memory.reload.try_lock() else {
+                    continue;
+                };
+                let Ok(engine) = this.torrent_engine().await else {
+                    continue;
+                };
+                let Some(handle) = engine.handle(&hash) else {
+                    continue;
+                };
+                let limit = memory.cache.limit_bytes();
+                let ahead = memory.cache.ahead_bytes();
+                if handle.is_paused() {
+                    if ahead <= limit / 2 || memory.cache.reader_waiting() {
+                        let _ = engine.resume(&hash).await;
+                    }
+                } else if handle.live().is_some()
+                    && ahead >= limit / 100 * 85
+                    && !memory.cache.reader_waiting()
+                {
+                    let _ = engine.pause(&hash).await;
+                }
+            }
+        });
+    }
+
+    fn playback_memory(&self, hash: &str) -> Option<Memory> {
+        self.playback
+            .lock()
+            .temps
+            .get(hash)
+            .and_then(|t| t.memory.clone())
+    }
+
+    async fn reload_memory_playback(self: &Arc<Self>, hash: &str) -> Result<()> {
+        let memory = self
+            .playback_memory(hash)
+            .ok_or_else(|| anyhow!("the playback has ended"))?;
+        let _reloading = memory.reload.lock().await;
+        if !memory.cache.has_stale() {
+            return Ok(());
+        }
+        let engine = self.torrent_engine().await?;
+        if engine.handle(hash).is_some() {
+            engine.remove(hash, false).await?;
+        }
+        engine.write_have(hash, &memory.cache.have_bits())?;
+        let pick = self.playback_memory(hash).map_or(memory.pick, |m| m.pick);
+        engine
+            .add_in_memory(&memory.src, hash, &memory.dir, vec![pick], &memory.cache)
+            .await?;
+        if self.playback_memory(hash).is_none() {
+            let _ = engine.remove(hash, true).await;
+            bail!("the playback has ended");
+        }
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while engine.handle(hash).and_then(|h| h.live()).is_none() {
+            if Instant::now() > deadline {
+                bail!("the torrent did not restart in time");
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        memory.cache.next_generation();
+        Ok(())
+    }
+
+    async fn reopen_memory_stream(
+        self: &Arc<Self>,
+        hash: &str,
+        file: usize,
+        pos: u64,
+    ) -> Result<Box<dyn ReadSeek>> {
+        use tokio::io::AsyncSeekExt;
+        let memory = self
+            .playback_memory(hash)
+            .ok_or_else(|| anyhow!("the playback has ended"))?;
+        let abs = memory.cache.file_offset(file).unwrap_or(0) + pos;
+        if memory.cache.is_stale_at(abs) {
+            self.reload_memory_playback(hash).await?;
+        }
+        let engine = self.torrent_engine().await?;
+        let (mut stream, _) = engine.stream(hash, file).await?;
+        stream.seek(std::io::SeekFrom::Start(pos)).await?;
+        Ok(stream)
+    }
+
+    pub(super) fn wrap_playback_stream(
+        self: &Arc<Self>,
+        hash: &str,
+        file: usize,
+        len: u64,
+        stream: Box<dyn ReadSeek>,
+    ) -> Box<dyn ReadSeek> {
+        let Some(memory) = self.playback_memory(hash) else {
+            return stream;
+        };
+        let this = self.clone();
+        let owned = hash.to_string();
+        let reopen: crate::memory_cache::Reopen = Arc::new(move |pos| {
+            let this = this.clone();
+            let hash = owned.clone();
+            Box::pin(async move {
+                this.reopen_memory_stream(&hash, file, pos)
+                    .await
+                    .map_err(|e| std::io::Error::other(format!("{e:#}")))
+            })
+        });
+        Box::new(CacheStream::new(stream, memory.cache, file, len, reopen))
     }
 
     pub fn playback_playlist(&self, id: &str) -> Option<PathBuf> {
