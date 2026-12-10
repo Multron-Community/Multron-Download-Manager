@@ -91,6 +91,7 @@ Name: "croatian"; MessagesFile: "languages\Croatian.isl"
 Name: "serbian"; MessagesFile: "languages\SerbianCyrillic.isl"
 Name: "romanian"; MessagesFile: "languages\Romanian.isl"
 Name: "persian"; MessagesFile: "languages\Farsi.isl"
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
 [CustomMessages]
 AssocGroup=File associations:
@@ -345,6 +346,13 @@ persian.WebView2=در حال نصب Microsoft Edge WebView2 Runtime...
 persian.ExtensionFolder=پوشهٔ افزونهٔ مرورگر
 persian.ExtensionGroup=افزونه مرورگر:
 persian.ExtensionAll=راه‌اندازی افزونه در همه مرورگرهای نصب‌شده
+arabic.AssocGroup=اقترانات الملفات:
+arabic.AssocTorrent=فتح ملفات .torrent باستخدام Multron Download Manager
+arabic.AssocMagnet=فتح روابط magnet: باستخدام Multron Download Manager
+arabic.WebView2=جارٍ تثبيت Microsoft Edge WebView2 Runtime...
+arabic.ExtensionFolder=مجلد إضافة المتصفح
+arabic.ExtensionGroup=إضافة المتصفح:
+arabic.ExtensionAll=إعداد إضافة المتصفح في جميع المتصفحات المثبتة
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce

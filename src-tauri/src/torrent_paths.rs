@@ -288,6 +288,113 @@ mod tests {
 
     #[cfg(windows)]
     #[tokio::test(flavor = "multi_thread")]
+    async fn a_peer_download_writes_real_files_under_windows_names() {
+        use librqbit::{
+            AddTorrent, AddTorrentOptions, ListenerMode, ListenerOptions, Session, SessionOptions,
+        };
+
+        let root = std::env::temp_dir().join(format!("mdm-peer-names-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let seed = root.join("seed").join("Pack");
+        std::fs::create_dir_all(seed.join("Season_ 1")).unwrap();
+        let video: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
+        std::fs::write(seed.join("Season_ 1").join("Ep_ 1.bin"), &video).unwrap();
+        std::fs::write(seed.join("readme.txt"), b"hello").unwrap();
+        let created = crate::torrent::create_torrent_file(&seed, vec![], Some(16))
+            .await
+            .unwrap();
+        let mut bytes = created.bytes.to_vec();
+        replace_once(&mut bytes, b"9:Season_ 1", b"9:Season: 1");
+        replace_once(&mut bytes, b"9:Ep_ 1.bin", b"9:Ep: 1.bin");
+
+        let options = |listen: Option<ListenerOptions>| SessionOptions {
+            dht: None,
+            disable_trackers: true,
+            disable_local_service_discovery: true,
+            listen,
+            default_storage_factory: Some(WindowsNamesFactory.clone_box()),
+            ..Default::default()
+        };
+        let seeder = Session::new_with_opts(
+            root.join("seed"),
+            options(Some(ListenerOptions {
+                mode: ListenerMode::TcpOnly,
+                listen_addr: "127.0.0.1:0".parse().unwrap(),
+                enable_upnp_port_forwarding: false,
+                ..Default::default()
+            })),
+        )
+        .await
+        .unwrap();
+        let seeding = seeder
+            .add_torrent(
+                AddTorrent::from_bytes(bytes.clone()),
+                Some(AddTorrentOptions {
+                    overwrite: true,
+                    output_folder: Some(seed.to_string_lossy().into_owned()),
+                    ..Default::default()
+                }),
+            )
+            .await
+            .unwrap()
+            .into_handle()
+            .unwrap();
+        let total = 300_005;
+        for _ in 0..200 {
+            if seeding.stats().progress_bytes == total {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert_eq!(seeding.stats().progress_bytes, total);
+        let addr = seeder.listen_addr().expect("the seeder listens");
+
+        let leech = root.join("leech").join("Pack");
+        let leecher = Session::new_with_opts(root.join("leech"), options(None))
+            .await
+            .unwrap();
+        let handle = leecher
+            .add_torrent(
+                AddTorrent::from_bytes(bytes),
+                Some(AddTorrentOptions {
+                    overwrite: true,
+                    output_folder: Some(leech.to_string_lossy().into_owned()),
+                    initial_peers: Some(vec![addr]),
+                    ..Default::default()
+                }),
+            )
+            .await
+            .unwrap()
+            .into_handle()
+            .unwrap();
+        for _ in 0..600 {
+            if handle.stats().finished {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        let stats = handle.stats();
+        assert_eq!(stats.error, None);
+        assert!(stats.finished, "the download did not finish: {stats:?}");
+
+        let mut names: Vec<String> = std::fs::read_dir(&leech)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["Season_ 1", "readme.txt"]);
+        let episode = leech.join("Season_ 1").join("Ep_ 1.bin");
+        assert_eq!(std::fs::metadata(&episode).unwrap().len(), 300_000);
+        assert_eq!(std::fs::read(&episode).unwrap(), video);
+        assert_eq!(std::fs::read(leech.join("readme.txt")).unwrap(), b"hello");
+
+        leecher.stop().await;
+        seeder.stop().await;
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[cfg(windows)]
+    #[tokio::test(flavor = "multi_thread")]
     async fn librqbit_uses_windows_names_for_checking_and_deleting() {
         use librqbit::{
             AddTorrent, AddTorrentOptions, Session, SessionOptions, SessionPersistenceConfig,

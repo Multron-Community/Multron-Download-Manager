@@ -37,12 +37,12 @@ jobs:
           echo "Latest release: $tag"
 
       # the add-on is built from the released code, never from unreleased changes on main
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ steps.rel.outputs.tag }}
 
       # the status helper comes from the default branch, so older release tags can be checked too
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: .tools
           sparse-checkout: scripts/amo-status.mjs

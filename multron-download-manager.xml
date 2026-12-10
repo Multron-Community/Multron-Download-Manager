@@ -34,9 +34,9 @@
 </Company_Info>
 <Program_Info>
 <Program_Name>Multron Download Manager</Program_Name>
-<Program_Version>1.1.2</Program_Version>
+<Program_Version>1.1.3</Program_Version>
 <Program_Release_Month>12</Program_Release_Month>
-<Program_Release_Day>09</Program_Release_Day>
+<Program_Release_Day>10</Program_Release_Day>
 <Program_Release_Year>2026</Program_Release_Year>
 <Program_Cost_Dollars>0</Program_Cost_Dollars>
 <Program_Cost_Other_Code>USD</Program_Cost_Other_Code>
@@ -45,15 +45,15 @@
 <Program_Release_Status>Minor Update</Program_Release_Status>
 <Program_Install_Support>Install and Uninstall</Program_Install_Support>
 <Program_OS_Support>Windows 10,Windows 11,Mac OS X,Linux</Program_OS_Support>
-<Program_Language>English,Bengali,Bulgarian,Catalan,ChineseSimplified,ChineseTraditional,Croatian,Czech,Danish,Dutch,Finnish,French,German,Greek,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Lithuanian,Malay,Norwegian,Persian,Polish,Portuguese,Romanian,Russian,Serbian,Slovak,Spanish,Swedish,Thai,Turkish,Ukrainian,Vietnamese</Program_Language>
-<Program_Change_Info>Torrent files whose names contain a colon now arrive as normal files on Windows, Watch no longer leaves downloads behind, and the window always fits on your screen. Fixes: torrent files with a colon in the name are saved correctly on windows, archives with names like a: story.txt are extracted, the window fits on your screen, a second copy no longer disconnects the browser extension from the first. Changes: watch keeps no download behind, torrent search works with vpn split tunneling on windows, jacred in the torrent search.</Program_Change_Info>
+<Program_Language>English,Arabic,Bengali,Bulgarian,Catalan,ChineseSimplified,ChineseTraditional,Croatian,Czech,Danish,Dutch,Finnish,French,German,Greek,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Lithuanian,Malay,Norwegian,Persian,Polish,Portuguese,Romanian,Russian,Serbian,Slovak,Spanish,Swedish,Thai,Turkish,Ukrainian,Vietnamese</Program_Language>
+<Program_Change_Info>Multron now speaks Arabic, a finished torrent no longer stays on Checking after a restart, and the app runs on newer versions of Tauri and the torrent engine. Fixes: A finished torrent no longer stays on Checking after a restart. Changes: Arabic (العربية); Updated components.</Program_Change_Info>
 <Program_Specific_Category>Download Managers</Program_Specific_Category>
 <Program_Category_Class>Internet::Download Managers</Program_Category_Class>
 <Program_System_Requirements>Windows 10 or 11 (x64), macOS 11 or later (Apple Silicon or Intel), or Linux with glibc 2.35 or newer, such as Ubuntu 22.04+ (x86_64 or arm64). WebView2 on Windows is installed automatically.</Program_System_Requirements>
 <File_Info>
-<File_Size_Bytes>14135251</File_Size_Bytes>
-<File_Size_K>13804</File_Size_K>
-<File_Size_MB>13.48</File_Size_MB>
+<File_Size_Bytes>14285190</File_Size_Bytes>
+<File_Size_K>13950</File_Size_K>
+<File_Size_MB>13.62</File_Size_MB>
 </File_Info>
 <Expire_Info>
 <Has_Expire_Info>N</Has_Expire_Info>
@@ -71,7 +71,7 @@
 <Char_Desc_45>Fast download manager for files and videos</Char_Desc_45>
 <Char_Desc_80>Fast multi-connection download manager for files, videos and torrents</Char_Desc_80>
 <Char_Desc_250>Fast multi-connection download manager for Windows, macOS and Linux. Downloads files, videos and music from 1,800+ sites, cloud drives and torrents, with a browser extension, SHA-256 checks and signed automatic updates.</Char_Desc_250>
-<Char_Desc_450>Multron Download Manager is a fast, modern download manager for Windows, macOS and Linux. It splits every file across up to 100 connections and writes straight to disk, resumes safely and survives VPN and network changes. It downloads videos and music from 1,800+ sites, Google Drive and MEGA files and torrents, and its extension for 35+ browsers sends downloads to it automatically. SHA-256 checks, antivirus scans and 36 languages.</Char_Desc_450>
+<Char_Desc_450>Multron Download Manager is a fast, modern download manager for Windows, macOS and Linux. It splits every file across up to 100 connections and writes straight to disk, resumes safely and survives VPN and network changes. It downloads videos and music from 1,800+ sites, Google Drive and MEGA files and torrents, and its extension for 35+ browsers sends downloads to it automatically. SHA-256 checks, antivirus scans and 37 languages.</Char_Desc_450>
 <Char_Desc_2000>Multron Download Manager is a fast, modern download manager for Windows, macOS and Linux, for direct links, videos, cloud-drive files and torrents in one app.
 
 Speed: every file is split across 8 connections by default (1 to 100, changeable while the download runs). Connections that finish early take over the slowest parts, and data is written straight into the final file, so there is no merge step. Disk space is checked before a download starts, and global, per-download and scheduled speed limits are available.
@@ -86,7 +86,7 @@ Browser extension: for Chrome, Edge, Brave, Opera, Vivaldi, Firefox and 35+ brow
 
 Security: SHA-256 verification, antivirus scans of finished files on Windows, the SmartScreen mark and file-name spoofing protection. Updates are signed and verified before they are installed.
 
-Also: queue control, bulk actions, categories, tray icon, taskbar progress, light and dark themes and 36 languages.</Char_Desc_2000>
+Also: queue control, bulk actions, categories, tray icon, taskbar progress, light and dark themes and 37 languages.</Char_Desc_2000>
 </English>
 </Program_Descriptions>
 <Web_Info>
@@ -98,7 +98,7 @@ Also: queue control, bulk actions, categories, tray icon, taskbar progress, ligh
 <Application_XML_File_URL>https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml</Application_XML_File_URL>
 </Application_URLs>
 <Download_URLs>
-<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.1.2/Multron-Download-Manager-1.1.2-x64-Setup.exe</Primary_Download_URL>
+<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.1.3/Multron-Download-Manager-1.1.3-x64-Setup.exe</Primary_Download_URL>
 <Secondary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/latest</Secondary_Download_URL>
 <Additional_Download_URL_1></Additional_Download_URL_1>
 <Additional_Download_URL_2></Additional_Download_URL_2>
