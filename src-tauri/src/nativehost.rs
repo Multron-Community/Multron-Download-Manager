@@ -231,6 +231,7 @@ fn same_path(a: &str, b: &Path) -> bool {
     norm(a) == norm(&b.to_string_lossy())
 }
 
+#[cfg(any(windows, test))]
 fn under(value: &str, dir: &Path) -> bool {
     let Some(parent) = Path::new(value.trim().trim_matches('"')).parent() else {
         return false;
