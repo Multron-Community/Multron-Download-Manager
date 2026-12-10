@@ -62,6 +62,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.1.2" date="2026-12-09">
+      <description>
+        <p>Torrent files whose names contain characters that Windows does not allow, such as a colon, are now saved as normal files. Watch in the torrent search keeps the video only while it plays and deletes it a few minutes after the player is closed, instead of leaving a download running. The main window always fits inside the free area of the screen and remembers its size and position. JacRed is a new built-in torrent search source.</p>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-12-06">
       <description>
         <p>A small update for macOS and Linux: settings that mentioned Windows now name what your system really does, such as following the system animation setting, the system proxy settings, your firewall and how saved passwords are kept. When your number of connections is 16 or more, the setting that starts big files with 16 connections is greyed out with a note, because big files already start with your own number.</p>

@@ -519,7 +519,7 @@ impl Manager {
 
     fn open_folder_of(&self, rec: &DownloadRecord) {
         use tauri_plugin_opener::OpenerExt;
-        let path = PathBuf::from(&rec.dir).join(&rec.name);
+        let path = rec.path();
         let folder = PathBuf::from(&rec.dir);
         {
             let mut guard = OPENED_DIRS.lock();
@@ -1008,7 +1008,7 @@ pub(super) fn downloaded_files(rec: &DownloadRecord) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     let add = |p: PathBuf, out: &mut Vec<PathBuf>| collect_files(&p, out, LIMIT);
     let base = PathBuf::from(&rec.dir);
-    let top = base.join(&rec.name);
+    let top = rec.path();
     match rec.kind {
         Kind::Media => {
             let listed: Vec<PathBuf> = rec
@@ -1043,8 +1043,9 @@ pub(super) fn downloaded_files(rec: &DownloadRecord) -> Vec<PathBuf> {
                     .into_iter()
                     .filter(|f| f.included)
                 {
-                    let direct = base.join(&f.name);
-                    let nested = top.join(&f.name);
+                    let rel = crate::torrent_paths::disk_relative(&f.name);
+                    let direct = base.join(&rel);
+                    let nested = top.join(&rel);
                     add(if direct.is_file() { direct } else { nested }, &mut out);
                 }
                 if out.is_empty() {
@@ -1443,7 +1444,7 @@ impl Manager {
             .lock()
             .iter()
             .filter(|e| e.rec.id != rec.id && e.rec.status != Status::Completed)
-            .map(|e| PathBuf::from(&e.rec.dir).join(&e.rec.name))
+            .map(|e| e.rec.path())
             .collect();
         let owner = archives.iter().find_map(|a| {
             let parts = crate::unpack::parts_of(a);
@@ -1454,7 +1455,7 @@ impl Manager {
                 .find(|e| {
                     e.rec.extract_state == "done"
                         && e.rec.id != rec.id
-                        && parts.contains(&PathBuf::from(&e.rec.dir).join(&e.rec.name))
+                        && parts.contains(&e.rec.path())
                 })
                 .map(|e| e.rec.id.clone());
             others
@@ -2186,7 +2187,7 @@ impl Manager {
         }
         let file = match rec.media.as_ref().and_then(|m| m.files.first()) {
             Some(f) => PathBuf::from(f),
-            None => PathBuf::from(&rec.dir).join(&rec.name),
+            None => rec.path(),
         };
         let quote = |p: &str| format!("\"{}\"", p.replace('"', ""));
         let line = command

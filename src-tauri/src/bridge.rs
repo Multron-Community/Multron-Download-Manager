@@ -211,7 +211,7 @@ async fn stream(
     if token != mgr.stream_token() {
         return StatusCode::NOT_FOUND.into_response();
     }
-    serve_torrent_file(&mgr, &hash, file, &headers).await
+    serve_torrent_file(&mgr, &hash, file, &headers, None).await
 }
 
 async fn play_stream(
@@ -222,7 +222,8 @@ async fn play_stream(
     let Some(grant) = mgr.playback_grant(&token) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    serve_torrent_file(&mgr, &grant.hash, grant.file, &headers).await
+    let keep = mgr.playback_stream_opened(&grant.hash);
+    serve_torrent_file(&mgr, &grant.hash, grant.file, &headers, keep).await
 }
 
 fn redact(path: &str) -> String {
@@ -337,7 +338,9 @@ async fn serve_torrent_file(
     hash: &str,
     file: usize,
     headers: &HeaderMap,
+    keep: Option<crate::manager::playback::PlaybackStream>,
 ) -> Response {
+    use futures_util::StreamExt;
     use tokio::io::{AsyncReadExt, AsyncSeekExt};
     let (mut reader, len, name) = match mgr.open_stream(hash, file).await {
         Ok(v) => v,
@@ -372,9 +375,12 @@ async fn serve_torrent_file(
     if start > 0 && reader.seek(std::io::SeekFrom::Start(start)).await.is_err() {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     }
-    let body = Body::from_stream(tokio_util::io::ReaderStream::new(
-        reader.take(end - start + 1),
-    ));
+    let body = Body::from_stream(
+        tokio_util::io::ReaderStream::new(reader.take(end - start + 1)).map(move |chunk| {
+            let _ = &keep;
+            chunk
+        }),
+    );
     let mime = mime_guess::from_path(&name)
         .first_or_octet_stream()
         .to_string();

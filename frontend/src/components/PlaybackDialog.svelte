@@ -20,9 +20,11 @@
               ? p.opened
                 ? t('Opened in your media player.')
                 : t('No app is set to open .m3u playlists. Show the playlist and open it with your player, for example VLC.')
-              : p.state === 'cancelled'
-                ? t('Cancelled.')
-                : p.error ?? ''
+              : p.state === 'ended'
+                ? t('Playback ended and the temporary file was deleted.')
+                : p.state === 'cancelled'
+                  ? t('Cancelled.')
+                  : p.error ?? ''
   );
 
   async function act(fn: () => Promise<unknown>) {
@@ -71,11 +73,15 @@
         <p class="text-[11px] text-dim leading-relaxed">
           {t('The file downloads while it plays, so keep Multron Download Manager running. Your player decodes the video itself; if it cannot play the format, try another player.')}
           {#if p.reused}{t('This torrent was already in your downloads, so that download is used.')}{/if}
+          {#if p.temporary}{t('The video is kept only while it plays and is deleted a few minutes after your player is closed. To keep it, use Download.')}{/if}
         </p>
       {/if}
 
       <div class="flex justify-end gap-2">
         {#if p.state === 'ready'}
+          {#if p.temporary}
+            <button class="btn" onclick={() => act(() => app.stopPlayback())}><Icon name="x" size={13} />{t('Stop playback')}</button>
+          {/if}
           <button class="btn" onclick={() => act(() => api.playbackReveal(p!.id))}><Icon name="folderOpen" size={13} />{t('Show playlist')}</button>
           <button class="btn btn-accent" onclick={() => act(() => api.playbackOpen(p!.id))}><Icon name="play" size={13} />{t('Open again')}</button>
         {:else if busy || p.state === 'choose'}

@@ -162,7 +162,7 @@ impl Manager {
         }
         let src = Arc::new(src);
         let entry = pick.entry.clone();
-        let final_path = PathBuf::from(&rec.dir).join(&rec.name);
+        let final_path = rec.path();
         let packed = packed_path(&final_path);
 
         if entry.size == 0 {

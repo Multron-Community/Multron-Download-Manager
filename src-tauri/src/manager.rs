@@ -1311,7 +1311,7 @@ impl Manager {
         if rec.kind == Kind::Torrent || s.file_rules.is_empty() {
             return;
         }
-        let file = PathBuf::from(&rec.dir).join(&rec.name);
+        let file = rec.path();
         if !file.is_file() {
             return;
         }
@@ -2501,7 +2501,7 @@ impl Manager {
             }
             bail!("the link opens a web page instead of a file (it may have expired or need a login). Try adding it from the browser extension");
         }
-        let final_path = PathBuf::from(&rec.dir).join(&rec.name);
+        let final_path = rec.path();
         let part = util::part_path(&final_path);
         let part_ok = tokio::fs::metadata(&part)
             .await
@@ -2680,7 +2680,7 @@ impl Manager {
             };
         });
         if rec.kind == Kind::Http && matches!(rec.status, Status::Completed | Status::Failed) {
-            let path = PathBuf::from(&rec.dir).join(&rec.name);
+            let path = rec.path();
             if path.is_file() {
                 if rec.status == Status::Failed && rec.hash_state == HashState::Mismatch {
                     self.with_entry(id, |e| {
@@ -3333,6 +3333,7 @@ impl Manager {
         *guard = Some(engine.clone());
         *self.torrent_ready.write() = Some(engine.clone());
         drop(guard);
+        self.purge_playback_cache(&engine).await;
         self.restore_torrents(&engine).await;
         Ok(engine)
     }
@@ -3404,10 +3405,12 @@ impl Manager {
         };
         self.with_entry(id, |e| e.live.phase = Some("metadata".into()));
         self.emit_now();
+        let hash = engine.resolve_hash(&src, opts.info_hash.as_deref()).await?;
+        self.end_temporary_playback(&engine, &hash).await;
         let added = engine
             .add(
                 &src,
-                opts.info_hash.as_deref(),
+                Some(&hash),
                 Path::new(&rec.dir),
                 opts.only_files.clone(),
                 opts.user_paused,
@@ -3812,7 +3815,7 @@ impl Manager {
             }
             if delete_files && (shred.is_some() || !engine_deleted) && !rec.name.trim().is_empty() {
                 let this = self.clone();
-                let path = PathBuf::from(&rec.dir).join(&rec.name);
+                let path = rec.path();
                 tauri::async_runtime::spawn(async move {
                     this.erase(vec![path], shred).await;
                 });
@@ -3828,7 +3831,7 @@ impl Manager {
                 if let Some(c) = cookies {
                     let _ = tokio::fs::remove_file(c).await;
                 }
-                let path = PathBuf::from(&rec.dir).join(&rec.name);
+                let path = rec.path();
                 let mut targets = vec![util::part_path(&path)];
                 if rec.archive.is_some() {
                     targets.push(inside::packed_path(&path));
@@ -3995,13 +3998,11 @@ impl Manager {
                     return Ok(found);
                 }
             }
-            if let Some(found) =
-                automation::find_by_media_id(&PathBuf::from(&rec.dir).join(&rec.name))
-            {
+            if let Some(found) = automation::find_by_media_id(&rec.path()) {
                 return Ok(found);
             }
         }
-        let p = PathBuf::from(&rec.dir).join(&rec.name);
+        let p = rec.path();
         if p.exists() {
             Ok(p)
         } else if util::part_path(&p).exists() {

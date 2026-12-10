@@ -1,6 +1,6 @@
 [package]
 name = "multron-download-manager"
-version = "1.1.1"
+version = "1.1.2"
 description = "Multron Download Manager - fast multi-connection, media and torrent downloader"
 authors = ["Multron Community"]
 license = "GPL-3.0-or-later"
@@ -8,6 +8,9 @@ publish = false
 repository = "https://github.com/Multron-Community/Multron-Download-Manager"
 edition = "2021"
 rust-version = "1.85"
+
+[workspace]
+members = [".", "http-helper"]
 
 [lib]
 name = "multron_lib"

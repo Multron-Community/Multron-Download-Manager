@@ -374,7 +374,7 @@ Bir güvenlik sorunu mu buldunuz? Lütfen herkese açık bir issue yerine [SECUR
 - **Antivirüs uyarısı:** Multron Download Manager kendi antivirüs taramasını çalıştırmaz; antivirüsünüz indirmeleri her zamanki gibi kontrol eder. İndirilirken bir dosyayı engellediğinde veya hemen ardından kaldırdığında (örneğin *dosya virüs içeriyor*), indirme **Antivirüsünüz tarafından engellendi** olarak işaretlenir ve bir bildirim görünür. Yalnızca *erişim engellendi* hatası bir tehdit olarak bildirilmez, çünkü genellikle başka bir programdan veya korumalı bir klasörden kaynaklanır.
 - SmartScreen işareti henüz Linux'a eklenmemiştir.
 - Otomatik güncellemeler yalnızca bu deponun GitHub sürümlerinden gelir ve yalnızca imzaları doğrulandıktan sonra kurulur (aşağıya bakın).
-- Torrent gizlilik seçenekleri arasında SOCKS5 vekil sunucusu, arabirim bağlama, IP filtreleri ve DHT / LSD / izleyicileri devre dışı bırakma yer alır.
+- Torrent gizlilik seçenekleri arasında SOCKS5 vekil sunucusu, arabirim bağlama, IP filtreleri ve DHT / LSD / izleyicileri devre dışı bırakma yer alır. Windows'ta torrent sitesi aramaları ve `.torrent` indirmeleri ayrı bir `multron-http-helper.exe` tarafından yapılır. Böylece VPN'in bölünmüş tünel (split tunneling) özelliğiyle bunlar VPN içinde kalırken `multron-download-manager.exe` ve eş bağlantıları VPN dışında kalabilir.
 
 <details>
 <summary><b>Multron Cloud kötü amaçlı yazılım taraması (test aşamasında) — nasıl çalışır</b></summary>

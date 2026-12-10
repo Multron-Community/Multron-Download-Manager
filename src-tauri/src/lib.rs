@@ -15,6 +15,8 @@ mod engine;
 mod extras;
 mod feeds;
 mod flatpak;
+mod http_helper;
+mod http_protocol;
 mod i18n;
 mod ipfilter;
 mod manager;
@@ -40,6 +42,7 @@ mod shred;
 mod spinner;
 mod tor;
 mod torrent;
+mod torrent_paths;
 mod trackers;
 mod tray;
 mod unpack;
@@ -47,6 +50,7 @@ mod updates;
 mod util;
 mod virustotal;
 mod wallpaper;
+mod window_geometry;
 
 use std::sync::Arc;
 
@@ -61,6 +65,9 @@ pub fn show_main_window(app: &AppHandle) {
         set_webview_active(app, true);
         let _ = w.unminimize();
         let _ = w.show();
+        if window_geometry::take_maximize_on_show() {
+            let _ = w.maximize();
+        }
         let _ = w.set_focus();
         report_visibility(app, true);
     }
@@ -193,6 +200,7 @@ pub fn run() {
             }
             if let Some(w) = handle.get_webview_window("main") {
                 appearance::apply_settings(&w, &settings);
+                window_geometry::restore(&w, &mgr.paths.data);
             }
 
             let minimized =
@@ -242,13 +250,18 @@ pub fn run() {
             match event {
                 WindowEvent::CloseRequested { api, .. } => {
                     let mgr = window.state::<Arc<Manager>>();
+                    window_geometry::save();
                     if mgr.settings().close_to_tray {
                         api.prevent_close();
                         let _ = window.hide();
                         report_visibility(window.app_handle(), false);
                     }
                 }
+                WindowEvent::Moved(_) => window_geometry::remember(window),
                 WindowEvent::Resized(_) | WindowEvent::Focused(_) => {
+                    if matches!(event, WindowEvent::Resized(_)) {
+                        window_geometry::remember(window);
+                    }
                     let shown = window.is_visible().unwrap_or(true)
                         && !window.is_minimized().unwrap_or(false);
                     report_visibility(window.app_handle(), shown);
@@ -429,6 +442,7 @@ pub fn run() {
             }
         }
         RunEvent::Exit => {
+            window_geometry::save();
             if let Some(mgr) = app.try_state::<Arc<Manager>>() {
                 let mgr = mgr.inner().clone();
                 tauri::async_runtime::block_on(async move { mgr.shutdown().await });

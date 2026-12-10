@@ -12,6 +12,7 @@ if (process.platform !== 'win32') {
 const args = process.argv.slice(2);
 const version = appVersion();
 const exe = path.join(root, 'src-tauri', 'target', 'release', 'multron-download-manager.exe');
+const helper = path.join(root, 'src-tauri', 'target', 'release', 'multron-http-helper.exe');
 
 execFileSync(process.execPath, [path.join(root, 'scripts', 'extension-builds.mjs')], { stdio: 'inherit' });
 if (!args.includes('--skip-build')) {
@@ -27,10 +28,17 @@ if (!args.includes('--skip-build')) {
       };
   console.log(full ? 'Full optimized build.' : 'Fast local build (use --full for a release-quality build).');
   execFileSync(process.execPath, [tauriCli, 'build', '--no-bundle'], { cwd: root, stdio: 'inherit', env });
+  execFileSync('cargo', ['build', '--release', '-p', 'multron-http-helper', '--manifest-path', path.join(root, 'src-tauri', 'Cargo.toml')], {
+    cwd: root,
+    stdio: 'inherit',
+    env
+  });
 }
-if (!fs.existsSync(exe)) {
-  console.error(`Missing ${exe}. Run without --skip-build.`);
-  process.exit(1);
+for (const file of [exe, helper]) {
+  if (!fs.existsSync(file)) {
+    console.error(`Missing ${file}. Run without --skip-build.`);
+    process.exit(1);
+  }
 }
 
 const programFiles = process.env.ProgramFiles ?? 'C:\\Program Files';
@@ -46,7 +54,7 @@ if (!iscc) {
   process.exit(1);
 }
 
-const defines = [`/DAppVersion=${version}`, `/DSourceExe=${exe}`, `/DOutputDir=${path.join(root, 'dist')}`];
+const defines = [`/DAppVersion=${version}`, `/DSourceExe=${exe}`, `/DHelperExe=${helper}`,`/DOutputDir=${path.join(root, 'dist')}`];
 const wv = args.indexOf('--webview2');
 if (wv !== -1 && args[wv + 1]) defines.push(`/DWebView2Bootstrapper=${path.resolve(args[wv + 1])}`);
 
@@ -65,6 +73,7 @@ const folder = path.join(staging, 'Multron-Download-Manager');
 fs.rmSync(staging, { recursive: true, force: true });
 fs.mkdirSync(folder, { recursive: true });
 fs.copyFileSync(exe, path.join(folder, 'multron-download-manager.exe'));
+fs.copyFileSync(helper, path.join(folder, 'multron-http-helper.exe'));
 for (const file of ['LICENSE', 'LICENSE-EXCEPTION.md', 'THIRD-PARTY-NOTICES.md']) fs.copyFileSync(path.join(root, file), path.join(folder, file));
 fs.cpSync(path.join(root, 'lang'), path.join(folder, 'lang'), { recursive: true });
 fs.cpSync(path.join(root, 'extension'), path.join(folder, 'browser-extension'), { recursive: true });

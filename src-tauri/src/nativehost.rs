@@ -218,47 +218,99 @@ fn unix_manifest_paths() -> Vec<PathBuf> {
         .collect()
 }
 
+fn same_path(a: &str, b: &Path) -> bool {
+    let norm = |p: &str| {
+        let p = p.trim().trim_matches('"').replace('\\', "/");
+        let p = p.trim_end_matches('/').to_string();
+        if cfg!(windows) {
+            p.to_lowercase()
+        } else {
+            p
+        }
+    };
+    norm(a) == norm(&b.to_string_lossy())
+}
+
+fn under(value: &str, dir: &Path) -> bool {
+    let Some(parent) = Path::new(value.trim().trim_matches('"')).parent() else {
+        return false;
+    };
+    let mut p = parent;
+    loop {
+        if same_path(&p.to_string_lossy(), dir) {
+            return true;
+        }
+        match p.parent() {
+            Some(up) => p = up,
+            None => return false,
+        }
+    }
+}
+
+fn manifest_points_to(content: &str, exe: &Path) -> bool {
+    serde_json::from_str::<Value>(content)
+        .ok()
+        .and_then(|v| v["path"].as_str().map(|p| same_path(p, exe)))
+        .unwrap_or(false)
+}
+
+fn remove_if_ours(path: &Path, exe: &Path) {
+    if std::fs::read_to_string(path).is_ok_and(|c| manifest_points_to(&c, exe)) {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
 pub fn unregister(data_dir: &Path) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
+        let own = data_dir.join("native-host");
         for vendor in VENDORS {
+            let key = format!(r"HKCU\Software\{vendor}\NativeMessagingHosts\{HOST_NAME}");
+            if !reg_get(&key).is_some_and(|v| under(&v, &own)) {
+                continue;
+            }
             let _ = Command::new("reg")
-                .args([
-                    "delete",
-                    &format!(r"HKCU\Software\{vendor}\NativeMessagingHosts\{HOST_NAME}"),
-                    "/f",
-                ])
+                .args(["delete", &key, "/f"])
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .creation_flags(0x0800_0000)
                 .status();
         }
-        let _ = std::fs::remove_dir_all(data_dir.join("native-host"));
+        let _ = std::fs::remove_dir_all(own);
     }
+    let Some(exe) = host_path(data_dir) else {
+        return;
+    };
     #[cfg(unix)]
-    {
-        let _ = data_dir;
-        for path in unix_manifest_paths() {
-            let _ = std::fs::remove_file(path);
-        }
+    for path in unix_manifest_paths() {
+        remove_if_ours(&path, &exe);
     }
     if cfg!(target_os = "linux") {
         if let Some(home) = crate::flatpak::home() {
-            unregister_flatpaks(&home);
+            unregister_flatpaks(&home, &exe);
         }
     }
 }
 
-fn unregister_flatpaks(home: &Path) {
+fn unregister_flatpaks(home: &Path, exe: &Path) {
     let file = format!("{HOST_NAME}.json");
+    let script = crate::flatpak::wrapper_script(exe);
     for app in crate::flatpak::APPS {
-        for path in crate::flatpak::manifest_paths(home, app, &file) {
-            let _ = std::fs::remove_file(path);
+        let wrapper = crate::flatpak::wrapper_path(home, app.id);
+        if std::fs::read_to_string(&wrapper).ok().as_deref() != Some(script.as_str()) {
+            continue;
         }
-        let _ = std::fs::remove_file(crate::flatpak::wrapper_path(home, app.id));
+        for path in crate::flatpak::manifest_paths(home, app, &file) {
+            remove_if_ours(&path, &wrapper);
+        }
+        let _ = std::fs::remove_file(wrapper);
     }
+    remove_if_ours(
+        &home.join(".mozilla/native-messaging-hosts").join(&file),
+        exe,
+    );
 }
 
 fn register_flatpaks(home: &Path, exe: &Path, trusted: &[String]) {
@@ -381,6 +433,26 @@ pub fn register(data_dir: &Path, trusted: &[String]) {
 }
 
 #[cfg(windows)]
+fn reg_get(key: &str) -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    let out = Command::new("reg")
+        .args(["query", key, "/ve"])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(0x0800_0000)
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .find_map(|l| l.split("REG_SZ").nth(1))
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+#[cfg(windows)]
 fn reg_set(key: &str, value: &Path) -> bool {
     use std::os::windows::process::CommandExt;
     Command::new("reg")
@@ -457,10 +529,52 @@ mod tests {
         )
         .unwrap();
         assert_eq!(host["path"], "/opt/mdm/multron-download-manager");
-        unregister_flatpaks(&home);
+        let other = Path::new("/home/me/Apps/multron-download-manager");
+        unregister_flatpaks(&home, other);
+        assert!(wrapper.exists());
+        assert!(home
+            .join(".mozilla/native-messaging-hosts/com.multron.downloadmanager.json")
+            .exists());
+        unregister_flatpaks(&home, exe);
         assert!(!wrapper.exists());
+        assert!(!home
+            .join(".mozilla/native-messaging-hosts/com.multron.downloadmanager.json")
+            .exists());
         assert!(!home.join(".var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts/com.multron.downloadmanager.json").exists());
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn only_removes_the_registration_of_this_copy() {
+        let installed = if cfg!(windows) {
+            Path::new(r"C:\Users\me\AppData\Roaming\com.multron.downloadmanager\native-host")
+        } else {
+            Path::new("/home/me/.local/share/com.multron.downloadmanager/native-host")
+        };
+        let portable = if cfg!(windows) {
+            Path::new(r"D:\Multron\data\native-host")
+        } else {
+            Path::new("/media/usb/Multron/data/native-host")
+        };
+        let file = installed
+            .join("chromium")
+            .join("com.multron.downloadmanager.json");
+        let value = file.to_string_lossy().into_owned();
+        assert!(under(&value, installed));
+        assert!(!under(&value, portable));
+        if cfg!(windows) {
+            assert!(under(&value.to_uppercase(), installed));
+            assert!(under(&format!("\"{value}\""), installed));
+        }
+        let exe = Path::new("/opt/mdm/multron-download-manager");
+        let (chromium, firefox) = manifests(exe, &[]);
+        assert!(manifest_points_to(&chromium, exe));
+        assert!(manifest_points_to(&firefox, exe));
+        assert!(!manifest_points_to(
+            &chromium,
+            Path::new("/usr/bin/multron-download-manager")
+        ));
+        assert!(!manifest_points_to("not json", exe));
     }
 
     #[test]

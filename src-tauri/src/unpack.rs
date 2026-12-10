@@ -1,6 +1,6 @@
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
@@ -149,13 +149,18 @@ pub struct Outcome {
 }
 
 fn safe_join(dest: &Path, name: &str) -> Option<PathBuf> {
+    let name = name.replace('\\', "/");
+    if name.starts_with('/') {
+        return None;
+    }
     let mut out = dest.to_path_buf();
     let mut any = false;
-    for c in Path::new(&name.replace('\\', "/")).components() {
-        match c {
-            Component::Normal(p) => {
-                let s = p.to_string_lossy();
-                let cleaned: String = s
+    for part in name.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => return None,
+            _ => {
+                let cleaned: String = part
                     .chars()
                     .map(|c| {
                         if c.is_control() || "<>:\"|?*".contains(c) {
@@ -172,8 +177,6 @@ fn safe_join(dest: &Path, name: &str) -> Option<PathBuf> {
                 out.push(cleaned);
                 any = true;
             }
-            Component::CurDir => {}
-            _ => return None,
         }
     }
     any.then_some(out)
@@ -919,6 +922,25 @@ mod tests {
         assert_eq!(safe_join(d, "../evil.txt"), None);
         assert_eq!(safe_join(d, "/etc/passwd"), None);
         assert_eq!(safe_join(d, "a\\..\\..\\evil"), None);
+        assert_eq!(safe_join(d, "\\\\server\\share\\x"), None);
+        assert_eq!(
+            safe_join(d, "C:\\Windows\\x.dll"),
+            Some(d.join("C_").join("Windows").join("x.dll"))
+        );
+    }
+
+    #[test]
+    fn keeps_names_that_look_like_drive_letters() {
+        let d = Path::new("out");
+        assert_eq!(
+            safe_join(d, "Show/A: Story.txt"),
+            Some(d.join("Show").join("A_ Story.txt"))
+        );
+        assert_eq!(
+            safe_join(d, "B: Side/x.mkv"),
+            Some(d.join("B_ Side").join("x.mkv"))
+        );
+        assert_eq!(safe_join(d, "./a/./b. . "), Some(d.join("a").join("b")));
     }
 
     fn write_parts(path: &Path, bytes: &[u8], ext: &str) -> PathBuf {

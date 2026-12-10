@@ -14,7 +14,7 @@ pub fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
-const RESERVED_WINDOWS_NAMES: [&str; 22] = [
+pub(crate) const RESERVED_WINDOWS_NAMES: [&str; 22] = [
     "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
     "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 ];
