@@ -54,6 +54,7 @@ pub struct EngineConfig {
     pub public_trackers: bool,
 }
 
+#[derive(Clone)]
 pub enum TorrentSource {
     Url(String),
     File(PathBuf),
@@ -327,6 +328,7 @@ async fn new_session(cfg: &EngineConfig, port: u16) -> Result<Arc<Session>> {
         }),
         ..Default::default()
     };
+    crate::torrent_paths::remember_session_folders(&cfg.state_dir);
     Session::new_with_opts(cfg.default_dir.clone(), opts).await
 }
 
@@ -518,6 +520,61 @@ impl TorrentEngine {
         paused: bool,
         extra_trackers: Vec<String>,
     ) -> Result<AddedTorrent> {
+        self.add_with(
+            src,
+            preview_hash,
+            dir,
+            only_files,
+            paused,
+            extra_trackers,
+            None,
+        )
+        .await
+    }
+
+    pub async fn add_in_memory(
+        &self,
+        src: &TorrentSource,
+        hash: &str,
+        dir: &Path,
+        only_files: Vec<usize>,
+        cache: &Arc<crate::memory_cache::MemoryCache>,
+    ) -> Result<AddedTorrent> {
+        self.add_with(
+            src,
+            Some(hash),
+            dir,
+            Some(only_files),
+            false,
+            Vec::new(),
+            Some(cache.factory()),
+        )
+        .await
+    }
+
+    pub fn write_have(&self, hash: &str, bits: &[u8]) -> Result<()> {
+        let hash = hash.to_ascii_lowercase();
+        if hash.len() != 40 || !hash.chars().all(|c| c.is_ascii_hexdigit()) {
+            bail!("invalid info hash");
+        }
+        let file = self.config.state_dir.join(format!("{hash}.bitv"));
+        let tmp = file.with_extension("bitv.tmp");
+        std::fs::write(&tmp, bits)?;
+        std::fs::rename(&tmp, &file)?;
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn add_with(
+        &self,
+        src: &TorrentSource,
+        preview_hash: Option<&str>,
+        dir: &Path,
+        only_files: Option<Vec<usize>>,
+        paused: bool,
+        extra_trackers: Vec<String>,
+        storage: Option<librqbit::storage::BoxStorageFactory>,
+    ) -> Result<AddedTorrent> {
         let hash = self.resolve_hash(src, preview_hash).await?;
         let bytes = self
             .previews
@@ -551,8 +608,10 @@ impl TorrentEngine {
             overwrite: true,
             output_folder: Some(output.to_string_lossy().into_owned()),
             trackers: (!extra_trackers.is_empty()).then_some(extra_trackers),
+            storage_factory: storage,
             ..Default::default()
         };
+        crate::torrent_paths::remember_folder(&hash, &output);
         let resp = self
             .session
             .add_torrent(AddTorrent::from_bytes(bytes.clone()), Some(opts))
@@ -584,9 +643,18 @@ impl TorrentEngine {
             Some(p) => {
                 let bytes = std::fs::read(p)?;
                 let public = self.public_for(trackers::read_metainfo(&bytes).private);
+                crate::torrent_paths::remember_torrent_folder(&bytes, dir);
                 (AddTorrent::from_bytes(bytes), public)
             }
-            None => (AddTorrent::from_url(source.to_string()), Vec::new()),
+            None => {
+                if let Some(id) = librqbit::Magnet::parse(source)
+                    .ok()
+                    .and_then(|m| m.as_id20())
+                {
+                    crate::torrent_paths::remember_folder(&id.as_string(), dir);
+                }
+                (AddTorrent::from_url(source.to_string()), Vec::new())
+            }
         };
         let resp = self
             .session

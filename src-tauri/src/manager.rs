@@ -3470,11 +3470,15 @@ impl Manager {
         engine.set_only_files(&hash, &files).await?;
         let list = engine.files(&hash);
         self.with_entry(id, |e| {
+            let completed = e.rec.status == Status::Completed;
             if let Some(t) = e.rec.torrent.as_mut() {
                 t.only_files = Some(files.clone());
                 t.files = list;
+                if completed {
+                    t.seed_done = false;
+                }
             }
-            if e.rec.status == Status::Completed {
+            if completed {
                 e.rec.status = Status::Active;
                 e.rec.completed_at = None;
             }
@@ -3499,6 +3503,7 @@ impl Manager {
             })
             .collect();
         let mut to_pause = Vec::new();
+        let mut to_resume = Vec::new();
         let mut finished_now = Vec::new();
         let mut to_web_seed = Vec::new();
         let mut changed = false;
@@ -3560,7 +3565,18 @@ impl Manager {
                         e.live.seeding = false;
                         e.live.phase = None;
                         let queued = e.rec.torrent.as_ref().map(|t| t.queued).unwrap_or(false);
-                        e.rec.status = if snap.finished {
+                        let seed_done = e.rec.torrent.as_ref().is_some_and(|t| t.seed_done);
+                        let should_run = before.0 == Status::Active
+                            && !snap.finished
+                            && !queued
+                            && !user_paused
+                            && !seed_done;
+                        if should_run {
+                            to_resume.push(hash.clone());
+                        }
+                        e.rec.status = if should_run {
+                            Status::Active
+                        } else if snap.finished {
                             Status::Completed
                         } else if queued {
                             Status::Queued
@@ -3583,6 +3599,12 @@ impl Manager {
                         } else {
                             e.rec.status = Status::Active;
                             e.live.seeding = false;
+                            if was_complete {
+                                e.rec.completed_at = None;
+                                if let Some(t) = e.rec.torrent.as_mut() {
+                                    t.seed_done = false;
+                                }
+                            }
                         }
                         if user_paused {
                             to_pause.push(hash.clone());
@@ -3623,7 +3645,15 @@ impl Manager {
         for hash in to_pause {
             let engine = engine.clone();
             tauri::async_runtime::spawn(async move {
-                let _ = engine.pause(&hash).await;
+                if engine.handle(&hash).is_some_and(|h| h.live().is_some()) {
+                    let _ = engine.pause(&hash).await;
+                }
+            });
+        }
+        for hash in to_resume {
+            let engine = engine.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = engine.resume(&hash).await;
             });
         }
         for id in to_web_seed {

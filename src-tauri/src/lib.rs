@@ -21,6 +21,7 @@ mod i18n;
 mod ipfilter;
 mod manager;
 mod media;
+mod memory_cache;
 mod model;
 pub mod nativehost;
 mod net;
