@@ -158,12 +158,17 @@ impl Manager {
         }
     }
 
-    async fn tracker_search(&self, p: Provider, query: &str) -> Result<Vec<SearchResult>> {
+    async fn tracker_search(
+        &self,
+        p: Provider,
+        query: &str,
+        match_titles: bool,
+    ) -> Result<Vec<SearchResult>> {
         let f = self
             .tracker_fetch(&p, "search", &providers::search_url(&p, query))
             .await?;
         let html = providers::decode(&p, &f.body, f.content_type.as_deref());
-        let found = providers::parse(&p, &html);
+        let mut found = providers::parse(&p, &html);
         if found.is_empty() && !providers::has_results_table(&p, &html) {
             let (state, message) = judge(&p, &f, &html);
             if state != "ready" {
@@ -173,6 +178,9 @@ impl Manager {
         }
         if p.protected {
             self.remember_access(&p, "ready", String::new());
+        }
+        if match_titles {
+            crate::search::keep_matching(&mut found, query);
         }
         Ok(found)
     }
@@ -186,7 +194,11 @@ impl Manager {
             .collect();
         let (mut out, answers) = tokio::join!(
             crate::search::search(&self.api_client, &s, query, only),
-            join_all(chosen.iter().map(|p| self.tracker_search(*p, query)))
+            join_all(chosen.iter().map(|p| self.tracker_search(
+                *p,
+                query,
+                crate::search::match_titles(&s, p.id)
+            )))
         );
         if query.trim().is_empty() {
             return out;
