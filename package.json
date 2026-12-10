@@ -23,6 +23,6 @@
     "malwaretips": "node scripts/malwaretips-post.mjs"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "~2.12.6"
+    "@tauri-apps/cli": "~2.13.0"
   }
 }
