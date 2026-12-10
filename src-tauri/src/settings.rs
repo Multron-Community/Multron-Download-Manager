@@ -202,6 +202,8 @@ pub struct Settings {
     pub torrent_skip_enabled: bool,
     pub torrent_skip_patterns: String,
     pub torrent_delete_watched: bool,
+    pub watch_in_memory: bool,
+    pub watch_memory_mb: u32,
     pub prevent_sleep: bool,
     pub open_folder_when_done: bool,
     pub auto_retry_minutes: u32,
@@ -466,6 +468,8 @@ impl Default for Settings {
             torrent_skip_enabled: false,
             torrent_skip_patterns: "sample, .nfo, .txt, .url, .lnk, .website, .jpg".into(),
             torrent_delete_watched: false,
+            watch_in_memory: false,
+            watch_memory_mb: 512,
             prevent_sleep: true,
             open_folder_when_done: false,
             auto_retry_minutes: 0,
@@ -956,6 +960,9 @@ impl Settings {
             self.when_done = "nothing".into();
         }
         self.rss_interval = self.rss_interval.clamp(5, 1440);
+        self.watch_memory_mb = self
+            .watch_memory_mb
+            .clamp(crate::memory_cache::MIN_MB, crate::memory_cache::MAX_MB);
         self.alt_schedule_days.retain(|d| *d < 7);
         self.alt_schedule_days.sort_unstable();
         self.alt_schedule_days.dedup();
@@ -983,17 +990,16 @@ impl Settings {
                 Some(s)
             })
             .collect();
-        let builtin = crate::search::JACRED_URL;
-        if let Some(i) = self
-            .search_sites
-            .iter()
-            .position(|s| s.url.eq_ignore_ascii_case(builtin))
-        {
-            let site = self.search_sites.remove(i);
+        let (jacred, rest): (Vec<SearchSite>, Vec<SearchSite>) =
+            std::mem::take(&mut self.search_sites)
+                .into_iter()
+                .partition(|s| crate::search::is_jacred(&s.url));
+        self.search_sites = rest;
+        if !jacred.is_empty() {
             let id = crate::search::JACRED.to_string();
             self.search_enabled.retain(|d| *d != id);
             self.search_disabled.retain(|d| *d != id);
-            if site.enabled {
+            if jacred.iter().any(|s| s.enabled) {
                 self.search_enabled.push(id);
             } else {
                 self.search_disabled.push(id);

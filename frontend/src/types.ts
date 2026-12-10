@@ -125,6 +125,8 @@ export interface Settings {
   torrentSkipEnabled: boolean;
   torrentSkipPatterns: string;
   torrentDeleteWatched: boolean;
+  watchInMemory: boolean;
+  watchMemoryMb: number;
   preventSleep: boolean;
   openFolderWhenDone: boolean;
   autoRetryMinutes: number;

@@ -32,7 +32,7 @@
     { id: 'browser', label: 'Browser Integration', icon: 'globe', keywords: 'extension bridge port chrome firefox edge download window remember folder save to open file open folder close window finished' },
     { id: 'remote', label: 'Remote control', icon: 'globe', keywords: 'remote control web phone mobile tablet browser lan wifi network access password qr code camera scan' },
     { id: 'media', label: 'Media (yt-dlp)', icon: 'film', keywords: 'youtube reddit instagram yt-dlp ffmpeg quality cookies' },
-    { id: 'torrent', label: 'Torrent', icon: 'magnet', keywords: 'port listen tcp udp utp upnp dht lsd peers' },
+    { id: 'torrent', label: 'Torrent', icon: 'magnet', keywords: 'port listen tcp udp utp upnp dht lsd peers watch memory ram cache' },
     { id: 'trackers', label: 'Trackers', icon: 'list', parent: 'torrent', keywords: 'tracker announce scrape public' },
     { id: 'seeding', label: 'Seeding & Limits', icon: 'up', parent: 'torrent', keywords: 'seed ratio upload download limit' },
     { id: 'privacy', label: 'Privacy', icon: 'shield', parent: 'torrent', keywords: 'proxy socks5 vpn interface ipv4 client identity anonymous' },
@@ -2251,6 +2251,12 @@
             <div class="ps-[42px] {draft.torrentSkipEnabled ? '' : 'opacity-45 pointer-events-none'}">
               <input class="field mono text-[12px] max-w-[520px]" bind:value={draft.torrentSkipPatterns} />
               <p class="text-[11px] text-muted mt-1">{t('Separate with commas. A word matches anywhere in the file name, an entry starting with a dot matches the end (.nfo).')}</p>
+            </div>
+            {@render group('Watch')}
+            {@render toggle('Keep Watch videos in memory', 'When you watch a torrent that is not in your downloads, the video is kept in RAM instead of a temporary file, so nothing is written to the disk. When the limit is reached, the parts you have already watched are dropped first. Going back to a dropped part loads it again.', draft.watchInMemory, (v) => (draft!.watchInMemory = v))}
+            <div class="ps-[42px] {draft.watchInMemory ? '' : 'opacity-45 pointer-events-none'}">
+              {@render row('Memory limit (MB)', 'Default 512. More memory lets you go back further without loading again.')}
+              <input type="number" min="64" max="16384" step="64" class="field !w-[120px] mt-1" bind:value={draft.watchMemoryMb} />
             </div>
             {@render group('Connection')}
             {@render row('Incoming TCP / UDP listen port', 'Default 22155. Pick a port between 49160 and 65534 or keep the default; avoid 6881–6889 which many ISPs throttle. If the port is busy a random one is used.')}

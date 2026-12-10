@@ -2215,8 +2215,10 @@ impl Manager {
         engine.remove(&hash, false).await?;
         self.with_entry(id, |e| {
             e.live.phase = Some("checking".into());
+            e.live.seeding = false;
             e.rec.status = Status::Active;
             e.rec.completed_at = None;
+            e.rec.error = None;
             if let Some(t) = e.rec.torrent.as_mut() {
                 t.user_paused = false;
                 t.queued = false;
@@ -2303,6 +2305,7 @@ impl Manager {
             .map(|f| f.name.clone())
             .ok_or_else(|| anyhow!("file not found"))?;
         let (stream, len) = engine.stream(hash, file).await?;
+        let stream = self.wrap_playback_stream(hash, file, len, stream);
         Ok((stream, len, name))
     }
 

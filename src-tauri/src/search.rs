@@ -10,7 +10,8 @@ use crate::settings::Settings;
 pub const TORRENTS_CSV: &str = "torrents-csv";
 pub const ARCHIVE: &str = "archive";
 pub const JACRED: &str = "jacred";
-pub const JACRED_URL: &str = "https://jac.red/torznab/api?t=search&q={query}";
+pub const JACRED_URL: &str = "https://jac-red.ru/torznab/api?t=search&q={query}";
+const JACRED_HOSTS: [&str; 2] = ["jac-red.ru", "jac.red"];
 pub const BUILTIN: [(&str, &str, &str); 3] = [
     (
         TORRENTS_CSV,
@@ -117,6 +118,39 @@ pub fn sites(s: &Settings) -> Vec<SiteView> {
         protected: false,
     }));
     out
+}
+
+pub fn is_jacred(url: &str) -> bool {
+    url::Url::parse(&url.trim().replace("{query}", "x"))
+        .ok()
+        .filter(|u| u.path().trim_end_matches('/') == "/torznab/api")
+        .and_then(|u| {
+            u.host_str()
+                .map(|h| h.trim_start_matches("www.").to_ascii_lowercase())
+        })
+        .is_some_and(|h| JACRED_HOSTS.contains(&h.as_str()))
+}
+
+fn words(text: &str) -> Vec<String> {
+    text.to_lowercase()
+        .replace('ё', "е")
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+pub fn matches_query(title: &str, query: &str) -> bool {
+    let wanted = words(query);
+    if wanted.is_empty() {
+        return true;
+    }
+    let have = words(title);
+    let joined = wanted.concat();
+    wanted
+        .iter()
+        .all(|q| have.iter().any(|w| w.starts_with(q.as_str())))
+        || have.iter().any(|w| w.starts_with(joined.as_str()))
 }
 
 pub fn valid_template(url: &str) -> bool {
@@ -274,6 +308,9 @@ async fn query_site(
             parse_feed(&site.id, &body)
         }
     };
+    if site.id == JACRED {
+        found.retain(|r| matches_query(&r.title, query));
+    }
     found.truncate(MAX_RESULTS);
     Ok(found)
 }
@@ -367,9 +404,16 @@ mod tests {
             .user_agent("MultronDM")
             .build()
             .unwrap();
-        let out = search(&client, &Settings::default(), "debian", &[]).await;
+        let mut settings = Settings::default();
+        settings.search_enabled.push(JACRED.into());
+        let out = search(&client, &settings, "debian", &[]).await;
         assert!(out.errors.is_empty(), "{:?}", out.errors);
-        for site in [TORRENTS_CSV, ARCHIVE] {
+        assert!(out
+            .results
+            .iter()
+            .filter(|r| r.site == JACRED)
+            .all(|r| matches_query(&r.title, "debian")));
+        for site in [TORRENTS_CSV, ARCHIVE, JACRED] {
             let n = out.results.iter().filter(|r| r.site == site).count();
             println!("{site}: {n}");
             assert!(n > 0);
@@ -418,6 +462,43 @@ mod tests {
             .iter()
             .filter(|v| v.id == TORRENTS_CSV)
             .all(|v| v.enabled));
+    }
+
+    #[test]
+    fn jacred_answers_only_keep_matching_titles() {
+        let titles = [
+            ("Debian 13.1 DVD amd64", true),
+            ("How Skolelinux works (Debian Edu)", true),
+            ("19th Strade Bianche 2025 / Men Elite", false),
+            ("Strade Bianche 2026 / Страде Бьянке 2026", false),
+        ];
+        for (title, keep) in titles {
+            assert_eq!(matches_query(title, "debian"), keep, "{title}");
+        }
+        assert!(matches_query(
+            "Spider-Man: No Way Home (2021)",
+            "spider man"
+        ));
+        assert!(matches_query("Spiderman.2002.1080p", "spider man"));
+        assert!(matches_query("Ёлки 2 (2011) BDRip", "елки"));
+        assert!(matches_query("Матрица / The Matrix (1999)", "матрица 1999"));
+        assert!(!matches_query(
+            "Матрица / The Matrix (1999)",
+            "матрица 2003"
+        ));
+    }
+
+    #[test]
+    fn recognizes_jacred_addresses() {
+        assert!(is_jacred(JACRED_URL));
+        assert!(is_jacred("https://jac.red/torznab/api?t=search&q={query}"));
+        assert!(is_jacred(
+            "http://www.jac-red.ru/torznab/api/?apikey=1&t=search&q={query}"
+        ));
+        assert!(!is_jacred(
+            "https://jac-red.ru/api/v1.0/torrents?search={query}"
+        ));
+        assert!(!is_jacred("https://example.com/torznab/api?q={query}"));
     }
 
     #[test]
