@@ -231,7 +231,7 @@
     "message": "https://… または magnet:?…"
   },
   "extDescription": {
-    "message": "ダウンロード、動画 (Reddit、Instagram、X、TikTok…)、Google ドライブ / MEGA のファイル、トレントを Multron Download Manager に送信します。"
+    "message": "ブラウザーのダウンロードを Multron Download Manager に送り、一時停止、再開、整理ができるようにします。"
   },
   "Caught_on_this_page": {
     "message": "このページで検出"
