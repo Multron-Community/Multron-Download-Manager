@@ -25,7 +25,9 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 <a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="38"></a>&nbsp;
 <a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux" height="38"></a>
 
+<a href="https://apps.microsoft.com/detail/9P9VVK151GXG"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft Store" height="46"></a>&nbsp;
 <a href="https://snapcraft.io/multron-download-manager"><img src="https://snapcraft.io/en/dark/install.svg" alt="Get it from the Snap Store" height="46"></a>&nbsp;
+<a href="https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme"><img src="https://img.shields.io/badge/Chrome-Get_the_extension-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Get the Chrome extension" height="38"></a>&nbsp;
 <a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src="https://img.shields.io/badge/Firefox-Get_the_add--on-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Get the Firefox add-on" height="38"></a>&nbsp;
 <a href="#stores-and-package-managers"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-install-2b2b2b?style=for-the-badge" alt="Package managers" height="38"></a>
 
@@ -101,6 +103,7 @@ A store or package manager is the easiest way: it installs Multron Download Mana
 
 | | Where | Install with |
 | :---: | --- | --- |
+| 🪟 | **Windows — [Microsoft Store](https://apps.microsoft.com/detail/9P9VVK151GXG)** *(in review)* | `winget install 9P9VVK151GXG --source msstore` |
 | 🪟 | **Windows — winget** | `winget install MultronCommunity.MultronDownloadManager` |
 | 🪟 | **Windows — [Scoop](https://github.com/Multron-Community/scoop-bucket)** | `scoop bucket add multron https://github.com/Multron-Community/scoop-bucket`<br>`scoop install multron/multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/chocolatey/80B5E3" width="20" alt=""> | **Windows — [Chocolatey](https://community.chocolatey.org/packages/multron-download-manager)** | `choco install multron-download-manager` |
@@ -108,7 +111,7 @@ A store or package manager is the easiest way: it installs Multron Download Mana
 | <img src="https://cdn.simpleicons.org/snapcraft/82BEA0" width="20" alt=""> | **Linux — [Snap Store](https://snapcraft.io/multron-download-manager)** | `sudo snap install multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/flathub/4A86CF" width="20" alt=""> | **Linux — Flathub** *(coming soon)* | `flatpak install flathub io.github.Multron_Community.MultronDownloadManager` |
 
-In the Snap and Flatpak versions, updates come from the Snap Store and Flathub instead of the app itself.
+In the Microsoft Store, Snap and Flatpak versions, updates come from the Microsoft Store, Snap Store and Flathub instead of the app itself.
 
 ### Direct downloads
 
@@ -125,7 +128,7 @@ Download the file for your system from the [latest release](https://github.com/M
 | Fedora 43+ (dnf) | `*_fedora_x86_64.rpm` (or `*_fedora_aarch64.rpm`) | `sudo dnf install ./<file>.rpm` |
 | openSUSE Leap 16 / Tumbleweed (zypper) | `*_opensuse_x86_64.rpm` (or `*_opensuse_aarch64.rpm`) | `sudo zypper install --allow-unsigned-rpm ./<file>.rpm` |
 | Ubuntu 22.04+ / Linux Mint 21+ / any Linux with glibc 2.35+ | `*_amd64.AppImage` (or `*_aarch64.AppImage`) | `chmod +x <file>.AppImage && ./<file>.AppImage` |
-| Browser extension | `multron-browser-extension-chromium-v<version>.zip` (Chrome, Edge, Brave, Opera, Vivaldi). Firefox: [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/multron-download-manager/), or the signed `multron-browser-extension-firefox-v<version>.xpi` (installs permanently) / `-firefox-v<version>.zip` | See [Browser extension](#browser-extension). |
+| Browser extension | `multron-browser-extension-chromium-v<version>.zip` (Chrome, Edge, Brave, Opera, Vivaldi), or the [Chrome Web Store](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) *(in review)*. Firefox: [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/multron-download-manager/), or the signed `multron-browser-extension-firefox-v<version>.xpi` (installs permanently) / `-firefox-v<version>.zip` | See [Browser extension](#browser-extension). |
 
 <details>
 <summary><b>Checking a download, notes for Linux and macOS, and the helper tools (yt-dlp, FFmpeg, Deno)</b></summary>
