@@ -231,7 +231,7 @@
     "message": "https://… 或 magnet:?…"
   },
   "extDescription": {
-    "message": "将下载、视频（Reddit、Instagram、X、TikTok…）、Google 云端硬盘 / MEGA 文件和种子发送到 Multron Download Manager。"
+    "message": "将浏览器下载发送到 Multron Download Manager，你可以在其中暂停、继续和整理下载。"
   },
   "Caught_on_this_page": {
     "message": "在此页面捕获"
