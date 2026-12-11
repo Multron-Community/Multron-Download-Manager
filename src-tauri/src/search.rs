@@ -10,7 +10,8 @@ use crate::settings::Settings;
 pub const TORRENTS_CSV: &str = "torrents-csv";
 pub const ARCHIVE: &str = "archive";
 pub const JACRED: &str = "jacred";
-pub const JACRED_URL: &str = "https://jac-red.ru/torznab/api?t=search&q={query}";
+pub const JACRED_URL: &str = "https://jac.red/torznab/api?t=search&q={query}";
+const JACRED_MIRROR: &str = "https://jac-red.ru/torznab/api?t=search&q={query}";
 const JACRED_HOSTS: [&str; 2] = ["jac-red.ru", "jac.red"];
 pub const BUILTIN: [(&str, &str, &str); 3] = [
     (
@@ -291,9 +292,20 @@ async fn query_site(
     site: &SiteView,
     query: &str,
 ) -> Result<Vec<SearchResult>> {
+    let body = match fetch_answer(client, &site.url, query).await {
+        Ok(body) => body,
+        Err(first) if site.id == JACRED => fetch_answer(client, JACRED_MIRROR, query)
+            .await
+            .map_err(|second| anyhow::anyhow!("jac.red: {first:#}; jac-red.ru: {second:#}"))?,
+        Err(e) => return Err(e),
+    };
+    parse_answer(site, &body, query)
+}
+
+async fn fetch_answer(client: &reqwest::Client, url: &str, query: &str) -> Result<String> {
     let reply = crate::http_helper::get(
         client,
-        &fill(&site.url, query),
+        &fill(url, query),
         &crate::http_helper::Options {
             headers: Vec::new(),
             timeout: TIMEOUT,
@@ -308,16 +320,19 @@ async fn query_site(
             Err(_) => bail!("the site answered HTTP {}", reply.status),
         }
     }
-    let body = String::from_utf8_lossy(&reply.body).into_owned();
+    Ok(String::from_utf8_lossy(&reply.body).into_owned())
+}
+
+fn parse_answer(site: &SiteView, body: &str, query: &str) -> Result<Vec<SearchResult>> {
     let mut found = match site.id.as_str() {
-        TORRENTS_CSV => parse_torrents_csv(&serde_json::from_str(&body)?),
-        ARCHIVE => parse_archive(&serde_json::from_str(&body)?),
+        TORRENTS_CSV => parse_torrents_csv(&serde_json::from_str(body)?),
+        ARCHIVE => parse_archive(&serde_json::from_str(body)?),
         _ => {
             let trimmed = body.trim_start();
             if !trimmed.starts_with('<') {
                 bail!("the site did not answer with an RSS or Torznab feed");
             }
-            parse_feed(&site.id, &body)
+            parse_feed(&site.id, body)
         }
     };
     if site.match_titles {
