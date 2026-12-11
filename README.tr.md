@@ -25,7 +25,9 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 <a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir" height="38"></a>&nbsp;
 <a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Linux için indir" height="38"></a>
 
+<a href="https://apps.microsoft.com/detail/9P9VVK151GXG"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Microsoft Store'dan edinin" height="46"></a>&nbsp;
 <a href="https://snapcraft.io/multron-download-manager"><img src="https://snapcraft.io/en/dark/install.svg" alt="Snap Store'dan edinin" height="46"></a>&nbsp;
+<a href="https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme"><img src="https://img.shields.io/badge/Chrome-Eklentiyi_edinin-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome eklentisi" height="38"></a>&nbsp;
 <a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src="https://img.shields.io/badge/Firefox-Eklentiyi_edinin-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Firefox eklentisi" height="38"></a>&nbsp;
 <a href="#mağazalar-ve-paket-yöneticileri"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-kur-2b2b2b?style=for-the-badge" alt="Paket yöneticileri" height="38"></a>
 
@@ -101,6 +103,7 @@ En kolay yol bir mağaza veya paket yöneticisidir: Multron Download Manager'ı 
 
 | | Nereden | Kurulum komutu |
 | :---: | --- | --- |
+| 🪟 | **Windows — [Microsoft Store](https://apps.microsoft.com/detail/9P9VVK151GXG)** *(incelemede)* | `winget install 9P9VVK151GXG --source msstore` |
 | 🪟 | **Windows — winget** | `winget install MultronCommunity.MultronDownloadManager` |
 | 🪟 | **Windows — [Scoop](https://github.com/Multron-Community/scoop-bucket)** | `scoop bucket add multron https://github.com/Multron-Community/scoop-bucket`<br>`scoop install multron/multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/chocolatey/80B5E3" width="20" alt=""> | **Windows — [Chocolatey](https://community.chocolatey.org/packages/multron-download-manager)** | `choco install multron-download-manager` |
@@ -108,7 +111,7 @@ En kolay yol bir mağaza veya paket yöneticisidir: Multron Download Manager'ı 
 | <img src="https://cdn.simpleicons.org/snapcraft/82BEA0" width="20" alt=""> | **Linux — [Snap Store](https://snapcraft.io/multron-download-manager)** | `sudo snap install multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/flathub/4A86CF" width="20" alt=""> | **Linux — Flathub** *(yakında)* | `flatpak install flathub io.github.Multron_Community.MultronDownloadManager` |
 
-Snap ve Flatpak sürümlerinde güncellemeler uygulamanın kendisinden değil, Snap Store ve Flathub'dan gelir.
+Microsoft Store, Snap ve Flatpak sürümlerinde güncellemeler uygulamanın kendisinden değil, Microsoft Store, Snap Store ve Flathub'dan gelir.
 
 ### Doğrudan indirme
 
@@ -125,7 +128,7 @@ Sisteminiz için uygun dosyayı [en son sürümden](https://github.com/Multron-C
 | Fedora 43+ (dnf) | `*_fedora_x86_64.rpm` (veya `*_fedora_aarch64.rpm`) | `sudo dnf install ./<dosya>.rpm` |
 | openSUSE Leap 16 / Tumbleweed (zypper) | `*_opensuse_x86_64.rpm` (veya `*_opensuse_aarch64.rpm`) | `sudo zypper install --allow-unsigned-rpm ./<dosya>.rpm` |
 | Ubuntu 22.04+ / Linux Mint 21+ / glibc 2.35+ olan her Linux | `*_amd64.AppImage` (veya `*_aarch64.AppImage`) | `chmod +x <dosya>.AppImage && ./<dosya>.AppImage` |
-| Tarayıcı eklentisi | `multron-browser-extension-chromium-v<sürüm>.zip` (Chrome, Edge, Brave, Opera, Vivaldi). Firefox: [Mozilla Eklentileri](https://addons.mozilla.org/firefox/addon/multron-download-manager/) veya imzalı `multron-browser-extension-firefox-v<sürüm>.xpi` (kalıcı kurulur) / `-firefox-v<sürüm>.zip` | Bkz. [Tarayıcı eklentisi](#tarayıcı-eklentisi). |
+| Tarayıcı eklentisi | `multron-browser-extension-chromium-v<sürüm>.zip` (Chrome, Edge, Brave, Opera, Vivaldi) veya [Chrome Web Mağazası](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) *(incelemede)*. Firefox: [Mozilla Eklentileri](https://addons.mozilla.org/firefox/addon/multron-download-manager/) veya imzalı `multron-browser-extension-firefox-v<sürüm>.xpi` (kalıcı kurulur) / `-firefox-v<sürüm>.zip` | Bkz. [Tarayıcı eklentisi](#tarayıcı-eklentisi). |
 
 <details>
 <summary><b>İndirmeyi doğrulama, Linux ve macOS notları ve yardımcı araçlar (yt-dlp, FFmpeg, Deno)</b></summary>

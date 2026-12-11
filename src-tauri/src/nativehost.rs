@@ -6,6 +6,8 @@ use serde_json::{json, Value};
 
 pub const HOST_NAME: &str = "com.multron.downloadmanager";
 pub const CHROMIUM_ID: &str = "ielbgieljlboakmkjbcclbbcdamibmed";
+pub const CHROME_STORE_ID: &str = "hgkcmkfmkomikbfpgihbmilcbmbejlme";
+pub const CHROMIUM_IDS: [&str; 2] = [CHROMIUM_ID, CHROME_STORE_ID];
 pub const FIREFOX_ID: &str = "multron-dm@multron.community";
 
 pub fn is_invocation(args: &[String]) -> bool {
@@ -110,7 +112,10 @@ fn launch() -> bool {
 }
 
 fn chromium_origins(trusted: &[String]) -> Vec<String> {
-    let mut out = vec![format!("chrome-extension://{CHROMIUM_ID}/")];
+    let mut out: Vec<String> = CHROMIUM_IDS
+        .iter()
+        .map(|id| format!("chrome-extension://{id}/"))
+        .collect();
     for o in trusted {
         if let Some(id) = o.strip_prefix("chrome-extension://") {
             let id = id.trim_end_matches('/');
@@ -518,6 +523,10 @@ mod tests {
             chrome["allowed_origins"][0],
             format!("chrome-extension://{CHROMIUM_ID}/")
         );
+        assert_eq!(
+            chrome["allowed_origins"][1],
+            format!("chrome-extension://{CHROME_STORE_ID}/")
+        );
         let sandboxed: Value = serde_json::from_str(
             &std::fs::read_to_string(home.join(".var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts/com.multron.downloadmanager.json")).unwrap(),
         )
@@ -593,11 +602,13 @@ mod tests {
             "chrome-extension://abcdefgh".into(),
             "moz-extension://xyz".into(),
             format!("chrome-extension://{CHROMIUM_ID}"),
+            format!("chrome-extension://{CHROME_STORE_ID}/"),
         ]);
         assert_eq!(
             o,
             vec![
                 format!("chrome-extension://{CHROMIUM_ID}/"),
+                format!("chrome-extension://{CHROME_STORE_ID}/"),
                 "chrome-extension://abcdefgh/".to_string()
             ]
         );
