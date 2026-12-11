@@ -962,7 +962,8 @@ pub async fn check_updates(mgr: Mgr<'_>) -> R<UpdateReport> {
             crate::sandbox::Sandbox::Flatpak(_) => "flatpak".to_string(),
             crate::sandbox::Sandbox::Snap(_) => "snap".to_string(),
         })
-        .or_else(|| crate::sandbox::pacman_managed().then(|| "aur".to_string()));
+        .or_else(|| crate::sandbox::pacman_managed().then(|| "aur".to_string()))
+        .or_else(|| crate::msix::packaged().then(|| "msstore".to_string()));
     Ok(UpdateReport {
         app,
         app_managed_by,

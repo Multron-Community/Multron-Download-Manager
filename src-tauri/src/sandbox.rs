@@ -37,7 +37,7 @@ fn detect(
 }
 
 pub fn store_managed() -> bool {
-    current().is_some() || pacman_managed()
+    current().is_some() || pacman_managed() || crate::msix::packaged()
 }
 
 pub fn pacman_managed() -> bool {

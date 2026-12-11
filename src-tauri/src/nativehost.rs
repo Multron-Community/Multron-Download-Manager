@@ -74,6 +74,7 @@ fn host_path(data_dir: &Path) -> Option<PathBuf> {
             Some(script)
         }
         Some(crate::sandbox::Sandbox::Snap(name)) => Some(Path::new("/snap/bin").join(name)),
+        _ if crate::msix::packaged() => crate::msix::alias_path(),
         _ => app_path(),
     }
 }

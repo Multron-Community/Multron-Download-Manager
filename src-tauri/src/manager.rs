@@ -625,7 +625,9 @@ impl Manager {
         crate::media::set_proxy(new.media_proxy());
         crate::media::set_source_address(new.bind_ip());
         crate::net::set_bind(new.bind_ip());
-        if old.launch_at_startup != new.launch_at_startup {
+        if old.launch_at_startup != new.launch_at_startup && crate::msix::packaged() {
+            crate::msix::set_autostart(new.launch_at_startup);
+        } else if old.launch_at_startup != new.launch_at_startup {
             use tauri_plugin_autostart::ManagerExt;
             let auto = self.app.autolaunch();
             let _ = if new.launch_at_startup {
