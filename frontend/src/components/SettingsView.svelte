@@ -2799,7 +2799,7 @@
                   </div>
                 {/if}
                 {#if updates?.appManagedBy}
-                  <div class="text-[11.5px] text-muted">{updates.appManagedBy === 'flatpak' ? t('This copy is installed from Flathub, so your software center updates it.') : updates.appManagedBy === 'aur' ? t('This copy is installed from the AUR, so pacman or your AUR helper updates it.') : t('This copy is installed from the Snap Store, so snap updates it.')}</div>
+                  <div class="text-[11.5px] text-muted">{updates.appManagedBy === 'flatpak' ? t('This copy is installed from Flathub, so your software center updates it.') : updates.appManagedBy === 'aur' ? t('This copy is installed from the AUR, so pacman or your AUR helper updates it.') : updates.appManagedBy === 'msstore' ? t('This copy is installed from the Microsoft Store, so the Store updates it.') : t('This copy is installed from the Snap Store, so snap updates it.')}</div>
                 {:else}
                   {@render autoSwitch(draft.autoUpdate, (v) => (draft!.autoUpdate = v), draft.autoUpdate ? t('New versions are installed when the app starts or closes.') : t('You are told about new versions and install them yourself.'))}
                 {/if}

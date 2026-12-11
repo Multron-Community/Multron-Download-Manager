@@ -14,6 +14,7 @@
     "build:mac": "tauri build --bundles app,dmg",
     "build:windows": "node scripts/build-windows.mjs",
     "build:windows:full": "node scripts/build-windows.mjs --full",
+    "build:msix": "node scripts/build-msix.mjs",
     "test": "node scripts/extension-builds.mjs && cargo test --manifest-path src-tauri/Cargo.toml",
     "check": "node scripts/extension-builds.mjs && cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets && npm --prefix frontend run check && npm run check:i18n",
     "check:i18n": "node scripts/i18n-check.mjs",
