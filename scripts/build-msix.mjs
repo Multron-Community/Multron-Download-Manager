@@ -15,9 +15,9 @@ const exe = path.join(release, 'multron-download-manager.exe');
 const helper = path.join(release, 'multron-http-helper.exe');
 
 const identity = {
-  NAME: process.env.MSIX_IDENTITY_NAME || 'MultronCommunity.MultronDownloadManager',
-  PUBLISHER: process.env.MSIX_PUBLISHER || 'CN=Multron Community',
-  PUBLISHER_DISPLAY: process.env.MSIX_PUBLISHER_DISPLAY || 'Multron Community',
+  NAME: process.env.MSIX_IDENTITY_NAME || 'winball501.multron-download-manager',
+  PUBLISHER: process.env.MSIX_PUBLISHER || 'CN=AEE3061D-9A48-4B36-B6CD-1B6B4CD1551D',
+  PUBLISHER_DISPLAY: process.env.MSIX_PUBLISHER_DISPLAY || 'winball501',
   VERSION: `${version.split('-')[0]}.0`
 };
 
