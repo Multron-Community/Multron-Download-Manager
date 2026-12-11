@@ -1055,10 +1055,9 @@ pub async fn remove_extension_everywhere(mgr: Mgr<'_>) -> R<Settings> {
         for o in &s.trusted_extensions {
             pending.insert(o.clone());
         }
-        pending.insert(format!(
-            "chrome-extension://{}",
-            crate::nativehost::CHROMIUM_ID
-        ));
+        for id in crate::nativehost::CHROMIUM_IDS {
+            pending.insert(format!("chrome-extension://{id}"));
+        }
     }
     s.trusted_extensions.clear();
     s.extension_setup_done = false;
