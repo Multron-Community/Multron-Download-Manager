@@ -23,6 +23,7 @@ mod manager;
 mod media;
 mod memory_cache;
 mod model;
+mod msix;
 pub mod nativehost;
 mod net;
 mod notice;
@@ -181,7 +182,12 @@ pub fn run() {
             let settings = mgr.settings_copy();
             if portable::dir().is_none() {
                 use tauri_plugin_autostart::ManagerExt;
-                if let Ok(on) = handle.autolaunch().is_enabled() {
+                let enabled = if msix::packaged() {
+                    Ok(msix::autostart_enabled())
+                } else {
+                    handle.autolaunch().is_enabled()
+                };
+                if let Ok(on) = enabled {
                     if on != settings.launch_at_startup {
                         let mut synced = settings.clone();
                         synced.launch_at_startup = on;

@@ -760,7 +760,7 @@ export interface ComponentUpdate {
 
 export interface UpdateReport {
   app: AppUpdate;
-  appManagedBy: 'flatpak' | 'snap' | 'aur' | null;
+  appManagedBy: 'flatpak' | 'snap' | 'aur' | 'msstore' | null;
   components: ComponentUpdate[];
   checkedAt: number;
 }
