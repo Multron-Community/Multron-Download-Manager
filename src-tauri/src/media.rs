@@ -31,6 +31,11 @@ fn download_client() -> &'static reqwest::Client {
 
 const YTDLP_REPO: &str = "yt-dlp/yt-dlp";
 const DENO_REPO: &str = "denoland/deno";
+pub const SYSTEM_TOOLS: bool = cfg!(all(feature = "distro", target_os = "linux"));
+
+fn from_package_manager(tool: &str, package: &str) -> anyhow::Error {
+    anyhow!("{tool} is not installed. This copy of Multron Download Manager uses the {tool} from your distribution; install the {package} package with your package manager and try again")
+}
 
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +51,7 @@ pub struct ToolStatus {
     pub deno_managed: bool,
     pub deno_version: Option<String>,
     pub deno_auto_install: bool,
+    pub system_tools: bool,
 }
 
 #[derive(Serialize, Clone, Debug, Default)]
@@ -455,7 +461,7 @@ fn deno_asset() -> Option<&'static str> {
 }
 
 pub fn deno_auto_install() -> bool {
-    deno_asset().is_some()
+    !SYSTEM_TOOLS && deno_asset().is_some()
 }
 
 fn parse_deno_version(out: &str) -> Option<String> {
@@ -468,7 +474,7 @@ fn parse_deno_version(out: &str) -> Option<String> {
 }
 
 pub fn ffmpeg_auto_install() -> bool {
-    cfg!(target_os = "macos") || ffmpeg_build_asset().is_some()
+    !SYSTEM_TOOLS && (cfg!(target_os = "macos") || ffmpeg_build_asset().is_some())
 }
 
 pub fn hide_console(cmd: &mut Command) {
@@ -530,6 +536,9 @@ impl Tools {
     }
 
     pub fn ytdlp_path(&self) -> PathBuf {
+        if SYSTEM_TOOLS {
+            return util::which("yt-dlp").unwrap_or_else(|| PathBuf::from("yt-dlp"));
+        }
         self.dir.join("yt-dlp").join(exe("yt-dlp"))
     }
 
@@ -542,7 +551,7 @@ impl Tools {
     }
 
     pub fn ffmpeg_location(&self) -> Option<PathBuf> {
-        if self.managed_ffmpeg().is_file() {
+        if !SYSTEM_TOOLS && self.managed_ffmpeg().is_file() {
             return Some(self.ffmpeg_dir());
         }
         util::which("ffmpeg").and_then(|p| p.parent().map(Path::to_path_buf))
@@ -568,12 +577,13 @@ impl Tools {
             ytdlp_path: path.to_string_lossy().into_owned(),
             ffmpeg_available: ffmpeg.is_some(),
             ffmpeg_path: ffmpeg.map(|p| p.to_string_lossy().into_owned()),
-            ffmpeg_managed: self.managed_ffmpeg().is_file(),
+            ffmpeg_managed: !SYSTEM_TOOLS && self.managed_ffmpeg().is_file(),
             ffmpeg_auto_install: ffmpeg_auto_install(),
             deno_available: deno.is_some(),
-            deno_managed: self.managed_deno().is_file(),
+            deno_managed: !SYSTEM_TOOLS && self.managed_deno().is_file(),
             deno_version,
             deno_auto_install: deno_auto_install(),
+            system_tools: SYSTEM_TOOLS,
         }
     }
 
@@ -583,7 +593,7 @@ impl Tools {
 
     pub fn deno_location(&self) -> Option<PathBuf> {
         let managed = self.managed_deno();
-        if managed.is_file() {
+        if !SYSTEM_TOOLS && managed.is_file() {
             return Some(managed);
         }
         util::which("deno")
@@ -594,6 +604,9 @@ impl Tools {
         on_progress: impl Fn(ToolProgress),
         cancel: &CancellationToken,
     ) -> Result<String> {
+        if SYSTEM_TOOLS {
+            return Err(from_package_manager("Deno", "deno"));
+        }
         let _guard = tokio::select! {
             g = self.install_lock.lock() => g,
             _ = cancel.cancelled() => bail!("cancelled"),
@@ -614,7 +627,7 @@ impl Tools {
 
     pub async fn update_deno(&self, on_progress: impl Fn(ToolProgress)) -> Result<bool> {
         let managed = self.managed_deno();
-        if !managed.is_file() {
+        if SYSTEM_TOOLS || !managed.is_file() {
             return Ok(false);
         }
         let latest = latest_release_tag(&self.client, DENO_REPO).await?;
@@ -633,6 +646,9 @@ impl Tools {
         on_progress: &impl Fn(ToolProgress),
         cancel: &CancellationToken,
     ) -> Result<String> {
+        if SYSTEM_TOOLS {
+            return Err(from_package_manager("Deno", "deno"));
+        }
         let Some(asset) = deno_asset() else {
             bail!("Deno is not available for this system; install it from deno.com")
         };
@@ -718,6 +734,7 @@ impl Tools {
 
     pub async fn ytdlp_update(&self) -> ComponentUpdate {
         let path = self.ytdlp_path();
+        let managed = !SYSTEM_TOOLS && path.is_file();
         let (installed, broken) = if path.is_file() {
             match self.run_ytdlp_version().await {
                 Ok(v) => (Some(v), None),
@@ -726,16 +743,20 @@ impl Tools {
         } else {
             (None, None)
         };
-        let (latest, error) = match self.latest_ytdlp_version().await {
-            Ok(v) => (Some(v), broken),
-            Err(e) => (None, broken.or(Some(format!("{e:#}")))),
+        let (latest, error) = if SYSTEM_TOOLS {
+            (None, broken)
+        } else {
+            match self.latest_ytdlp_version().await {
+                Ok(v) => (Some(v), broken),
+                Err(e) => (None, broken.or(Some(format!("{e:#}")))),
+            }
         };
         ComponentUpdate {
             id: "ytdlp".into(),
             update_available: installed.is_some() && latest.is_some() && installed != latest,
             installed,
             latest,
-            managed: path.is_file(),
+            managed,
             path: Some(path.to_string_lossy().into_owned()),
             error,
         }
@@ -743,7 +764,7 @@ impl Tools {
 
     pub async fn ffmpeg_update(&self) -> ComponentUpdate {
         let location = self.ffmpeg_location();
-        let managed = self.managed_ffmpeg().is_file();
+        let managed = !SYSTEM_TOOLS && self.managed_ffmpeg().is_file();
         let installed = match &location {
             Some(dir) => ffmpeg_version_of(&dir.join(exe("ffmpeg"))).await,
             None => None,
@@ -772,7 +793,7 @@ impl Tools {
 
     pub async fn deno_update(&self) -> ComponentUpdate {
         let location = self.deno_location();
-        let managed = self.managed_deno().is_file();
+        let managed = !SYSTEM_TOOLS && self.managed_deno().is_file();
         let installed = match &location {
             Some(p) => deno_version_of(p).await,
             None => None,
@@ -829,6 +850,9 @@ impl Tools {
     }
 
     async fn fetch_ytdlp_files(&self, on_progress: &impl Fn(ToolProgress)) -> Result<String> {
+        if SYSTEM_TOOLS {
+            return Err(from_package_manager("yt-dlp", "yt-dlp"));
+        }
         tokio::fs::create_dir_all(&self.dir).await?;
         let base = format!("https://github.com/{YTDLP_REPO}/releases/latest/download");
         if let Some(asset) = ytdlp_bundle_asset() {
@@ -961,6 +985,9 @@ impl Tools {
         on_progress: impl Fn(ToolProgress),
         cancel: &CancellationToken,
     ) -> Result<()> {
+        if SYSTEM_TOOLS {
+            return Err(from_package_manager("FFmpeg", "ffmpeg"));
+        }
         let _guard = tokio::select! {
             g = self.install_lock.lock() => g,
             _ = cancel.cancelled() => bail!("cancelled"),
@@ -1040,7 +1067,7 @@ impl Tools {
     }
 
     pub async fn update_ffmpeg(&self, on_progress: impl Fn(ToolProgress)) -> Result<bool> {
-        if !self.managed_ffmpeg().is_file() {
+        if SYSTEM_TOOLS || !self.managed_ffmpeg().is_file() {
             return Ok(false);
         }
         let latest = self.latest_ffmpeg_source().await?;
@@ -1078,6 +1105,9 @@ impl Tools {
         on_progress: &impl Fn(ToolProgress),
         cancel: &CancellationToken,
     ) -> Result<()> {
+        if SYSTEM_TOOLS {
+            return Err(from_package_manager("FFmpeg", "ffmpeg"));
+        }
         tokio::fs::create_dir_all(&self.dir).await?;
         let staging = self.dir.join("ffmpeg-update");
         let _ = tokio::fs::remove_dir_all(&staging).await;
@@ -2964,7 +2994,7 @@ mod tests {
             Some("2.5.4")
         );
         assert_eq!(parse_deno_version("node v22"), None);
-        assert!(deno_auto_install() == deno_asset().is_some());
+        assert!(deno_auto_install() == (!SYSTEM_TOOLS && deno_asset().is_some()));
     }
 
     #[test]
@@ -3051,6 +3081,41 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[cfg(all(feature = "distro", target_os = "linux"))]
+    #[tokio::test]
+    async fn distro_builds_only_use_the_system_tools() {
+        let dir = std::env::temp_dir().join(format!("multron-distro-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("ffmpeg")).unwrap();
+        std::fs::create_dir_all(dir.join("deno")).unwrap();
+        std::fs::write(dir.join("ffmpeg").join("ffmpeg"), b"old").unwrap();
+        std::fs::write(dir.join("deno").join("deno"), b"old").unwrap();
+        let tools = Tools::new(dir.clone(), reqwest::Client::new());
+        assert!(!tools.ytdlp_path().starts_with(&dir));
+        assert_ne!(tools.ffmpeg_location(), Some(dir.join("ffmpeg")));
+        assert_ne!(tools.deno_location(), Some(dir.join("deno").join("deno")));
+        assert!(!ffmpeg_auto_install());
+        assert!(!deno_auto_install());
+        let status = tools.status().await;
+        assert!(status.system_tools && !status.ffmpeg_managed && !status.deno_managed);
+        let cancel = CancellationToken::new();
+        for err in [
+            tools.install_ytdlp(|_| {}).await.unwrap_err(),
+            tools.install_ffmpeg(|_| {}, &cancel).await.unwrap_err(),
+            tools.install_deno(|_| {}, &cancel).await.unwrap_err(),
+        ] {
+            assert!(format!("{err:#}").contains("package manager"), "{err:#}");
+        }
+        assert!(!tools.update_ffmpeg(|_| {}).await.unwrap());
+        assert!(!tools.update_deno(|_| {}).await.unwrap());
+        let update = tools.ytdlp_update().await;
+        assert!(!update.managed && update.latest.is_none() && !update.update_available);
+        assert!(crate::sandbox::store_managed());
+        let app = crate::updates::check_app(&reqwest::Client::new()).await;
+        assert!(app.latest.is_none() && app.error.is_none() && !app.has_update);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(not(all(feature = "distro", target_os = "linux")))]
     #[tokio::test]
     async fn a_silent_ytdlp_is_not_installed_again_and_again() {
         let dir =
@@ -3068,6 +3133,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[cfg(not(all(feature = "distro", target_os = "linux")))]
     #[test]
     fn moves_old_tools_into_their_own_folders() {
         let dir = std::env::temp_dir().join(format!("multron-tools-move-{}", std::process::id()));

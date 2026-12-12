@@ -37,7 +37,11 @@ fn detect(
 }
 
 pub fn store_managed() -> bool {
-    current().is_some() || pacman_managed() || crate::msix::packaged()
+    current().is_some() || pacman_managed() || crate::msix::packaged() || distro_build()
+}
+
+pub fn distro_build() -> bool {
+    crate::media::SYSTEM_TOOLS
 }
 
 pub fn pacman_managed() -> bool {

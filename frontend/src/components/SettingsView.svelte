@@ -206,6 +206,7 @@
   }
 
   function appState(r: UpdateReport): [ChipTone, string] {
+    if (r.appManagedBy === 'distro') return ['muted', 'From your system'];
     if (r.app.error) return ['bad', 'Could not check'];
     if (app.updateReady) return ['ok', 'Ready to install'];
     if (r.app.hasUpdate) return ['warn', 'Update available'];
@@ -457,6 +458,13 @@
       tools = null;
     }
   }
+
+  let toolRunning = false;
+  $effect(() => {
+    const busy = !!app.toolProgress;
+    if (toolRunning && !busy) refreshTools();
+    toolRunning = busy;
+  });
 
   let dirty = $derived(
     !!draft && !!app.settings &&
@@ -1130,6 +1138,10 @@
   <span class="text-[10.5px] px-1.5 py-[1px] rounded-full border {state[0] === 'ok' ? 'border-ok/40 text-ok bg-ok/10' : state[0] === 'warn' ? 'border-warn/40 text-warn bg-warn/10' : state[0] === 'bad' ? 'border-bad/40 text-bad bg-bad/10' : 'border-line text-muted'}">{t(state[1])}</span>
 {/snippet}
 
+{#snippet pkgHint(pkg: string)}
+  <span class="mono text-[11px] text-muted flex flex-wrap gap-x-2">{#each [`sudo apt install ${pkg}`, `sudo dnf install ${pkg}`, `sudo pacman -S ${pkg}`] as cmd}<span class="whitespace-nowrap">{cmd}</span>{/each}</span>
+{/snippet}
+
 {#snippet checkButton(id: 'app' | ToolId)}
   <button class="btn !h-[28px] !px-2.5 !text-[11.5px]" disabled={checking || checkingOne !== null} title={checkedTimes[id] ? t('Last checked {time}', { time: date(checkedTimes[id], i18n.lang) }) : ''} onclick={() => checkOne(id)}><Icon name="refresh" size={12} class={checking || checkingOne === id ? 'animate-spin' : ''} />{t('Check')}</button>
 {/snippet}
@@ -1528,6 +1540,9 @@
             {@render toggle('Extract archives automatically', 'On by default. Finished archives are unpacked by themselves: ZIP, 7z, RAR, tar and compressed files (.gz, .tgz, .bz2, .xz, .zst, .lz), also when they are larger than 50 GB. Split archives (name.part1.rar, name.7z.001, name.zip.001) are unpacked when all of their parts have finished. No other program is needed.', draft.autoExtract, (v) => (draft!.autoExtract = v))}
             <div class="ps-[42px] {draft.autoExtract ? '' : 'opacity-45 pointer-events-none'}">
               {@render toggle('Extract into a folder named after the archive', 'On by default, so the files of different archives do not mix.', draft.extractSubfolder, (v) => (draft!.extractSubfolder = v))}
+              <div class="ps-[42px] {draft.extractSubfolder ? '' : 'opacity-45 pointer-events-none'}">
+                {@render toggle('Skip the extra folder when the archive has one', 'On by default. When everything in an archive is inside one folder, that folder is put next to the archive instead of into a second folder named after the archive.', draft.extractSkipSingleFolder, (v) => (draft!.extractSkipSingleFolder = v))}
+              </div>
               {@render row('After extracting', 'What happens to the archive and all of its parts once everything was extracted without errors.')}
               <div class="grid grid-cols-2 gap-2 mt-2 max-w-[560px]">
                 {#each AFTER_EXTRACT as o (o.id)}
@@ -2186,10 +2201,16 @@
           {:else if current.id === 'media'}
             <div class="rounded-[10px] border border-line bg-panel p-3 text-[12px] space-y-2">
               <div class="flex items-center justify-between gap-3">
-                <span>yt-dlp {tools?.ytdlpVersion ? `· ${tools.ytdlpVersion}` : tools?.ytdlpInstalled ? '' : '· ' + t('not installed (downloaded on first use)')}</span>
-                <button class="btn" disabled={toolBusy !== null} onclick={() => runTool('ytdlp')}>
-                  <Icon name="refresh" size={13} />{toolBusy === 'ytdlp' ? t('Downloading…') : tools?.ytdlpInstalled ? t('Update from GitHub') : t('Install from GitHub')}
-                </button>
+                <span>yt-dlp {tools?.ytdlpVersion ? `· ${tools.ytdlpVersion}` : tools?.ytdlpInstalled ? '' : '· ' + (tools?.systemTools ? t('not installed') : t('not installed (downloaded on first use)'))}</span>
+                {#if tools?.systemTools}
+                  {#if !tools.ytdlpInstalled}
+                    {@render pkgHint('yt-dlp')}
+                  {/if}
+                {:else}
+                  <button class="btn" disabled={toolBusy !== null} onclick={() => runTool('ytdlp')}>
+                    <Icon name="refresh" size={13} />{toolBusy === 'ytdlp' ? t('Downloading…') : tools?.ytdlpInstalled ? t('Update from GitHub') : t('Install from GitHub')}
+                  </button>
+                {/if}
               </div>
               <div class="flex items-center justify-between gap-3">
                 <span>FFmpeg · {tools?.ffmpegAvailable ? (tools.ffmpegManaged ? t('installed by Multron Download Manager') : t('found on this system')) : t('not found — needed for 1080p+ and MP3')}</span>
@@ -2198,11 +2219,11 @@
                     <Icon name="down" size={13} />{toolBusy === 'ffmpeg' ? t('Downloading…') : tools?.ffmpegManaged ? t('Reinstall') : t('Install')}
                   </button>
                 {:else if !tools?.ffmpegAvailable}
-                  <span class="mono text-[11px] text-muted">sudo apt install ffmpeg · sudo dnf install ffmpeg · sudo pacman -S ffmpeg</span>
+                  {@render pkgHint('ffmpeg')}
                 {/if}
               </div>
               <div class="flex items-center justify-between gap-3">
-                <span>Deno {tools?.denoVersion ? `· ${tools.denoVersion} · ` : '· '}{tools?.denoAvailable ? (tools.denoManaged ? t('installed by Multron Download Manager') : t('found on this system')) : t('not installed — installed with the first YouTube video, needed for full YouTube speed')}</span>
+                <span>Deno {tools?.denoVersion ? `· ${tools.denoVersion} · ` : '· '}{tools?.denoAvailable ? (tools.denoManaged ? t('installed by Multron Download Manager') : t('found on this system')) : tools?.systemTools ? t('not installed') : t('not installed — installed with the first YouTube video, needed for full YouTube speed')}</span>
                 {#if tools?.denoAutoInstall}
                   <button class="btn" disabled={toolBusy !== null} onclick={() => runTool('deno')}>
                     <Icon name="down" size={13} />{toolBusy === 'deno' ? t('Downloading…') : tools?.denoManaged ? t('Reinstall') : t('Install')}
@@ -2217,7 +2238,7 @@
             </div>
             <div class="flex items-start gap-2 p-3 rounded-[10px] border border-line bg-subtle/40 text-[12px] my-2">
               <Icon name="refresh" size={14} class="text-accent mt-[1px] flex-shrink-0" />
-              <span class="text-muted leading-relaxed">{t('yt-dlp and FFmpeg are kept up to date automatically. Multron Download Manager checks for new versions when it starts and every few hours, and updates them while no video is downloading.')}</span>
+              <span class="text-muted leading-relaxed">{tools?.systemTools ? t('This copy comes from your system, so your package manager updates it.') : t('yt-dlp and FFmpeg are kept up to date automatically. Multron Download Manager checks for new versions when it starts and every few hours, and updates them while no video is downloading.')}</span>
             </div>
             {@render row('Default quality')}
             <select class="field !w-[220px] mt-1" bind:value={draft.mediaQuality}>
@@ -2433,9 +2454,9 @@
               <thead><tr><th>{t('Load at startup')}</th><th>{t('Type')}</th><th>{t('Name')}</th><th>{t('Version')}</th><th>{t('Status')}</th></tr></thead>
               <tbody>
                 <tr><td><input type="checkbox" class="check" bind:checked={draft.torrentEnabled} /></td><td>{t('Built in')}</td><td>{t('BitTorrent engine (librqbit)')}</td><td>9</td><td>{app.stats.torrent ? '● Running' : 'Idle'}</td></tr>
-                <tr><td><input type="checkbox" class="check" bind:checked={draft.mediaEnabled} /></td><td>{t('External')}</td><td>{t('Media downloader (yt-dlp)')}</td><td>{tools?.ytdlpVersion ?? '—'}</td><td>{tools?.ytdlpInstalled ? 'Installed' : 'On demand'}</td></tr>
+                <tr><td><input type="checkbox" class="check" bind:checked={draft.mediaEnabled} /></td><td>{t('External')}</td><td>{t('Media downloader (yt-dlp)')}</td><td>{tools?.ytdlpVersion ?? '—'}</td><td>{tools?.ytdlpInstalled ? t('Installed') : tools?.systemTools ? t('not installed') : t('On demand')}</td></tr>
                 <tr><td><input type="checkbox" class="check" checked={tools?.ffmpegAvailable ?? false} disabled /></td><td>{t('External')}</td><td>{t('FFmpeg (merging / audio)')}</td><td>—</td><td>{tools?.ffmpegAvailable ? 'Available' : 'Missing'}</td></tr>
-                <tr><td><input type="checkbox" class="check" checked={tools?.denoAvailable ?? false} disabled /></td><td>{t('External')}</td><td>{t('Deno (YouTube challenges)')}</td><td>{tools?.denoVersion ?? '—'}</td><td>{tools?.denoAvailable ? 'Available' : 'On demand'}</td></tr>
+                <tr><td><input type="checkbox" class="check" checked={tools?.denoAvailable ?? false} disabled /></td><td>{t('External')}</td><td>{t('Deno (YouTube challenges)')}</td><td>{tools?.denoVersion ?? '—'}</td><td>{tools?.denoAvailable ? 'Available' : tools?.systemTools ? t('not installed') : t('On demand')}</td></tr>
                 <tr><td><input type="checkbox" class="check" bind:checked={draft.bridgeEnabled} /></td><td>{t('Built in')}</td><td>{t('Browser extension bridge')}</td><td>{app.version}</td><td>{bridge?.running ? '● Listening' : 'Off'}</td></tr>
                 <tr><td><input type="checkbox" class="check" bind:checked={draft.torrentScrape} /></td><td>{t('Built in')}</td><td>{t('Tracker scraper')}</td><td>{app.version}</td><td>{draft.torrentScrape ? 'On' : 'Off'}</td></tr>
                 <tr><td><input type="checkbox" class="check" bind:checked={draft.torrentUpnp} /></td><td>{t('Built in')}</td><td>{t('Universal Plug and Play (UPnP)')}</td><td>—</td><td>{draft.torrentUpnp ? 'On' : 'Off'}</td></tr>
@@ -2759,7 +2780,8 @@
                   <span class="text-muted">{t('Checking for updates…')}</span>
                 {:else if updates}
                   {@const pending = updateCount(updates)}
-                  <span class={pending ? 'text-warn' : 'text-ok'}>{pending === 1 ? t('1 update available') : pending ? t('{count} updates available', { count: pending }) : t('Everything is up to date')}</span>
+                  {@const failed = !pending && (!!updates.app.error || updates.components.some((c) => c.managed && !!c.error))}
+                  <span class={pending ? 'text-warn' : failed ? 'text-bad' : 'text-ok'}>{pending === 1 ? t('1 update available') : pending ? t('{count} updates available', { count: pending }) : failed ? t('Could not check') : t('Everything is up to date')}</span>
                   <span class="text-dim"> · {t('Last checked {time}', { time: date(updates.checkedAt, i18n.lang) })}</span>
                 {:else}
                   <span class="text-muted">{t('Not checked yet')}</span>
@@ -2782,7 +2804,7 @@
                     {#if updates?.app.error}<div class="text-[11.5px] text-bad mt-1 break-words">{updates.app.error}</div>{/if}
                   </div>
                   <div class="flex-shrink-0 flex items-center gap-2 flex-wrap ms-auto">
-                    {@render checkButton('app')}
+                    {#if updates?.appManagedBy !== 'distro'}{@render checkButton('app')}{/if}
                     {#if app.updateReady}
                       <button class="btn btn-primary" onclick={() => app.installUpdate()}>{t('Restart and update')}</button>
                     {:else if updates?.app.hasUpdate && !updates.appManagedBy}
@@ -2799,7 +2821,7 @@
                   </div>
                 {/if}
                 {#if updates?.appManagedBy}
-                  <div class="text-[11.5px] text-muted">{updates.appManagedBy === 'flatpak' ? t('This copy is installed from Flathub, so your software center updates it.') : updates.appManagedBy === 'aur' ? t('This copy is installed from the AUR, so pacman or your AUR helper updates it.') : updates.appManagedBy === 'msstore' ? t('This copy is installed from the Microsoft Store, so the Store updates it.') : t('This copy is installed from the Snap Store, so snap updates it.')}</div>
+                  <div class="text-[11.5px] text-muted">{updates.appManagedBy === 'flatpak' ? t('This copy is installed from Flathub, so your software center updates it.') : updates.appManagedBy === 'aur' ? t('This copy is installed from the AUR, so pacman or your AUR helper updates it.') : updates.appManagedBy === 'msstore' ? t('This copy is installed from the Microsoft Store, so the Store updates it.') : updates.appManagedBy === 'distro' ? t('This copy comes from your distribution, so your package manager updates it.') : t('This copy is installed from the Snap Store, so snap updates it.')}</div>
                 {:else}
                   {@render autoSwitch(draft.autoUpdate, (v) => (draft!.autoUpdate = v), draft.autoUpdate ? t('New versions are installed when the app starts or closes.') : t('You are told about new versions and install them yourself.'))}
                 {/if}
@@ -2824,7 +2846,7 @@
                     </div>
                     <div class="flex-shrink-0 flex items-center gap-2 flex-wrap ms-auto">
                       {@render checkButton(c.id)}
-                      {#if info && (info.updateAvailable || !info.installed)}
+                      {#if info && !tools?.systemTools && (info.updateAvailable || !info.installed)}
                         <button class="btn {info.updateAvailable ? 'btn-primary' : ''}" disabled={toolBusy !== null} onclick={() => runTool(c.id)}>{toolBusy === c.id ? t('Downloading…') : info.updateAvailable ? t('Update now') : t('Install')}</button>
                       {/if}
                     </div>
@@ -2836,6 +2858,10 @@
                   {/if}
                   {#if info && !info.managed && info.installed}
                     <div class="text-[11.5px] text-muted">{t('This copy comes from your system, so your package manager updates it.')}</div>
+                  {:else if tools?.systemTools}
+                    {#if c.id !== 'deno'}
+                      {@render pkgHint(c.id === 'ytdlp' ? 'yt-dlp' : 'ffmpeg')}
+                    {/if}
                   {:else}
                     {@render autoSwitch(auto, (v) => (draft![c.setting] = v), auto ? t('Updated in the background when nothing is downloading with it.') : t('Only updated when you press Update now.'))}
                   {/if}

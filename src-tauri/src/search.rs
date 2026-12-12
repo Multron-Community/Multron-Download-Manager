@@ -303,7 +303,8 @@ async fn query_site(
 }
 
 async fn fetch_answer(client: &reqwest::Client, url: &str, query: &str) -> Result<String> {
-    let reply = crate::http_helper::get(
+    let reply = crate::http_helper::get_with(
+        None,
         client,
         &fill(url, query),
         &crate::http_helper::Options {
