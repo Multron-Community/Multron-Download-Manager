@@ -151,6 +151,7 @@
     showAdvanced = !!s?.askSha256;
     mode = torrentFile ? 'torrent' : detectMode(url, p?.kind);
     if (torrentFile) inspectTorrent();
+    else if (url && mode === 'torrent') inspectTorrent();
     else if (url && mode === 'media') fetchMedia();
     else if (url && mode === 'link') runProbe();
   }
@@ -212,19 +213,26 @@
     }
   }
 
+  let inspectRun = 0;
   async function inspectTorrent() {
     if (!torrentFile && !url.trim()) return;
+    const run = ++inspectRun;
+    const source = url.trim();
+    const file = torrentFile;
+    const current = () => run === inspectRun && app.addOpen && source === url.trim() && file === torrentFile;
     inspecting = true;
     torrentError = null;
     preview = null;
     try {
-      preview = await api.torrentInspect(url.trim(), torrentFile);
+      const result = await api.torrentInspect(source, file);
+      if (!current()) return;
+      preview = result;
       const skip = app.settings?.skipTorrentPrograms !== false;
       picked = new Set(preview.files.map((_, i) => i).filter((i) => !(skip && PROGRAM_FILE.test(preview!.files[i].name)) && !isJunk(preview!.files[i].name)));
     } catch (e) {
-      torrentError = errorText(e);
+      if (current()) torrentError = errorText(e);
     } finally {
-      inspecting = false;
+      if (run === inspectRun) inspecting = false;
     }
   }
 

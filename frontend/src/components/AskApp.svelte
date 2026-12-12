@@ -296,7 +296,7 @@
                 <div class="h-full rounded-full bg-accent progress-active transition-[width] duration-500 ease-out {item.extractTotal ? '' : 'progress-live w-full'}" style={item.extractTotal ? `width: ${ep}%` : ''}></div>
               </div>
               <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-dim">
-                {#if item.extractFilesTotal}<span>{t('{done} / {total} files', { done: item.extractFiles ?? 0, total: item.extractFilesTotal })}</span>{:else if item.extractFiles}<span>{t('{count} files', { count: item.extractFiles })}</span>{/if}
+                {#if item.extractFilesTotal}<span>{t('{done} / {total} files', { done: item.extractFiles ?? 0, total: item.extractFilesTotal })}</span>{:else if item.extractFiles}<span>{item.extractFiles === 1 ? t('1 file') : t('{count} files', { count: item.extractFiles })}</span>{/if}
                 {#if item.extractSpeed}<span>{speed(item.extractSpeed)}</span>{/if}
                 {#if item.extractEta}<span>{t('{time} left', { time: duration(item.extractEta) })}</span>{/if}
                 {#if (item.extractCount ?? 0) > 1}<span>{t('Archive {index} of {count}', { index: item.extractIndex ?? 1, count: item.extractCount ?? 1 })}</span>{/if}
