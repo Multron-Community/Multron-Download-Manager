@@ -578,6 +578,25 @@ Builds are tuned for speed on every platform:
 
 Other useful commands: `npm test` (Rust unit tests), `npm run check` (clippy + svelte-check), `npm run icons` (regenerate icons from `src-tauri/icons/app-icon.png`).
 
+**Building for a Linux distribution.** Every release has `multron-download-manager-<version>-source.tar.xz` (made by `node scripts/source-tarball.mjs`): the source with all Rust dependencies vendored and the interface and extension already built, so it builds without internet access. Two Cargo features are meant for distributions; the official downloads are built without `distro` and with `rar`:
+
+- `distro` (Linux only) — never downloads yt-dlp, FFmpeg or Deno; the ones from the system packages are used, and *Settings → Media* shows the package to install when one is missing. The app does not update itself either; the package manager does.
+- `rar` (on by default) — RAR extraction with the UnRAR code, whose license is not a free software license. Leave it out for a build with free software only.
+
+```sh
+cd multron-download-manager-<version>/src-tauri
+cargo build --release --offline --locked --features distro,tauri/custom-protocol                        # with RAR
+cargo build --release --offline --locked --no-default-features --features distro,tauri/custom-protocol  # without RAR
+```
+
+The program is `target/release/multron-download-manager`. Install it as `/usr/bin/multron-download-manager`, with the `.desktop` file, icon and metainfo from `packaging/flathub/`, and put its data in `/usr/lib/Multron Download Manager/` (the folder name is the app's product name; see `src-tauri/tauri.conf.json` → `bundle.resources`):
+
+- `lang/` → `/usr/lib/Multron Download Manager/lang/`
+- `extension/` → `/usr/lib/Multron Download Manager/browser-extension/`
+- `extension-build/firefox/` → `/usr/lib/Multron Download Manager/browser-extension-firefox/`
+
+A `distro` build needs `yt-dlp` and `ffmpeg` from the distribution for media downloads (make them recommended or required dependencies); `deno` is optional and makes YouTube downloads faster.
+
 ### Releasing
 
 <details>

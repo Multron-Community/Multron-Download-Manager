@@ -49,6 +49,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.1.6" date="2026-12-11">
+      <description>
+        <p>Linux distributions can build a copy that uses yt-dlp, FFmpeg and Deno from the system packages and leaves updates to the package manager, and RAR support can be left out of a build. Every release has a source tarball that builds offline. The browser extension from the Chrome Web Store can start the app. On Windows, torrent files you leave out are no longer created as empty files, magnet links show their files right away, Torznab search sites are queried by the app itself again, archives that hold a single folder are no longer extracted into a second folder, and 7z extraction gets a security fix.</p>
+      </description>
+    </release>
     <release version="1.1.5" date="2026-12-11">
       <description>
         <p>The built-in JacRed torrent search source asks jac.red first and switches to jac-red.ru by itself when jac.red refuses the request or cannot be reached. The browser extension has a shorter description.</p>

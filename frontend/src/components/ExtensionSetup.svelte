@@ -145,7 +145,7 @@
   {/if}
 {/snippet}
 
-{#if app.extensionSetupOpen}
+{#if app.extensionSetupOpen && app.cloudEulaFor !== 'launch'}
   <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[55] flex items-center justify-center p-4" role="presentation">
     <div class="w-full max-w-[560px] max-h-full overflow-y-auto bg-menu border border-line rounded-[14px] shadow-2xl p-5 space-y-4">
       <div class="flex items-start gap-3">

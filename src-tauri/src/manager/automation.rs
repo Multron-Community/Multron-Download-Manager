@@ -1436,6 +1436,9 @@ impl Manager {
                 archives.push(first);
             }
         }
+        if !forced {
+            archives.retain(|a| crate::unpack::can_open(a));
+        }
         if archives.is_empty() {
             return false;
         }
@@ -1520,6 +1523,7 @@ impl Manager {
             let count = ready.len() as u32;
             for (index, archive) in ready.iter().enumerate() {
                 let dest = crate::unpack::target_dir(archive, s.extract_subfolder);
+                let fresh = s.extract_subfolder && !dest.exists();
                 let progress = Arc::new(crate::unpack::Progress::default());
                 let finished = Arc::new(AtomicBool::new(false));
                 let ticker = {
@@ -1565,6 +1569,11 @@ impl Manager {
                 match result {
                     Ok(out) => {
                         files += out.files;
+                        let dest = if fresh && s.extract_skip_single_folder {
+                            crate::unpack::lift_single_folder(&dest)
+                        } else {
+                            dest
+                        };
                         dests.push(dest.to_string_lossy().into_owned());
                         for p in crate::unpack::parts_of(archive) {
                             let done = match s.archive_after_extract.as_str() {

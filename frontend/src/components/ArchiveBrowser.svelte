@@ -190,7 +190,7 @@
   <div class="flex items-center gap-2 px-3 py-2 border-b border-line text-[12px]">
     <Icon name="archive" size={13} class="text-accent flex-shrink-0" />
     <span class="font-medium truncate flex-1">
-      {#if listing}{FORMATS[listing.format] ?? listing.format} · {t('{count} files', { count: fileCount })} · {bytes(listing.size)}{:else}{t('Browse archive contents')}{/if}
+      {#if listing}{FORMATS[listing.format] ?? listing.format} · {fileCount === 1 ? t('1 file') : t('{count} files', { count: fileCount })} · {bytes(listing.size)}{:else}{t('Browse archive contents')}{/if}
     </span>
     <button type="button" class="text-[11px] text-accent hover:underline flex-shrink-0" onclick={onClose}>{t('Download whole file')}</button>
   </div>

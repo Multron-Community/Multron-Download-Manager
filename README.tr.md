@@ -578,6 +578,25 @@ Derlemeler her platformda hız için ayarlanmıştır:
 
 Diğer yararlı komutlar: `npm test` (Rust birim testleri), `npm run check` (clippy + svelte-check), `npm run icons` (`src-tauri/icons/app-icon.png` dosyasından simgeleri yeniden üretme).
 
+**Linux dağıtımları için derleme.** Her sürümde `multron-download-manager-<sürüm>-source.tar.xz` bulunur (`node scripts/source-tarball.mjs` ile üretilir): tüm Rust bağımlılıkları içinde ve arayüz ile eklenti önceden derlenmiş kaynak kod; internet olmadan derlenir. İki Cargo özelliği dağıtımlar içindir; resmî indirmeler `distro` olmadan ve `rar` ile derlenir:
+
+- `distro` (yalnızca Linux) — yt-dlp, FFmpeg ve Deno'yu asla indirmez; sistem paketlerindekiler kullanılır, biri eksikse *Ayarlar → Medya* kurulacak paketi gösterir. Uygulama kendini de güncellemez; güncellemeyi paket yöneticisi yapar.
+- `rar` (varsayılan olarak açık) — lisansı özgür yazılım lisansı olmayan UnRAR koduyla RAR açma. Yalnızca özgür yazılımdan oluşan bir derleme için kapatın.
+
+```sh
+cd multron-download-manager-<sürüm>/src-tauri
+cargo build --release --offline --locked --features distro,tauri/custom-protocol                        # RAR ile
+cargo build --release --offline --locked --no-default-features --features distro,tauri/custom-protocol  # RAR olmadan
+```
+
+Program `target/release/multron-download-manager` dosyasıdır. `/usr/bin/multron-download-manager` olarak, `packaging/flathub/` içindeki `.desktop` dosyası, simge ve metainfo ile birlikte kurun; verilerini `/usr/lib/Multron Download Manager/` klasörüne koyun (klasör adı uygulamanın ürün adıdır; bkz. `src-tauri/tauri.conf.json` → `bundle.resources`):
+
+- `lang/` → `/usr/lib/Multron Download Manager/lang/`
+- `extension/` → `/usr/lib/Multron Download Manager/browser-extension/`
+- `extension-build/firefox/` → `/usr/lib/Multron Download Manager/browser-extension-firefox/`
+
+`distro` derlemesi medya indirmeleri için dağıtımın `yt-dlp` ve `ffmpeg` paketlerine ihtiyaç duyar (bunları önerilen veya zorunlu bağımlılık yapın); `deno` isteğe bağlıdır ve YouTube indirmelerini hızlandırır.
+
 ### Sürüm yayınlama
 
 <details>

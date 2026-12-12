@@ -230,6 +230,7 @@ export interface Settings {
   captchaTimeoutSecs: number;
   autoExtract: boolean;
   extractSubfolder: boolean;
+  extractSkipSingleFolder: boolean;
   extractDeleteArchives: boolean;
   archiveAfterExtract: 'keep' | 'recycle' | 'delete' | 'shred';
   extractPasswords: string[];
@@ -728,6 +729,7 @@ export interface ToolStatus {
   denoManaged: boolean;
   denoVersion: string | null;
   denoAutoInstall: boolean;
+  systemTools: boolean;
 }
 
 export interface ToolProgress {
@@ -760,7 +762,7 @@ export interface ComponentUpdate {
 
 export interface UpdateReport {
   app: AppUpdate;
-  appManagedBy: 'flatpak' | 'snap' | 'aur' | 'msstore' | null;
+  appManagedBy: 'flatpak' | 'snap' | 'aur' | 'msstore' | 'distro' | null;
   components: ComponentUpdate[];
   checkedAt: number;
 }

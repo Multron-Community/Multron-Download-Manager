@@ -59,6 +59,13 @@ pub fn test_mode() -> bool {
 }
 
 pub async fn check_app(client: &reqwest::Client) -> AppUpdate {
+    if crate::sandbox::distro_build() {
+        return AppUpdate {
+            current: env!("CARGO_PKG_VERSION").to_string(),
+            url: format!("https://github.com/{REPO}/releases"),
+            ..Default::default()
+        };
+    }
     check_app_at(client, &releases_api(), env!("CARGO_PKG_VERSION")).await
 }
 

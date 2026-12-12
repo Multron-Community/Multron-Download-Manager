@@ -89,6 +89,41 @@ pub fn parts_of(first: &Path) -> Vec<PathBuf> {
     out
 }
 
+pub fn lift_single_folder(dest: &Path) -> PathBuf {
+    let keep = || dest.to_path_buf();
+    let Ok(entries) = std::fs::read_dir(dest) else {
+        return keep();
+    };
+    let entries: Vec<_> = entries.flatten().take(2).collect();
+    let [only] = entries.as_slice() else {
+        return keep();
+    };
+    if !only.file_type().is_ok_and(|t| t.is_dir()) {
+        return keep();
+    }
+    let (Some(parent), Some(name)) = (dest.parent(), dest.file_name()) else {
+        return keep();
+    };
+    let root = only.file_name();
+    let target = parent.join(&root);
+    if target != dest && std::fs::symlink_metadata(&target).is_ok() {
+        return keep();
+    }
+    let mut hidden = std::ffi::OsString::from(".");
+    hidden.push(name);
+    hidden.push(".unpacking");
+    let temp = parent.join(hidden);
+    if std::fs::symlink_metadata(&temp).is_ok() || std::fs::rename(dest, &temp).is_err() {
+        return keep();
+    }
+    if std::fs::rename(temp.join(&root), &target).is_err() {
+        let _ = std::fs::rename(&temp, dest);
+        return keep();
+    }
+    let _ = std::fs::remove_dir(&temp);
+    target
+}
+
 pub fn target_dir(archive: &Path, subfolder: bool) -> PathBuf {
     let dir = archive.parent().unwrap_or(Path::new(".")).to_path_buf();
     if !subfolder {
@@ -174,7 +209,13 @@ fn safe_join(dest: &Path, name: &str) -> Option<PathBuf> {
                 if cleaned.is_empty() {
                     continue;
                 }
-                out.push(cleaned);
+                let stem = cleaned.split('.').next().unwrap_or("").trim_end();
+                if crate::util::RESERVED_WINDOWS_NAMES.contains(&stem.to_ascii_uppercase().as_str())
+                {
+                    out.push(format!("_{cleaned}"));
+                } else {
+                    out.push(cleaned);
+                }
                 any = true;
             }
         }
@@ -604,6 +645,7 @@ fn seven_zip_native(
     Ok(count)
 }
 
+#[cfg(feature = "rar")]
 fn rar_wrong(e: &unrar_ng::error::UnrarError) -> bool {
     matches!(
         e.code,
@@ -611,6 +653,16 @@ fn rar_wrong(e: &unrar_ng::error::UnrarError) -> bool {
     )
 }
 
+pub fn can_open(path: &Path) -> bool {
+    cfg!(feature = "rar") || !matches!(detect(path), Ok(Format::Rar))
+}
+
+#[cfg(not(feature = "rar"))]
+fn rar_native(_: &Path, _: &str, _: &Path, _: &Progress) -> Result<usize> {
+    bail!("this build of Multron Download Manager cannot open RAR archives; open it with your system's unrar tool")
+}
+
+#[cfg(feature = "rar")]
 fn rar_native(first: &Path, password: &str, dest: &Path, progress: &Progress) -> Result<usize> {
     let archive_size: u64 = parts_of(first)
         .iter()
@@ -862,6 +914,60 @@ mod tests {
     }
 
     #[test]
+    fn rar_files_are_extracted_only_by_builds_with_rar() {
+        let dir = scratch("can-open");
+        let rar = dir.join("version.rar");
+        std::fs::write(&rar, include_bytes!("../tests/fixtures/rar/version.rar")).unwrap();
+        assert_eq!(can_open(&rar), cfg!(feature = "rar"));
+        let zip = dir.join("plain.zip");
+        std::fs::write(&zip, b"PK\x05\x06").unwrap();
+        assert!(can_open(&zip));
+        assert!(can_open(&dir.join("missing.rar")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_single_folder_in_an_archive_is_not_nested_again() {
+        let dir = scratch("lift");
+        let same = dir.join("photos");
+        std::fs::create_dir_all(same.join("photos")).unwrap();
+        std::fs::write(same.join("photos").join("a.txt"), b"a").unwrap();
+        assert_eq!(lift_single_folder(&same), same);
+        assert!(same.join("a.txt").is_file());
+        assert!(!same.join("photos").exists());
+
+        let other = dir.join("release");
+        std::fs::create_dir_all(other.join("Game v1.2")).unwrap();
+        std::fs::write(other.join("Game v1.2").join("b.txt"), b"b").unwrap();
+        assert_eq!(lift_single_folder(&other), dir.join("Game v1.2"));
+        assert!(dir.join("Game v1.2").join("b.txt").is_file());
+        assert!(!other.exists());
+
+        let taken = dir.join("taken");
+        std::fs::create_dir_all(taken.join("Game v1.2")).unwrap();
+        assert_eq!(lift_single_folder(&taken), taken);
+        assert!(taken.join("Game v1.2").is_dir());
+
+        let two = dir.join("two");
+        std::fs::create_dir_all(two.join("inner")).unwrap();
+        std::fs::write(two.join("readme.txt"), b"r").unwrap();
+        assert_eq!(lift_single_folder(&two), two);
+
+        let file = dir.join("file");
+        std::fs::create_dir_all(&file).unwrap();
+        std::fs::write(file.join("only.txt"), b"o").unwrap();
+        assert_eq!(lift_single_folder(&file), file);
+
+        let leftovers: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".unpacking"))
+            .collect();
+        assert!(leftovers.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn recognizes_archive_volumes() {
         assert_eq!(
             volume("Movie.part1.rar"),
@@ -941,6 +1047,9 @@ mod tests {
             Some(d.join("B_ Side").join("x.mkv"))
         );
         assert_eq!(safe_join(d, "./a/./b. . "), Some(d.join("a").join("b")));
+        assert_eq!(safe_join(d, "x/CON"), Some(d.join("x").join("_CON")));
+        assert_eq!(safe_join(d, "aux.txt"), Some(d.join("_aux.txt")));
+        assert_eq!(safe_join(d, "console.txt"), Some(d.join("console.txt")));
     }
 
     fn write_parts(path: &Path, bytes: &[u8], ext: &str) -> PathBuf {
@@ -1081,31 +1190,35 @@ mod tests {
             200_000
         );
 
-        let rar = dir.join("version.rar");
-        std::fs::write(&rar, include_bytes!("../tests/fixtures/rar/version.rar")).unwrap();
-        let progress = Progress::default();
-        let dest = target_dir(&rar, true);
-        extract(&rar, &dest, &[], &progress).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(dest.join("VERSION")).unwrap(),
-            "unrar-0.4.0"
-        );
-        assert_eq!(progress.files.load(Ordering::Relaxed), 1);
+        #[cfg(feature = "rar")]
+        {
+            let rar = dir.join("version.rar");
+            std::fs::write(&rar, include_bytes!("../tests/fixtures/rar/version.rar")).unwrap();
+            let progress = Progress::default();
+            let dest = target_dir(&rar, true);
+            extract(&rar, &dest, &[], &progress).unwrap();
+            assert_eq!(
+                std::fs::read_to_string(dest.join("VERSION")).unwrap(),
+                "unrar-0.4.0"
+            );
+            assert_eq!(progress.files.load(Ordering::Relaxed), 1);
 
-        let locked = dir.join("crypted.rar");
-        std::fs::write(&locked, include_bytes!("../tests/fixtures/rar/crypted.rar")).unwrap();
-        let dest = target_dir(&locked, true);
-        let wrong = extract(&locked, &dest, &["nope".into()], &Progress::default()).unwrap_err();
-        assert!(is_wrong_password(&wrong), "{wrong:#}");
-        let out = extract(
-            &locked,
-            &dest,
-            &["nope".into(), "unrar".into()],
-            &Progress::default(),
-        )
-        .unwrap();
-        assert_eq!(out.password.as_deref(), Some("unrar"));
-        assert!(dest.join(".gitignore").is_file());
+            let locked = dir.join("crypted.rar");
+            std::fs::write(&locked, include_bytes!("../tests/fixtures/rar/crypted.rar")).unwrap();
+            let dest = target_dir(&locked, true);
+            let wrong =
+                extract(&locked, &dest, &["nope".into()], &Progress::default()).unwrap_err();
+            assert!(is_wrong_password(&wrong), "{wrong:#}");
+            let out = extract(
+                &locked,
+                &dest,
+                &["nope".into(), "unrar".into()],
+                &Progress::default(),
+            )
+            .unwrap();
+            assert_eq!(out.password.as_deref(), Some("unrar"));
+            assert!(dest.join(".gitignore").is_file());
+        }
 
         let not_archive = dir.join("movie.gz");
         std::fs::write(&not_archive, b"this is not compressed").unwrap();

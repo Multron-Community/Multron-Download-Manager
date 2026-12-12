@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 
 pub const ALIAS: &str = "multron-download-manager.exe";
+#[cfg(windows)]
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(windows)]
 const RUN_VALUE: &str = "Multron Download Manager";
 
 #[cfg(windows)]
@@ -32,6 +34,7 @@ fn alias_in(local: Option<PathBuf>) -> Option<PathBuf> {
         .map(|p| p.join("Microsoft").join("WindowsApps").join(ALIAS))
 }
 
+#[cfg(any(windows, test))]
 pub fn run_command(alias: &std::path::Path) -> String {
     format!("\"{}\" --minimized", alias.display())
 }

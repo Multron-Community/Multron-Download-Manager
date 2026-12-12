@@ -322,7 +322,7 @@
             <span class="flex items-center gap-1 text-dim" title={t('The archive is extracted when all of its parts have finished.')}><Icon name="archive" size={11} />{t('Waiting for the other parts')}</span>
           {:else if item.extractState === 'done'}
             {@const lines = (item.extractDetail ?? '').split('\n')}
-            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={lines.slice(1).join('\n')} onclick={(e) => { e.stopPropagation(); if (lines[1]) api.openPath(lines[1]).catch(() => {}); }} ondblclick={(e) => e.stopPropagation()}><Icon name="archive" size={11} />{t('Extracted · {count} files', { count: Number(lines[0]) || 0 })}</button>
+            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={lines.slice(1).join('\n')} onclick={(e) => { e.stopPropagation(); if (lines[1]) api.openPath(lines[1]).catch(() => {}); }} ondblclick={(e) => e.stopPropagation()}><Icon name="archive" size={11} />{Number(lines[0]) === 1 ? t('Extracted · 1 file') : t('Extracted · {count} files', { count: Number(lines[0]) || 0 })}</button>
           {:else if item.extractState === 'choose'}
             <button type="button" class="flex items-center gap-1 text-warn hover:underline cursor-pointer" title={t('Several archive passwords are saved. Choose which one to use.')} onclick={(e) => { e.stopPropagation(); app.passwordFor = item; }} ondblclick={(e) => e.stopPropagation()}><Icon name="lock" size={11} />{t('Choose a password')}</button>
           {:else if item.extractState === 'password' || item.extractState === 'failed'}
@@ -448,7 +448,7 @@
       </div>
       <div class="flex items-center gap-2 text-[11px] text-dim min-w-0">
         {#if item.extractTotal}<span class="mono whitespace-nowrap">{bytes(item.extractDone ?? 0)} / {bytes(item.extractTotal)}</span>{/if}
-        {#if item.extractFilesTotal}<span class="whitespace-nowrap">· {t('{done} / {total} files', { done: item.extractFiles ?? 0, total: item.extractFilesTotal })}</span>{:else if item.extractFiles}<span class="whitespace-nowrap">· {t('{count} files', { count: item.extractFiles })}</span>{/if}
+        {#if item.extractFilesTotal}<span class="whitespace-nowrap">· {t('{done} / {total} files', { done: item.extractFiles ?? 0, total: item.extractFilesTotal })}</span>{:else if item.extractFiles}<span class="whitespace-nowrap">· {item.extractFiles === 1 ? t('1 file') : t('{count} files', { count: item.extractFiles })}</span>{/if}
         {#if item.extractSpeed}<span class="whitespace-nowrap">· {speed(item.extractSpeed)}</span>{/if}
         {#if item.extractEta}<span class="whitespace-nowrap">· {t('{time} left', { time: duration(item.extractEta) })}</span>{/if}
         {#if (item.extractCount ?? 0) > 1}<span class="whitespace-nowrap">· {t('Archive {index} of {count}', { index: item.extractIndex ?? 1, count: item.extractCount ?? 1 })}</span>{/if}

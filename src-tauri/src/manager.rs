@@ -2713,7 +2713,13 @@ impl Manager {
                 let _ = app.emit(EVT_TOOLS, p);
             })
             .await
-            .context("could not install yt-dlp")?;
+            .with_context(|| {
+                if media::SYSTEM_TOOLS {
+                    "yt-dlp is needed for this download"
+                } else {
+                    "could not install yt-dlp"
+                }
+            })?;
 
         let cached_title = (settings.media_reuse_info && rec.name == rec.url && !media.playlist)
             .then(|| self.tools.cached_info(&rec.url))
@@ -4495,6 +4501,9 @@ impl Manager {
     }
 
     async fn auto_update_ytdlp(self: Arc<Self>) {
+        if crate::media::SYSTEM_TOOLS {
+            return;
+        }
         let installed = self.tools.ytdlp_installed_version().await;
         let latest = match self.tools.latest_ytdlp_version().await {
             Ok(v) => v,

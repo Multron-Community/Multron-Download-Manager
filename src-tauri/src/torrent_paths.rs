@@ -160,7 +160,14 @@ impl DiskFile {
     fn with_writer<R>(&self, f: impl FnOnce(&File) -> std::io::Result<R>) -> std::io::Result<R> {
         self.write.with(
             || {
-                let file = OpenOptions::new().write(true).open(&self.path)?;
+                if let Some(dir) = self.path.parent() {
+                    std::fs::create_dir_all(dir)?;
+                }
+                let file = OpenOptions::new()
+                    .create(true)
+                    .truncate(false)
+                    .write(true)
+                    .open(&self.path)?;
                 if !self.sparse.swap(true, Ordering::Relaxed) {
                     mark_sparse(&file);
                 }
@@ -189,16 +196,8 @@ impl Disk {
                 files.push(None);
                 continue;
             }
-            let path = root.join(name);
-            std::fs::create_dir_all(path.parent().context("bug: no parent")?)?;
-            OpenOptions::new()
-                .create(true)
-                .truncate(false)
-                .write(true)
-                .open(&path)
-                .with_context(|| format!("error opening {path:?}"))?;
             files.push(Some(DiskFile {
-                path,
+                path: root.join(name),
                 read: Handle::default(),
                 write: Handle::default(),
                 sparse: AtomicBool::new(false),
@@ -512,7 +511,10 @@ impl TorrentStorage for WindowsNamesStorage {
             Backend::Disk(disk) => {
                 let file = disk.file(file_id)?;
                 file.close();
-                Ok(std::fs::remove_file(&file.path)?)
+                match std::fs::remove_file(&file.path) {
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                    other => Ok(other?),
+                }
             }
         }
     }
@@ -869,6 +871,82 @@ mod tests {
             .unwrap();
         assert!(!pack.join("Season_ 1").exists());
         assert!(!pack.join("readme.txt").exists());
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn files_left_out_of_a_torrent_are_not_created() {
+        use librqbit::{AddTorrent, AddTorrentOptions, Session, SessionOptions, TorrentStatsState};
+
+        let root = std::env::temp_dir().join(format!("mdm-skip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let source = root.join("source").join("Pack");
+        std::fs::create_dir_all(source.join("Extras")).unwrap();
+        std::fs::write(source.join("Extras").join("sample.bin"), vec![1u8; 30_000]).unwrap();
+        std::fs::write(source.join("movie.bin"), vec![2u8; 40_000]).unwrap();
+        let created = crate::torrent::create_torrent_file(&source, vec![], Some(16))
+            .await
+            .unwrap();
+        let bytes = created.bytes.to_vec();
+        let info = librqbit::torrent_from_bytes(&bytes).unwrap();
+        let movie = info
+            .info
+            .data
+            .files
+            .as_ref()
+            .unwrap()
+            .iter()
+            .position(|f| f.length == 40_000)
+            .unwrap();
+
+        let target = root.join("Pack");
+        remember_torrent_folder(&bytes, &target);
+        let session = Session::new_with_opts(
+            root.clone(),
+            SessionOptions {
+                dht: None,
+                disable_trackers: true,
+                disable_local_service_discovery: true,
+                listen: None,
+                persistence: None,
+                default_storage_factory: Some(WindowsNamesFactory.clone_box()),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+        let handle = session
+            .add_torrent(
+                AddTorrent::from_bytes(bytes),
+                Some(AddTorrentOptions {
+                    paused: true,
+                    overwrite: true,
+                    only_files: Some(vec![movie]),
+                    output_folder: Some(target.to_string_lossy().into_owned()),
+                    ..Default::default()
+                }),
+            )
+            .await
+            .unwrap()
+            .into_handle()
+            .unwrap();
+        let mut stats = handle.stats();
+        for _ in 0..200 {
+            if !matches!(stats.state, TorrentStatsState::Initializing { .. }) {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            stats = handle.stats();
+        }
+        assert_eq!(stats.error, None);
+        assert!(target.join("movie.bin").is_file());
+        assert!(!target.join("Extras").exists());
+
+        session
+            .delete(handle.info_hash().into(), true)
+            .await
+            .unwrap();
+        assert!(!target.join("movie.bin").exists());
         std::fs::remove_dir_all(&root).ok();
     }
 

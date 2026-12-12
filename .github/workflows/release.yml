@@ -554,9 +554,55 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  source:
+    name: Source tarball (offline build for Linux distributions)
+    needs: create-release
+    if: needs.create-release.outputs.skip != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev build-essential
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+
+      - name: Install npm packages
+        run: npm ci && npm ci --prefix frontend
+
+      - name: Build the tarball
+        run: node scripts/source-tarball.mjs
+
+      - name: Check that it builds offline, with and without RAR support
+        run: |
+          mkdir -p /tmp/src
+          tar -xJf dist/*-source.tar.xz -C /tmp/src
+          cd /tmp/src/*/src-tauri
+          cargo check --offline --locked --features distro,tauri/custom-protocol
+          cargo check --offline --locked --no-default-features --features distro,tauri/custom-protocol
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-source
+          path: dist/*-source.tar.xz
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Sign, attest & publish
-    needs: [create-release, build-unix, build-distro, build-windows, extension]
+    needs: [create-release, build-unix, build-distro, build-windows, extension, source]
     if: needs.create-release.outputs.skip != 'true'
     runs-on: ubuntu-latest
     environment: release-signing
@@ -596,7 +642,7 @@ jobs:
               format: 'der',
               type: 'spki',
             });
-            const types = { '.exe': 'application/vnd.microsoft.portable-executable', '.dmg': 'application/x-apple-diskimage', '.deb': 'application/vnd.debian.binary-package', '.rpm': 'application/x-rpm', '.zip': 'application/zip', '.xpi': 'application/x-xpinstall', '.AppImage': 'application/octet-stream' };
+            const types = { '.exe': 'application/vnd.microsoft.portable-executable', '.dmg': 'application/x-apple-diskimage', '.deb': 'application/vnd.debian.binary-package', '.rpm': 'application/x-rpm', '.zip': 'application/zip', '.xpi': 'application/x-xpinstall', '.AppImage': 'application/octet-stream', '.xz': 'application/x-xz' };
             fs.mkdirSync('release', { recursive: true });
             const files = {};
             const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
@@ -644,6 +690,7 @@ jobs:
             if (vtApiKey) {
               core.info('VirusTotal API anahtarı bulundu. Dosyalar taranmak üzere yükleniyor...');
               for (const [name, hash] of Object.entries(files)) {
+                if (name.endsWith('-source.tar.xz')) continue;
                 const filePath = path.join('release', name);
                 const stats = fs.statSync(filePath);
                 try {
@@ -689,6 +736,7 @@ jobs:
 
             let vtSection = '\n\n### VirusTotal Scans\n\n| File | VirusTotal Link |\n| --- | --- |\n';
             for (const [name, hash] of Object.entries(files)) {
+              if (name.endsWith('-source.tar.xz')) continue;
               vtSection += `| \`${name}\` | [View Report](https://www.virustotal.com/gui/file/${hash}) |\n`;
             }
             const currentRelease = await github.rest.repos.getRelease({ owner, repo, release_id });
