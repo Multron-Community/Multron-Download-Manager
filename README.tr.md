@@ -109,9 +109,8 @@ En kolay yol bir mağaza veya paket yöneticisidir: Multron Download Manager'ı 
 | <img src="https://cdn.simpleicons.org/chocolatey/80B5E3" width="20" alt=""> | **Windows — [Chocolatey](https://community.chocolatey.org/packages/multron-download-manager)** | `choco install multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/homebrew/FBB040" width="20" alt=""> | **macOS — [Homebrew](https://github.com/Multron-Community/homebrew-tap)** | `brew tap multron-community/tap`<br>`brew trust multron-community/tap`<br>`brew install --cask multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/snapcraft/82BEA0" width="20" alt=""> | **Linux — [Snap Store](https://snapcraft.io/multron-download-manager)** | `sudo snap install multron-download-manager` |
-| <img src="https://cdn.simpleicons.org/flathub/4A86CF" width="20" alt=""> | **Linux — Flathub** *(yakında)* | `flatpak install flathub io.github.Multron_Community.MultronDownloadManager` |
 
-Microsoft Store, Snap ve Flatpak sürümlerinde güncellemeler uygulamanın kendisinden değil, Microsoft Store, Snap Store ve Flathub'dan gelir.
+Microsoft Store ve Snap sürümlerinde güncellemeler uygulamanın kendisinden değil, Microsoft Store ve Snap Store'dan gelir.
 
 ### Doğrudan indirme
 

@@ -109,9 +109,8 @@ A store or package manager is the easiest way: it installs Multron Download Mana
 | <img src="https://cdn.simpleicons.org/chocolatey/80B5E3" width="20" alt=""> | **Windows — [Chocolatey](https://community.chocolatey.org/packages/multron-download-manager)** | `choco install multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/homebrew/FBB040" width="20" alt=""> | **macOS — [Homebrew](https://github.com/Multron-Community/homebrew-tap)** | `brew tap multron-community/tap`<br>`brew trust multron-community/tap`<br>`brew install --cask multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/snapcraft/82BEA0" width="20" alt=""> | **Linux — [Snap Store](https://snapcraft.io/multron-download-manager)** | `sudo snap install multron-download-manager` |
-| <img src="https://cdn.simpleicons.org/flathub/4A86CF" width="20" alt=""> | **Linux — Flathub** *(coming soon)* | `flatpak install flathub io.github.Multron_Community.MultronDownloadManager` |
 
-In the Microsoft Store, Snap and Flatpak versions, updates come from the Microsoft Store, Snap Store and Flathub instead of the app itself.
+In the Microsoft Store and Snap versions, updates come from the Microsoft Store and Snap Store instead of the app itself.
 
 ### Direct downloads
 
