@@ -348,10 +348,10 @@ jobs:
               apt-get install -y --no-install-recommends bash ca-certificates curl git build-essential pkg-config file patchelf lld libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev
               ;;
             fedora)
-              dnf install -y bash gcc gcc-c++ make git curl file tar gzip xz which pkg-config lld 'pkgconfig(webkit2gtk-4.1)' 'pkgconfig(openssl)' 'pkgconfig(librsvg-2.0)' 'pkgconfig(ayatana-appindicator3-0.1)'
+              dnf install -y bash gcc gcc-c++ make git curl file tar gzip xz which pkg-config lld 'pkgconfig(webkit2gtk-4.1)' openssl-devel 'pkgconfig(librsvg-2.0)' 'pkgconfig(ayatana-appindicator3-0.1)'
               ;;
             opensuse)
-              zypper --non-interactive install bash gcc gcc-c++ make git curl file tar gzip xz which pkg-config 'pkgconfig(webkit2gtk-4.1)' 'pkgconfig(openssl)' 'pkgconfig(librsvg-2.0)' 'pkgconfig(ayatana-appindicator3-0.1)'
+              zypper --non-interactive install bash gcc gcc-c++ make git curl file tar gzip xz which pkg-config 'pkgconfig(webkit2gtk-4.1)' libopenssl-3-devel 'pkgconfig(librsvg-2.0)' 'pkgconfig(ayatana-appindicator3-0.1)'
               ;;
           esac
 
@@ -427,6 +427,57 @@ jobs:
           path: dist/*.${{ matrix.bundle }}
           if-no-files-found: error
           retention-days: 7
+
+  test-linux-packages:
+    name: Install test ${{ matrix.name }}
+    needs: [create-release, build-unix, build-distro]
+    if: needs.create-release.outputs.skip != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: openSUSE Leap 16
+            image: registry.opensuse.org/opensuse/leap:16.0
+            artifact: release-opensuse-x86_64
+            file: '*.rpm'
+          - name: openSUSE Tumbleweed
+            image: registry.opensuse.org/opensuse/tumbleweed:latest
+            artifact: release-opensuse-x86_64
+            file: '*.rpm'
+          - name: Fedora 43
+            image: fedora:43
+            artifact: release-fedora-x86_64
+            file: '*.rpm'
+          - name: Debian 12
+            image: debian:12
+            artifact: release-debian12-amd64
+            file: '*.deb'
+          - name: Ubuntu 22.04
+            image: ubuntu:22.04
+            artifact: release-linux-x86_64
+            file: '*.deb'
+          - name: Ubuntu 24.04
+            image: ubuntu:24.04
+            artifact: release-linux-x86_64
+            file: '*.deb'
+    runs-on: ubuntu-24.04
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: scripts/linux-package-check.sh
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ matrix.artifact }}
+          path: pkg
+
+      - name: Install the package and check its libraries
+        env:
+          PATTERN: ${{ matrix.file }}
+        run: sh scripts/linux-package-check.sh pkg "$PATTERN"
 
   build-windows:
     name: Build Windows (Inno Setup)
@@ -602,7 +653,7 @@ jobs:
 
   publish:
     name: Sign, attest & publish
-    needs: [create-release, build-unix, build-distro, build-windows, extension, source]
+    needs: [create-release, build-unix, build-distro, test-linux-packages, build-windows, extension, source]
     if: needs.create-release.outputs.skip != 'true'
     runs-on: ubuntu-latest
     environment: release-signing
