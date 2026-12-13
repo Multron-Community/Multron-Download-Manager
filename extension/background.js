@@ -479,7 +479,29 @@ function createMenus() {
   });
 }
 
+const STORE_ID = 'hgkcmkfmkomikbfpgihbmilcbmbejlme';
+const FOLDER_ID = 'ielbgieljlboakmkjbcclbbcdamibmed';
+const isStoreCopy = chrome.runtime.id === STORE_ID;
+
+function leaveForStoreCopy() {
+  chrome.management?.uninstallSelf?.({ showConfirmDialog: false })?.catch?.(() => {});
+}
+
+chrome.runtime.onMessageExternal?.addListener((msg, sender, reply) => {
+  if (msg?.type !== 'multron-store-copy') return;
+  if (isStoreCopy && sender.id === FOLDER_ID) reply({ ok: true });
+  else if (!isStoreCopy && chrome.runtime.id === FOLDER_ID && sender.id === STORE_ID) leaveForStoreCopy();
+});
+
+async function checkStoreCopy() {
+  const other = isStoreCopy ? FOLDER_ID : chrome.runtime.id === FOLDER_ID ? STORE_ID : null;
+  if (!other) return;
+  const answer = await chrome.runtime.sendMessage(other, { type: 'multron-store-copy' }).catch(() => null);
+  if (!isStoreCopy && answer?.ok) leaveForStoreCopy();
+}
+
 chrome.runtime.onInstalled.addListener(async (details) => {
+  checkStoreCopy();
   createMenus();
   if (details.reason === 'install') {
     await chrome.storage.local.set({ autoPairPending: true });
@@ -489,6 +511,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   ping(true);
 });
 chrome.runtime.onStartup?.addListener(() => {
+  checkStoreCopy();
   createMenus();
   ping(true);
 });
