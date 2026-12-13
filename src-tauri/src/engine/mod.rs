@@ -574,7 +574,14 @@ pub async fn run(job: Arc<Job>) -> Result<bool> {
         tokio::task::spawn_blocking(move || ensure_space(&part, total)).await??;
     }
     let result = match (job.resumable, job.progress.total()) {
-        (true, Some(total)) => run_segmented(job.clone(), total).await,
+        (true, Some(total)) => match run_segmented(job.clone(), total).await {
+            Err(e) if e.is::<RangeIgnored>() && job.window.is_none() => {
+                tracing::warn!("{e:#}; downloading with one connection instead");
+                job.progress.segs.lock().clear();
+                run_single(job.clone()).await
+            }
+            other => other,
+        },
         _ => run_single(job.clone()).await,
     };
     job.progress.connections.store(0, Ordering::Relaxed);
@@ -837,7 +844,7 @@ async fn run_segmented(job: Arc<Job>, total: u64) -> Result<bool> {
             Some(res) = set.join_next() => {
                 match res {
                     Ok(Ok(())) => {}
-                    Ok(Err(e)) if e.is::<DiskError>() => {
+                    Ok(Err(e)) if e.is::<DiskError>() || e.is::<RangeIgnored>() => {
                         workers_cancel.cancel();
                         while set.join_next().await.is_some() {}
                         return Err(e);
@@ -920,6 +927,7 @@ async fn worker(job: Arc<Job>, file: Arc<File>, cancel: CancellationToken) -> Re
                 return Ok(());
             }
             Err(e) if e.is::<DiskError>() => return Err(e),
+            Err(e) if e.is::<RangeIgnored>() && job.window.is_none() => return Err(e),
             Err(e) => {
                 if moved >= MIN_SPLIT {
                     errors = 0;
@@ -1014,10 +1022,14 @@ async fn fetch_segment(
     let status = resp.status();
     if status != StatusCode::PARTIAL_CONTENT {
         if status.is_success() {
-            if job.if_range.is_some() {
+            if job
+                .if_range
+                .as_deref()
+                .is_some_and(|v| validator(resp.headers()).as_deref() != Some(v))
+            {
                 bail!("the file changed on the server; restart the download");
             }
-            bail!("server ignored the range request (HTTP {status})");
+            return Err(RangeIgnored(status).into());
         }
         if let Some(wait) = host_wait(status, resp.headers()) {
             return Err(Refused(format!("HTTP {status}; the site asks to wait {wait} s")).into());
@@ -1135,6 +1147,17 @@ pub const MAX_HOST_WAIT: u64 = 900;
 
 #[derive(Debug)]
 struct Refused(String);
+
+#[derive(Debug)]
+struct RangeIgnored(StatusCode);
+
+impl std::fmt::Display for RangeIgnored {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "server ignored the range request (HTTP {})", self.0)
+    }
+}
+
+impl std::error::Error for RangeIgnored {}
 
 #[derive(Debug)]
 pub struct DiskError(pub std::io::Error);
@@ -1779,6 +1802,37 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_server_that_ignores_ranges_after_the_probe_is_downloaded_in_one_go() {
+        let data: Vec<u8> = (0..3 * 1024 * 1024u32).map(|i| (i % 241) as u8).collect();
+        let expected = {
+            use sha2::Digest;
+            hex::encode(sha2::Sha256::digest(&data))
+        };
+        let total = data.len() as u64;
+        let url = paced_server(Arc::new(data), |_| Pace::IgnoreRange).await;
+        let dir = std::env::temp_dir().join(format!("mdm-norange-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let part = dir.join("file.bin.part");
+        let mut job = local_job(&url, part.clone(), total, None);
+        {
+            let j = Arc::get_mut(&mut job).unwrap();
+            j.retries = 6;
+            j.if_range = Some("\"v1\"".into());
+        }
+        job.progress.set_target(8);
+        let started = Instant::now();
+        let done = tokio::time::timeout(Duration::from_secs(20), run(job)).await;
+        assert!(done.expect("the download hung").unwrap());
+        assert_eq!(sha256(&part), expected);
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "{:?}",
+            started.elapsed()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     async fn choking_server(data: Arc<Vec<u8>>, limit: usize) -> String {
         use axum::http::{HeaderMap as H, StatusCode as S};
         use axum::response::IntoResponse;
@@ -1903,6 +1957,7 @@ pub(crate) mod tests {
         StallAfter(u64),
         DropAfter(u64),
         Refuse,
+        IgnoreRange,
     }
 
     async fn paced_server(data: Arc<Vec<u8>>, pace: fn(usize) -> Pace) -> String {
@@ -1933,6 +1988,17 @@ pub(crate) mod tests {
                     if matches!(pace, Pace::Refuse) {
                         return (S::SERVICE_UNAVAILABLE, [("retry-after", "1")]).into_response();
                     }
+                    if matches!(pace, Pace::IgnoreRange) {
+                        return (
+                            S::OK,
+                            [
+                                ("etag", "\"v1\"".to_string()),
+                                ("content-length", total.to_string()),
+                            ],
+                            data.to_vec(),
+                        )
+                            .into_response();
+                    }
                     const STEP: u64 = 16 * 1024;
                     let body = futures_util::stream::unfold(a, move |at| {
                         let data = data.clone();
@@ -1955,7 +2021,10 @@ pub(crate) mod tests {
                                 Pace::DropAfter(n) if at >= a + n => {
                                     return Some((Err(std::io::Error::other("dropped")), b + 1));
                                 }
-                                Pace::StallAfter(_) | Pace::DropAfter(_) | Pace::Refuse => {}
+                                Pace::StallAfter(_)
+                                | Pace::DropAfter(_)
+                                | Pace::Refuse
+                                | Pace::IgnoreRange => {}
                             }
                             let chunk =
                                 bytes::Bytes::copy_from_slice(&data[at as usize..next as usize]);
