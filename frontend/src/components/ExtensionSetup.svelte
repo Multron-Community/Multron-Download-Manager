@@ -18,7 +18,6 @@
   type AllResult = { id: string; name: string; firefox: boolean; folder: string | null; error: string | null };
   let allResults = $state<AllResult[] | null>(null);
   let allBusy = $state(false);
-  let copiedFolder = $state<string | null>(null);
 
   let browser = $derived(browsers?.find((b) => b.id === picked) ?? null);
   let firefox = $derived(browser?.engine === 'firefox');
@@ -98,22 +97,12 @@
     allResults = browsers.map((b) => ({ id: b.id, name: b.name, firefox: b.engine === 'firefox', folder: null, error: null }));
     for (const r of allResults) {
       try {
-        r.folder = await api.setupExtension(r.id, r.firefox);
+        r.folder = await api.setupExtension(r.id, true);
       } catch (e) {
         r.error = errorText(e);
       }
     }
     allBusy = false;
-  }
-
-  async function copyFolder(path: string) {
-    try {
-      await navigator.clipboard.writeText(path);
-      copiedFolder = path;
-      setTimeout(() => (copiedFolder = null), 1500);
-    } catch {
-      copiedFolder = null;
-    }
   }
 
   async function showFolder() {
@@ -132,6 +121,15 @@
     }
   }
 </script>
+
+{#snippet chromeStoreSteps(b: Browser)}
+  {#if b.id.startsWith('edge')}
+    <li>{t('Edge asks whether to allow extensions from other stores. Click “Allow extensions from other stores”, then “Allow”.')}</li>
+  {:else if b.id.startsWith('opera')}
+    <li>{t('Opera first offers “Install Chrome Extensions”. Add it, then come back to the Chrome Web Store page.')}</li>
+  {/if}
+  <li>{t('Click “Add to Chrome” (your browser may show its own name here), then “Add extension”.')}</li>
+{/snippet}
 
 {#snippet flatpakNote(b: Browser)}
   {#if b.flatpak && !b.flatpakAutostart && b.flatpakGrant}
@@ -188,11 +186,10 @@
               {:else if r.folder && r.firefox}
                 <p class="text-[11.5px] text-muted">{t('Click “Add to Firefox”, then “Add”.')}</p>
               {:else if r.folder}
-                <p class="text-[11.5px] text-muted">{t('Turn on “Developer mode”, click “Load unpacked” and paste this folder:')}</p>
-                <div class="flex items-center gap-2">
-                  <input class="field mono flex-1 !text-[11px]" readonly value={r.folder} onfocus={(e) => e.currentTarget.select()} />
-                  <button class="btn" onclick={() => copyFolder(r.folder ?? '')}><Icon name={copiedFolder === r.folder ? 'check' : 'copy'} size={13} />{copiedFolder === r.folder ? t('Copied') : t('Copy')}</button>
-                </div>
+                {@const b = browsers?.find((x) => x.id === r.id)}
+                {#if b}
+                  <ol class="text-[11.5px] text-muted list-decimal ps-5 space-y-0.5">{@render chromeStoreSteps(b)}</ol>
+                {/if}
               {/if}
             </div>
           {/each}
@@ -266,14 +263,22 @@
             </section>
           {:else}
             <section class="space-y-2">
-              <h3 class="text-[11px] font-semibold text-dim uppercase tracking-wider">2 · {t('Open the extensions page')}</h3>
-              <button class="btn btn-accent w-full justify-center" disabled={busy} onclick={() => start()}>
-                <Icon name="bolt" size={13} />
-                {busy ? t('Preparing…') : folder ? t('Open {name} again', { name: browser.name }) : t('Prepare and open {name}', { name: browser.name })}
+              <h3 class="text-[11px] font-semibold text-dim uppercase tracking-wider">2 · {t('Install from the Chrome Web Store')}</h3>
+              <button class="btn btn-accent w-full justify-center" disabled={busy} onclick={() => start(true)}>
+                <Icon name="puzzle" size={13} />
+                {busy ? t('Preparing…') : t('Open the Chrome Web Store in {name}', { name: browser.name })}
               </button>
               <p class="text-[11px] text-dim">
-                {t('Opens {page} and copies the extension folder’s path for you. The folder comes with Multron Download Manager and is updated with it.', { page: browser.extensionsPage })}
+                {t('The extension from the Chrome Web Store stays installed and updates by itself.')}
               </p>
+              <button type="button" class="text-[11.5px] text-muted hover:text-white underline underline-offset-2 cursor-pointer" disabled={busy} onclick={() => start(false)}>
+                {t('Or load it from the extension folder (developer mode)')}
+              </button>
+              {#if mode === 'folder'}
+                <p class="text-[11px] text-dim">
+                  {t('Opens {page} and copies the extension folder’s path for you. The folder comes with Multron Download Manager and is updated with it.', { page: browser.extensionsPage })}
+                </p>
+              {/if}
             </section>
           {/if}
 
@@ -283,8 +288,10 @@
               <ol class="text-[12.5px] list-decimal ps-5 space-y-1.5 leading-relaxed">
                 {#if mode === 'xpi'}
                   <li>{t('Firefox asks whether to add Multron Download Manager. Click “Add”.')}</li>
-                {:else}
+                {:else if firefox}
                   <li>{t('Click “Add to Firefox”, then “Add”.')}</li>
+                {:else}
+                  {@render chromeStoreSteps(browser)}
                 {/if}
                 <li>{t('Press “Allow” when Multron Download Manager asks. The extension connects by itself.')}</li>
               </ol>

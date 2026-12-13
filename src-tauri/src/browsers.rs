@@ -33,6 +33,13 @@ const FIREFOX_PAGE: &str = "about:debugging#/runtime/this-firefox";
 
 pub const FIREFOX_STORE: &str =
     "https://addons.mozilla.org/firefox/addon/multron-download-manager/";
+pub fn chrome_store() -> String {
+    format!(
+        "https://chromewebstore.google.com/detail/{}",
+        crate::nativehost::CHROME_STORE_ID
+    )
+}
+
 const AMO_API: &str = "https://addons.mozilla.org/api/v5/addons/addon/multron-download-manager";
 const XPI_NAME: &str = "multron-download-manager-firefox.xpi";
 
@@ -830,12 +837,11 @@ pub fn open_page(browser: &Browser) -> Result<()> {
 }
 
 pub fn open_store(browser: &Browser) -> Result<()> {
-    anyhow::ensure!(
-        browser.engine == "firefox",
-        "{} has no add-on store listing",
-        browser.name
-    );
-    open_in(browser, FIREFOX_STORE)
+    match browser.engine.as_str() {
+        "firefox" => open_in(browser, FIREFOX_STORE),
+        "chromium" => open_in(browser, &chrome_store()),
+        _ => anyhow::bail!("{} has no add-on store listing", browser.name),
+    }
 }
 
 fn open_in(browser: &Browser, target: &str) -> Result<()> {
@@ -1003,6 +1009,20 @@ fn copy_dir(src: &Path, dest: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_chrome_store_link_points_at_the_published_extension() {
+        assert_eq!(
+            chrome_store(),
+            "https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme"
+        );
+        let other = Browser {
+            engine: "webkit".into(),
+            name: "Other".into(),
+            ..Default::default()
+        };
+        assert!(open_store(&other).is_err());
+    }
 
     #[test]
     fn drops_the_verbatim_prefix_from_local_paths() {
