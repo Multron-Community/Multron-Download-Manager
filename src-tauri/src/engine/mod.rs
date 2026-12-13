@@ -27,6 +27,9 @@ const MIN_STEAL: u64 = 64 * 1024;
 const RATE_AFTER: f64 = 1.0;
 const MIN_GAIN_SECS: f64 = 0.5;
 const STALL_AFTER: Duration = Duration::from_secs(3);
+const ALL_QUIET: Duration = Duration::from_secs(8);
+const RECONNECT_QUIET: Duration = Duration::from_secs(10);
+const QUIET_FLOOR: u32 = crate::settings::DEFAULT_THREADS;
 const MIN_INITIAL_SEGMENT: u64 = 1024 * 1024;
 const FLUSH_AT: usize = 1024 * 1024;
 const SLOW_AFTER: f64 = 6.0;
@@ -204,6 +207,20 @@ impl Progress {
     pub fn allow_growth(&self, up_to: u32) {
         self.ceiling
             .store(up_to.min(crate::settings::MAX_THREADS), Ordering::Relaxed);
+    }
+
+    fn ease_off(&self, running: u32) -> Option<u32> {
+        let target = self.target.load(Ordering::Relaxed);
+        let floor = QUIET_FLOOR.min(target);
+        let next = (running.min(target) / 2).max(floor);
+        if next >= target {
+            return None;
+        }
+        self.ceiling.store(0, Ordering::Relaxed);
+        self.target
+            .compare_exchange(target, next, Ordering::Relaxed, Ordering::Relaxed)
+            .ok()
+            .map(|_| next)
     }
 
     fn give_way(&self) -> bool {
@@ -761,8 +778,25 @@ async fn run_segmented(job: Arc<Job>, total: u64) -> Result<bool> {
     let mut last_error: Option<anyhow::Error> = None;
     let mut tick = tokio::time::interval(Duration::from_millis(200));
     let mut grower = Grower::new(job.progress.received.load(Ordering::Relaxed));
+    let mut moved_at = (
+        Instant::now(),
+        job.progress.received.load(Ordering::Relaxed),
+    );
 
     loop {
+        let received = job.progress.received.load(Ordering::Relaxed);
+        if received != moved_at.1 {
+            moved_at = (Instant::now(), received);
+        } else if moved_at.0.elapsed() >= ALL_QUIET {
+            moved_at.0 = Instant::now();
+            if let Some(next) = job.progress.ease_off(set.len() as u32) {
+                tracing::warn!(
+                    "no data from any of {} connections for {} s; going on with {next}",
+                    set.len(),
+                    ALL_QUIET.as_secs()
+                );
+            }
+        }
         let target = job.progress.target.load(Ordering::Relaxed).max(1);
         let fail_limit = (target * 2).max(4);
         let mut spawned = 0;
@@ -958,9 +992,24 @@ async fn fetch_segment(
         request = request.header(IF_RANGE, v.as_str());
     }
     let request = request.send();
-    let resp = tokio::select! {
-        _ = cancel.cancelled() => return Ok(SegEnd::Cancelled),
-        r = request => r?,
+    tokio::pin!(request);
+    let asked_at = Instant::now();
+    let others_then = job.progress.received.load(Ordering::Relaxed);
+    let resp = loop {
+        tokio::select! {
+            _ = cancel.cancelled() => return Ok(SegEnd::Cancelled),
+            r = &mut request => break r?,
+            _ = tokio::time::sleep(STALL_AFTER) => {
+                if job.progress.should_retire() {
+                    return Ok(SegEnd::Retired);
+                }
+                if asked_at.elapsed() >= RECONNECT_QUIET
+                    && job.progress.received.load(Ordering::Relaxed) == others_then
+                {
+                    bail!("the server did not answer; reconnecting");
+                }
+            }
+        }
     };
     let status = resp.status();
     if status != StatusCode::PARTIAL_CONTENT {
@@ -1003,6 +1052,7 @@ async fn fetch_segment(
     let mut slow_check = Instant::now();
     let result: Result<SegEnd> = async {
         let mut quiet_since = Instant::now();
+        let mut last_data = Instant::now();
         let mut others = job.progress.received.load(Ordering::Relaxed);
         loop {
             let item = tokio::select! {
@@ -1013,6 +1063,12 @@ async fn fetch_segment(
                     let now = job.progress.received.load(Ordering::Relaxed);
                     if now > others {
                         bail!("connection stalled while the others kept downloading");
+                    }
+                    if job.progress.should_retire() {
+                        return Ok(SegEnd::Retired);
+                    }
+                    if last_data.elapsed() >= RECONNECT_QUIET {
+                        bail!("the server stopped sending; reconnecting");
                     }
                     quiet_since = Instant::now();
                     continue;
@@ -1049,6 +1105,7 @@ async fn fetch_segment(
                 .fetch_add(take as u64, Ordering::Relaxed)
                 + take as u64;
             quiet_since = Instant::now();
+            last_data = quiet_since;
             if writer.buf.len() >= FLUSH_AT || reached_end {
                 writer.flush().map_err(DiskError)?;
             }
@@ -1612,6 +1669,24 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_silent_download_halves_its_connections_down_to_the_default() {
+        let p = Progress::new(Some(1 << 30), &[], 100);
+        p.allow_growth(100);
+        assert_eq!(p.ease_off(100), Some(50));
+        assert_eq!(p.ceiling.load(Ordering::Relaxed), 0, "growth stops");
+        assert_eq!(p.ease_off(50), Some(25));
+        assert_eq!(p.ease_off(25), Some(12));
+        assert_eq!(p.ease_off(12), Some(QUIET_FLOOR));
+        assert_eq!(p.ease_off(QUIET_FLOOR), None);
+        let few = Progress::new(Some(1 << 30), &[], 4);
+        assert_eq!(
+            few.ease_off(4),
+            None,
+            "a download with few connections keeps them"
+        );
+    }
+
+    #[test]
     fn grows_in_big_steps_first_and_asks_for_a_fair_gain() {
         assert_eq!(grow_step(1), 2);
         assert_eq!(grow_step(8), 8);
@@ -1698,6 +1773,124 @@ pub(crate) mod tests {
         assert!((1..=2).contains(&target), "{target}");
         assert!(
             started.elapsed() < Duration::from_secs(12),
+            "{:?}",
+            started.elapsed()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    async fn choking_server(data: Arc<Vec<u8>>, limit: usize) -> String {
+        use axum::http::{HeaderMap as H, StatusCode as S};
+        use axum::response::IntoResponse;
+        use std::sync::atomic::AtomicUsize;
+        struct Open(Arc<AtomicUsize>);
+        impl Drop for Open {
+            fn drop(&mut self) {
+                self.0.fetch_sub(1, Ordering::SeqCst);
+            }
+        }
+        let open = Arc::new(AtomicUsize::new(0));
+        let clock = Instant::now();
+        let choked_until = Arc::new(AtomicU64::new(0));
+        let app = axum::Router::new().route(
+            "/file.bin",
+            axum::routing::get(move |headers: H| {
+                let data = data.clone();
+                let open = open.clone();
+                let choked_until = choked_until.clone();
+                async move {
+                    let total = data.len() as u64;
+                    let (a, b) = headers
+                        .get("range")
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.strip_prefix("bytes="))
+                        .and_then(|v| v.split_once('-'))
+                        .and_then(|(a, b)| {
+                            Some((
+                                a.parse::<u64>().ok()?,
+                                b.parse::<u64>().unwrap_or(total - 1).min(total - 1),
+                            ))
+                        })
+                        .unwrap_or((0, total - 1));
+                    open.fetch_add(1, Ordering::SeqCst);
+                    let guard = Arc::new(Open(open.clone()));
+                    loop {
+                        let now = clock.elapsed().as_millis() as u64;
+                        if open.load(Ordering::SeqCst) > limit {
+                            choked_until.fetch_max(now + 4000, Ordering::SeqCst);
+                        } else if now >= choked_until.load(Ordering::SeqCst) {
+                            break;
+                        }
+                        tokio::time::sleep(Duration::from_millis(50)).await;
+                    }
+                    const STEP: u64 = 16 * 1024;
+                    let body = futures_util::stream::unfold(a, move |at| {
+                        let data = data.clone();
+                        let open = open.clone();
+                        let choked_until = choked_until.clone();
+                        let _guard = guard.clone();
+                        async move {
+                            if at > b {
+                                return None;
+                            }
+                            loop {
+                                let now = clock.elapsed().as_millis() as u64;
+                                if open.load(Ordering::SeqCst) > limit {
+                                    choked_until.fetch_max(now + 4000, Ordering::SeqCst);
+                                } else if now >= choked_until.load(Ordering::SeqCst) {
+                                    break;
+                                }
+                                tokio::time::sleep(Duration::from_millis(50)).await;
+                            }
+                            tokio::time::sleep(Duration::from_millis(2)).await;
+                            let next = (at + STEP).min(b + 1);
+                            let chunk =
+                                bytes::Bytes::copy_from_slice(&data[at as usize..next as usize]);
+                            Some((Ok::<_, std::io::Error>(chunk), next))
+                        }
+                    });
+                    (
+                        S::PARTIAL_CONTENT,
+                        [
+                            ("content-range", format!("bytes {a}-{b}/{total}")),
+                            ("content-length", (b + 1 - a).to_string()),
+                        ],
+                        axum::body::Body::from_stream(body),
+                    )
+                        .into_response()
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        format!("http://{addr}/file.bin")
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_server_that_chokes_on_too_many_connections_gets_fewer() {
+        let data: Vec<u8> = (0..16 * 1024 * 1024u32).map(|i| (i % 251) as u8).collect();
+        let expected = {
+            use sha2::Digest;
+            hex::encode(sha2::Sha256::digest(&data))
+        };
+        let total = data.len() as u64;
+        let url = choking_server(Arc::new(data), 16).await;
+        let dir = std::env::temp_dir().join(format!("mdm-choke-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let part = dir.join("file.bin.part");
+        let mut job = local_job(&url, part.clone(), total, None);
+        Arc::get_mut(&mut job).unwrap().retries = 6;
+        let progress = job.progress.clone();
+        progress.set_target(40);
+        let started = Instant::now();
+        let done = tokio::time::timeout(Duration::from_secs(60), run(job)).await;
+        assert!(done.expect("the download hung").unwrap());
+        assert_eq!(sha256(&part), expected);
+        let target = progress.target.load(Ordering::Relaxed);
+        assert!((QUIET_FLOOR..=16).contains(&target), "{target}");
+        assert!(
+            started.elapsed() < Duration::from_secs(40),
             "{:?}",
             started.elapsed()
         );
