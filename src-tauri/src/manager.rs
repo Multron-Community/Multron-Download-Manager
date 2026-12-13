@@ -1087,9 +1087,17 @@ impl Manager {
         let client = self.http.read().clone();
         let check = async {
             match engine::probe_with_fallback(&client, &url, &mut headers).await {
-                Ok(p) if !is_html(p.content_type.as_deref()) => Ok(None),
+                Ok(p)
+                    if crate::model::is_torrent_file(
+                        p.content_type.as_deref(),
+                        p.filename.as_deref(),
+                    ) =>
+                {
+                    Ok((None, true))
+                }
+                Ok(p) if !is_html(p.content_type.as_deref()) => Ok((None, false)),
                 Ok(_) => match follow_download_page(&client, &url, &mut headers).await {
-                    Some((target, _)) => Ok(Some(target)),
+                    Some((target, _)) => Ok((Some(target), false)),
                     None => Err(()),
                 },
                 Err(e) => {
@@ -1099,7 +1107,12 @@ impl Manager {
             }
         };
         match tokio::time::timeout(Duration::from_secs(10), check).await {
-            Ok(Ok(Some(target))) => {
+            Ok(Ok((None, true))) => {
+                tracing::info!("browser link {url} is a .torrent file");
+                req.kind = Some("torrent".into());
+                LinkCheck::Keep
+            }
+            Ok(Ok((Some(target), _))) => {
                 tracing::info!("browser link {url} leads to {target}");
                 req.referrer = Some(url);
                 req.url = target;
@@ -1134,7 +1147,8 @@ impl Manager {
             service: resolver::service_name(&url).map(str::to_string),
             ..Default::default()
         };
-        if kind != Kind::Http {
+        let torrent_link = kind == Kind::Torrent && util::web_link(&url);
+        if kind != Kind::Http && !torrent_link {
             return info;
         }
         let rec = DownloadRecord {
@@ -1145,6 +1159,13 @@ impl Manager {
         let mut headers = self.request_headers(&rec);
         let client = self.http.read().clone();
         let result: Result<()> = async {
+            if torrent_link {
+                let probe = engine::probe_with_fallback(&client, &url, &mut headers).await?;
+                info.filename = probe.filename;
+                info.total = probe.total;
+                info.content_type = probe.content_type;
+                return Ok(());
+            }
             let resolved = resolver::resolve(&client, &url).await?;
             let probe = engine::probe_with_fallback(&client, &resolved.url, &mut headers).await?;
             if resolved.service.is_none() && is_html(probe.content_type.as_deref()) {
@@ -1170,6 +1191,14 @@ impl Manager {
             info.total = resolved.size.or(probe.total);
             info.resumable = probe.resumable;
             info.content_type = probe.content_type.clone();
+            if resolved.service.is_none()
+                && crate::model::is_torrent_file(
+                    info.content_type.as_deref(),
+                    info.filename.as_deref(),
+                )
+            {
+                info.kind = "torrent".into();
+            }
             Ok(())
         }
         .await;
@@ -3707,7 +3736,7 @@ impl Manager {
             picked.len()
         );
         let base = PathBuf::from(&rec.dir);
-        let mut added = 0usize;
+        let mut requests = Vec::new();
         for (_, f) in picked {
             let mut dir = base.clone();
             let parts: Vec<String> = f
@@ -3724,26 +3753,48 @@ impl Manager {
                     dir.push(folder);
                 }
             }
-            let req = AddRequest {
-                url: f.urls[0].clone(),
-                kind: Some("http".into()),
-                dir: Some(dir.to_string_lossy().into_owned()),
-                filename: Some(name.clone()),
-                total: Some(f.length),
-                mirrors: f.urls[1..].to_vec(),
-                tags: rec.tags.clone(),
-                allow_duplicate: true,
-                ..Default::default()
-            };
+            let placeholder = dir.join(name);
+            requests.push((
+                placeholder,
+                AddRequest {
+                    url: f.urls[0].clone(),
+                    kind: Some("http".into()),
+                    dir: Some(dir.to_string_lossy().into_owned()),
+                    filename: Some(name.clone()),
+                    total: Some(f.length),
+                    mirrors: f.urls[1..].to_vec(),
+                    tags: rec.tags.clone(),
+                    allow_duplicate: true,
+                    ..Default::default()
+                },
+            ));
+        }
+        if requests.is_empty() {
+            return Ok(());
+        }
+        self.remove(id, false).await?;
+        let placeholders: Vec<PathBuf> = requests.iter().map(|(p, _)| p.clone()).collect();
+        let _ = tokio::task::spawn_blocking(move || {
+            for p in placeholders {
+                if util::holds_no_data(&p) {
+                    let _ = std::fs::remove_file(&p);
+                }
+            }
+        })
+        .await;
+        let mut added = 0usize;
+        for (path, req) in requests {
             match self.add(req).await {
                 Ok(_) => added += 1,
-                Err(e) => tracing::warn!("web seed download of {name} failed to start: {e:#}"),
+                Err(e) => tracing::warn!(
+                    "web seed download of {} failed to start: {e:#}",
+                    path.display()
+                ),
             }
         }
         if added == 0 {
             return Ok(());
         }
-        self.remove(id, false).await?;
         self.notify(None, "started", &format!("{} ({added})", rec.name));
         self.emit_now();
         Ok(())

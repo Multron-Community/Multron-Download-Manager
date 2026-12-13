@@ -333,9 +333,25 @@ pub fn same_link(a: &str, b: &str) -> bool {
     !a.is_empty() && a.eq_ignore_ascii_case(&b)
 }
 
+pub fn link_path_is_torrent(url: &str) -> bool {
+    let lower = url.trim().to_ascii_lowercase();
+    let path = lower.split(['?', '#']).next().unwrap_or("");
+    path.trim_end_matches('/').ends_with(".torrent")
+}
+
+pub fn is_torrent_file(content_type: Option<&str>, filename: Option<&str>) -> bool {
+    content_type.is_some_and(|t| {
+        t.split(';')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .eq_ignore_ascii_case("application/x-bittorrent")
+    }) || filename.is_some_and(|f| f.to_ascii_lowercase().ends_with(".torrent"))
+}
+
 pub fn detect_kind(url: &str) -> Kind {
     let lower = url.trim().to_ascii_lowercase();
-    if lower.starts_with("magnet:") || lower.ends_with(".torrent") {
+    if lower.starts_with("magnet:") || link_path_is_torrent(&lower) {
         return Kind::Torrent;
     }
     if is_media_site(&lower) {
@@ -416,6 +432,43 @@ mod tests {
         );
         assert_eq!(detect_kind("https://example.com/a.zip"), Kind::Http);
         assert_eq!(detect_kind("https://example.com/a.torrent"), Kind::Torrent);
+        assert_eq!(
+            detect_kind(
+                "https://cdn.discordapp.com/attachments/1/2/Film.torrent?ex=6a&is=69&hm=ab12&"
+            ),
+            Kind::Torrent
+        );
+        assert_eq!(
+            detect_kind("https://example.com/a.torrent#top"),
+            Kind::Torrent
+        );
+        assert_eq!(
+            detect_kind("https://example.com/get?file=a.torrent"),
+            Kind::Http,
+            "only the path counts"
+        );
+        assert_eq!(
+            detect_kind("https://cdn.discordapp.com/attachments/1/2/song.mp3?ex=6a&is=69&hm=ab12&"),
+            Kind::Http
+        );
+    }
+
+    #[test]
+    fn torrent_files_are_known_by_type_or_name() {
+        assert!(is_torrent_file(Some("application/x-bittorrent"), None));
+        assert!(is_torrent_file(
+            Some("Application/X-BitTorrent; charset=binary"),
+            None
+        ));
+        assert!(is_torrent_file(
+            Some("application/octet-stream"),
+            Some("Film.TORRENT")
+        ));
+        assert!(!is_torrent_file(
+            Some("application/octet-stream"),
+            Some("song.mp3")
+        ));
+        assert!(!is_torrent_file(None, None));
     }
 }
 

@@ -101,7 +101,7 @@
     if (kind === 'torrent' || kind === 'media') return kind;
     if (kind === 'http') return 'link';
     const l = u.trim().toLowerCase();
-    if (l.startsWith('magnet:') || l.endsWith('.torrent')) return 'torrent';
+    if (l.startsWith('magnet:') || l.split(/[?#]/)[0].replace(/\/+$/, '').endsWith('.torrent')) return 'torrent';
     if (/^(https?:\/\/)?([a-z0-9-]+\.)*(youtube\.com|youtu\.be|reddit\.com|redd\.it|instagram\.com|tiktok\.com|twitter\.com|x\.com|facebook\.com|fb\.watch|vimeo\.com|dailymotion\.com|twitch\.tv|soundcloud\.com|bilibili\.com|streamable\.com|threads\.net|kick\.com|pinterest\.com)\//.test(l)) return 'media';
     return 'link';
   }
@@ -188,6 +188,10 @@
       if (p.kind === 'media' && mode === 'link') {
         mode = 'media';
         fetchMedia();
+      }
+      if (p.kind === 'torrent' && mode === 'link') {
+        mode = 'torrent';
+        inspectTorrent();
       }
     } catch (e) {
       probe = null;

@@ -98,6 +98,27 @@ pub fn part_path(path: &Path) -> PathBuf {
     PathBuf::from(s)
 }
 
+pub fn holds_no_data(path: &Path) -> bool {
+    use std::io::Read;
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() {
+        return false;
+    }
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        match file.read(&mut buf) {
+            Ok(0) => return true,
+            Ok(n) if buf[..n].iter().all(|b| *b == 0) => {}
+            _ => return false,
+        }
+    }
+}
+
 pub fn unique_path(dir: &Path, name: &str) -> PathBuf {
     let (stem, ext) = split_ext(name);
     for i in 0..10_000 {
@@ -376,6 +397,26 @@ pub fn insecure_link(url: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_empty_or_zero_filled_files_hold_no_data() {
+        let dir = std::env::temp_dir().join(format!("mdm-nodata-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let empty = dir.join("empty.bin");
+        std::fs::write(&empty, b"").unwrap();
+        let zeros = dir.join("zeros.bin");
+        std::fs::write(&zeros, vec![0u8; 3 << 20]).unwrap();
+        let data = dir.join("data.bin");
+        let mut bytes = vec![0u8; 3 << 20];
+        bytes[(3 << 20) - 1] = 1;
+        std::fs::write(&data, bytes).unwrap();
+        assert!(holds_no_data(&empty));
+        assert!(holds_no_data(&zeros));
+        assert!(!holds_no_data(&data), "one real byte keeps the file");
+        assert!(!holds_no_data(&dir), "a folder is never removed");
+        assert!(!holds_no_data(&dir.join("missing.bin")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn keeps_a_copy_of_files_it_cannot_read() {
