@@ -62,6 +62,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.1.8" date="2026-12-14">
+      <description>
+        <p>Downloads that use many connections no longer stop at 0 KB/s when a server goes quiet on all of them at once: after a few seconds without data, Multron Download Manager uses half as many connections, down to 8, and reconnects the quiet ones. The download list shows the real number of connections when it grows beyond the setting.</p>
+      </description>
+    </release>
     <release version="1.1.7" date="2026-12-13">
       <description>
         <p>The browser extension can be installed from the Chrome Web Store: the setup assistant opens its store page in Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers, so developer mode is no longer needed and the browser keeps the extension up to date. Loading it from the extension folder is still possible.</p>

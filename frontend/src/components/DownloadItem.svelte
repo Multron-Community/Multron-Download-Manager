@@ -276,7 +276,7 @@
           {#if item.status === 'active' && item.connections > 0}
             <span class="w-[3px] h-[3px] rounded-full bg-dim"></span>
             <span title={item.kind === 'torrent' ? t('Peers') : t('Connections')}>
-              {item.kind === 'torrent' ? t('{count} peers', { count: item.connections }) : t('{active}/{total} conn.', { active: item.connections, total: item.threads })}
+              {item.kind === 'torrent' ? t('{count} peers', { count: item.connections }) : t('{active}/{total} conn.', { active: item.connections, total: Math.max(item.threads, item.connections) })}
             </span>
           {/if}
           {#if item.scanState === 'threat'}
