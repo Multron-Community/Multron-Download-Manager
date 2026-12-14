@@ -2,7 +2,7 @@ name: Live download tests
 
 on:
   schedule:
-    - cron: '0 5 * * 3'
+    - cron: '0 5 1-31/2 * *'
   workflow_dispatch:
 
 permissions:
@@ -82,7 +82,7 @@ jobs:
             const issue = open.find((i) => !i.pull_request && i.title === title && i.user?.type === 'Bot');
             if (process.env.RESULT === 'failure') {
               const body = [
-                `The weekly live download tests failed: ${runUrl}`,
+                `The live download tests failed: ${runUrl}`,
                 '',
                 'They download from real servers, so a failure means a site changed how it serves its files, a tool download moved, a search site changed, or the engine has a regression. Open the run, find the failing test in the "Live tests" step and check whether Multron Download Manager still handles that site.',
               ].join('\n');

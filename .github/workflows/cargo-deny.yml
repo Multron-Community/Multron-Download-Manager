@@ -17,7 +17,7 @@ on:
       - 'src-tauri/deny.toml'
       - '.github/workflows/cargo-deny.yml'
   schedule:
-    - cron: '0 6 * * 1'
+    - cron: '0 6 1-31/2 * *'
   workflow_dispatch:
 
 permissions:

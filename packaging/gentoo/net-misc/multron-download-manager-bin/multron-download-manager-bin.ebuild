@@ -22,9 +22,9 @@ KEYWORDS="-* ~amd64 ~arm64"
 RESTRICT="mirror strip"
 
 RDEPEND="
+	app-misc/ca-certificates
 	dev-libs/glib:2
 	dev-libs/libayatana-appindicator
-	dev-libs/openssl:0/3
 	media-libs/gstreamer:1.0
 	net-libs/libsoup:3.0
 	net-libs/webkit-gtk:4.1
