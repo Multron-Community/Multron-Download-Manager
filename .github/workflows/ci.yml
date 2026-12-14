@@ -116,7 +116,7 @@ jobs:
       - name: AppImage installer on the oldest and newest Python
         run: |
           for v in 3.6 3.14; do
-            docker run --rm -v "$PWD/scripts:/s:ro" "python:$v-slim" sh -c 'python -m py_compile /s/install-appimage.py && python /s/install-appimage.py --help > /dev/null && HOME=/tmp python /s/install-appimage.py status'
+            docker run --rm -v "$PWD/scripts:/s:ro" "python:$v-slim" sh -c 'python -c "import py_compile; py_compile.compile(\"/s/install-appimage.py\", cfile=\"/tmp/i.pyc\", doraise=True)" && python /s/install-appimage.py --help > /dev/null && HOME=/tmp python /s/install-appimage.py status'
           done
       - name: Windows check script
         shell: pwsh
