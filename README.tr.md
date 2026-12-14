@@ -88,8 +88,8 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 | **Arka plan resmi** — kendi resminiz veya beş yerleşik arka plandan biri (Karem Adem'in Unsplash fotoğrafları) panellerin arkasından görünür. | **Multron Cloud** — antivirüsünüzden ayrı olarak tamamlanan her indirmeyi denetleyen bulut tabanlı kötü amaçlı yazılım koruması; durum çubuğu *Korunuyor* gösterir. |
 | <img src="docs/screenshots/downloads-light-tr.png" alt="Açık tema ile Türkçe dilinde uygulama" /> | |
 | **37 dil seçeneği** — sistem dilini otomatik takip eder (burada Türkçe gösterilmektedir). | |
-| <img src="docs/screenshots/extension-youtube.png" alt="Tarayıcı eklentisinin bir YouTube videosu üzerindeki indirme düğmesi" /> | <img src="docs/screenshots/extension-any-page.png" alt="Başka bir sitedeki videonun sol altına taşınmış indirme düğmesi" /> |
-| **YouTube'da tek tık** — eklenti oynatıcının üzerine videonun adını taşıyan bir indirme düğmesi koyar; tıklayınca kaliteler boyutlarıyla açılır. | **Her sitedeki videolar** — düğme her sayfanın en büyük videosunda çıkar; istediğiniz yere sürükleyin, o sitede orada kalır, çift tıklama yerine geri koyar. |
+| <img src="docs/screenshots/extension-youtube.png" alt="Tarayıcı eklentisinin bir YouTube videosu üzerindeki indirme düğmesi, biçim, kalite ve boyut menüsü açık" /> | <img src="docs/screenshots/extension-any-page.png" alt="Başka bir sitedeki videonun sol altına taşınmış indirme düğmesi" /> |
+| **YouTube'da tek tık** — eklenti oynatıcının üzerine videonun adını taşıyan bir indirme düğmesi koyar; tıklayınca biçimler (MP4, MKV, WebM…), videonun 4K'dan 144p'ye kadar bütün kaliteleri ve MP3 ya da M4A ses, her biri boyutuyla açılır. | **Her sitedeki videolar** — düğme her sayfanın en büyük videosunda çıkar; istediğiniz yere sürükleyin, o sitede orada kalır, çift tıklama yerine geri koyar. |
 
 <div align="center">
   <a href="https://www.youtube.com/watch?v=4Bk3NDFmTy4"><img src=".github/assets/DownloadManager_Preview_TR.webp" width="700" alt="Kurulum ve tanıtım videosu"></a>
