@@ -65,6 +65,35 @@ pub fn remember_folder(info_hash: &str, folder: &Path) {
         .insert(info_hash.to_ascii_lowercase(), folder.to_path_buf());
 }
 
+pub fn set_file_lengths(info_hash: &str, folder: &Path, file_ids: &[usize]) -> bool {
+    let info_hash = info_hash.to_ascii_lowercase();
+    let disks: Vec<Arc<Disk>> = DISKS
+        .lock()
+        .iter()
+        .filter_map(Weak::upgrade)
+        .filter(|d| d.info_hash == info_hash)
+        .collect();
+    let disk = disks
+        .iter()
+        .find(|d| d.root == folder)
+        .or_else(|| (disks.len() == 1).then(|| &disks[0]));
+    let Some(disk) = disk else {
+        return false;
+    };
+    for &id in file_ids {
+        let (Some(Some(file)), Some(&len)) = (disk.files.get(id), disk.lengths.get(id)) else {
+            continue;
+        };
+        if std::fs::metadata(&file.path).is_ok_and(|m| m.is_file() && m.len() == len) {
+            continue;
+        }
+        if let Err(e) = file.with_writer(|f| f.set_len(len)) {
+            tracing::warn!("could not set the size of {}: {e}", file.path.display());
+        }
+    }
+    true
+}
+
 pub fn remember_torrent_folder(torrent: &[u8], folder: &Path) {
     if let Ok(t) = librqbit::torrent_from_bytes(torrent) {
         remember_folder(&t.info_hash.as_string(), folder);
@@ -185,13 +214,22 @@ impl DiskFile {
 
 struct Disk {
     root: PathBuf,
+    info_hash: String,
+    lengths: Vec<u64>,
     files: Vec<Option<DiskFile>>,
 }
 
 impl Disk {
-    fn open(root: &Path, metadata: &TorrentMetadata, names: &[PathBuf]) -> Result<Arc<Self>> {
+    fn open(
+        root: &Path,
+        info_hash: String,
+        metadata: &TorrentMetadata,
+        names: &[PathBuf],
+    ) -> Result<Arc<Self>> {
         let mut files = Vec::with_capacity(names.len());
+        let mut lengths = Vec::with_capacity(names.len());
         for (fi, name) in metadata.file_infos.iter().zip(names) {
+            lengths.push(fi.len);
             if fi.attrs.padding {
                 files.push(None);
                 continue;
@@ -205,6 +243,8 @@ impl Disk {
         }
         let disk = Arc::new(Self {
             root: root.to_path_buf(),
+            info_hash,
+            lengths,
             files,
         });
         track(&disk);
@@ -445,7 +485,12 @@ impl TorrentStorage for WindowsNamesStorage {
             .cloned();
         match folder {
             Some(root) => {
-                self.backend = Backend::Disk(Disk::open(&root, metadata, &planned)?);
+                self.backend = Backend::Disk(Disk::open(
+                    &root,
+                    shared.info_hash.as_string().to_ascii_lowercase(),
+                    metadata,
+                    &planned,
+                )?);
             }
             None => {
                 let renamed = TorrentMetadata {
