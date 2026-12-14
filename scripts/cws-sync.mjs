@@ -1,8 +1,3 @@
-// Keeps the Chrome Web Store item in step with a release.
-//   node scripts/cws-sync.mjs status <version>        prints the state (published | review | staged | rejected | older-in-review | missing |
-//                                                     no-keys | auth-error | error) and the newest version the store has, or "-"
-//   node scripts/cws-sync.mjs submit <version> <zip>  uploads the ZIP and sends it to review when the store does not have the version yet
-// Needs CWS_SERVICE_ACCOUNT (the service account's JSON key) and CWS_PUBLISHER_ID.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';

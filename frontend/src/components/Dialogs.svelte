@@ -181,12 +181,12 @@
   <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="presentation">
     <div class="w-full max-w-[480px] bg-menu border border-line rounded-[14px] shadow-2xl p-5 space-y-4">
       <h2 class="text-[15px] font-semibold flex items-center gap-2"><Icon name="shield" size={16} />{t('Cloud Malware Scan License Agreement')}<span class="px-1.5 rounded bg-warn/15 text-warn text-[10px] font-semibold uppercase tracking-wide">{t('Testing')}</span></h2>
-      <p class="text-[12.5px] text-muted leading-relaxed">{t('Multron Cloud scans each finished download separately from your antivirus, with the viruskov.com OPEN-EDR engine. The file hash is checked first; a file the cloud has not seen yet is uploaded for analysis and may be reviewed by viruskov.com analysts. The cloud scan is a test version and may report false positives, so check a detection before you delete a file.')}</p>
+      <p class="text-[12.5px] text-muted leading-relaxed">{t('Multron Cloud scans each finished download separately from your antivirus, with the viruskov.com OPEN-EDR engine. The file hash is checked first; a file the cloud has not seen yet is uploaded for analysis and may be reviewed by viruskov.com analysts. When a download is found malicious or suspicious, the address it came from is sent too (you can turn this off in the settings). The cloud scan is a test version and may report false positives, so check a detection before you delete a file.')}</p>
       <p class="text-[12px] text-muted">{t('You are asked only once. Finished programs and scripts are then scanned automatically; you can change the file types or turn it off in Options › Security.')}</p>
       {#if app.cloudEulaFor === 'launch'}
         <p class="text-[12px] text-muted">{t('If you decline, automatic scanning is turned off. You can turn it on later in Options › Security.')}</p>
       {/if}
-      <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/MultronWcleaner/blob/beta/MALWARE_SCAN_EULA.md')}><Icon name="globe" size={13} />{t('Read the agreement')}</button>
+      <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/Multron-Download-Manager/blob/main/MULTRON_CLOUD_EULA.md')}><Icon name="globe" size={13} />{t('Read the agreement')}</button>
       <div class="flex justify-end gap-2 pt-1">
         <button class="btn" onclick={declineCloudEula}>{app.cloudEulaFor === 'launch' ? t('Not now') : t('Cancel')}</button>
         <button class="btn btn-accent" onclick={acceptCloudEula}>{app.cloudEulaFor === 'launch' ? t('Accept') : t('Accept and scan')}</button>

@@ -1,0 +1,55 @@
+name: FFmpeg builds list
+
+on:
+  schedule:
+    - cron: '20 7 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/ffmpeg-builds.mjs'
+      - '.github/workflows/ffmpeg-builds.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ffmpeg-builds
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: |
+            scripts
+            src-tauri/ffmpeg-list-key.pub
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: Check the newest FFmpeg builds and sign the list
+        id: list
+        env:
+          FFMPEG_LIST_SIGNING_KEY: ${{ secrets.FFMPEG_LIST_SIGNING_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$FFMPEG_LIST_SIGNING_KEY" ]; then
+            echo "::warning::The FFMPEG_LIST_SIGNING_KEY secret is not set, so the FFmpeg list was not published"
+            exit 0
+          fi
+          node scripts/ffmpeg-builds.mjs "$RUNNER_TEMP/ffmpeg-builds"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - name: Publish on the ffmpeg-builds branch
+        if: steps.list.outputs.signed == 'true'
+        working-directory: ${{ runner.temp }}/ffmpeg-builds
+        run: |
+          git init -q -b ffmpeg-builds
+          git config user.name "Multron Community"
+          git config user.email "multron-community@users.noreply.github.com"
+          git add ffmpeg-builds.json ffmpeg-builds.json.sig
+          git commit -q -m "FFmpeg builds $(date -u +%Y-%m-%d)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ffmpeg-builds
+          echo "::notice::Published the signed FFmpeg list: https://github.com/${{ github.repository }}/blob/ffmpeg-builds/ffmpeg-builds.json"

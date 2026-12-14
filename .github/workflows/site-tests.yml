@@ -1,0 +1,137 @@
+name: Discovered site tests
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: How many files to download
+        required: false
+        default: '10'
+      seed:
+        description: Seed for picking the sites (empty = the run number)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-tests
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  discover:
+    name: Find sites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: Pick random files from sites Multron does not know
+        env:
+          COUNT: ${{ inputs.count || '10' }}
+          SEED: ${{ inputs.seed || github.run_id }}
+        run: node scripts/site-check.mjs discover sites.json --count "$COUNT" --seed "$SEED"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sites
+          path: |
+            sites.json
+            sites.txt
+
+  download:
+    name: Download on ${{ matrix.os }}
+    needs: discover
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: sites
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: src-tauri
+      - name: Download them with Multron's engine
+        shell: bash
+        working-directory: src-tauri
+        env:
+          MULTRON_SITES: ${{ github.workspace }}/sites.txt
+          MULTRON_SITES_REPORT: ${{ github.workspace }}/report.jsonl
+        run: cargo test --release --lib -- --ignored --exact engine::tests::download_from_discovered_sites --nocapture
+      - name: Compare with a plain download and tell site problems from Multron problems
+        shell: bash
+        run: |
+          node scripts/site-check.mjs judge sites.json report.jsonl --summary "$GITHUB_STEP_SUMMARY" --failures "failures-${{ matrix.os }}.md"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: failures-${{ matrix.os }}
+          path: failures-${{ matrix.os }}.md
+          if-no-files-found: ignore
+
+  report:
+    name: Report
+    needs: download
+    if: always() && (needs.download.result == 'success' || needs.download.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: failures-*
+          merge-multiple: true
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        env:
+          RESULT: ${{ needs.download.result }}
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const title = 'Downloads from discovered sites failed';
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const details = fs.readdirSync('.').filter((f) => /^failures-.*\.md$/.test(f))
+              .map((f) => [f.replace(/^failures-|\.md$/g, ''), fs.readFileSync(f, 'utf8').trim()])
+              .filter(([, text]) => text)
+              .map(([os, text]) => `**${os}**\n${text}`)
+              .join('\n\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const issue = open.find((i) => !i.pull_request && i.title === title && i.user?.type === 'Bot');
+            if (process.env.RESULT === 'failure') {
+              const body = [
+                `Multron Download Manager could not download files that a plain download fetches without trouble: ${runUrl}`,
+                '',
+                details || 'Open the run for the details.',
+                '',
+                'The sites are picked at random every day from Wikidata download links and Linux mirrors, leaving out every site Multron already knows. Problems of the sites themselves (down, blocked, changing files) only show as warnings on the run; this list only has downloads where the site worked and Multron did not.',
+              ].join('\n');
+              if (issue) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: `Failed again: ${runUrl}\n\n${details}` });
+                core.notice(`Commented on #${issue.number}`);
+              } else {
+                const created = await github.rest.issues.create({ owner, repo, title, body });
+                core.notice(`Opened #${created.data.number}`);
+              }
+            } else {
+              core.notice('Every download worked. An open issue stays open, because the next run picks other sites; close it when its sites are fixed.');
+            }

@@ -1860,8 +1860,20 @@ impl Manager {
         let count = jobs.len();
         let this = self.clone();
         let options = self.cloud_options();
+        let sources: HashMap<String, (String, Option<String>)> = if s.cloud_send_threat_urls {
+            ids.iter()
+                .filter_map(|id| {
+                    self.with_entry(id, |e| {
+                        (id.clone(), (e.rec.url.clone(), e.rec.referrer.clone()))
+                    })
+                })
+                .collect()
+        } else {
+            HashMap::new()
+        };
         tauri::async_runtime::spawn(async move {
             let files: Vec<PathBuf> = jobs.iter().map(|j| j.0.clone()).collect();
+            let mut threats = Vec::new();
             let mut per: HashMap<String, Vec<(PathBuf, crate::cloudscan::FileVerdict)>> =
                 HashMap::new();
             let summary = crate::cloudscan::scan(
@@ -1877,6 +1889,11 @@ impl Manager {
                     this.emit_cloud(ALL_REPORT);
                 },
                 |index, verdict| {
+                    if let Some((path, id, _, _)) = jobs.get(index) {
+                        if let Some(source) = sources.get(id).filter(|_| verdict.is_threat()) {
+                            threats.push(threat_source(path, verdict, source));
+                        }
+                    }
                     if let Some((path, id, name, base)) = jobs.get(index) {
                         per.entry(id.clone())
                             .or_default()
@@ -1889,6 +1906,7 @@ impl Manager {
                 },
             )
             .await;
+            send_threat_sources(threats);
             let stopped = stop.load(Ordering::Relaxed);
             this.cloud_stops.lock().remove(ALL_REPORT);
             for id in &ids {
@@ -2048,8 +2066,13 @@ impl Manager {
         self.mark_dirty();
         let this = self.clone();
         let options = self.cloud_options();
+        let source = self
+            .settings()
+            .cloud_send_threat_urls
+            .then(|| (rec.url.clone(), rec.referrer.clone()));
         tauri::async_runtime::spawn(async move {
             let is_unpacked = unpacked.is_some();
+            let mut threats = Vec::new();
             let mut summary = crate::cloudscan::scan(
                 &files,
                 limit_mb,
@@ -2063,6 +2086,11 @@ impl Manager {
                     this.emit_cloud(&id);
                 },
                 |index, verdict| {
+                    if let (Some(path), Some(source)) = (files.get(index), &source) {
+                        if verdict.is_threat() {
+                            threats.push(threat_source(path, verdict, source));
+                        }
+                    }
                     if let (Some(path), Some(r)) =
                         (files.get(index), this.cloud_reports.lock().get_mut(&id))
                     {
@@ -2072,6 +2100,7 @@ impl Manager {
                 },
             )
             .await;
+            send_threat_sources(threats);
             let stopped = stop.load(Ordering::Relaxed);
             this.cloud_stops.lock().remove(&id);
             let done = this
@@ -2558,6 +2587,35 @@ pub(crate) fn end_cloud(rec: &mut DownloadRecord, result: Option<(&str, String)>
             rec.cloud_detail = None;
         }
     }
+}
+
+fn threat_source(
+    path: &std::path::Path,
+    verdict: &crate::cloudscan::FileVerdict,
+    (url, page): &(String, Option<String>),
+) -> crate::cloudscan::SourceReport {
+    crate::cloudscan::SourceReport {
+        sha256: verdict.sha256.clone(),
+        name: path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        verdict: verdict.verdict.clone(),
+        url: url.clone(),
+        page: page.clone(),
+    }
+}
+
+fn send_threat_sources(threats: Vec<crate::cloudscan::SourceReport>) {
+    if threats.is_empty() {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        let sent = crate::cloudscan::report_sources(threats).await;
+        if sent > 0 {
+            tracing::info!("sent the download address of {sent} threat(s) to Multron Cloud");
+        }
+    });
 }
 
 #[cfg(test)]

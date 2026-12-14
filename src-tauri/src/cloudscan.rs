@@ -77,9 +77,14 @@ pub struct FileVerdict {
     pub route: &'static str,
     pub size: u64,
     pub uploaded: u64,
+    pub sha256: String,
 }
 
 impl FileVerdict {
+    pub fn is_threat(&self) -> bool {
+        matches!(self.verdict.as_str(), "malicious" | "suspicious")
+    }
+
     pub fn new(verdict: &str, detail: impl Into<String>) -> Self {
         Self {
             verdict: verdict.into(),
@@ -262,6 +267,126 @@ fn is_local(url: &url::Url) -> bool {
         || url.host_str() == Some("localhost")
 }
 
+pub const AGREEMENT: u32 = 2;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourceReport {
+    pub sha256: String,
+    pub name: String,
+    pub verdict: String,
+    pub url: String,
+    pub page: Option<String>,
+}
+
+fn private_host(url: &url::Url) -> bool {
+    match url.host() {
+        Some(url::Host::Ipv4(ip)) => {
+            let o = ip.octets();
+            ip.is_loopback()
+                || ip.is_private()
+                || ip.is_link_local()
+                || ip.is_unspecified()
+                || ip.is_broadcast()
+                || (o[0] == 100 && (64..128).contains(&o[1]))
+        }
+        Some(url::Host::Ipv6(ip)) => {
+            let first = ip.segments()[0];
+            ip.is_loopback()
+                || ip.is_unspecified()
+                || (first & 0xfe00) == 0xfc00
+                || (first & 0xffc0) == 0xfe80
+        }
+        Some(url::Host::Domain(d)) => {
+            let d = d.trim_end_matches('.').to_ascii_lowercase();
+            d == "localhost"
+                || !d.contains('.')
+                || [
+                    ".localhost",
+                    ".local",
+                    ".lan",
+                    ".home",
+                    ".internal",
+                    ".intranet",
+                    ".corp",
+                    ".home.arpa",
+                ]
+                .iter()
+                .any(|s| d.ends_with(s))
+        }
+        None => true,
+    }
+}
+
+pub fn shareable_url(raw: &str) -> Option<String> {
+    let mut url = url::Url::parse(raw.trim()).ok()?;
+    if !matches!(url.scheme(), "http" | "https") || private_host(&url) {
+        return None;
+    }
+    url.set_username("").ok()?;
+    url.set_password(None).ok()?;
+    url.set_query(None);
+    url.set_fragment(None);
+    Some(url.to_string())
+}
+
+pub async fn report_sources(reports: Vec<SourceReport>) -> usize {
+    report_sources_to(&server(), reports, &Tuning::default()).await
+}
+
+async fn report_sources_to(server: &str, reports: Vec<SourceReport>, tune: &Tuning) -> usize {
+    let reports: Vec<SourceReport> = reports
+        .into_iter()
+        .filter(|r| !r.sha256.is_empty())
+        .filter_map(|r| {
+            let url = shareable_url(&r.url)?;
+            let page = r.page.as_deref().and_then(shareable_url);
+            Some(SourceReport { url, page, ..r })
+        })
+        .collect();
+    if reports.is_empty() {
+        return 0;
+    }
+    let Ok(permit) = CONNECTIONS.acquire().await else {
+        return 0;
+    };
+    let mut session = match Session::open(server, permit).await {
+        Ok(s) => s,
+        Err(e) => {
+            tracing::warn!(
+                "the download addresses of threats could not be sent to Multron Cloud: {e:#}"
+            );
+            return 0;
+        }
+    };
+    let stop = AtomicBool::new(false);
+    let with_report = session.features.contains("report_url");
+    let mut sent = 0;
+    for (n, r) in reports.iter().enumerate() {
+        let id = n as u64 + 1;
+        let message = if with_report {
+            json!({ "type": "report_url", "id": id, "sha256": r.sha256, "name": r.name, "verdict": r.verdict, "url": r.url, "page": r.page })
+        } else {
+            json!({ "type": "scan_url", "id": id, "url": r.url })
+        };
+        if session.send(message).await.is_err() {
+            break;
+        }
+        match session.answer(id, &stop, tune).await {
+            Ok(reply) if reply["type"] != "error" => sent += 1,
+            Ok(reply) => tracing::warn!(
+                "Multron Cloud did not take the address of a threat: {}",
+                reply["message"].as_str().unwrap_or("no reason")
+            ),
+            Err(e) => {
+                tracing::warn!("Multron Cloud did not answer about the address of a threat: {e:#}");
+                break;
+            }
+        }
+    }
+    session.close().await;
+    sent
+}
+
 fn server() -> String {
     std::env::var("MULTRON_CLOUD_SERVER")
         .ok()
@@ -365,6 +490,7 @@ struct Session {
     last_sent: Instant,
     held: HashSet<u64>,
     late: HashMap<u64, Value>,
+    features: HashSet<String>,
     _permit: SemaphorePermit<'static>,
 }
 
@@ -392,6 +518,7 @@ impl Session {
             last_sent: Instant::now(),
             held: HashSet::new(),
             late: HashMap::new(),
+            features: HashSet::new(),
             _permit: permit,
         };
         session
@@ -419,6 +546,14 @@ impl Session {
         session.pipeline = reply["pipeline"]
             .as_u64()
             .map_or(1, |n| (n as usize).clamp(1, MAX_PIPELINE));
+        session.features = reply["features"]
+            .as_array()
+            .map(|list| {
+                list.iter()
+                    .filter_map(|f| f.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
         if let Some(rate) = reply["checksPerSec"].as_f64().filter(|r| *r > 0.0) {
             session.rate = (rate * 0.85).max(1.0);
         }
@@ -647,6 +782,7 @@ struct Shared<'a> {
     next_id: AtomicU64,
     unreachable: Mutex<Option<Instant>>,
     gave_up: Mutex<Option<String>>,
+    hashes: Mutex<HashMap<usize, String>>,
 }
 
 impl Shared<'_> {
@@ -656,7 +792,12 @@ impl Shared<'_> {
         }
     }
 
-    fn done(&self, index: usize, verdict: FileVerdict) {
+    fn done(&self, index: usize, mut verdict: FileVerdict) {
+        if verdict.sha256.is_empty() {
+            if let Some(sha) = self.hashes.lock().ok().and_then(|h| h.get(&index).cloned()) {
+                verdict.sha256 = sha.to_ascii_lowercase();
+            }
+        }
         if let Ok(mut f) = self.on_file.lock() {
             f(index, &verdict);
         }
@@ -703,6 +844,9 @@ impl Shared<'_> {
     }
 
     fn item(&self, index: usize, path: &Path, sha256: String, size: u64) -> Item {
+        if let Ok(mut h) = self.hashes.lock() {
+            h.insert(index, sha256.clone());
+        }
         Item {
             index,
             id: self.next_id.fetch_add(1, Ordering::Relaxed) + 1,
@@ -1161,6 +1305,7 @@ async fn run_scan(
         next_id: AtomicU64::new(0),
         unreachable: Mutex::new(None),
         gave_up: Mutex::new(None),
+        hashes: Mutex::new(HashMap::new()),
     };
     {
         let mut workers: FuturesUnordered<Pin<Box<dyn Future<Output = ()> + Send + '_>>> =
@@ -2432,5 +2577,134 @@ mod tests {
             println!("connect {opened:?}; answers: {}", times.join(", "));
             s.close().await;
         }
+    }
+
+    #[test]
+    fn only_public_addresses_without_secrets_are_shared() {
+        assert_eq!(
+            shareable_url("https://user:pass@cdn.example.com/files/setup.exe?token=abc#x")
+                .as_deref(),
+            Some("https://cdn.example.com/files/setup.exe")
+        );
+        assert_eq!(
+            shareable_url("http://93.184.216.34:8080/a.exe").as_deref(),
+            Some("http://93.184.216.34:8080/a.exe")
+        );
+        for local in [
+            "http://localhost/a.exe",
+            "http://127.0.0.1/a.exe",
+            "http://192.168.1.10/a.exe",
+            "http://10.0.0.2/a.exe",
+            "http://172.20.0.1/a.exe",
+            "http://169.254.1.1/a.exe",
+            "http://100.64.0.1/a.exe",
+            "http://[::1]/a.exe",
+            "http://[fd00::1]/a.exe",
+            "http://[fe80::1]/a.exe",
+            "http://nas/a.exe",
+            "http://printer.local/a.exe",
+            "http://router.lan/a.exe",
+            "ftp://example.com/a.exe",
+            "magnet:?xt=urn:btih:abc",
+            "file:///C:/a.exe",
+            "not a url",
+        ] {
+            assert_eq!(shareable_url(local), None, "{local}");
+        }
+    }
+
+    async fn report_server(features: Value) -> (String, Arc<Mutex<Vec<Value>>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let log = seen.clone();
+        tokio::spawn(async move {
+            while let Ok((tcp, _)) = listener.accept().await {
+                let log = log.clone();
+                let features = features.clone();
+                tokio::spawn(async move {
+                    let Ok(mut ws) = accept_async(tcp).await else {
+                        return;
+                    };
+                    while let Some(Ok(Message::Text(text))) = ws.next().await {
+                        let v: Value = serde_json::from_str(text.as_str()).unwrap();
+                        let reply = match v["type"].as_str().unwrap() {
+                            "hello" => {
+                                json!({ "type": "hello_ok", "version": 3, "features": features })
+                            }
+                            "report_url" => json!({ "type": "report_result", "id": v["id"] }),
+                            "scan_url" => {
+                                json!({ "type": "url_result", "id": v["id"], "result": {} })
+                            }
+                            _ => json!({ "type": "error", "id": v["id"], "message": "unexpected" }),
+                        };
+                        if v["type"] != "hello" {
+                            log.lock().unwrap().push(v);
+                        }
+                        let _ = ws.send(Message::text(reply.to_string())).await;
+                    }
+                });
+            }
+        });
+        (format!("ws://{addr}/ws"), seen)
+    }
+
+    fn threat(url: &str) -> SourceReport {
+        SourceReport {
+            sha256: "ab".repeat(32),
+            name: "setup.exe".into(),
+            verdict: "malicious".into(),
+            url: url.into(),
+            page: Some("https://example.com/download?session=1".into()),
+        }
+    }
+
+    #[tokio::test]
+    async fn sends_threat_addresses_with_report_url_when_offered() {
+        let (server, seen) = report_server(json!(["report_fp", "report_url"])).await;
+        let reports = vec![
+            threat("https://bad.example.net/setup.exe?sig=secret"),
+            threat("http://192.168.0.5/setup.exe"),
+            SourceReport {
+                sha256: String::new(),
+                ..threat("https://bad.example.net/other.exe")
+            },
+        ];
+        let sent = report_sources_to(&server, reports, &Tuning::default()).await;
+        assert_eq!(sent, 1);
+        let seen = seen.lock().unwrap().clone();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0]["type"], "report_url");
+        assert_eq!(seen[0]["url"], "https://bad.example.net/setup.exe");
+        assert_eq!(seen[0]["page"], "https://example.com/download");
+        assert_eq!(seen[0]["sha256"], "ab".repeat(32));
+        assert_eq!(seen[0]["verdict"], "malicious");
+    }
+
+    #[tokio::test]
+    async fn falls_back_to_scan_url_on_older_servers() {
+        let (server, seen) = report_server(json!(["report_fp"])).await;
+        let sent = report_sources_to(
+            &server,
+            vec![threat("https://bad.example.net/setup.exe")],
+            &Tuning::default(),
+        )
+        .await;
+        assert_eq!(sent, 1);
+        let seen = seen.lock().unwrap().clone();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0]["type"], "scan_url");
+        assert_eq!(seen[0]["url"], "https://bad.example.net/setup.exe");
+    }
+
+    #[tokio::test]
+    async fn nothing_is_sent_without_a_shareable_address() {
+        let sent = report_sources_to(
+            "ws://127.0.0.1:9/ws",
+            vec![threat("http://localhost/setup.exe")],
+            &Tuning::default(),
+        )
+        .await;
+        assert_eq!(sent, 0);
     }
 }

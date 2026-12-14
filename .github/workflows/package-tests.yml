@@ -1,0 +1,245 @@
+name: Package tests
+
+on:
+  workflow_call:
+    inputs:
+      artifacts:
+        description: Test the packages built earlier in this run
+        type: boolean
+        default: true
+      tag:
+        description: Release tag to test when artifacts is false
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to test (empty = latest release)
+        type: string
+        default: ''
+  schedule:
+    - cron: '0 4 * * 4'
+  pull_request:
+    paths:
+      - 'scripts/linux-package-check.sh'
+      - 'scripts/docker-package-tests.sh'
+      - 'scripts/windows-package-check.ps1'
+      - 'scripts/macos-package-check.sh'
+      - 'scripts/install-appimage.py'
+      - 'scripts/gentoo-overlay.mjs'
+      - 'packaging/gentoo/**'
+      - '.github/workflows/package-tests.yml'
+
+permissions:
+  contents: read
+
+env:
+  FROM_ARTIFACTS: ${{ inputs.artifacts == true }}
+  TAG: ${{ inputs.tag || '' }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  linux:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    continue-on-error: ${{ (matrix.rolling == true || matrix.soft == true) && inputs.artifacts == true }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: openSUSE Leap 16 (rpm, x86_64), image: 'registry.opensuse.org/opensuse/leap:16.0', runner: ubuntu-24.04, artifact: release-opensuse-x86_64, asset: '*_opensuse_x86_64.rpm', pattern: '*.rpm' }
+          - { name: openSUSE Tumbleweed (rpm, x86_64), image: 'registry.opensuse.org/opensuse/tumbleweed:latest', runner: ubuntu-24.04, artifact: release-opensuse-x86_64, asset: '*_opensuse_x86_64.rpm', pattern: '*.rpm', rolling: true }
+          - { name: Fedora 43 (rpm, x86_64), image: 'fedora:43', runner: ubuntu-24.04, artifact: release-fedora-x86_64, asset: '*_fedora_x86_64.rpm', pattern: '*.rpm' }
+          - { name: Fedora 42 (rpm, x86_64), image: 'fedora:42', runner: ubuntu-24.04, artifact: release-fedora-x86_64, asset: '*_fedora_x86_64.rpm', pattern: '*.rpm' }
+          - { name: Debian 12 (deb, amd64), image: 'debian:12', runner: ubuntu-24.04, artifact: release-debian12-amd64, asset: '*_debian12_amd64.deb', pattern: '*.deb' }
+          - { name: Debian 13 (deb, amd64), image: 'debian:13', runner: ubuntu-24.04, artifact: release-debian12-amd64, asset: '*_debian12_amd64.deb', pattern: '*.deb' }
+          - { name: Ubuntu 22.04 (deb, amd64), image: 'ubuntu:22.04', runner: ubuntu-24.04, artifact: release-linux-x86_64, asset: 'Multron.Download.Manager_*_amd64.deb', pattern: '*.deb' }
+          - { name: Ubuntu 24.04 (deb, amd64), image: 'ubuntu:24.04', runner: ubuntu-24.04, artifact: release-linux-x86_64, asset: 'Multron.Download.Manager_*_amd64.deb', pattern: '*.deb' }
+          - { name: Ubuntu rolling (deb, amd64), image: 'ubuntu:rolling', runner: ubuntu-24.04, artifact: release-linux-x86_64, asset: 'Multron.Download.Manager_*_amd64.deb', pattern: '*.deb', rolling: true }
+          - { name: AppImage on Ubuntu 22.04 (x86_64), image: 'ubuntu:22.04', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage' }
+          - { name: AppImage on Fedora 43 (x86_64), image: 'fedora:43', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage' }
+          - { name: AppImage on openSUSE Tumbleweed (x86_64), image: 'registry.opensuse.org/opensuse/tumbleweed:latest', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage', rolling: true }
+          - { name: AppImage on Arch Linux (x86_64), image: 'archlinux:latest', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage', rolling: true }
+          - { name: openSUSE Leap 16 (rpm, aarch64), image: 'registry.opensuse.org/opensuse/leap:16.0', runner: ubuntu-24.04-arm, artifact: release-opensuse-aarch64, asset: '*_opensuse_aarch64.rpm', pattern: '*.rpm' }
+          - { name: openSUSE Tumbleweed (rpm, aarch64), image: 'registry.opensuse.org/opensuse/tumbleweed:latest', runner: ubuntu-24.04-arm, artifact: release-opensuse-aarch64, asset: '*_opensuse_aarch64.rpm', pattern: '*.rpm', rolling: true }
+          - { name: Fedora 43 (rpm, aarch64), image: 'fedora:43', runner: ubuntu-24.04-arm, artifact: release-fedora-aarch64, asset: '*_fedora_aarch64.rpm', pattern: '*.rpm' }
+          - { name: Debian 12 (deb, arm64), image: 'debian:12', runner: ubuntu-24.04-arm, artifact: release-debian12-arm64, asset: '*_debian12_arm64.deb', pattern: '*.deb' }
+          - { name: Ubuntu 24.04 (deb, arm64), image: 'ubuntu:24.04', runner: ubuntu-24.04-arm, artifact: release-linux-arm64, asset: 'Multron.Download.Manager_*_arm64.deb', pattern: '*.deb' }
+          - { name: AppImage on Ubuntu 24.04 (aarch64), image: 'ubuntu:24.04', runner: ubuntu-24.04-arm, artifact: release-linux-appimage-arm64, asset: '*_aarch64.AppImage', pattern: '*.AppImage' }
+          - { name: GNOME mutter on Ubuntu 24.04 (deb, Wayland), image: 'ubuntu:24.04', runner: ubuntu-24.04, artifact: release-linux-x86_64, asset: 'Multron.Download.Manager_*_amd64.deb', pattern: '*.deb', options: '--desktop=gnome', soft: true }
+          - { name: GNOME mutter on Fedora 43 (rpm, Wayland), image: 'fedora:43', runner: ubuntu-24.04, artifact: release-fedora-x86_64, asset: '*_fedora_x86_64.rpm', pattern: '*.rpm', options: '--desktop=gnome', soft: true }
+          - { name: KDE Plasma on Fedora 43 (rpm, Wayland), image: 'fedora:43', runner: ubuntu-24.04, artifact: release-fedora-x86_64, asset: '*_fedora_x86_64.rpm', pattern: '*.rpm', options: '--desktop=kde', soft: true }
+          - { name: KDE Plasma on Arch Linux (AppImage installer, Wayland), image: 'archlinux:latest', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage', options: '--installer --desktop=kde', soft: true }
+          - { name: Cinnamon on Ubuntu 24.04 (deb, X11), image: 'ubuntu:24.04', runner: ubuntu-24.04, artifact: release-linux-x86_64, asset: 'Multron.Download.Manager_*_amd64.deb', pattern: '*.deb', options: '--desktop=cinnamon', soft: true }
+          - { name: MATE on Ubuntu 24.04 (deb, X11), image: 'ubuntu:24.04', runner: ubuntu-24.04, artifact: release-linux-x86_64, asset: 'Multron.Download.Manager_*_amd64.deb', pattern: '*.deb', options: '--desktop=mate', soft: true }
+          - { name: XFCE on Debian 12 (deb, X11), image: 'debian:12', runner: ubuntu-24.04, artifact: release-debian12-amd64, asset: '*_debian12_amd64.deb', pattern: '*.deb', options: '--desktop=xfce', soft: true }
+          - { name: LXQt on Debian 12 (deb, X11), image: 'debian:12', runner: ubuntu-24.04, artifact: release-debian12-amd64, asset: '*_debian12_amd64.deb', pattern: '*.deb', options: '--desktop=lxqt', soft: true }
+          - { name: Cinnamon on Fedora 43 (rpm, X11), image: 'fedora:43', runner: ubuntu-24.04, artifact: release-fedora-x86_64, asset: '*_fedora_x86_64.rpm', pattern: '*.rpm', options: '--desktop=cinnamon', soft: true }
+          - { name: AppImage installer on Arch Linux, image: 'archlinux:latest', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage', options: '--installer', rolling: true }
+          - { name: AppImage installer on CachyOS, image: 'cachyos/cachyos:latest', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage', options: '--installer', rolling: true }
+          - { name: AppImage installer on Manjaro, image: 'manjarolinux/base:latest', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage', options: '--installer', rolling: true }
+          - { name: AppImage installer on Ubuntu 24.04, image: 'ubuntu:24.04', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage', options: '--installer' }
+          - { name: AppImage installer on Fedora 43, image: 'fedora:43', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage', options: '--installer' }
+          - { name: AppImage installer on openSUSE Tumbleweed, image: 'registry.opensuse.org/opensuse/tumbleweed:latest', runner: ubuntu-24.04, artifact: release-linux-appimage-x86_64, asset: '*_amd64.AppImage', pattern: '*.AppImage', options: '--installer', rolling: true }
+          - { name: AppImage installer on Ubuntu 24.04 (aarch64), image: 'ubuntu:24.04', runner: ubuntu-24.04-arm, artifact: release-linux-appimage-arm64, asset: '*_aarch64.AppImage', pattern: '*.AppImage', options: '--installer' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: scripts
+      - if: env.FROM_ARTIFACTS == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ matrix.artifact }}
+          path: pkg
+      - name: Download the package from the release
+        if: env.FROM_ARTIFACTS != 'true'
+        env:
+          ASSET: ${{ matrix.asset }}
+        run: gh release download ${TAG:+"$TAG"} --pattern "$ASSET" --dir pkg
+      - name: Install, check libraries and start the app
+        env:
+          IMAGE: ${{ matrix.image }}
+          PATTERN: ${{ matrix.pattern }}
+          OPTIONS: ${{ matrix.options || '' }}
+        run: |
+          # shellcheck disable=SC2086
+          docker run --rm --cap-add SYS_NICE -v "$PWD/pkg:/pkg:ro" -v "$PWD/scripts:/scripts:ro" "$IMAGE" \
+            sh /scripts/linux-package-check.sh /pkg "$PATTERN" --launch $OPTIONS
+
+  gentoo:
+    name: Gentoo (${{ matrix.arch }}, overlay ebuild)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    continue-on-error: ${{ inputs.artifacts == true }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04, artifact: release-linux-x86_64 }
+          - { arch: arm64, runner: ubuntu-24.04-arm, artifact: release-linux-arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: |
+            scripts
+            packaging/gentoo
+      - if: env.FROM_ARTIFACTS == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ matrix.artifact }}
+          path: pkg
+      - name: Download the packages from the release
+        if: env.FROM_ARTIFACTS != 'true'
+        run: gh release download ${TAG:+"$TAG"} --pattern 'Multron.Download.Manager_*.deb' --dir pkg
+      - name: Make the overlay
+        run: |
+          version=$(find pkg -name '*.deb' | sed -n 's/.*_\([0-9][0-9.]*\)_\(amd64\|arm64\)\.deb$/\1/p' | head -n 1)
+          node scripts/gentoo-overlay.mjs "$version" overlay --debs pkg
+      - name: Install with emerge, check libraries and start the app
+        run: |
+          docker create -v /var/db/repos/gentoo --name portage-tree gentoo/portage:latest /bin/true
+          docker run --rm --volumes-from portage-tree -e DEB_DIR=/pkg \
+            -v "$PWD/pkg:/pkg:ro" -v "$PWD/overlay:/overlay:ro" -v "$PWD/scripts:/scripts:ro" gentoo/stage3:latest \
+            sh /scripts/linux-package-check.sh /overlay/net-misc/multron-download-manager-bin '*.ebuild' --launch
+
+  windows:
+    name: Windows (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: scripts
+      - if: env.FROM_ARTIFACTS == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-windows-x64
+          path: pkg
+      - name: Download the packages from the release
+        if: env.FROM_ARTIFACTS != 'true'
+        shell: bash
+        run: |
+          gh release download ${TAG:+"$TAG"} --pattern '*-x64-Setup.exe' --dir pkg
+          gh release download ${TAG:+"$TAG"} --pattern '*-x64-portable.zip' --dir pkg
+      - name: Install, start and uninstall; start the portable zip
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem pkg -Filter '*-Setup.exe' | Select-Object -First 1
+          $zip = Get-ChildItem pkg -Filter '*-portable.zip' | Select-Object -First 1
+          if (-not $setup -or -not $zip) { Write-Host '::error::the installer or the portable zip is missing'; exit 1 }
+          ./scripts/windows-package-check.ps1 -Installer $setup.FullName -Portable $zip.FullName
+          exit $LASTEXITCODE
+
+  macos:
+    name: macOS (${{ matrix.arch }})
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, artifact: release-macos-aarch64, asset: '*_aarch64.dmg' }
+          - { arch: x86_64, artifact: release-macos-x64, asset: '*_x64.dmg' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: scripts
+      - if: env.FROM_ARTIFACTS == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ matrix.artifact }}
+          path: pkg
+      - name: Download the package from the release
+        if: env.FROM_ARTIFACTS != 'true'
+        env:
+          ASSET: ${{ matrix.asset }}
+        run: gh release download ${TAG:+"$TAG"} --pattern "$ASSET" --dir pkg
+      - name: Check the signature and start the app
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          dmg=$(find pkg -name '*.dmg' | head -n 1)
+          sh scripts/macos-package-check.sh "$dmg" "$ARCH"
+
+  report:
+    name: Report
+    needs: [linux, gentoo, windows, macos]
+    if: always() && inputs.artifacts != true && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        env:
+          RESULTS: ${{ needs.linux.result }} ${{ needs.gentoo.result }} ${{ needs.windows.result }} ${{ needs.macos.result }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const results = process.env.RESULTS.split(' ');
+            if (results.includes('cancelled') || results.includes('skipped')) return;
+            const failed = results.includes('failure');
+            const title = 'Package tests failed';
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const issue = open.find((i) => !i.pull_request && i.title === title && i.user?.type === 'Bot');
+            if (failed) {
+              const body = [
+                `Installing or starting a released package failed on at least one system: ${runUrl}`,
+                '',
+                'Open the run and look for the red jobs. Each one names the system and the package; its log shows the missing library, the crash or the logged error, and the first 30 seconds of the app log.',
+              ].join('\n');
+              if (issue) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: `Still failing: ${runUrl}` });
+              } else {
+                await github.rest.issues.create({ owner, repo, title, body });
+              }
+            } else if (issue) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: `All package tests pass again: ${runUrl}` });
+              await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed' });
+            }

@@ -1,0 +1,148 @@
+name: Speed tests
+
+on:
+  pull_request:
+    paths:
+      - 'src-tauri/src/engine/**'
+      - 'src-tauri/src/net*'
+      - 'src-tauri/Cargo.toml'
+      - 'src-tauri/Cargo.lock'
+      - '.github/workflows/speed-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src-tauri/src/engine/**'
+      - 'src-tauri/src/net*'
+      - 'src-tauri/Cargo.lock'
+  schedule:
+    - cron: '0 3 * * 2'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Large file to measure against (empty = Hetzner 1 GB test file)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speed-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  speed:
+    name: Speed (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: src-tauri -> target
+          key: speed-${{ matrix.os }}
+          cache-on-failure: true
+      - name: Placeholder frontend build
+        shell: bash
+        run: mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
+      - name: Generate the Firefox extension build
+        run: node scripts/extension-builds.mjs
+      - name: Build the tests (optimized)
+        run: cargo test --manifest-path src-tauri/Cargo.toml --release --lib --no-run
+
+      - name: Local benchmarks
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml --release --lib -- \
+            --include-ignored --exact --nocapture --test-threads 1 \
+            engine::tests::bench_like_the_readme_comparison \
+            engine::tests::bench_growing_connections \
+            engine::tests::bench_paced_connections \
+            engine::tests::a_line_that_keeps_dropping_still_finishes \
+            2>&1 | tee local.txt
+
+      - name: Real server, one connection
+        id: single
+        continue-on-error: true
+        shell: bash
+        env:
+          MDM_BENCH_URL: ${{ inputs.url || 'https://nbg1-speed.hetzner.com/1GB.bin' }}
+          MDM_BENCH_THREADS: '1'
+          MDM_BENCH_GROW: '0'
+        run: |
+          set -o pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml --release --lib -- \
+            --ignored --exact --nocapture engine::tests::bench_external_server 2>&1 | tee single.txt
+
+      - name: Real server, Multron's settings
+        id: multi
+        continue-on-error: true
+        shell: bash
+        env:
+          MDM_BENCH_URL: ${{ inputs.url || 'https://nbg1-speed.hetzner.com/1GB.bin' }}
+        run: |
+          set -o pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml --release --lib -- \
+            --ignored --exact --nocapture engine::tests::bench_external_server 2>&1 | tee multi.txt
+
+      - name: Real server, segmented file equals a single stream
+        id: same
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml --release --lib -- \
+            --ignored --exact --nocapture engine::tests::engine_network_segmented_matches_single 2>&1 | tee same.txt
+
+      - name: Summary
+        if: always()
+        shell: bash
+        env:
+          OS: ${{ matrix.os }}
+          SINGLE: ${{ steps.single.outcome }}
+          MULTI: ${{ steps.multi.outcome }}
+          SAME: ${{ steps.same.outcome }}
+        run: |
+          pick() { grep -hE "$1" "$2" 2>/dev/null | sed 's/^/    /' || true; }
+          {
+            echo "### Speed on $OS"
+            echo
+            echo "Local test server (fails the run when more connections stop helping):"
+            echo
+            echo '```'
+            pick 'connection|MB' local.txt
+            echo '```'
+            echo
+            echo "Real server ($SINGLE / $MULTI):"
+            echo
+            echo '```'
+            echo "one connection:"
+            pick 'ended with' single.txt
+            echo "Multron's settings:"
+            pick 'ended with' multi.txt
+            echo '```'
+            echo
+            echo "Segmented download equals a single stream: $SAME"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for s in "$SINGLE" "$MULTI" "$SAME"; do
+            if [ "$s" = failure ]; then
+              echo "::warning::A real-server speed test failed on $OS; the server or the network may be down. See the step log."
+              break
+            fi
+          done

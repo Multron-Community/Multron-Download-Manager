@@ -275,6 +275,7 @@ export interface Settings {
   confirmBrowserDownloads: boolean;
   ytdlpAutoUpdate: boolean;
   ffmpegAutoUpdate: boolean;
+  verifyTools: boolean;
   denoAutoUpdate: boolean;
   mediaQuality: string;
   mediaContainer: string;
@@ -328,6 +329,8 @@ export interface Settings {
   scanNotices: boolean;
   inAppNotices: boolean;
   cloudScanAccepted: boolean;
+  cloudAgreement: number;
+  cloudSendThreatUrls: boolean;
   cloudScanLimitMb: number;
   whenDone: 'nothing' | 'sleep' | 'shutdown' | 'quit';
   extraTrackers: string[];

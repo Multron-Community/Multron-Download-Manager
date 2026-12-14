@@ -1,8 +1,6 @@
 name: Release
 
 on:
-  # A push to main builds only when it changes the app version (npm run release does that);
-  # tags always build (path filters do not apply to tags). Run it by hand to rebuild the same version.
   push:
     branches: [main]
     tags: ['v*']
@@ -46,6 +44,7 @@ jobs:
 
       - name: Check every version file matches
         run: |
+          # shellcheck disable=SC2016
           node -e '
             const fs = require("fs");
             const want = require("./src-tauri/tauri.conf.json").version;
@@ -76,8 +75,6 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           PRERELEASE: ${{ github.event.inputs.prerelease || 'false' }}
         with:
-          # GITHUB_TOKEN may not create or publish a release whose commits change .github/workflows;
-          # RELEASE_TOKEN (a token with Contents and Workflows write access) can
           github-token: ${{ secrets.RELEASE_TOKEN || github.token }}
           script: |
             const fs = require('fs');
@@ -136,6 +133,7 @@ jobs:
               '| Fedora 43+ (dnf) | `*_fedora_x86_64.rpm` / `*_fedora_aarch64.rpm` → `sudo dnf install ./file.rpm` |',
               '| openSUSE Leap 16 / Tumbleweed (zypper) | `*_opensuse_x86_64.rpm` / `*_opensuse_aarch64.rpm` → `sudo zypper install --allow-unsigned-rpm ./file.rpm` |',
               '| Ubuntu 22.04+ / Mint 21+ / any Linux with glibc 2.35+ | `*.AppImage` |',
+              '| Any Linux with glibc 2.35+ (Arch, CachyOS, Manjaro, Gentoo, Void …), AppImage with menu entry | `install-appimage.py` → `python3 install-appimage.py` downloads and checks the AppImage, adds the `multron-download-manager` command, the menu entry and icon, and finds missing libraries (`--install-deps` installs them); `update` and `uninstall` as well. Or in one line: `curl -fsSL https://github.com/Multron-Community/Multron-Download-Manager/releases/latest/download/install-appimage.py \\| python3 -` |',
               '| Browser extension | `multron-browser-extension-chromium-*.zip` (Chrome, Edge, Brave, Opera, Vivaldi) / `multron-browser-extension-firefox-*.zip` / signed `multron-browser-extension-firefox-*.xpi` (Firefox, installs permanently) |',
               '',
               'Every file is listed with its SHA-256 in `update.json`, which is signed with the Multron Download Manager release key (`update.json.sig`). Verify a download with `node scripts/verify-update.mjs update.json update.json.sig <file>` from the repository, or check its build provenance with `gh attestation verify <file> --repo Multron-Community/Multron-Download-Manager`. `SHA256SUMS.txt` lists the same hashes without a signature.',
@@ -428,56 +426,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  test-linux-packages:
-    name: Install test ${{ matrix.name }}
-    needs: [create-release, build-unix, build-distro]
+  test-packages:
+    name: Package tests
+    needs: [create-release, build-unix, build-distro, build-windows]
     if: needs.create-release.outputs.skip != 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: openSUSE Leap 16
-            image: registry.opensuse.org/opensuse/leap:16.0
-            artifact: release-opensuse-x86_64
-            file: '*.rpm'
-          - name: openSUSE Tumbleweed
-            image: registry.opensuse.org/opensuse/tumbleweed:latest
-            artifact: release-opensuse-x86_64
-            file: '*.rpm'
-          - name: Fedora 43
-            image: fedora:43
-            artifact: release-fedora-x86_64
-            file: '*.rpm'
-          - name: Debian 12
-            image: debian:12
-            artifact: release-debian12-amd64
-            file: '*.deb'
-          - name: Ubuntu 22.04
-            image: ubuntu:22.04
-            artifact: release-linux-x86_64
-            file: '*.deb'
-          - name: Ubuntu 24.04
-            image: ubuntu:24.04
-            artifact: release-linux-x86_64
-            file: '*.deb'
-    runs-on: ubuntu-24.04
-    container:
-      image: ${{ matrix.image }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          sparse-checkout: scripts/linux-package-check.sh
-          sparse-checkout-cone-mode: false
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: ${{ matrix.artifact }}
-          path: pkg
-
-      - name: Install the package and check its libraries
-        env:
-          PATTERN: ${{ matrix.file }}
-        run: sh scripts/linux-package-check.sh pkg "$PATTERN"
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/package-tests.yml
+    with:
+      artifacts: true
 
   build-windows:
     name: Build Windows (Inno Setup)
@@ -552,7 +510,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      # web-ext uploads fail with "Unsupported file type" on Node 24, so this job runs on Node 22
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
@@ -570,6 +527,7 @@ jobs:
             info=$(curl -fsSL "$api" 2>/dev/null) || return 1
             url=$(printf '%s' "$info" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const f=JSON.parse(s).file||{};if(f.status==="public"&&f.url)console.log(f.url+" "+String(f.hash||"").replace(/^sha256:/,""))})')
             [ -n "$url" ] || return 1
+            # shellcheck disable=SC2086
             set -- $url
             curl -fsSL "$1" -o "$out" || return 1
             if [ -n "$2" ] && [ "$(sha256sum "$out" | cut -d' ' -f1)" != "$2" ]; then
@@ -653,7 +611,7 @@ jobs:
 
   publish:
     name: Sign, attest & publish
-    needs: [create-release, build-unix, build-distro, test-linux-packages, build-windows, extension, source]
+    needs: [create-release, build-unix, build-distro, test-packages, build-windows, extension, source]
     if: needs.create-release.outputs.skip != 'true'
     runs-on: ubuntu-latest
     environment: release-signing
@@ -669,6 +627,11 @@ jobs:
           pattern: release-*
           path: built
           merge-multiple: true
+
+      - name: Add the AppImage installer script
+        run: |
+          python3 -m py_compile scripts/install-appimage.py
+          cp scripts/install-appimage.py built/install-appimage.py
 
       - name: Sign what this run built and upload it
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
@@ -693,7 +656,7 @@ jobs:
               format: 'der',
               type: 'spki',
             });
-            const types = { '.exe': 'application/vnd.microsoft.portable-executable', '.dmg': 'application/x-apple-diskimage', '.deb': 'application/vnd.debian.binary-package', '.rpm': 'application/x-rpm', '.zip': 'application/zip', '.xpi': 'application/x-xpinstall', '.AppImage': 'application/octet-stream', '.xz': 'application/x-xz' };
+            const types = { '.exe': 'application/vnd.microsoft.portable-executable', '.dmg': 'application/x-apple-diskimage', '.deb': 'application/vnd.debian.binary-package', '.rpm': 'application/x-rpm', '.zip': 'application/zip', '.xpi': 'application/x-xpinstall', '.AppImage': 'application/octet-stream', '.xz': 'application/x-xz', '.py': 'text/x-python' };
             fs.mkdirSync('release', { recursive: true });
             const files = {};
             const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
@@ -877,7 +840,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add packaging/flathub
           git commit -m "Flathub: point at v$VERSION [skip ci]"
-          for attempt in 1 2 3; do
+          for _ in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
             git pull --rebase origin main
           done

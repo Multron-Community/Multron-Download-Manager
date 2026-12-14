@@ -1,8 +1,3 @@
-// Tells whether the browser extension changed since a version that is already in a store.
-//   node scripts/extension-changed.mjs <store version> [ref]   prints: changed | unchanged
-// Compares the extension files and the scripts that build the store packages between the tag
-// v<store version> and ref (default HEAD). The "version" field of manifest.json is ignored,
-// because every release raises it. Without that tag the answer is "changed".
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

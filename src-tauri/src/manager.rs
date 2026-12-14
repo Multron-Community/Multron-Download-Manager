@@ -555,6 +555,7 @@ impl Manager {
         let protection = crate::protection::Protection::open(&paths.data);
         let history = crate::extras::History::open(&paths.data);
         crate::media::set_proxy(settings.media_proxy());
+        tools.set_verify(settings.verify_tools);
         crate::media::set_source_address(settings.bind_ip());
         crate::net::set_bind(settings.bind_ip());
         protection.prune(settings.cloud_history_days);
@@ -623,6 +624,7 @@ impl Manager {
         }
         engine::REPLACE_SLOW.store(new.replace_slow_connections, Ordering::Relaxed);
         crate::media::set_proxy(new.media_proxy());
+        self.tools.set_verify(new.verify_tools);
         crate::media::set_source_address(new.bind_ip());
         crate::net::set_bind(new.bind_ip());
         if old.launch_at_startup != new.launch_at_startup && crate::msix::packaged() {

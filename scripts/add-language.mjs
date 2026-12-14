@@ -1,27 +1,4 @@
 #!/usr/bin/env node
-// Adds a language or fills in missing strings with DeepL, Azure Translator or OpenCode.
-//
-//   node scripts/add-language.mjs et                 new language (Estonian), name from Intl
-//   node scripts/add-language.mjs et "Eesti" "Estonian"
-//   node scripts/add-language.mjs --update           fill missing strings in every lang/*.ini
-//   node scripts/add-language.mjs --update de fr     only these languages
-//
-// Options:
-//   --provider auto|deepl|azure|opencode   auto (default): DeepL, then Azure, then OpenCode
-//   --model <id>                  OpenCode model (default opencode/deepseek-v4.1-flash-free; list: opencode models)
-//   --extension                   also create extension/_locales/<locale>/messages.json
-//   --dry-run                     only print what would be translated and how many characters
-//   --provider echo               offline test: copies the English text, sends nothing
-//
-// Keys are read from environment variables only, never from files:
-//   DEEPL_API_KEY                 DeepL API Free (500 000 characters a month) or Pro
-//   AZURE_TRANSLATOR_KEY          Azure Translator, free tier F0 (2 000 000 characters a month)
-//   AZURE_TRANSLATOR_REGION       e.g. westeurope (needed for regional resources)
-//   OpenCode needs no key for its free models; OPENCODE_CLI can point to opencode(-cli).exe
-//
-// Existing translations are never overwritten: only keys that are missing get translated.
-// Progress is saved after every batch, so a stopped run (quota, network) continues where it left off.
-
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

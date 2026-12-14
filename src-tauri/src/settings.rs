@@ -80,6 +80,7 @@ pub struct Settings {
     pub ytdlp_auto_update: bool,
     pub ffmpeg_auto_update: bool,
     pub deno_auto_update: bool,
+    pub verify_tools: bool,
     pub media_quality: String,
     pub media_available_qualities: bool,
     pub media_preload_sizes: bool,
@@ -241,9 +242,11 @@ pub struct Settings {
     pub cloud_scan_all_button: bool,
     pub ask_before_starting_programs: bool,
     pub cloud_scan_accepted: bool,
+    pub cloud_agreement: u32,
     pub cloud_scan_limit_mb: u32,
     pub cloud_scan_manual_limit_mb: u32,
     pub cloud_compress_uploads: bool,
+    pub cloud_send_threat_urls: bool,
     pub cloud_connections: u32,
     pub cloud_fingerprint_cache: bool,
     pub cloud_scan_extensions: Vec<String>,
@@ -349,6 +352,7 @@ impl Default for Settings {
             ytdlp_auto_update: true,
             ffmpeg_auto_update: true,
             deno_auto_update: true,
+            verify_tools: true,
             media_quality: "best".into(),
             media_available_qualities: true,
             media_preload_sizes: true,
@@ -510,9 +514,11 @@ impl Default for Settings {
             cloud_scan_all_button: true,
             ask_before_starting_programs: true,
             cloud_scan_accepted: false,
+            cloud_agreement: 0,
             cloud_scan_limit_mb: crate::cloudscan::DEFAULT_LIMIT_MB,
             cloud_scan_manual_limit_mb: crate::cloudscan::MAX_LIMIT_MB,
             cloud_compress_uploads: true,
+            cloud_send_threat_urls: true,
             cloud_connections: crate::cloudscan::DEFAULT_CONNECTIONS,
             cloud_fingerprint_cache: true,
             cloud_scan_extensions: DEFAULT_CLOUD_EXTENSIONS
@@ -583,6 +589,9 @@ impl Settings {
                 crate::secret::unprotect(&s.virustotal_key_protected).unwrap_or_default();
         }
         s.virustotal_key_protected.clear();
+        if s.cloud_scan_accepted && s.cloud_agreement < crate::cloudscan::AGREEMENT {
+            s.cloud_scan_accepted = false;
+        }
         s.normalized()
     }
 
@@ -624,6 +633,9 @@ impl Settings {
     }
 
     pub fn normalized(mut self) -> Self {
+        if self.cloud_scan_accepted {
+            self.cloud_agreement = crate::cloudscan::AGREEMENT;
+        }
         self.shred_passes = self.shred_passes.min(crate::shred::MAX_PASSES);
         if !matches!(
             self.archive_after_extract.as_str(),
@@ -1520,6 +1532,29 @@ mod tests {
         };
         assert!(!chosen_quiet.normalized().notifications);
         assert!(Settings::default().notifications);
+    }
+
+    #[test]
+    fn asks_again_for_a_changed_cloud_agreement() {
+        let dir = std::env::temp_dir().join(format!("mdm-agreement-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join("settings.json");
+        let mut old: serde_json::Value = serde_json::to_value(Settings::default()).unwrap();
+        old["cloudScanAccepted"] = true.into();
+        old.as_object_mut().unwrap().remove("cloudAgreement");
+        std::fs::write(&file, old.to_string()).unwrap();
+        let loaded = Settings::load(&file);
+        assert!(!loaded.cloud_scan_accepted);
+        assert!(loaded.cloud_send_threat_urls);
+        let accepted = Settings {
+            cloud_scan_accepted: true,
+            ..loaded
+        }
+        .normalized();
+        assert_eq!(accepted.cloud_agreement, crate::cloudscan::AGREEMENT);
+        accepted.save(&file).unwrap();
+        assert!(Settings::load(&file).cloud_scan_accepted);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -1,12 +1,5 @@
 name: Firefox add-on sync
 
-# Keeps addons.mozilla.org in step with the latest GitHub release:
-# submits the release's add-on version when AMO does not have it yet and the add-on changed
-# since AMO's current version (more than its version number), and once Mozilla approves it
-# attaches the signed .xpi to the release. When the add-on did not change, nothing is sent and
-# the release gets AMO's current signed .xpi instead. Runs after every release, every
-# 6 hours (Mozilla's review can take longer than the release workflow waits) and by hand.
-
 on:
   workflow_run:
     workflows: [Release]
@@ -43,14 +36,11 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Latest release: $tag"
 
-      # the add-on is built from the released code, never from unreleased changes on main
-      # full history and tags, to compare the add-on with AMO's current version
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ steps.rel.outputs.tag }}
           fetch-depth: 0
 
-      # the status helper comes from the default branch, so older release tags can be checked too
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: .tools
@@ -64,7 +54,6 @@ jobs:
         run: |
           ext=$(node -p "require('./extension/manifest.json').version")
           echo "ext=$ext" >> "$GITHUB_OUTPUT"
-          # asks as the add-on's owner when the keys are set, so versions in review are seen too
           status=$(node .tools/scripts/amo-status.mjs "$ext" 2> amo-status.log)
           current=$(curl -fsSL "https://addons.mozilla.org/api/v5/addons/addon/multron-download-manager/" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).current_version?.version||"?"))')
           echo "status=$status" >> "$GITHUB_OUTPUT"
@@ -98,9 +87,6 @@ jobs:
             echo "::notice::The add-on did not change since $current, so ${{ steps.amo.outputs.ext }} is not sent to addons.mozilla.org. Copies installed from AMO keep working with this release."
           fi
 
-      # every upload makes Mozilla send mail, so a version is sent once; a failed upload is not
-      # retried every 6 hours (the marker lasts until the cache entry expires, about a week).
-      # Running the workflow by hand always sends it again.
       - name: Check whether this version was already sent
         if: steps.changed.outputs.send == 'true'
         id: sent
@@ -114,7 +100,6 @@ jobs:
         if: steps.changed.outputs.send == 'true' && steps.sent.outputs.cache-hit == 'true' && github.event_name != 'workflow_dispatch'
         run: echo "::notice::Add-on ${{ steps.amo.outputs.ext }} was already sent to addons.mozilla.org once and is not sent again automatically. Run this workflow by hand (Run workflow) to send it again."
 
-      # web-ext uploads fail with "Unsupported file type" on Node 24, so the upload runs on Node 22
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         if: steps.changed.outputs.send == 'true' && (steps.sent.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
         with:
@@ -130,7 +115,6 @@ jobs:
           fi
           node scripts/package-extension.mjs
           echo "tried=true" >> "$GITHUB_OUTPUT"
-          # submit only; a later run attaches the .xpi once Mozilla has approved it
           if ! npx --yes web-ext@8.3.0 sign \
             --source-dir extension-build/firefox \
             --artifacts-dir xpi \
@@ -139,8 +123,6 @@ jobs:
             --api-key "$AMO_JWT_ISSUER" \
             --api-secret "$AMO_JWT_SECRET" > web-ext.log 2>&1; then
             cat web-ext.log
-            # Mozilla's own answer, so the reason shows on the run page without opening the log
-            # the validation messages themselves ("message": "...") rather than the summary counters
             reason=$(grep -E '"(message|description)"' web-ext.log | sed 's/^ *//' | head -6 | tr '\n' ' ' | cut -c1-900)
             [ -n "$reason" ] || reason=$(grep -iE 'error' web-ext.log | grep -v '^\s*at ' | tail -4 | tr '\n' ' ' | cut -c1-600)
             echo "::warning::web-ext could not submit ${{ steps.amo.outputs.ext }} to addons.mozilla.org: ${reason:-see the log of this step}"
