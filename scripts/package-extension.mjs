@@ -13,8 +13,6 @@ for (const [name, dir] of [
   console.log(`Packed ${count} files -> ${path.relative(root, out)}`);
 }
 
-// The Chrome Web Store refuses a manifest with "key" (the store assigns its own key), so its
-// upload is the Chromium build without it. It goes to dist/store, outside the release files.
 const store = path.join(root, 'extension-build', 'chrome-web-store');
 fs.rmSync(store, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'extension'), store, { recursive: true });

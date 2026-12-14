@@ -1,0 +1,107 @@
+name: Gentoo overlay sync
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (empty = latest release)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gentoo-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      OVERLAY_KEY: ${{ secrets.GENTOO_OVERLAY_DEPLOY_KEY }}
+      OVERLAY_REPO: Multron-Community/download-manager-gentoo-overlay
+    steps:
+      - name: Check the secret
+        id: keys
+        run: |
+          if [ -z "$OVERLAY_KEY" ]; then
+            echo "::warning::The GENTOO_OVERLAY_DEPLOY_KEY repository secret is not set, so the Gentoo overlay was not updated. Create the repository $OVERLAY_REPO, add a deploy key with write access to it and put the private key into this secret."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: steps.keys.outputs.ok == 'true'
+        with:
+          sparse-checkout: |
+            packaging/gentoo
+            scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Find the release
+        if: steps.keys.outputs.ok == 'true'
+        id: rel
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$INPUT_TAG"
+          if [ -z "$tag" ]; then
+            tag=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest" | jq -r .tag_name)
+          fi
+          echo "ver=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "Release: $tag"
+
+      - name: Set up SSH for GitHub
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$OVERLAY_KEY" | tr -d '\r' > ~/.ssh/overlay && chmod 600 ~/.ssh/overlay
+          if ! ssh-keygen -y -P '' -f ~/.ssh/overlay > /dev/null 2>&1; then
+            echo "::error::The GENTOO_OVERLAY_DEPLOY_KEY secret is not a readable private key without a passphrase. Paste the whole private key file, from the -----BEGIN line to the -----END line."
+            exit 1
+          fi
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
+          printf 'Host github.com\n  User git\n  IdentityFile ~/.ssh/overlay\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  LogLevel ERROR\n' > ~/.ssh/config
+          git config --global user.name "Multron Community"
+          git config --global user.email "multron-community@users.noreply.github.com"
+
+      - name: Write the overlay
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          if ! git clone "git@github.com:$OVERLAY_REPO.git" overlay 2> clone.err; then
+            echo "::error::GitHub refused the SSH login for $OVERLAY_REPO: $(tr '\n' ' ' < clone.err). Check that the repository exists and the deploy key has write access."
+            exit 1
+          fi
+          node scripts/gentoo-overlay.mjs "${{ steps.rel.outputs.ver }}" overlay
+
+      - name: Check the ebuild with Portage
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          docker create --name portage-tree gentoo/portage:latest /bin/true > /dev/null
+          docker run --rm --volumes-from portage-tree -v "$PWD/overlay:/overlay:ro" gentoo/stage3:latest sh -c '
+            set -e
+            mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords
+            printf "[multron]\nlocation = /overlay\n" > /etc/portage/repos.conf/multron.conf
+            echo "net-misc/multron-download-manager-bin ~amd64" > /etc/portage/package.accept_keywords/multron
+            eselect profile set default/linux/amd64/23.0/desktop/gnome
+            emerge --pretend --getbinpkg net-misc/multron-download-manager-bin
+          '
+
+      - name: Push the overlay
+        if: steps.keys.outputs.ok == 'true'
+        working-directory: overlay
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "::notice::The Gentoo overlay already has ${{ steps.rel.outputs.ver }}."
+            exit 0
+          fi
+          git commit -m "net-misc/multron-download-manager-bin: ${{ steps.rel.outputs.ver }}"
+          git push origin HEAD
+          echo "::notice::Published net-misc/multron-download-manager-bin-${{ steps.rel.outputs.ver }}: https://github.com/$OVERLAY_REPO"

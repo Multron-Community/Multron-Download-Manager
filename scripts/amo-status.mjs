@@ -1,8 +1,3 @@
-// Prints the state of an add-on version on addons.mozilla.org:
-//   public | waiting | rejected | missing | not-owner | auth-error | error
-// With AMO_JWT_ISSUER / AMO_JWT_SECRET set it asks as the add-on's owner, so versions that are
-// still in review are found too; without them only public versions are visible.
-// Usage: node scripts/amo-status.mjs <version>
 import crypto from 'node:crypto';
 
 const SLUG = 'multron-download-manager';
@@ -27,7 +22,6 @@ const headers = issuer && secret ? { Authorization: `JWT ${jwt(issuer, secret)}`
 
 async function main() {
   if (headers.Authorization) {
-    // the authors list is only visible to the add-on's own authors: proves the keys can upload
     const who = await fetch(`https://addons.mozilla.org/api/v5/accounts/profile/`, { headers: { Authorization: `JWT ${jwt(issuer, secret)}` } });
     if (who.status === 401) {
       console.error('addons.mozilla.org does not accept the API keys (HTTP 401): the issuer or secret is wrong, or the keys were revoked.');

@@ -1,6 +1,5 @@
 version: 2
 updates:
-  # Rust için
   - package-ecosystem: "cargo"
     directory: "/src-tauri"
     schedule:
@@ -32,7 +31,6 @@ updates:
           - "minor"
           - "patch"
 
-  # Kök Dizin için
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -64,7 +62,6 @@ updates:
           - "minor"
           - "patch"
 
-  # Svelte Frontend için
   - package-ecosystem: "npm"
     directory: "/frontend"
     schedule:
@@ -96,7 +93,6 @@ updates:
           - "minor"
           - "patch"
 
-  # GitHub Actions için
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

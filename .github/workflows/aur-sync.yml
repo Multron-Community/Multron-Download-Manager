@@ -1,10 +1,5 @@
 name: AUR sync
 
-# Publishes the multron-download-manager-bin package on the Arch User Repository
-# (https://aur.archlinux.org/packages/multron-download-manager-bin) from packaging/aur/PKGBUILD:
-# sets the version and checksums of the latest release, checks that the package builds,
-# and pushes PKGBUILD and .SRCINFO to the AUR. Runs after every release and by hand.
-
 on:
   workflow_run:
     workflows: [Release]
@@ -45,7 +40,6 @@ jobs:
         if: steps.keys.outputs.ok == 'true'
         run: pacman -Syu --noconfirm --needed git openssh pacman-contrib jq
 
-      # the template always comes from the default branch, so older tags can be published too
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: steps.keys.outputs.ok == 'true'
         with:
@@ -71,13 +65,11 @@ jobs:
         if: steps.keys.outputs.ok == 'true'
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          # a key pasted on Windows has CRLF line endings, which ssh cannot read ("error in libcrypto")
           printf '%s\n' "$AUR_SSH_KEY" | tr -d '\r' > ~/.ssh/aur && chmod 600 ~/.ssh/aur
           if ! ssh-keygen -y -P '' -f ~/.ssh/aur > /dev/null 2>&1; then
             echo "::error::The AUR_SSH_KEY secret is not a readable private key without a passphrase. Paste the whole private key file, from the -----BEGIN line to the -----END line."
             exit 1
           fi
-          # the AUR's published host key (SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4)
           echo 'aur.archlinux.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuBKrPzbawxA/k2g6NcyV5jmqwJ2s+zpgZGZ7tpLIcN' > ~/.ssh/known_hosts
           printf 'Host aur.archlinux.org\n  User aur\n  IdentityFile ~/.ssh/aur\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  LogLevel ERROR\n' > ~/.ssh/config
           git config --global user.name "Multron Community"
@@ -94,7 +86,6 @@ jobs:
             echo "::error::The AUR refused the SSH login: $(tr '\n' ' ' < clone.err). Check that the public key is added at aur.archlinux.org → My Account → SSH Public Key."
             exit 1
           fi
-          # same version as on the AUR but a changed template: raise pkgrel so helpers rebuild it
           rel=1
           same=false
           if [ -f aur/.SRCINFO ] && grep -qE "^\s*pkgver = $ver\$" aur/.SRCINFO; then
@@ -106,7 +97,6 @@ jobs:
           cd build
           sed -i "s/^pkgver=.*/pkgver=$ver/; s/^pkgrel=.*/pkgrel=$rel/" PKGBUILD
           su builder -c updpkgsums
-          # the .deb checksums must match the release's own SHA256SUMS.txt
           curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v$ver/SHA256SUMS.txt" -o sums.txt
           for arch in amd64 arm64; do
             want=$(grep " Multron.Download.Manager_${ver}_${arch}.deb\$" sums.txt | cut -d' ' -f1)
@@ -123,7 +113,6 @@ jobs:
           su builder -c "makepkg --printsrcinfo" > .SRCINFO
           echo "rel=$rel" >> "$GITHUB_OUTPUT"
 
-      # repackaging only; the runtime libraries are not needed to build it
       - name: Build the package
         if: steps.keys.outputs.ok == 'true'
         working-directory: build

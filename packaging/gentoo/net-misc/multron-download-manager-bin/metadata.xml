@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<longdescription lang="en">
+		Multron Download Manager downloads files over many connections at once, adding
+		connections while that makes the download faster. It also downloads videos and audio
+		(yt-dlp), torrents and magnet links, and works with a browser extension for Chrome,
+		Edge, Brave and Firefox. This package installs the official release build.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">Multron-Community/Multron-Download-Manager</remote-id>
+		<bugs-to>https://github.com/Multron-Community/Multron-Download-Manager/issues</bugs-to>
+		<changelog>https://github.com/Multron-Community/Multron-Download-Manager/releases</changelog>
+	</upstream>
+</pkgmetadata>

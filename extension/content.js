@@ -510,7 +510,6 @@
 
   let caughtStreams = [];
   const streamMenus = new Set();
-  // streams caught before this page script started are asked for once, when the first button needs them
   let streamsAsked = false;
   function askStreams() {
     if (streamsAsked) return;
@@ -567,7 +566,6 @@
   }
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  // download arrow + label, built without innerHTML
   function setButtonContent(button, label) {
     const svg = document.createElementNS(SVG_NS, 'svg');
     for (const [k, v] of Object.entries({ width: '15', height: '15', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) {
@@ -594,7 +592,6 @@
   let videoFormat = 'default';
   const formatPickers = new Set();
   const qualityShapers = new Set();
-  // what each download button registered; dropped once the button has left the page
   const buttonCleanups = new Map();
   document.addEventListener('click', () => {
     for (const wrap of buttonCleanups.keys()) wrap.querySelector('.multron-menu.open')?.classList.remove('open');
@@ -889,7 +886,6 @@
     return host;
   }
 
-  // the player frame is looked up again only when the video changes or something is resized
   let hostStale = true;
   const overlayResize =
     typeof ResizeObserver === 'function'
@@ -899,7 +895,6 @@
         })
       : null;
 
-  // live list: reading it does not search the page again
   const pageVideos = document.getElementsByTagName('video');
 
   function visibleRect(el) {
@@ -949,7 +944,6 @@
       .catch(() => {});
   }
 
-  // scroll and resize events come many times per frame; the button moves at most once per frame
   let placeQueued = false;
   function placeSoon() {
     if (placeQueued || !overlay) return;
@@ -1366,7 +1360,6 @@
     return true;
   });
 
-  // read straight from the extension's storage: opening a page does not have to wake the background script
   const PAGE_SETTINGS = ['mediaButton', 'fullscreenButton', 'availableQualities', 'preloadSizes', 'siteOptions', 'skipDomains', 'skipExtensions', 'intercept', 'interceptMagnets'];
   chrome.storage.local.get(PAGE_SETTINGS).catch(() => ({})).then((s) => {
     enabled = s?.mediaButton !== false;
@@ -1386,7 +1379,6 @@
       if (changes.availableQualities || changes.siteOptions) qualityShapers.forEach((f) => f());
       if (changes.mediaButton || changes.fullscreenButton) refresh();
     });
-    // tabs in the background do no work; they catch up as soon as they are shown again
     setInterval(() => document.hidden || refresh(), 1000);
     document.addEventListener('visibilitychange', () => document.hidden || refresh());
 

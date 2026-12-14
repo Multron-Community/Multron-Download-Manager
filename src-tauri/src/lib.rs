@@ -42,6 +42,7 @@ mod selfupdate;
 mod settings;
 mod shred;
 mod spinner;
+mod toolsig;
 mod tor;
 mod torrent;
 mod torrent_paths;

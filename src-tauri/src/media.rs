@@ -256,7 +256,46 @@ pub struct Tools {
     info_cache:
         parking_lot::Mutex<std::collections::HashMap<String, (std::time::Instant, Arc<Value>)>>,
     probing: ProbeGates,
+    verify: std::sync::atomic::AtomicBool,
 }
+
+const FFMPEG_LIST_URL: &str =
+    "https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/ffmpeg-builds/ffmpeg-builds.json";
+
+#[derive(serde::Deserialize)]
+struct FfmpegList {
+    serial: u64,
+    builds: std::collections::HashMap<String, Vec<FfmpegBuild>>,
+}
+
+#[derive(serde::Deserialize, Clone)]
+struct FfmpegBuild {
+    source: String,
+    files: Vec<FfmpegFile>,
+}
+
+#[derive(serde::Deserialize, Clone)]
+struct FfmpegFile {
+    name: String,
+    url: String,
+    sha256: String,
+}
+
+fn ffmpeg_platform() -> Option<&'static str> {
+    if cfg!(windows) {
+        Some("win64")
+    } else if cfg!(target_os = "macos") {
+        Some("macos")
+    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        Some("linux64")
+    } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+        Some("linuxarm64")
+    } else {
+        None
+    }
+}
+
+const UNCHECKED_HINT: &str = "Settings → Media → Check helper programs before installing them can be turned off to install it anyway";
 
 const INFO_CACHE_TTL: Duration = Duration::from_secs(15 * 60);
 
@@ -499,7 +538,80 @@ impl Tools {
             ytdlp_lock: tokio::sync::Mutex::new(()),
             info_cache: parking_lot::Mutex::new(std::collections::HashMap::new()),
             probing: parking_lot::Mutex::new(std::collections::HashMap::new()),
+            verify: std::sync::atomic::AtomicBool::new(true),
         }
+    }
+
+    pub fn set_verify(&self, on: bool) {
+        self.verify.store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    fn verifying(&self) -> bool {
+        self.verify.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    async fn fetch_bytes(&self, url: &str) -> Result<Vec<u8>> {
+        Ok(self
+            .client
+            .get(url)
+            .send()
+            .await?
+            .error_for_status()?
+            .bytes()
+            .await?
+            .to_vec())
+    }
+
+    async fn release_base(&self, repo: &str) -> String {
+        match latest_release_tag(&self.client, repo).await {
+            Ok(tag) => format!("https://github.com/{repo}/releases/download/{tag}"),
+            Err(e) => {
+                tracing::warn!("the latest {repo} release could not be looked up: {e:#}");
+                format!("https://github.com/{repo}/releases/latest/download")
+            }
+        }
+    }
+
+    async fn check_sha256(&self, file: &Path, expected: &str, what: &str) -> Result<()> {
+        let path = file.to_path_buf();
+        let actual = tokio::task::spawn_blocking(move || sha256_file(&path)).await??;
+        if !actual.eq_ignore_ascii_case(expected) {
+            let _ = tokio::fs::remove_file(file).await;
+            bail!("the downloaded {what} is damaged (its checksum does not match); try again");
+        }
+        Ok(())
+    }
+
+    async fn signed_ffmpeg_builds(&self) -> Result<Vec<FfmpegBuild>> {
+        let platform = ffmpeg_platform()
+            .ok_or_else(|| anyhow!("no FFmpeg build is listed for this system"))?;
+        let list = self
+            .fetch_bytes(FFMPEG_LIST_URL)
+            .await
+            .context("the list of checked FFmpeg builds could not be loaded")?;
+        let signature = self
+            .fetch_bytes(&format!("{FFMPEG_LIST_URL}.sig"))
+            .await
+            .context("the signature of the FFmpeg list could not be loaded")?;
+        let key = crate::toolsig::ffmpeg_list_key()?;
+        crate::toolsig::verify_ffmpeg_list(&list, &String::from_utf8_lossy(&signature), &key)?;
+        let parsed: FfmpegList =
+            serde_json::from_slice(&list).context("the FFmpeg list is invalid")?;
+        let seen_path = self.dir.join("ffmpeg-builds-serial");
+        let seen: u64 = std::fs::read_to_string(&seen_path)
+            .ok()
+            .and_then(|t| t.trim().parse().ok())
+            .unwrap_or(0);
+        if parsed.serial < seen {
+            bail!("the FFmpeg list is older than one already seen, so it was not used");
+        }
+        let _ = std::fs::create_dir_all(&self.dir);
+        let _ = std::fs::write(&seen_path, parsed.serial.to_string());
+        let builds = parsed.builds.get(platform).cloned().unwrap_or_default();
+        if builds.is_empty() {
+            bail!("no checked FFmpeg build is listed for this system yet");
+        }
+        Ok(builds)
     }
 
     fn remember_info(&self, url: &str, info: Value) {
@@ -654,9 +766,24 @@ impl Tools {
         };
         tokio::fs::create_dir_all(&self.dir).await?;
         let archive = self.dir.join("deno.zip.download");
-        let url = format!("https://github.com/{DENO_REPO}/releases/latest/download/{asset}");
+        let base = self.release_base(DENO_REPO).await;
+        let url = format!("{base}/{asset}");
         self.fetch_to(&url, &archive, "Deno", on_progress, cancel)
             .await?;
+        if self.verifying() {
+            let sums = match self.fetch_bytes(&format!("{url}.sha256sum")).await {
+                Ok(b) => String::from_utf8_lossy(&b).into_owned(),
+                Err(e) => {
+                    let _ = tokio::fs::remove_file(&archive).await;
+                    bail!("Deno could not be checked, its checksum could not be loaded ({e:#}). {UNCHECKED_HINT}");
+                }
+            };
+            let Some(expected) = crate::toolsig::checksum_in(&sums, None) else {
+                let _ = tokio::fs::remove_file(&archive).await;
+                bail!("Deno could not be checked, its checksum file holds no checksum. {UNCHECKED_HINT}");
+            };
+            self.check_sha256(&archive, &expected, "Deno").await?;
+        }
         let staged = self.dir.join(format!("{}.new", exe("deno")));
         let (from, to) = (archive.clone(), staged.clone());
         let extracted = tokio::task::spawn_blocking(move || extract_deno(&from, &to)).await;
@@ -854,7 +981,7 @@ impl Tools {
             return Err(from_package_manager("yt-dlp", "yt-dlp"));
         }
         tokio::fs::create_dir_all(&self.dir).await?;
-        let base = format!("https://github.com/{YTDLP_REPO}/releases/latest/download");
+        let base = self.release_base(YTDLP_REPO).await;
         if let Some(asset) = ytdlp_bundle_asset() {
             return self.fetch_ytdlp_bundle(&base, asset, on_progress).await;
         }
@@ -938,34 +1065,48 @@ impl Tools {
     }
 
     async fn verify_ytdlp_download(&self, base: &str, asset: &str, file: &Path) -> Result<()> {
-        let sums = async {
-            self.client
-                .get(format!("{base}/SHA2-256SUMS"))
-                .send()
-                .await?
-                .error_for_status()?
-                .text()
-                .await
+        if !self.verifying() {
+            let expected = match self.fetch_bytes(&format!("{base}/SHA2-256SUMS")).await {
+                Ok(b) => parse_checksum(&String::from_utf8_lossy(&b), asset),
+                Err(e) => {
+                    tracing::warn!("yt-dlp checksum list could not be loaded: {e:#}");
+                    None
+                }
+            };
+            return match expected {
+                Some(expected) => self.check_sha256(file, &expected, "yt-dlp").await,
+                None => Ok(()),
+            };
         }
-        .await;
-        let expected = match sums {
-            Ok(text) => parse_checksum(&text, asset),
+        let fail = |why: String| async move {
+            let _ = tokio::fs::remove_file(file).await;
+            Err::<(), _>(anyhow!(
+                "yt-dlp could not be checked: {why}. {UNCHECKED_HINT}"
+            ))
+        };
+        let sums = match self.fetch_bytes(&format!("{base}/SHA2-256SUMS")).await {
+            Ok(b) => b,
+            Err(e) => return fail(format!("its checksum list could not be loaded ({e:#})")).await,
+        };
+        let signature = match self.fetch_bytes(&format!("{base}/SHA2-256SUMS.sig")).await {
+            Ok(b) => b,
             Err(e) => {
-                tracing::warn!("yt-dlp checksum list could not be loaded: {e:#}");
-                return Ok(());
+                return fail(format!(
+                    "the signature of its checksum list could not be loaded ({e:#})"
+                ))
+                .await
             }
         };
-        let Some(expected) = expected else {
-            tracing::warn!("{asset} is not in the yt-dlp checksum list");
-            return Ok(());
-        };
-        let path = file.to_path_buf();
-        let actual = tokio::task::spawn_blocking(move || sha256_file(&path)).await??;
-        if !actual.eq_ignore_ascii_case(&expected) {
-            let _ = tokio::fs::remove_file(file).await;
-            bail!("the downloaded yt-dlp is damaged (its checksum does not match); try again");
+        if let Err(e) = crate::toolsig::verify_ytdlp_sums(&sums, &signature) {
+            return fail(format!(
+                "its checksum list is not signed by the yt-dlp developers ({e:#})"
+            ))
+            .await;
         }
-        Ok(())
+        let Some(expected) = parse_checksum(&String::from_utf8_lossy(&sums), asset) else {
+            return fail(format!("{asset} is not in its signed checksum list")).await;
+        };
+        self.check_sha256(file, &expected, "yt-dlp").await
     }
 
     pub async fn ensure_ytdlp(&self, on_progress: impl Fn(ToolProgress)) -> Result<PathBuf> {
@@ -1028,6 +1169,9 @@ impl Tools {
     }
 
     pub async fn latest_ffmpeg_source(&self) -> Result<String> {
+        if self.verifying() && !SYSTEM_TOOLS && ffmpeg_platform().is_some() {
+            return Ok(self.signed_ffmpeg_builds().await?.remove(0).source);
+        }
         if let Some(asset) = ffmpeg_build_asset() {
             let release: Value = self
                 .client
@@ -1112,43 +1256,70 @@ impl Tools {
         let staging = self.dir.join("ffmpeg-update");
         let _ = tokio::fs::remove_dir_all(&staging).await;
         tokio::fs::create_dir_all(&staging).await?;
-        let sources: Vec<(String, &str)> = if let Some(asset) = ffmpeg_build_asset() {
-            vec![(
+        let candidates: Vec<Vec<(String, String, Option<String>)>> = if self.verifying() {
+            let builds = match self.signed_ffmpeg_builds().await {
+                Ok(b) => b,
+                Err(e) => {
+                    let _ = tokio::fs::remove_dir_all(&staging).await;
+                    bail!("FFmpeg could not be checked: {e:#}. {UNCHECKED_HINT}");
+                }
+            };
+            builds
+                .into_iter()
+                .map(|b| {
+                    b.files
+                        .into_iter()
+                        .map(|f| (f.url, f.name, Some(f.sha256)))
+                        .collect()
+                })
+                .collect()
+        } else if let Some(asset) = ffmpeg_build_asset() {
+            vec![vec![(
                 format!("https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/{asset}"),
-                "ffmpeg",
-            )]
+                "ffmpeg".to_string(),
+                None,
+            )]]
         } else if cfg!(target_os = "macos") {
-            vec![
+            vec![vec![
                 (
                     "https://evermeet.cx/ffmpeg/getrelease/zip".to_string(),
-                    "ffmpeg",
+                    "ffmpeg".to_string(),
+                    None,
                 ),
                 (
                     "https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip".to_string(),
-                    "ffprobe",
+                    "ffprobe".to_string(),
+                    None,
                 ),
-            ]
+            ]]
         } else {
             bail!("Install FFmpeg with your package manager, for example `sudo apt install ffmpeg`, `sudo dnf install ffmpeg` or `sudo pacman -S ffmpeg`");
         };
-        for (url, label) in sources {
-            let tar = url.ends_with(".tar.xz");
-            let ext = if tar { "tar.xz" } else { "zip" };
-            let archive = self.dir.join(format!("{label}.{ext}.download"));
-            self.fetch_to(&url, &archive, label, on_progress, cancel)
-                .await?;
-            let target = staging.clone();
-            let archive2 = archive.clone();
-            let extracted = tokio::task::spawn_blocking(move || {
-                if tar {
-                    extract_ffmpeg_tar(&archive2, &target)
-                } else {
-                    extract_ffmpeg(&archive2, &target)
+        let mut last_error = None;
+        for sources in candidates {
+            match self
+                .fetch_ffmpeg_files(&sources, &staging, on_progress, cancel)
+                .await
+            {
+                Ok(()) => {
+                    last_error = None;
+                    break;
                 }
-            })
-            .await;
-            let _ = tokio::fs::remove_file(&archive).await;
-            extracted??;
+                Err(e) => {
+                    if cancel.is_cancelled() {
+                        let _ = tokio::fs::remove_dir_all(&staging).await;
+                        return Err(e);
+                    }
+                    tracing::warn!("FFmpeg build could not be installed: {e:#}");
+                    let _ = tokio::fs::remove_dir_all(&staging).await;
+                    tokio::fs::create_dir_all(&staging).await?;
+                    last_error = Some(e);
+                }
+            }
+        }
+        if let Some(e) = last_error {
+            let _ = tokio::fs::remove_dir_all(&staging).await;
+            return Err(e);
         }
         if !staging.join(exe("ffmpeg")).is_file() {
             let _ = tokio::fs::remove_dir_all(&staging).await;
@@ -1168,6 +1339,38 @@ impl Tools {
             }
         }
         let _ = tokio::fs::remove_dir_all(&staging).await;
+        Ok(())
+    }
+
+    async fn fetch_ffmpeg_files(
+        &self,
+        sources: &[(String, String, Option<String>)],
+        staging: &Path,
+        on_progress: &impl Fn(ToolProgress),
+        cancel: &CancellationToken,
+    ) -> Result<()> {
+        for (url, label, sha256) in sources {
+            let tar = url.ends_with(".tar.xz");
+            let ext = if tar { "tar.xz" } else { "zip" };
+            let archive = self.dir.join(format!("{label}.{ext}.download"));
+            self.fetch_to(url, &archive, label, on_progress, cancel)
+                .await?;
+            if let Some(expected) = sha256 {
+                self.check_sha256(&archive, expected, "FFmpeg").await?;
+            }
+            let target = staging.to_path_buf();
+            let archive2 = archive.clone();
+            let extracted = tokio::task::spawn_blocking(move || {
+                if tar {
+                    extract_ffmpeg_tar(&archive2, &target)
+                } else {
+                    extract_ffmpeg(&archive2, &target)
+                }
+            })
+            .await;
+            let _ = tokio::fs::remove_file(&archive).await;
+            extracted??;
+        }
         Ok(())
     }
 
