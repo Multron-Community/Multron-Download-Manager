@@ -2182,6 +2182,116 @@ pub(crate) mod tests {
         hex::encode(sha2::Sha256::digest(std::fs::read(path).unwrap()))
     }
 
+    fn sha256_streamed(path: &std::path::Path) -> String {
+        use sha2::Digest;
+        use std::io::Read;
+        let mut file = std::fs::File::open(path).unwrap();
+        let mut hasher = sha2::Sha256::new();
+        let mut buf = vec![0u8; 1 << 20];
+        loop {
+            let n = file.read(&mut buf).unwrap();
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buf[..n]);
+        }
+        hex::encode(hasher.finalize())
+    }
+
+    async fn download_site(client: &Client, url: &str, dir: &std::path::Path) -> serde_json::Value {
+        let started = std::time::Instant::now();
+        let mut headers = HeaderMap::new();
+        let probe = match probe_with_fallback(client, url, &mut headers).await {
+            Ok(p) => p,
+            Err(e) => {
+                return serde_json::json!({ "url": url, "ok": false, "stage": "probe", "error": format!("{e:#}") })
+            }
+        };
+        let threads = if probe.resumable && probe.total.is_some() {
+            8
+        } else {
+            1
+        };
+        let part = dir.join(format!("{}.part", uuid::Uuid::new_v4()));
+        let job = Arc::new(Job {
+            client: client.clone(),
+            url: probe.final_url.clone(),
+            headers,
+            part: part.clone(),
+            resumable: probe.resumable && probe.total.is_some(),
+            progress: Progress::new(probe.total, &[], threads),
+            cancel: CancellationToken::new(),
+            limiters: Vec::new(),
+            retries: 4,
+            transform: None,
+            if_range: probe.validator.clone(),
+            max_request: None,
+            window: None,
+        });
+        let outcome = tokio::time::timeout(Duration::from_secs(300), run(job)).await;
+        let report = match outcome {
+            Err(_) => {
+                serde_json::json!({ "url": url, "ok": false, "stage": "download", "error": "did not finish in 300 seconds" })
+            }
+            Ok(Err(e)) => {
+                serde_json::json!({ "url": url, "ok": false, "stage": "download", "error": format!("{e:#}") })
+            }
+            Ok(Ok(false)) => {
+                serde_json::json!({ "url": url, "ok": false, "stage": "download", "error": "the download stopped before the end" })
+            }
+            Ok(Ok(true)) => {
+                let size = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+                let complete = probe.total.is_none_or(|t| t == size);
+                serde_json::json!({
+                    "url": url,
+                    "ok": complete,
+                    "stage": "download",
+                    "error": if complete { serde_json::Value::Null } else { format!("{size} bytes written, the server reported {:?}", probe.total).into() },
+                    "size": size,
+                    "reported": probe.total,
+                    "sha256": sha256_streamed(&part),
+                    "connections": threads,
+                    "resumable": probe.resumable,
+                    "final_url": probe.final_url,
+                    "seconds": started.elapsed().as_secs_f64(),
+                })
+            }
+        };
+        let _ = std::fs::remove_file(&part);
+        report
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+    #[ignore = "needs MULTRON_SITES, a list of addresses from scripts/site-check.mjs"]
+    async fn download_from_discovered_sites() {
+        let list = std::env::var("MULTRON_SITES").expect("MULTRON_SITES");
+        let out = std::env::var("MULTRON_SITES_REPORT").expect("MULTRON_SITES_REPORT");
+        let client = reqwest::Client::builder()
+            .http1_only()
+            .user_agent(crate::settings::DEFAULT_USER_AGENT)
+            .tcp_nodelay(true)
+            .pool_max_idle_per_host(64)
+            .connect_timeout(Duration::from_secs(15))
+            .read_timeout(Duration::from_secs(30))
+            .build()
+            .unwrap();
+        let dir = std::env::temp_dir().join(format!("multron-sites-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut lines = Vec::new();
+        for url in std::fs::read_to_string(&list)
+            .unwrap()
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+        {
+            let report = download_site(&client, url, &dir).await;
+            println!("{report}");
+            lines.push(report.to_string());
+        }
+        std::fs::write(&out, lines.join("\n") + "\n").unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
     #[ignore = "needs network access"]
     async fn engine_network_segmented_matches_single() {

@@ -88,6 +88,7 @@ jobs:
             echo "::notice::SNAPCRAFT_STORE_CREDENTIALS is not set, so the snap was built but not published."
             exit 0
           fi
+          # shellcheck disable=SC2012
           SNAP_FILE=$(ls multron-download-manager_*.snap | head -n 1)
           for i in 1 2 3; do
             if snapcraft upload --release=stable "$SNAP_FILE"; then

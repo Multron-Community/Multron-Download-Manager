@@ -62,6 +62,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2.0" date="2026-12-14">
+      <description>
+        <p>Multron Cloud sends the download address of malware it finds (a setting can turn this off), yt-dlp, FFmpeg and Deno are installed only after their signatures or checksums are checked (a setting can turn this off), and Rust libraries whose versions were withdrawn by their authors are updated. Gentoo Linux has a package, and the AppImage has an installer that adds the app to the menu of every desktop. Every package is now installed and started on clean systems before a release is published (openSUSE, Fedora, Debian, Ubuntu, Arch Linux and Gentoo on x86_64 and arm64, inside GNOME, KDE Plasma, Cinnamon, MATE, Xfce and LXQt, Windows and macOS), and again every week. Download speed is measured on every engine change, the Rust dependencies are checked for security advisories and licenses, and the tests that download from real servers run every week.</p>
+      </description>
+    </release>
     <release version="1.1.10" date="2026-12-14">
       <description>
         <p>The openSUSE package starts on openSUSE Tumbleweed and on Leap systems without LibreSSL again: it was built against LibreSSL by mistake and asked for libcrypto.so.56, which Tumbleweed does not ship. It now uses OpenSSL 3, and every release is test-installed on openSUSE, Fedora, Debian and Ubuntu before it is published.</p>

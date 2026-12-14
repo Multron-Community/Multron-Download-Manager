@@ -37,7 +37,11 @@ fn detect(
 }
 
 pub fn store_managed() -> bool {
-    current().is_some() || pacman_managed() || crate::msix::packaged() || distro_build()
+    current().is_some()
+        || pacman_managed()
+        || portage_managed()
+        || crate::msix::packaged()
+        || distro_build()
 }
 
 pub fn distro_build() -> bool {
@@ -45,21 +49,29 @@ pub fn distro_build() -> bool {
 }
 
 pub fn pacman_managed() -> bool {
+    installed_by_package_manager("/var/lib/pacman/local")
+}
+
+pub fn portage_managed() -> bool {
+    installed_by_package_manager("/var/db/pkg/net-misc")
+}
+
+fn installed_by_package_manager(database: &str) -> bool {
     if cfg!(not(target_os = "linux")) || std::env::var_os("APPIMAGE").is_some() {
         return false;
     }
     let exe = std::env::current_exe().unwrap_or_default();
-    let names = std::fs::read_dir("/var/lib/pacman/local")
+    let names = std::fs::read_dir(database)
         .map(|dir| {
             dir.flatten()
                 .map(|e| e.file_name().to_string_lossy().into_owned())
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
-    owned_by_pacman(&exe, &names)
+    owned_by_package(&exe, &names)
 }
 
-fn owned_by_pacman(exe: &Path, installed: &[String]) -> bool {
+fn owned_by_package(exe: &Path, installed: &[String]) -> bool {
     exe.starts_with("/usr")
         && installed.iter().any(|n| {
             ["multron-download-manager-bin-", "multron-download-manager-"]
@@ -116,23 +128,45 @@ mod tests {
             "glibc-2.42-1".to_string(),
             "multron-download-manager-bin-1.1.0-1".to_string(),
         ];
-        assert!(owned_by_pacman(exe, &aur));
-        assert!(owned_by_pacman(
+        assert!(owned_by_package(exe, &aur));
+        assert!(owned_by_package(
             exe,
             &["multron-download-manager-1.1.0-1".to_string()]
         ));
-        assert!(!owned_by_pacman(
+        assert!(!owned_by_package(
             Path::new("/home/me/Apps/multron-download-manager"),
             &aur
         ));
-        assert!(!owned_by_pacman(
+        assert!(!owned_by_package(
             exe,
             &[
                 "multron-download-manager-git-r1-1".to_string(),
                 "glibc-2.42-1".to_string()
             ]
         ));
-        assert!(!owned_by_pacman(exe, &[]));
+        assert!(!owned_by_package(exe, &[]));
+    }
+
+    #[test]
+    fn recognizes_the_gentoo_package() {
+        let exe = Path::new("/usr/bin/multron-download-manager");
+        let portage = vec![
+            "aria2-1.37.0-r1".to_string(),
+            "multron-download-manager-bin-1.1.11".to_string(),
+        ];
+        assert!(owned_by_package(exe, &portage));
+        assert!(owned_by_package(
+            exe,
+            &["multron-download-manager-bin-1.1.11-r2".to_string()]
+        ));
+        assert!(!owned_by_package(
+            exe,
+            &["multron-download-manager-bin-extras-1.0".to_string()]
+        ));
+        assert!(!owned_by_package(
+            Path::new("/opt/multron/multron-download-manager"),
+            &portage
+        ));
     }
 
     #[test]

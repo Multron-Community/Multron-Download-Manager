@@ -1,10 +1,5 @@
 name: SourceForge sync
 
-# Copies the files of the latest GitHub release to sourceforge.net/projects/multron-download-manager
-# into a folder named after the tag, and makes the installers the "Download Latest Version" files.
-# Runs after every release, after the Firefox add-on sync (which attaches the signed .xpi later)
-# and by hand. Only files SourceForge does not have yet are downloaded and uploaded.
-
 on:
   workflow_run:
     workflows: [Release, Firefox add-on sync]
@@ -59,16 +54,13 @@ jobs:
         if: steps.keys.outputs.ok == 'true'
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          # a key pasted on Windows has CRLF line endings, which ssh cannot read ("error in libcrypto")
           printf '%s\n' "$SF_SSH_KEY" | tr -d '\r' > ~/.ssh/sourceforge && chmod 600 ~/.ssh/sourceforge
-          # a key pasted as one line (newlines turned into spaces) is put back into lines
           if [ "$(grep -c '' ~/.ssh/sourceforge)" -le 2 ] && grep -q -- '-----BEGIN .* KEY----- ' ~/.ssh/sourceforge; then
             sed -E 's/(-----BEGIN [A-Z ]+KEY-----) /\1\n/; s/ (-----END [A-Z ]+KEY-----)/\n\1/' ~/.ssh/sourceforge \
               | awk 'NR==2 { gsub(/ /, "\n") } { print }' > ~/.ssh/sourceforge.tmp && mv ~/.ssh/sourceforge.tmp ~/.ssh/sourceforge
             chmod 600 ~/.ssh/sourceforge
           fi
           if ! err=$(ssh-keygen -y -P '' -f ~/.ssh/sourceforge 2>&1 > /dev/null); then
-            # only the header line and the line count are shown, never the key itself
             head=$(head -n1 ~/.ssh/sourceforge | cut -c1-40)
             case "$head" in
               PuTTY-User-Key-File*) hint="This is a PuTTY .ppk key. Convert it in PuTTYgen with Conversions → Export OpenSSH key and paste that file." ;;
@@ -79,7 +71,6 @@ jobs:
             echo "::error::The SF_SSH_KEY secret is not a readable private key without a passphrase (first line \"$head\", $(grep -c '' ~/.ssh/sourceforge) lines; ssh-keygen: ${err:0:120}). $hint"
             exit 1
           fi
-          # SourceForge's published host key (SHA256:209BDmH3jsRyO9UeGPPgLWPSegKmYCBIya0nR/AWWCY)
           echo 'frs.sourceforge.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOQD35Ujalhh+JJkPvMckDlhu4dS7WH6NsOJ15iGCJLC' > ~/.ssh/known_hosts
           cat > ~/.ssh/config <<EOF
           Host frs.sourceforge.net
@@ -97,8 +88,6 @@ jobs:
           tag="${{ steps.rel.outputs.tag }}"
           remote="frs.sourceforge.net:/home/frs/project/$PROJECT/$tag/"
           mkdir -p "out/$tag"
-          # what SourceForge already has in this folder (none when the folder does not exist yet)
-          # the exit code decides: OpenSSH also prints harmless warnings (such as the post-quantum key exchange notice) on stderr
           if ! rsync --list-only "frs.sourceforge.net:/home/frs/project/$PROJECT/" > top.raw 2> list.err; then
             echo "::error::SourceForge refused the SSH login: $(grep -v 'post-quantum' list.err | tr '\n' ' '). Check that the public key is added at sourceforge.net → Account Settings → SSH Settings and that SF_USERNAME is the SourceForge username."
             exit 1
@@ -116,7 +105,6 @@ jobs:
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "out/$tag"
             new=$((new + 1))
           done < assets.txt
-          # the release notes, shown by SourceForge under the folder's file list
           if ! grep -qx README.md have.txt; then
             gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "out/$tag/README.md"
             new=$((new + 1))
@@ -129,7 +117,6 @@ jobs:
           fi
           echo "new=$new" >> "$GITHUB_OUTPUT"
 
-      # the "Download Latest Version" button per operating system; needs the Release API key
       - name: Set the default downloads
         if: steps.keys.outputs.ok == 'true' && steps.copy.outputs.new != '0'
         run: |

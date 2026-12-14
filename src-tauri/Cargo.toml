@@ -1,6 +1,6 @@
 [package]
 name = "multron-download-manager"
-version = "1.1.10"
+version = "1.2.0"
 description = "Multron Download Manager - fast multi-connection, media and torrent downloader"
 authors = ["Multron Community"]
 license = "GPL-3.0-or-later"
@@ -62,6 +62,8 @@ regex = "1"
 encoding_rs = "0.8"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 sha2 = "0.10"
+sha1 = "0.10"
+num-bigint = "0.4"
 ed25519-dalek = "2"
 hex = "0.4"
 base64 = "0.22"

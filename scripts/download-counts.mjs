@@ -1,7 +1,3 @@
-// Counts the downloads of every GitHub release and of the SourceForge mirror and writes
-// shields.io endpoint files (github.json, sourceforge.json, total.json, updates.json) for the README badges.
-// Run by .github/workflows/download-badges.yml, which publishes them on the `badges` branch.
-// Usage: node scripts/download-counts.mjs [out dir]   (GITHUB_TOKEN is used when set)
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -9,9 +5,7 @@ const REPO = process.env.GITHUB_REPOSITORY || 'Multron-Community/Multron-Downloa
 const SF_PROJECT = 'multron-download-manager';
 const out = process.argv[2] || 'badges';
 
-// files the app or scripts fetch by themselves; they are not downloads by people
 const NOT_DOWNLOADS = [/^update\.json(\.sig)?$/, /^SHA256SUMS/, /\.xml$/];
-// the app fetches update.json (with update.json.sig) only when it downloads an update, so its count is the number of in-app updates
 const UPDATE_MANIFEST = 'update.json';
 
 async function json(url, headers = {}) {

@@ -1,0 +1,100 @@
+name: Live download tests
+
+on:
+  schedule:
+    - cron: '0 5 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-tests
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  tests:
+    name: Live tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install Linux dependencies
+        if: startsWith(matrix.os, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: src-tauri -> target
+          key: live-${{ matrix.os }}
+          cache-on-failure: true
+      - name: Placeholder frontend build
+        shell: bash
+        run: mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
+      - name: Generate the Firefox extension build
+        run: node scripts/extension-builds.mjs
+      - name: Live tests
+        shell: bash
+        env:
+          MULTRON_TOOLS_DIR: ${{ runner.temp }}/multron-tools
+        run: |
+          tests="engine::tests::engine_network_segmented_matches_single
+            engine::tests::engine_network_spread_resolver_connects
+            manager::tests::live_download_pages_lead_to_files
+            media::tests::live_installs_and_updates_ytdlp
+            media::tests::live_installs_deno
+            search::tests::live_search_on_built_in_sites
+            net::tests::net_resolves_through_public_dns"
+          if [ "$RUNNER_OS" != macOS ]; then
+            tests="$tests media::tests::live_installs_ffmpeg"
+          fi
+          # shellcheck disable=SC2086
+          cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored --exact --nocapture --test-threads 1 $tests
+
+  report:
+    name: Report
+    needs: tests
+    if: always() && (needs.tests.result == 'success' || needs.tests.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        env:
+          RESULT: ${{ needs.tests.result }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const title = 'Live download tests failed';
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const issue = open.find((i) => !i.pull_request && i.title === title && i.user?.type === 'Bot');
+            if (process.env.RESULT === 'failure') {
+              const body = [
+                `The weekly live download tests failed: ${runUrl}`,
+                '',
+                'They download from real servers, so a failure means a site changed how it serves its files, a tool download moved, a search site changed, or the engine has a regression. Open the run, find the failing test in the "Live tests" step and check whether Multron Download Manager still handles that site.',
+              ].join('\n');
+              if (issue) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: `Still failing: ${runUrl}` });
+                core.notice(`Commented on #${issue.number}`);
+              } else {
+                const created = await github.rest.issues.create({ owner, repo, title, body });
+                core.notice(`Opened #${created.data.number}`);
+              }
+            } else if (issue) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: `The live download tests pass again: ${runUrl}` });
+              await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed' });
+              core.notice(`Closed #${issue.number}`);
+            }

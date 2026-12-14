@@ -1,9 +1,5 @@
 name: Download badges
 
-# Counts the downloads on GitHub and SourceForge (scripts/download-counts.mjs) and publishes
-# shields.io endpoint files on the `badges` branch, which the README badges read.
-# The branch holds a single commit that is replaced on every run.
-
 on:
   schedule:
     - cron: '17 */6 * * *'

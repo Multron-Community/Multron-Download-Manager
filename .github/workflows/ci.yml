@@ -24,7 +24,12 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefix frontend
-      - run: npm --prefix frontend run check
+      - name: Svelte and TypeScript check (warnings fail)
+        run: npm --prefix frontend run check -- --fail-on-warnings
+      - name: Known vulnerabilities in npm packages
+        run: |
+          npm audit --prefix frontend --audit-level=high
+          npm audit --audit-level=high
       - name: Translations are complete
         run: node scripts/i18n-check.mjs
       - run: npm --prefix frontend run build
@@ -34,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        os: [ubuntu-22.04, ubuntu-24.04-arm, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -60,11 +65,16 @@ jobs:
         if: startsWith(matrix.os, 'ubuntu')
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --all --check
       - name: Clippy
-        run: cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
       - name: Build the network helper for its tests
         run: cargo build --manifest-path src-tauri/Cargo.toml -p multron-http-helper
       - name: Tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Intel Mac build
+        if: startsWith(matrix.os, 'macos')
+        run: |
+          rustup target add x86_64-apple-darwin
+          cargo check --manifest-path src-tauri/Cargo.toml --workspace --target x86_64-apple-darwin
       - name: Custom DNS test (Linux)
         if: startsWith(matrix.os, 'ubuntu')
         run: cargo test --manifest-path src-tauri/Cargo.toml net_resolves_through_public_dns -- --ignored --nocapture
@@ -76,3 +86,41 @@ jobs:
       - uses: actions/checkout@v7
       - run: for f in extension/*.js; do node --check "$f"; done
       - run: node scripts/package-extension.mjs
+      - name: Generate the Firefox extension build
+        run: node scripts/extension-builds.mjs
+      - name: Mozilla add-on linter
+        run: npx --yes web-ext@8 lint --source-dir extension-build/firefox
+
+  dependencies:
+    name: New dependencies
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Known vulnerabilities and licenses of added dependencies
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+  workflows:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: actionlint
+        uses: docker://rhysd/actionlint:latest
+        with:
+          args: -color
+      - name: Package check scripts
+        run: shellcheck -s sh scripts/linux-package-check.sh scripts/macos-package-check.sh scripts/docker-package-tests.sh
+      - name: AppImage installer on the oldest and newest Python
+        run: |
+          for v in 3.6 3.14; do
+            docker run --rm -v "$PWD/scripts:/s:ro" "python:$v-slim" sh -c 'python -m py_compile /s/install-appimage.py && python /s/install-appimage.py --help > /dev/null && HOME=/tmp python /s/install-appimage.py status'
+          done
+      - name: Windows check script
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/windows-package-check.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Host "::error file=scripts/windows-package-check.ps1,line=$($_.Extent.StartLineNumber)::$($_.Message)" }; exit 1 }

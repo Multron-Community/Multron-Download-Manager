@@ -2249,6 +2249,9 @@
             {@render toggle('Show only the qualities the video has', 'On by default. The quality list in the new download window and in the browser extension goes up to the highest quality of the video, and Best shows which one that is. A default quality the video does not have becomes Best.', draft.mediaAvailableQualities, (v) => (draft!.mediaAvailableQualities = v))}
             {@render toggle('Load video sizes in advance', 'On by default. The browser extension finds out the size of each quality as soon as its download button appears on a video page, so the quality menu opens right away with the sizes already there instead of showing Checking sizes. Turn it off to look the sizes up only when you open the menu.', draft.mediaPreloadSizes, (v) => (draft!.mediaPreloadSizes = v))}
             {@render toggle('Start video downloads faster', 'On by default. When you pick a quality right after the sizes were looked up, the download reuses what was found then instead of asking the site again, so it starts a few seconds sooner. If that information has expired, the video is looked up again by itself.', draft.mediaReuseInfo, (v) => (draft!.mediaReuseInfo = v))}
+            {#if !tools?.systemTools}
+              {@render toggle('Check helper programs before installing them', 'On by default. yt-dlp is installed only when its list of checksums carries the signature of the yt-dlp developers, Deno only when it matches the checksum Deno publishes, and FFmpeg only when it is in the list of builds checked and signed by Multron Download Manager. Turn it off only if a helper program cannot be installed otherwise.', draft.verifyTools, (v) => (draft!.verifyTools = v))}
+            {/if}
             {@render row('Video container')}
             <select class="field !w-[220px] mt-1" bind:value={draft.mediaContainer}>
               {#each CONTAINERS as c}<option value={c.id}>{c.label}</option>{/each}
@@ -2478,7 +2481,7 @@
                 <input type="checkbox" class="check mt-[2px]" checked={draft.cloudScanAccepted} onchange={(e) => { draft!.cloudScanAccepted = e.currentTarget.checked; if (!e.currentTarget.checked) draft!.cloudScan = false; }} />
                 <span>{t('I have read and accept the Cloud Malware Scan License Agreement.')}</span>
               </label>
-              <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/MultronWcleaner/blob/beta/MALWARE_SCAN_EULA.md')}><Icon name="globe" size={13} />{t('Read the agreement')}</button>
+              <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/Multron-Download-Manager/blob/main/MULTRON_CLOUD_EULA.md')}><Icon name="globe" size={13} />{t('Read the agreement')}</button>
             </div>
             {@render toggle('Show the Scan for malware button', 'On by default. Finished downloads get a button that scans them with Multron Cloud when you press it. The agreement is asked only the first time.', draft.cloudScanButton, (v) => (draft!.cloudScanButton = v))}
             {@render toggle('Show the Scan all button', 'On by default. A button in the toolbar scans every finished download in one window and lists the threats it finds.', draft.cloudScanAllButton, (v) => (draft!.cloudScanAllButton = v))}
@@ -2520,6 +2523,7 @@
               </div>
             </div>
             {@render group('Protection')}
+            {@render toggle('Send the download address of threats', 'On by default. When Multron Cloud finds a download malicious or suspicious, the address it was downloaded from and the page it came from are sent to viruskov.com with the file’s SHA-256, so that new malware sites are found and blocked sooner. The part after ? (which may hold sign-in tokens) and addresses on your own computer or local network are never sent. Nothing is sent for clean files.', draft.cloudSendThreatUrls, (v) => (draft!.cloudSendThreatUrls = v))}
             {@render toggle('Move threats to quarantine', 'On by default. Files that Multron Cloud finds malicious are moved to a locked quarantine folder and renamed, so they cannot be started by accident. You can restore or delete them below.', draft.cloudQuarantine, (v) => (draft!.cloudQuarantine = v))}
             {@render toggle('Block opening threats', 'On by default. Files marked as a threat or suspicious do not open from Multron Download Manager until you confirm it in a warning.', draft.cloudBlockThreats, (v) => (draft!.cloudBlockThreats = v))}
             {@render toggle('Check again before opening', 'On by default. When you open a download that was never scanned or whose last scan is older than the days below, Multron Cloud checks it first and the file opens when it is clean.', draft.cloudRescanOnOpen, (v) => (draft!.cloudRescanOnOpen = v))}

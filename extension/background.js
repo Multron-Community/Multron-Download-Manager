@@ -1,4 +1,3 @@
-
 const DEFAULTS = {
   port: 6801,
   intercept: true,
@@ -26,7 +25,6 @@ const ownDownloads = new Set();
 let launching = null;
 let pingCache = { at: 0, value: null };
 
-// read from storage once and kept until one of these settings changes
 let settingsCache = null;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && Object.keys(changes).some((k) => k in DEFAULTS)) settingsCache = null;
@@ -79,7 +77,6 @@ async function call(path, body, timeoutMs = 4000) {
   }
 }
 
-// pages opening at the same time share one request to the app
 let pingRunning = null;
 let pingSeq = 0;
 let lastPingText = '';
@@ -95,7 +92,6 @@ async function ping(force = false) {
   return pingRunning;
 }
 
-// after pairing or a change of port, a request that is already on its way may carry the old answer
 function forgetPing() {
   settingsCache = null;
   pingRunning = null;
@@ -111,7 +107,6 @@ async function askApp() {
   } catch {
     value = null;
   }
-  // a newer request was started meanwhile: its answer is the one to keep
   if (seq !== pingSeq) return value;
   pingCache = { at: Date.now(), value };
   if (value?.uninstall) {
@@ -119,7 +114,6 @@ async function askApp() {
     return null;
   }
   if (value && !value.paired) autoPair();
-  // the same answer as last time: badge, stored options, language and theme are already in sync
   const text = JSON.stringify(value);
   if (text === lastPingText) return value;
   lastPingText = text;
@@ -900,7 +894,6 @@ function header(headers, name) {
   return headers?.find((h) => h.name.toLowerCase() === name)?.value || '';
 }
 
-// a quick look at the type and the address before anything is parsed: most requests are not media
 const MEDIA_HINT = /\.(m3u8|mpd|mp4|m4v|webm|mkv|mov|flv|m4a|mp3|ogg|oga|opus|wav|flac)([?#]|$)/i;
 
 function maybeMedia(d) {
