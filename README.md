@@ -88,8 +88,8 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 | **Background image** — your own picture or one of five built-in backgrounds (photos by Karem Adem on Unsplash) shines through the panels. | **Multron Cloud** — cloud-based malware protection that checks every finished download, separately from your antivirus; the status bar shows *Protected*. |
 | <img src="docs/screenshots/downloads-light-tr.png" alt="The app in Turkish with the light theme" /> | |
 | **37 languages** — follows the system language (Turkish shown here). | |
-| <img src="docs/screenshots/extension-youtube.png" alt="The browser extension's download button over a YouTube video" /> | <img src="docs/screenshots/extension-any-page.png" alt="The download button moved to the lower left of a video on another site" /> |
-| **One click on YouTube** — the extension puts a download button with the video's name on the player; clicking it opens the qualities with their sizes. | **Videos on any site** — the button appears on the largest video of every page; drag it where you like and it stays there on that site, a double-click puts it back. |
+| <img src="docs/screenshots/extension-youtube.png" alt="The browser extension's download button on a YouTube video with its menu of formats, qualities and sizes open" /> | <img src="docs/screenshots/extension-any-page.png" alt="The download button moved to the lower left of a video on another site" /> |
+| **One click on YouTube** — the extension puts a download button with the video's name on the player; clicking it opens the formats (MP4, MKV, WebM…), every quality the video has from 4K down to 144p, and MP3 or M4A audio, each with its size. | **Videos on any site** — the button appears on the largest video of every page; drag it where you like and it stays there on that site, a double-click puts it back. |
 
 <div align="center">
   <a href="https://www.youtube.com/watch?v=PWFvtYX3gwo"><img src=".github/assets/DownloadManager_Preview_EN.webp" width="700" alt="Setup and overview video"></a>
