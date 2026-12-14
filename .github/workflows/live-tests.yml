@@ -55,6 +55,8 @@ jobs:
             media::tests::live_installs_and_updates_ytdlp
             media::tests::live_installs_deno
             search::tests::live_search_on_built_in_sites
+            torrent::tests::live_downloads_from_a_random_open_movie_torrent
+            torrent::tests::live_downloads_a_random_internet_archive_torrent
             net::tests::net_resolves_through_public_dns"
           if [ "$RUNNER_OS" != macOS ]; then
             tests="$tests media::tests::live_installs_ffmpeg"

@@ -220,25 +220,196 @@ pub async fn create_torrent_file(
     trackers: Vec<String>,
     piece_kib: Option<u32>,
 ) -> Result<CreatedTorrent> {
-    let spawner = librqbit::spawn_utils::BlockingSpawner::new(4);
-    let result = librqbit::create_torrent(
+    let path = path.to_path_buf();
+    tokio::task::spawn_blocking(move || build_torrent(&path, &trackers, piece_kib)).await?
+}
+
+struct SourceFile {
+    path: PathBuf,
+    parts: Vec<String>,
+    len: u64,
+}
+
+fn utf8_name(p: &Path, part: &std::ffi::OsStr) -> Result<String> {
+    part.to_str().map(String::from).ok_or_else(|| {
+        anyhow!(
+            "{} has a name that is not valid UTF-8, which a torrent cannot hold",
+            p.display()
+        )
+    })
+}
+
+fn collect_files(root: &Path, dir: &Path, out: &mut Vec<SourceFile>) -> Result<()> {
+    let mut entries: Vec<_> = std::fs::read_dir(dir)
+        .with_context(|| format!("could not read the folder {}", dir.display()))?
+        .collect::<std::io::Result<_>>()?;
+    entries.sort_by_key(|e| e.file_name());
+    for e in entries {
+        let kind = e.file_type()?;
+        let path = e.path();
+        if kind.is_dir() {
+            collect_files(root, &path, out)?;
+        } else if kind.is_file() {
+            let parts = path
+                .strip_prefix(root)?
+                .components()
+                .map(|c| utf8_name(&path, c.as_os_str()))
+                .collect::<Result<Vec<_>>>()?;
+            let len = e.metadata()?.len();
+            out.push(SourceFile { path, parts, len });
+        }
+    }
+    Ok(())
+}
+
+fn auto_piece_length(total: u64) -> u64 {
+    (total / 1500)
+        .next_power_of_two()
+        .clamp(256 * 1024, 16 * 1024 * 1024)
+}
+
+fn piece_hashes(files: &[SourceFile], piece_len: u64) -> Result<Vec<u8>> {
+    use sha1::Digest;
+    use std::io::Read;
+    let mut pieces = Vec::new();
+    let mut hasher = sha1::Sha1::new();
+    let mut filled = 0u64;
+    let mut buf = vec![0u8; 1 << 20];
+    for f in files {
+        let mut file = std::fs::File::open(&f.path)
+            .with_context(|| format!("could not open {}", f.path.display()))?;
+        let mut left = f.len;
+        while left > 0 {
+            let want = (buf.len() as u64).min(left).min(piece_len - filled) as usize;
+            file.read_exact(&mut buf[..want]).with_context(|| {
+                format!("{} changed while the torrent was made", f.path.display())
+            })?;
+            hasher.update(&buf[..want]);
+            filled += want as u64;
+            left -= want as u64;
+            if filled == piece_len {
+                pieces.extend_from_slice(&hasher.finalize_reset());
+                filled = 0;
+            }
+        }
+    }
+    if filled > 0 {
+        pieces.extend_from_slice(&hasher.finalize());
+    }
+    Ok(pieces)
+}
+
+fn bencode_bytes(out: &mut Vec<u8>, b: &[u8]) {
+    out.extend_from_slice(b.len().to_string().as_bytes());
+    out.push(b':');
+    out.extend_from_slice(b);
+}
+
+fn bencode_int(out: &mut Vec<u8>, v: u64) {
+    out.push(b'i');
+    out.extend_from_slice(v.to_string().as_bytes());
+    out.push(b'e');
+}
+
+fn build_torrent(
+    path: &Path,
+    trackers: &[String],
+    piece_kib: Option<u32>,
+) -> Result<CreatedTorrent> {
+    use sha1::Digest;
+    let meta =
+        std::fs::metadata(path).with_context(|| format!("{} does not exist", path.display()))?;
+    let name = utf8_name(
         path,
-        librqbit::CreateTorrentOptions {
-            name: None,
-            trackers,
-            piece_length: piece_kib.filter(|k| *k > 0).map(|k| k * 1024),
-        },
-        &spawner,
-    )
-    .await?;
-    let bytes = result.as_bytes()?;
-    let name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| result.info_hash().as_string());
+        path.file_name()
+            .ok_or_else(|| anyhow!("{} has no name", path.display()))?,
+    )?;
+    let single = !meta.is_dir();
+    let mut files = Vec::new();
+    if single {
+        files.push(SourceFile {
+            path: path.to_path_buf(),
+            parts: Vec::new(),
+            len: meta.len(),
+        });
+    } else {
+        collect_files(path, path, &mut files)?;
+    }
+    let total: u64 = files.iter().map(|f| f.len).sum();
+    if total == 0 {
+        bail!(
+            "there is nothing to share in {}: it has no data",
+            path.display()
+        );
+    }
+    let piece_len = piece_kib
+        .filter(|k| *k > 0)
+        .map(|k| k as u64 * 1024)
+        .unwrap_or_else(|| auto_piece_length(total));
+    let pieces = piece_hashes(&files, piece_len)?;
+
+    let mut info = vec![b'd'];
+    if single {
+        bencode_bytes(&mut info, b"length");
+        bencode_int(&mut info, total);
+    } else {
+        bencode_bytes(&mut info, b"files");
+        info.push(b'l');
+        for f in &files {
+            info.push(b'd');
+            bencode_bytes(&mut info, b"length");
+            bencode_int(&mut info, f.len);
+            bencode_bytes(&mut info, b"path");
+            info.push(b'l');
+            for part in &f.parts {
+                bencode_bytes(&mut info, part.as_bytes());
+            }
+            info.extend_from_slice(b"ee");
+        }
+        info.push(b'e');
+    }
+    bencode_bytes(&mut info, b"name");
+    bencode_bytes(&mut info, name.as_bytes());
+    bencode_bytes(&mut info, b"piece length");
+    bencode_int(&mut info, piece_len);
+    bencode_bytes(&mut info, b"pieces");
+    bencode_bytes(&mut info, &pieces);
+    info.push(b'e');
+    let info_hash = hex::encode(sha1::Sha1::digest(&info));
+
+    let trackers: Vec<&str> = trackers
+        .iter()
+        .map(|t| t.trim())
+        .filter(|t| !t.is_empty())
+        .collect();
+    let mut out = vec![b'd'];
+    if let Some(first) = trackers.first() {
+        bencode_bytes(&mut out, b"announce");
+        bencode_bytes(&mut out, first.as_bytes());
+        bencode_bytes(&mut out, b"announce-list");
+        out.push(b'l');
+        for t in &trackers {
+            out.push(b'l');
+            bencode_bytes(&mut out, t.as_bytes());
+            out.push(b'e');
+        }
+        out.push(b'e');
+    }
+    bencode_bytes(&mut out, b"created by");
+    bencode_bytes(
+        &mut out,
+        format!("Multron Download Manager {}", env!("CARGO_PKG_VERSION")).as_bytes(),
+    );
+    bencode_bytes(&mut out, b"creation date");
+    bencode_int(&mut out, (now_ms() / 1000).max(0) as u64);
+    bencode_bytes(&mut out, b"encoding");
+    bencode_bytes(&mut out, b"UTF-8");
+    bencode_bytes(&mut out, b"info");
+    out.extend_from_slice(&info);
+    out.push(b'e');
     Ok(CreatedTorrent {
-        bytes,
-        info_hash: result.info_hash().as_string(),
+        bytes: Bytes::from(out),
+        info_hash,
         name,
     })
 }
@@ -252,6 +423,14 @@ pub struct TorrentEngine {
     previews: Mutex<HashMap<String, Bytes>>,
     sources: Mutex<HashMap<String, HashMap<String, SourceRow>>>,
     public: Arc<Mutex<Vec<String>>>,
+    pending_pauses: Arc<Mutex<HashSet<String>>>,
+}
+
+fn is_checking(h: &ManagedTorrent) -> bool {
+    matches!(
+        h.stats().state,
+        librqbit::TorrentStatsState::Initializing { .. }
+    )
 }
 
 fn file_url(p: &Path) -> Option<String> {
@@ -410,6 +589,7 @@ impl TorrentEngine {
             previews: Mutex::new(HashMap::new()),
             sources: Mutex::new(HashMap::new()),
             public,
+            pending_pauses: Arc::new(Mutex::new(HashSet::new())),
         })
     }
 
@@ -699,6 +879,25 @@ impl TorrentEngine {
         let h = self
             .handle(hash)
             .ok_or_else(|| anyhow!("torrent not found"))?;
+        if is_checking(&h) {
+            let key = h.info_hash().as_string();
+            if !self.pending_pauses.lock().insert(key.clone()) {
+                return Ok(());
+            }
+            let session = self.session.clone();
+            let pending = self.pending_pauses.clone();
+            tokio::spawn(async move {
+                while is_checking(&h) {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                if pending.lock().remove(&key) && !h.is_paused() {
+                    if let Err(e) = session.pause(&h).await {
+                        tracing::warn!("could not pause {key} after its check: {e:#}");
+                    }
+                }
+            });
+            return Ok(());
+        }
         if !h.is_paused() {
             self.session.pause(&h).await?;
         }
@@ -709,6 +908,9 @@ impl TorrentEngine {
         let h = self
             .handle(hash)
             .ok_or_else(|| anyhow!("torrent not found"))?;
+        self.pending_pauses
+            .lock()
+            .remove(&h.info_hash().as_string());
         if h.is_paused() {
             self.session.unpause(&h).await?;
         }
@@ -728,6 +930,32 @@ impl TorrentEngine {
         let set: HashSet<usize> = files.iter().copied().collect();
         if set.is_empty() {
             bail!("select at least one file");
+        }
+        let deadline = std::time::Instant::now() + Duration::from_secs(600);
+        while matches!(
+            h.stats().state,
+            librqbit::TorrentStatsState::Initializing { .. }
+        ) {
+            if std::time::Instant::now() > deadline {
+                bail!(
+                    "the torrent is still being checked; change the files when the check is done"
+                );
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        let before = h.only_files();
+        let added: Vec<usize> = set
+            .iter()
+            .copied()
+            .filter(|i| before.as_ref().is_some_and(|b| !b.contains(i)))
+            .collect();
+        if !added.is_empty() {
+            let hash = h.info_hash().as_string();
+            let folder = h.output_folder().to_path_buf();
+            tokio::task::spawn_blocking(move || {
+                crate::torrent_paths::set_file_lengths(&hash, &folder, &added)
+            })
+            .await?;
         }
         self.session.update_only_files(&h, &set).await
     }
@@ -1030,7 +1258,7 @@ fn snapshot_of(stats: &TorrentStats) -> Snapshot {
             .unwrap_or("initializing")
             .to_string(),
         error: stats.error.clone(),
-        progress: stats.progress_bytes,
+        progress: shown_progress(stats),
         total: stats.total_bytes,
         uploaded: stats.uploaded_bytes,
         finished: stats.finished,
@@ -1041,6 +1269,40 @@ fn snapshot_of(stats: &TorrentStats) -> Snapshot {
             .and_then(Value::as_u64)
             .unwrap_or(0) as u32,
     }
+}
+
+fn shown_progress(stats: &TorrentStats) -> u64 {
+    let (fetched, checked) = stats
+        .live
+        .as_ref()
+        .map(|l| {
+            (
+                l.snapshot.fetched_bytes,
+                l.snapshot.downloaded_and_checked_bytes,
+            )
+        })
+        .unwrap_or((0, 0));
+    progress_with_unchecked(
+        stats.progress_bytes,
+        stats.total_bytes,
+        stats.finished,
+        fetched,
+        checked,
+    )
+}
+
+fn progress_with_unchecked(
+    have: u64,
+    total: u64,
+    finished: bool,
+    fetched: u64,
+    checked: u64,
+) -> u64 {
+    if finished {
+        return have;
+    }
+    have.saturating_add(fetched.saturating_sub(checked))
+        .min(total)
 }
 
 fn parse_peers(v: &Value) -> Vec<PeerRow> {
@@ -1111,6 +1373,826 @@ https://b.example/announce
                 "https://b.example/announce".to_string()
             ]
         );
+    }
+
+    #[test]
+    fn counts_pieces_that_are_still_arriving() {
+        let gb = 1_000_000_000;
+        assert_eq!(progress_with_unchecked(0, 208 * gb, false, 0, 0), 0);
+        assert_eq!(
+            progress_with_unchecked(0, 208 * gb, false, 40_000_000, 0),
+            40_000_000
+        );
+        assert_eq!(
+            progress_with_unchecked(5 * gb, 208 * gb, false, 70_000_000, 50_000_000),
+            5 * gb + 20_000_000
+        );
+        assert_eq!(progress_with_unchecked(0, 1000, false, 5000, 0), 1000);
+        assert_eq!(progress_with_unchecked(1000, 1000, true, 5000, 0), 1000);
+        assert_eq!(progress_with_unchecked(10, 1000, false, 3, 8), 10);
+    }
+
+    struct Rng(u64);
+
+    impl Rng {
+        fn new(seed: u64) -> Self {
+            Self((seed ^ 0x9e37_79b9_7f4a_7c15) | 1)
+        }
+
+        fn next(&mut self) -> u64 {
+            let mut x = self.0;
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            self.0 = x;
+            x
+        }
+
+        fn below(&mut self, n: u64) -> u64 {
+            self.next() % n.max(1)
+        }
+
+        fn chance(&mut self, percent: u64) -> bool {
+            self.below(100) < percent
+        }
+
+        fn pick<'a, T>(&mut self, items: &'a [T]) -> &'a T {
+            &items[self.below(items.len() as u64) as usize]
+        }
+
+        fn bytes(&mut self, len: usize) -> Vec<u8> {
+            (0..len).map(|_| (self.next() >> 24) as u8).collect()
+        }
+    }
+
+    fn test_seed() -> u64 {
+        std::env::var("MULTRON_TORRENT_SEED")
+            .ok()
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_nanos() as u64)
+                    .unwrap_or(1)
+            })
+    }
+
+    fn quiet_config(base: &Path) -> EngineConfig {
+        EngineConfig {
+            default_dir: base.join("downloads"),
+            state_dir: base.join("state"),
+            port: 0,
+            dht: false,
+            upnp: false,
+            utp: false,
+            lsd: false,
+            ipv4_only: true,
+            peer_limit: 20,
+            download_kbps: 0,
+            upload_kbps: 0,
+            trackers: Vec::new(),
+            proxy: String::new(),
+            bind_interface: String::new(),
+            blocklist: None,
+            allowlist: None,
+            disable_trackers: true,
+            hide_client: false,
+            scrape: false,
+            public_trackers: false,
+        }
+    }
+
+    fn online_config(base: &Path) -> EngineConfig {
+        let mut cfg = quiet_config(base);
+        cfg.dht = true;
+        cfg.disable_trackers = false;
+        cfg.public_trackers = true;
+        cfg.peer_limit = 100;
+        cfg
+    }
+
+    struct Planned {
+        rel: PathBuf,
+        data: Vec<u8>,
+    }
+
+    fn plan_files(rng: &mut Rng, multi: bool, piece: u64) -> Vec<Planned> {
+        const NAMES: [&str; 8] = [
+            "readme.txt",
+            "Ses Kaydı 01.mp3",
+            "ünïcode şğı.bin",
+            "日本語 ファイル.dat",
+            "a b c.iso",
+            "data.part",
+            "notes (1).md",
+            "x",
+        ];
+        const DIRS: [&str; 5] = ["", "Disc 1", "extras/sub dir", "ç/ğ", "deep/a/b/c"];
+        let count = if multi { 1 + rng.below(10) } else { 1 };
+        let mut budget: u64 = 8_000_000;
+        let mut files = Vec::new();
+        for i in 0..count {
+            let mut size = match rng.below(7) {
+                0 => 0,
+                1 => 1 + rng.below(4095),
+                2 => piece - 1,
+                3 => piece,
+                4 => piece + 1,
+                5 => piece * (1 + rng.below(4)) + rng.below(piece),
+                _ => rng.below(1_500_000),
+            };
+            if size > budget {
+                size = rng.below(4096);
+            }
+            budget = budget.saturating_sub(size);
+            let name = format!("{i:02} {}", rng.pick(&NAMES));
+            let rel = if multi {
+                Path::new(rng.pick(&DIRS)).join(name)
+            } else {
+                PathBuf::from(name)
+            };
+            files.push(Planned {
+                rel,
+                data: rng.bytes(size as usize),
+            });
+        }
+        if files.iter().all(|f| f.data.is_empty()) {
+            let len = 1 + rng.below(piece * 2) as usize;
+            files[0].data = rng.bytes(len);
+        }
+        files
+    }
+
+    fn same_name(a: &str, b: &Path) -> bool {
+        a.replace('\\', "/") == b.to_string_lossy().replace('\\', "/")
+    }
+
+    async fn run_case(
+        rng: &mut Rng,
+        seeder: &TorrentEngine,
+        leecher: &TorrentEngine,
+        port: u16,
+        dir: &Path,
+        ctx: &str,
+    ) {
+        let hard = std::env::var("MULTRON_TORRENT_HARD").is_ok_and(|v| v == "1");
+        let multi = hard || rng.chance(70);
+        let piece_kib = if hard {
+            1024
+        } else {
+            *rng.pick(&[16u32, 32, 64, 128, 256, 1024])
+        };
+        let files = plan_files(rng, multi, piece_kib as u64 * 1024);
+        let shared = dir.join("shared");
+        let fetched = dir.join("fetched");
+        let content_name = format!("Torrent {} çğ", rng.below(1_000_000));
+        let content = if multi {
+            shared.join(&content_name)
+        } else {
+            shared.join(&files[0].rel)
+        };
+        for f in &files {
+            let path = if multi {
+                content.join(&f.rel)
+            } else {
+                content.clone()
+            };
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, &f.data).unwrap();
+        }
+        std::fs::create_dir_all(&fetched).unwrap();
+        let created = create_torrent_file(&content, Vec::new(), Some(piece_kib))
+            .await
+            .unwrap_or_else(|e| panic!("{ctx}: creating the torrent failed: {e:#}"));
+        let torrent = dir.join("case.torrent");
+        std::fs::write(&torrent, &created.bytes).unwrap();
+        let hash = created.info_hash.clone();
+        let seeded = seeder
+            .add(
+                &TorrentSource::File(torrent),
+                None,
+                &shared,
+                None,
+                false,
+                Vec::new(),
+            )
+            .await
+            .unwrap_or_else(|e| panic!("{ctx}: the seeder could not add the torrent: {e:#}"));
+        let plan: Vec<String> = files
+            .iter()
+            .map(|f| format!("{} {}", f.rel.display(), f.data.len()))
+            .collect();
+        let check = std::time::Instant::now() + Duration::from_secs(60);
+        loop {
+            let snap = seeder.snapshot(&hash);
+            if snap.as_ref().is_some_and(|s| s.finished) {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < check,
+                "{ctx}: the seeder did not finish checking its own files ({piece_kib} KiB pieces, files {plan:?}, listed {:?}, state {:?})",
+                seeded.files.iter().map(|f| (f.name.clone(), f.length)).collect::<Vec<_>>(),
+                snap.map(|s| (s.state, s.progress, s.total, s.error))
+            );
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+
+        let listed: Vec<String> = seeded.files.iter().map(|f| f.name.clone()).collect();
+        let index: Vec<Option<usize>> = seeded
+            .files
+            .iter()
+            .map(|tf| files.iter().position(|f| same_name(&tf.name, &f.rel)))
+            .collect();
+        for f in files.iter().filter(|f| !f.data.is_empty()) {
+            assert!(
+                seeded.files.iter().any(|tf| same_name(&tf.name, &f.rel)),
+                "{ctx}: {} is missing from the torrent, which lists {listed:?}",
+                f.rel.display()
+            );
+        }
+
+        let n = seeded.files.len();
+        let mut only: Option<Vec<usize>> = None;
+        if n > 1 && (hard || rng.chance(40)) {
+            let mut pick: Vec<usize> = (0..n).filter(|_| rng.chance(50)).collect();
+            if !pick.iter().any(|&i| seeded.files[i].length > 0) {
+                if let Some(i) = (0..n).find(|&i| seeded.files[i].length > 0) {
+                    pick.push(i);
+                    pick.sort_unstable();
+                }
+            }
+            only = Some(pick);
+        }
+        let widen = only.is_some() && (hard || rng.chance(50));
+        let pause = hard || rng.chance(50);
+        let wanted: Vec<usize> = match (&only, widen) {
+            (Some(o), false) => o.clone(),
+            _ => (0..n).collect(),
+        };
+        let output = if multi {
+            fetched.join(&content_name)
+        } else {
+            fetched.clone()
+        };
+        let out_path = |i: usize| output.join(&seeded.files[i].name);
+
+        let mut corrupted = None;
+        let damageable: Vec<usize> = wanted
+            .iter()
+            .copied()
+            .filter(|&i| seeded.files[i].length > 0 && index[i].is_some())
+            .collect();
+        if !damageable.is_empty() && rng.chance(35) {
+            let i = *rng.pick(&damageable);
+            let mut bad = files[index[i].unwrap()].data.clone();
+            let how = rng.below(3);
+            match how {
+                0 => {
+                    for _ in 0..1 + rng.below(8) {
+                        let at = rng.below(bad.len() as u64) as usize;
+                        bad[at] ^= 0x5a;
+                    }
+                }
+                1 => bad.truncate(rng.below(bad.len() as u64) as usize),
+                _ => {
+                    let len = 1 + rng.below(5000) as usize;
+                    let extra = rng.bytes(len);
+                    bad.extend(extra);
+                }
+            }
+            let path = out_path(i);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, &bad).unwrap();
+            corrupted = Some((i, ["changed bytes", "cut short", "too long"][how as usize]));
+        }
+        println!(
+            "{ctx}: {} files ({} bytes), {piece_kib} KiB pieces, selected {only:?}, widen {widen}, pause {pause}, damaged {corrupted:?}",
+            n,
+            files.iter().map(|f| f.data.len()).sum::<usize>()
+        );
+
+        if pause || widen {
+            leecher.apply_limits(2048, 0);
+        }
+        crate::torrent_paths::remember_folder(&hash, &output);
+        leecher
+            .session
+            .add_torrent(
+                AddTorrent::from_bytes(created.bytes.clone()),
+                Some(AddTorrentOptions {
+                    only_files: only.clone(),
+                    overwrite: true,
+                    output_folder: Some(output.to_string_lossy().into_owned()),
+                    initial_peers: Some(vec![(Ipv4Addr::LOCALHOST, port).into()]),
+                    ..Default::default()
+                }),
+            )
+            .await
+            .unwrap_or_else(|e| panic!("{ctx}: the downloader could not add the torrent: {e:#}"));
+
+        let deadline = std::time::Instant::now() + Duration::from_secs(120);
+        let mut paused = !pause;
+        let mut widened = !widen;
+        loop {
+            let snap = leecher
+                .snapshot(&hash)
+                .unwrap_or_else(|| panic!("{ctx}: the torrent disappeared"));
+            assert!(snap.error.is_none(), "{ctx}: {:?}", snap.error);
+            assert!(
+                snap.progress <= snap.total,
+                "{ctx}: progress {} is above the size {}",
+                snap.progress,
+                snap.total
+            );
+            let started = snap.progress > 0 || snap.finished;
+            if !paused && started {
+                leecher.pause(&hash).await.unwrap();
+                let until = std::time::Instant::now() + Duration::from_secs(60);
+                loop {
+                    let state = leecher.snapshot(&hash).map(|s| s.state).unwrap_or_default();
+                    if state == "paused" {
+                        break;
+                    }
+                    assert!(
+                        std::time::Instant::now() < until,
+                        "{ctx}: after pausing, the torrent is still {state}"
+                    );
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                let state = leecher.snapshot(&hash).map(|s| s.state).unwrap_or_default();
+                assert_eq!(state, "paused", "{ctx}: the torrent did not stay paused");
+                leecher.resume(&hash).await.unwrap();
+                paused = true;
+                continue;
+            }
+            if !widened && started {
+                leecher.set_only_files(&hash, &wanted).await.unwrap();
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                widened = true;
+                continue;
+            }
+            if snap.finished && paused && widened {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "{ctx}: the download did not finish ({} of {} bytes, state {}, {} peers, {} B/s, selected {:?})",
+                snap.progress,
+                snap.total,
+                snap.state,
+                snap.peers,
+                snap.download_speed,
+                leecher.handle(&hash).and_then(|h| h.only_files())
+            );
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        leecher.apply_limits(0, 0);
+        leecher.remove(&hash, false).await.ok();
+        seeder.remove(&hash, false).await.ok();
+
+        for &i in &wanted {
+            let Some(p) = index[i] else {
+                continue;
+            };
+            let expected = &files[p].data;
+            let path = out_path(i);
+            let got = std::fs::read(&path).unwrap_or_else(|e| {
+                panic!(
+                    "{ctx}: {} ({} bytes) was not written: {e}",
+                    seeded.files[i].name,
+                    expected.len()
+                )
+            });
+            let damaged = corrupted
+                .filter(|(c, _)| *c == i)
+                .map(|(_, how)| format!(", the file on disk was {how} before the download"))
+                .unwrap_or_default();
+            assert!(
+                &got == expected,
+                "{ctx}: {} differs from the shared file ({} bytes instead of {}){damaged}",
+                seeded.files[i].name,
+                got.len(),
+                expected.len()
+            );
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn random_torrents_download_correctly() {
+        let seed = test_seed();
+        let cases: u64 = std::env::var("MULTRON_TORRENT_CASES")
+            .ok()
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(6);
+        println!(
+            "torrent seed {seed} (MULTRON_TORRENT_SEED={seed} repeats this run), {cases} cases"
+        );
+        let mut rng = Rng::new(seed);
+        let base = std::env::temp_dir().join(format!("mdm-random-{}-{seed}", std::process::id()));
+        std::fs::remove_dir_all(&base).ok();
+        let seeder =
+            TorrentEngine::start(quiet_config(&base.join("seeder")), reqwest::Client::new())
+                .await
+                .unwrap();
+        let leecher =
+            TorrentEngine::start(quiet_config(&base.join("leecher")), reqwest::Client::new())
+                .await
+                .unwrap();
+        let port = seeder.session.announce_port().expect("seeder port");
+        for case in 0..cases {
+            let ctx = format!("seed {seed}, case {case}");
+            run_case(
+                &mut rng,
+                &seeder,
+                &leecher,
+                port,
+                &base.join(format!("case{case}")),
+                &ctx,
+            )
+            .await;
+        }
+        leecher.stop().await;
+        seeder.stop().await;
+        std::fs::remove_dir_all(&base).ok();
+    }
+
+    async fn wait_until_done(
+        engine: &TorrentEngine,
+        added: &AddedTorrent,
+        file: &TorrentFile,
+        secs: u64,
+    ) -> Result<PathBuf> {
+        let deadline = std::time::Instant::now() + Duration::from_secs(secs);
+        loop {
+            let snap = engine
+                .snapshot(&added.info_hash)
+                .ok_or_else(|| anyhow!("the torrent disappeared"))?;
+            if let Some(e) = snap.error {
+                bail!("{e}");
+            }
+            if snap.progress > snap.total {
+                bail!(
+                    "progress {} is above the size {}",
+                    snap.progress,
+                    snap.total
+                );
+            }
+            if snap.finished {
+                break;
+            }
+            if std::time::Instant::now() > deadline {
+                bail!(
+                    "not finished from torrent peers after {secs} s ({} of {} bytes, {} peers)",
+                    snap.progress,
+                    snap.total,
+                    snap.peers
+                );
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        let path = added.output_folder.join(&file.name);
+        let len = std::fs::metadata(&path)?.len();
+        if len != file.length {
+            bail!(
+                "{} has {len} bytes instead of {}",
+                path.display(),
+                file.length
+            );
+        }
+        Ok(path)
+    }
+
+    async fn download_one_file(
+        engine: &TorrentEngine,
+        src: &TorrentSource,
+        dir: &Path,
+        ctx: &str,
+        secs: u64,
+        choose: impl FnOnce(&[TorrentFile]) -> Option<usize>,
+    ) -> Result<(TorrentFile, Result<PathBuf>)> {
+        let preview = engine.inspect(src).await?;
+        let i = choose(&preview.files).ok_or_else(|| anyhow!("no file to download"))?;
+        let file = preview.files[i].clone();
+        println!(
+            "{ctx}: {} ({} files), downloading {} ({} bytes)",
+            preview.name,
+            preview.files.len(),
+            file.name,
+            file.length
+        );
+        let added = engine
+            .add(
+                src,
+                Some(&preview.info_hash),
+                dir,
+                Some(vec![i]),
+                false,
+                Vec::new(),
+            )
+            .await?;
+        let result = wait_until_done(engine, &added, &file, secs).await;
+        engine.remove(&added.info_hash, false).await.ok();
+        Ok((file, result))
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn live_downloads_from_a_random_open_movie_torrent() {
+        let seed = test_seed();
+        let mut rng = Rng::new(seed);
+        let movies = [
+            ("08ada5a7a6183aae1e09d831df6748d566095a10", "Sintel"),
+            ("dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c", "Big Buck Bunny"),
+            ("209c8226b299b308beaf2b9cd3fb49212dbd13ec", "Tears of Steel"),
+            (
+                "c9e15763f722f23e98a29decdfae341b98d53056",
+                "Cosmos Laundromat",
+            ),
+        ];
+        let (hash, name) = *rng.pick(&movies);
+        let ctx = format!("seed {seed}, {name}");
+        let magnet = format!(
+            "magnet:?xt=urn:btih:{hash}&dn={}&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce",
+            urlencode(name)
+        );
+        let base = std::env::temp_dir().join(format!("mdm-movie-{}-{seed}", std::process::id()));
+        std::fs::remove_dir_all(&base).ok();
+        let engine = TorrentEngine::start(online_config(&base), reqwest::Client::new())
+            .await
+            .unwrap();
+        let result = download_one_file(
+            &engine,
+            &TorrentSource::Url(magnet),
+            &base.join("downloads"),
+            &ctx,
+            180,
+            |files| {
+                (0..files.len())
+                    .filter(|&i| files[i].length > 0)
+                    .min_by_key(|&i| files[i].length)
+            },
+        )
+        .await;
+        engine.stop().await;
+        std::fs::remove_dir_all(&base).ok();
+        let (_, path) = result.unwrap_or_else(|e| panic!("{ctx}: {e:#}"));
+        path.unwrap_or_else(|e| panic!("{ctx}: {e:#}"));
+    }
+
+    async fn random_archive_item(
+        client: &reqwest::Client,
+        rng: &mut Rng,
+    ) -> Result<(String, HashMap<String, String>)> {
+        let query = "collection:gutenberg AND item_size:[200000 TO 20000000]";
+        let search = |page: u64| {
+            let url = url::Url::parse_with_params(
+                "https://archive.org/advancedsearch.php",
+                &[
+                    ("q", query.to_string()),
+                    ("fl[]", "identifier".to_string()),
+                    ("rows", "50".to_string()),
+                    ("page", page.to_string()),
+                    ("output", "json".to_string()),
+                ],
+            )
+            .expect("search address");
+            client.get(url).send()
+        };
+        let first: Value = search(1).await?.error_for_status()?.json().await?;
+        let found = first
+            .pointer("/response/numFound")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let page = 1 + rng.below((found / 50).clamp(1, 200));
+        let list: Value = search(page).await?.error_for_status()?.json().await?;
+        let ids: Vec<String> = list
+            .pointer("/response/docs")
+            .and_then(Value::as_array)
+            .map(|d| {
+                d.iter()
+                    .filter_map(|x| x.get("identifier").and_then(Value::as_str))
+                    .map(String::from)
+                    .collect()
+            })
+            .unwrap_or_default();
+        if ids.is_empty() {
+            bail!("the search found nothing on page {page}");
+        }
+        let id = rng.pick(&ids).clone();
+        let meta: Value = client
+            .get(format!("https://archive.org/metadata/{id}"))
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+        let hashes = meta
+            .get("files")
+            .and_then(Value::as_array)
+            .map(|files| {
+                files
+                    .iter()
+                    .filter_map(|f| {
+                        Some((
+                            f.get("name")?.as_str()?.to_string(),
+                            f.get("sha1")?.as_str()?.to_ascii_lowercase(),
+                        ))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok((id, hashes))
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn live_downloads_a_random_internet_archive_torrent() {
+        use sha1::Digest;
+        let seed = test_seed();
+        let mut rng = Rng::new(seed);
+        let client = reqwest::Client::builder()
+            .user_agent(crate::settings::DEFAULT_USER_AGENT)
+            .build()
+            .unwrap();
+        let base = std::env::temp_dir().join(format!("mdm-archive-{}-{seed}", std::process::id()));
+        std::fs::remove_dir_all(&base).ok();
+        let engine = TorrentEngine::start(online_config(&base), client.clone())
+            .await
+            .unwrap();
+        let mut failures = Vec::new();
+        let mut done = false;
+        for attempt in 0..4 {
+            let (id, hashes) = match random_archive_item(&client, &mut rng).await {
+                Ok(item) => item,
+                Err(e) => {
+                    failures.push(format!("search: {e:#}"));
+                    continue;
+                }
+            };
+            let ctx = format!("seed {seed}, attempt {attempt}, archive.org item {id}");
+            let src = TorrentSource::Url(format!(
+                "https://archive.org/download/{id}/{id}_archive.torrent"
+            ));
+            let pick = rng.next();
+            let result = download_one_file(&engine, &src, &base.join(&id), &ctx, 60, |files| {
+                let known: Vec<usize> = (0..files.len())
+                    .filter(|&i| {
+                        files[i].length > 0
+                            && files[i].length < 5_000_000
+                            && hashes.contains_key(&files[i].name.replace('\\', "/"))
+                    })
+                    .collect();
+                (!known.is_empty()).then(|| known[(pick % known.len() as u64) as usize])
+            })
+            .await;
+            let (file, from_peers) = match result {
+                Ok(r) => r,
+                Err(e) => {
+                    println!("{ctx}: {e:#}");
+                    failures.push(format!("{ctx}: {e:#}"));
+                    continue;
+                }
+            };
+            let name = file.name.replace('\\', "/");
+            let (data, how) = match from_peers {
+                Ok(path) => (std::fs::read(&path).unwrap(), "torrent peers".to_string()),
+                Err(e) => {
+                    println!("{ctx}: {e:#}; trying the web seed of the torrent");
+                    let torrent = match client
+                        .get(format!(
+                            "https://archive.org/download/{id}/{id}_archive.torrent"
+                        ))
+                        .send()
+                        .await
+                        .and_then(|r| r.error_for_status())
+                    {
+                        Ok(r) => r.bytes().await.unwrap_or_default(),
+                        Err(e) => {
+                            failures.push(format!("{ctx}: the torrent file: {e:#}"));
+                            continue;
+                        }
+                    };
+                    let seeds = trackers::web_seed_files(&torrent);
+                    let Some(seed) = seeds.iter().find(|w| w.path.join("/") == name) else {
+                        panic!(
+                            "{ctx}: the web seed has no address for {name}, it lists {:?}",
+                            seeds.iter().map(|w| w.path.join("/")).collect::<Vec<_>>()
+                        );
+                    };
+                    assert_eq!(seed.length, file.length, "{ctx}: {name}");
+                    let url = seed
+                        .urls
+                        .first()
+                        .unwrap_or_else(|| panic!("{ctx}: no web seed address for {name}"));
+                    match client
+                        .get(url)
+                        .send()
+                        .await
+                        .and_then(|r| r.error_for_status())
+                    {
+                        Ok(r) => (
+                            r.bytes().await.unwrap_or_default().to_vec(),
+                            format!("web seed {url}"),
+                        ),
+                        Err(e) => {
+                            failures.push(format!("{ctx}: web seed {url}: {e:#}"));
+                            continue;
+                        }
+                    }
+                }
+            };
+            let got = hex::encode(sha1::Sha1::digest(&data));
+            assert_eq!(
+                &got, &hashes[&name],
+                "{ctx}: {name} from {how} has the wrong SHA-1"
+            );
+            println!("{ctx}: {name} from {how} matches the SHA-1 published by archive.org");
+            done = true;
+            break;
+        }
+        engine.stop().await;
+        std::fs::remove_dir_all(&base).ok();
+        assert!(
+            done,
+            "no Internet Archive torrent could be downloaded:\n{}",
+            failures.join("\n")
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn created_torrents_hash_every_piece_of_their_files() {
+        use sha1::Digest;
+        let base = std::env::temp_dir().join(format!("mdm-create-edges-{}", std::process::id()));
+        std::fs::remove_dir_all(&base).ok();
+        let cases: [(u32, &[usize]); 8] = [
+            (16, &[16384, 16384]),
+            (16, &[5000, 0]),
+            (16, &[0, 0, 7]),
+            (16, &[16384, 0, 0]),
+            (32, &[1]),
+            (16, &[16383, 1, 16385]),
+            (64, &[200_000]),
+            (16, &[0, 32768, 0]),
+        ];
+        let mut rng = Rng::new(7);
+        for (n, (piece_kib, sizes)) in cases.iter().enumerate() {
+            let dir = base.join(format!("case {n}"));
+            std::fs::create_dir_all(&dir).unwrap();
+            let mut all = Vec::new();
+            for (i, size) in sizes.iter().enumerate() {
+                let data = rng.bytes(*size);
+                std::fs::write(dir.join(format!("f{i}.bin")), &data).unwrap();
+                all.extend(data);
+            }
+            let created = create_torrent_file(
+                &dir,
+                vec!["udp://a.example:1/announce".into()],
+                Some(*piece_kib),
+            )
+            .await
+            .unwrap();
+            let parsed = librqbit::torrent_from_bytes(&created.bytes)
+                .unwrap_or_else(|e| panic!("case {n}: librqbit cannot read the torrent: {e:#}"));
+            assert_eq!(parsed.info_hash.as_string(), created.info_hash, "case {n}");
+            let root = trackers::Bencode::parse(&created.bytes).unwrap();
+            let info = root.get("info").unwrap();
+            let pieces = info.get("pieces").and_then(|p| p.as_bytes()).unwrap();
+            let piece = *piece_kib as usize * 1024;
+            let chunks: Vec<&[u8]> = all.chunks(piece).collect();
+            assert_eq!(
+                pieces.len(),
+                chunks.len() * 20,
+                "case {n}: wrong number of pieces"
+            );
+            for (i, chunk) in chunks.iter().enumerate() {
+                assert_eq!(
+                    &pieces[i * 20..i * 20 + 20],
+                    sha1::Sha1::digest(chunk).as_slice(),
+                    "case {n}: piece {i} has the wrong hash"
+                );
+            }
+            let listed = info.get("files").and_then(|f| f.as_list()).unwrap();
+            assert_eq!(listed.len(), sizes.len(), "case {n}");
+            assert_eq!(
+                trackers::read_metainfo(&created.bytes).trackers,
+                vec!["udp://a.example:1/announce".to_string()]
+            );
+        }
+        let empty = base.join("empty");
+        std::fs::create_dir_all(empty.join("sub")).unwrap();
+        std::fs::write(empty.join("sub").join("zero.bin"), b"").unwrap();
+        assert!(create_torrent_file(&empty, Vec::new(), None).await.is_err());
+        let single = base.join("single.bin");
+        std::fs::write(&single, rng.bytes(3_000_000)).unwrap();
+        let created = create_torrent_file(&single, Vec::new(), None)
+            .await
+            .unwrap();
+        let meta = trackers::read_metainfo(&created.bytes);
+        assert_eq!(meta.piece_length, Some(256 * 1024));
+        assert!(meta.trackers.is_empty());
+        assert_eq!(created.name, "single.bin");
+        std::fs::remove_dir_all(&base).ok();
     }
 
     #[tokio::test(flavor = "multi_thread")]
