@@ -57,7 +57,7 @@ if command -v apt-get >/dev/null 2>&1; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
 elif command -v pacman >/dev/null 2>&1; then
-  pacman -Syu --noconfirm
+  pacman -Syu --noconfirm || { sleep 30; pacman -Syyu --noconfirm; }
 fi
 
 bin=
@@ -96,7 +96,7 @@ case "$pkg" in
       grep -q "^Keywords=.*torrent" "$entry" || { echo "::error::the menu entry has no search keywords"; exit 1; }
       echo "Menu entry:"; cat "$entry"
     elif command -v zypper >/dev/null 2>&1; then
-      install_tools file libgtk-3-0 libgbm1 Mesa-libEGL1 libglvnd
+      install_tools file findutils libgtk-3-0 libgbm1 Mesa-libEGL1 libglvnd
     elif command -v dnf >/dev/null 2>&1; then
       install_tools file findutils gtk3 mesa-libgbm mesa-libEGL libglvnd-glx
     elif command -v pacman >/dev/null 2>&1; then
