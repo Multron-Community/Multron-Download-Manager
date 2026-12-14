@@ -19,7 +19,10 @@ concurrency:
 
 jobs:
   sync:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      (startsWith(github.event.workflow_run.head_branch, 'v') || github.event.workflow_run.event == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     env:
       OVERLAY_KEY: ${{ secrets.GENTOO_OVERLAY_DEPLOY_KEY }}
@@ -48,9 +51,13 @@ jobs:
         id: rel
         env:
           INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_REF: ${{ github.event.workflow_run.head_branch }}
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="$INPUT_TAG"
+          case "$RELEASE_REF" in
+            v[0-9]*) [ -n "$tag" ] || tag="$RELEASE_REF" ;;
+          esac
           if [ -z "$tag" ]; then
             tag=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest" | jq -r .tag_name)
           fi
