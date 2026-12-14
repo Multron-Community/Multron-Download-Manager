@@ -18,7 +18,7 @@ on:
         type: string
         default: ''
   schedule:
-    - cron: '0 4 * * 4'
+    - cron: '0 4 2-30/2 * *'
   pull_request:
     paths:
       - 'scripts/linux-package-check.sh'

@@ -5,7 +5,10 @@ dmg=$1
 arch=$2
 mnt=$(mktemp -d)
 work=$(mktemp -d)
-hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null
+if ! yes | hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null; then
+  echo "::error::$dmg could not be opened with hdiutil attach"
+  exit 1
+fi
 app=
 for a in "$mnt"/*.app; do
   if [ -d "$a" ]; then app=$a; break; fi
