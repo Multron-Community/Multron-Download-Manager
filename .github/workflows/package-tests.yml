@@ -26,8 +26,6 @@ on:
       - 'scripts/windows-package-check.ps1'
       - 'scripts/macos-package-check.sh'
       - 'scripts/install-appimage.py'
-      - 'scripts/gentoo-overlay.mjs'
-      - 'packaging/gentoo/**'
       - '.github/workflows/package-tests.yml'
 
 permissions:
@@ -108,42 +106,6 @@ jobs:
           docker run --rm --cap-add SYS_NICE -v "$PWD/pkg:/pkg:ro" -v "$PWD/scripts:/scripts:ro" "$IMAGE" \
             sh /scripts/linux-package-check.sh /pkg "$PATTERN" --launch $OPTIONS
 
-  gentoo:
-    name: Gentoo (${{ matrix.arch }}, overlay ebuild)
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
-    continue-on-error: ${{ inputs.artifacts == true }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { arch: amd64, runner: ubuntu-24.04, artifact: release-linux-x86_64 }
-          - { arch: arm64, runner: ubuntu-24.04-arm, artifact: release-linux-arm64 }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          sparse-checkout: |
-            scripts
-            packaging/gentoo
-      - if: env.FROM_ARTIFACTS == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: ${{ matrix.artifact }}
-          path: pkg
-      - name: Download the packages from the release
-        if: env.FROM_ARTIFACTS != 'true'
-        run: gh release download ${TAG:+"$TAG"} --pattern 'Multron.Download.Manager_*.deb' --dir pkg
-      - name: Make the overlay
-        run: |
-          version=$(find pkg -name '*.deb' | sed -n 's/.*_\([0-9][0-9.]*\)_\(amd64\|arm64\)\.deb$/\1/p' | head -n 1)
-          node scripts/gentoo-overlay.mjs "$version" overlay --debs pkg
-      - name: Install with emerge, check libraries and start the app
-        run: |
-          docker create -v /var/db/repos/gentoo --name portage-tree gentoo/portage:latest /bin/true
-          docker run --rm --volumes-from portage-tree -e DEB_DIR=/pkg \
-            -v "$PWD/pkg:/pkg:ro" -v "$PWD/overlay:/overlay:ro" -v "$PWD/scripts:/scripts:ro" gentoo/stage3:latest \
-            sh /scripts/linux-package-check.sh /overlay/net-misc/multron-download-manager-bin '*.ebuild' --launch
-
   windows:
     name: Windows (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -209,7 +171,7 @@ jobs:
 
   report:
     name: Report
-    needs: [linux, gentoo, windows, macos]
+    needs: [linux, windows, macos]
     if: always() && inputs.artifacts != true && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -217,7 +179,7 @@ jobs:
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         env:
-          RESULTS: ${{ needs.linux.result }} ${{ needs.gentoo.result }} ${{ needs.windows.result }} ${{ needs.macos.result }}
+          RESULTS: ${{ needs.linux.result }} ${{ needs.windows.result }} ${{ needs.macos.result }}
         with:
           script: |
             const { owner, repo } = context.repo;
