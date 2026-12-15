@@ -3260,18 +3260,12 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
 name = "lzma-rust2"
-version = "0.16.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca93e534d1142d1d0dcca6d25fe302508a5dfb40b302802904577725ea0b695b"
-dependencies = [
- "sha2 0.11.3",
-]
-
-[[package]]
-name = "lzma-rust2"
 version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5c1bf3331fb5cf60f2ef15b63361f6cc39492a5d94c096053c395515e17d147f"
+dependencies = [
+ "sha2 0.11.3",
+]
 
 [[package]]
 name = "mac-notification-sys"
@@ -3458,7 +3452,7 @@ dependencies = [
  "if-addrs",
  "librqbit",
  "librqbit-core",
- "lzma-rust2 0.16.5",
+ "lzma-rust2",
  "mime_guess",
  "num-bigint",
  "parking_lot",
@@ -5099,7 +5093,7 @@ dependencies = [
  "crc32fast",
  "getrandom 0.4.3",
  "js-sys",
- "lzma-rust2 0.19.0",
+ "lzma-rust2",
  "ppmd-rust",
  "sha2 0.11.3",
  "wasm-bindgen",
