@@ -1,0 +1,66 @@
+name: Workflow and link checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - '**/*.md'
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - '**/*.md'
+  schedule:
+    - cron: '45 5 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zizmor:
+    name: Workflow security (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Audit the workflows
+        run: docker run --rm -v "$PWD:/w" -w /w ghcr.io/zizmorcore/zizmor:1.33.1 --config .github/zizmor.yml --min-severity medium --min-confidence medium --format sarif .github/workflows > zizmor.sarif || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Show the findings in the Security tab
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: zizmor.sarif
+          category: zizmor
+
+  links:
+    name: Links in the documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check every link
+        run: >-
+          docker run --rm -v "$PWD:/w" -w /w lycheeverse/lychee:0.24.2
+          --no-progress --max-concurrency 8 --max-retries 3
+          --accept '200..=299,403,429'
+          --exclude '^https://github.com/Multron-Community/Multron-Download-Manager/compare'
+          --exclude '^https://unsplash.com/'
+          --exclude '^https://apps.microsoft.com/detail/9P9VVK151GXG'
+          --github-token "$GH_TOKEN"
+          README.md README.tr.md SECURITY.md CONTRIBUTING.md CLA.md MULTRON_CLOUD_EULA.md LICENSE-EXCEPTION.md
+        env:
+          GH_TOKEN: ${{ github.token }}

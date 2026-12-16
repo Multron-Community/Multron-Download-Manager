@@ -1,0 +1,108 @@
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to prepare, such as 1.3.0, or patch, minor or major (empty keeps an untagged version, otherwise takes the next patch)
+        type: string
+        default: ''
+      notes:
+        description: Write or update the release notes with GitHub Copilot CLI
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare release
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+
+      - name: Set the version and the release date
+        id: bump
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$VERSION" ]; then
+            python3 scripts/set-release.py "$VERSION"
+          else
+            python3 scripts/set-release.py --auto
+          fi
+          echo "version=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Write the release notes
+        if: inputs.notes
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$COPILOT_GITHUB_TOKEN" ]; then
+            echo "::warning::The COPILOT_GITHUB_TOKEN secret is not set, so the release notes were not written. Add a fine-grained token with the Copilot Requests permission under Settings → Secrets and variables → Actions."
+            exit 0
+          fi
+          npm install -g @github/copilot
+          python3 scripts/release-notes-ai.py
+          python3 scripts/set-release.py --sync-metainfo
+
+      - name: Pre-release check
+        id: check
+        continue-on-error: true
+        run: python3 scripts/prerelease-check.py --ci --fix-notices 2>&1 | tee check.txt; exit "${PIPESTATUS[0]}"
+
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+          CHECK: ${{ steps.check.outcome }}
+        run: |
+          branch="release/v$VERSION"
+          if [ -z "$(git status --porcelain -- . ':!check.txt')" ]; then
+            echo "::notice::Every file already says version $VERSION with today's date; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git add -A -- . ':!check.txt' ':!body.md'
+          git commit -m "Prepare release $VERSION"
+          git push --force origin "$branch"
+          notes="release-notes/v$VERSION.md"
+          {
+            echo "Prepared by the Prepare release workflow: version $VERSION and today's release date in every file."
+            echo
+            if [ "$CHECK" = "success" ]; then
+              echo "The pre-release check passed."
+            else
+              echo "The pre-release check found problems; fix them on this branch before merging:"
+              echo
+              echo '```'
+              grep -E "^  (FAIL|WARN)" check.txt || true
+              echo '```'
+            fi
+            echo
+            if [ -f "$notes" ]; then
+              echo "Read the release notes before merging:"
+              echo
+              cat "$notes"
+            fi
+          } > body.md
+          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')" ]; then
+            echo "::notice::The pull request for $branch is updated."
+          elif ! gh pr create --base main --head "$branch" --title "Prepare release $VERSION" --body-file body.md; then
+            echo "::warning::The pull request could not be opened (allow it under Settings → Actions → General → Allow GitHub Actions to create and approve pull requests). Open it from https://github.com/$GITHUB_REPOSITORY/compare/main...$branch"
+          fi

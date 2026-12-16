@@ -1903,6 +1903,17 @@ fn extract_ffmpeg_tar(archive: &Path, dir: &Path) -> Result<()> {
 }
 
 pub async fn latest_release_tag(client: &reqwest::Client, repo: &str) -> Result<String> {
+    match latest_release_tag_api(client, repo).await {
+        Ok(tag) => Ok(tag),
+        Err(e) => {
+            crate::updates::latest_tag_from_page(client, &format!("https://github.com/{repo}"))
+                .await
+                .map_err(|page| anyhow!("{e:#}; the release page did not help either: {page:#}"))
+        }
+    }
+}
+
+async fn latest_release_tag_api(client: &reqwest::Client, repo: &str) -> Result<String> {
     #[derive(serde::Deserialize)]
     struct Release {
         tag_name: String,

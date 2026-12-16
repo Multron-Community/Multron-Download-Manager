@@ -150,7 +150,7 @@ jobs:
         run: |
           tag="${{ steps.rel.outputs.tag }}"
           name="multron-browser-extension-firefox-v${tag#v}.xpi"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$name"; then
+          if grep -qx "$name" <<< "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"; then
             echo "The release already has $name; AMO and the release are in sync."
             exit 0
           fi
@@ -169,7 +169,7 @@ jobs:
         if: steps.changed.outputs.send == 'false'
         run: |
           tag="${{ steps.rel.outputs.tag }}"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q '^multron-browser-extension-firefox-v.*\.xpi$'; then
+          if grep -q '^multron-browser-extension-firefox-v.*\.xpi$' <<< "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"; then
             echo "The release already has a signed .xpi."
             exit 0
           fi

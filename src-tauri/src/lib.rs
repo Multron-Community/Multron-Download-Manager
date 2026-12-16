@@ -15,6 +15,9 @@ mod engine;
 mod extras;
 mod feeds;
 mod flatpak;
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub mod fuzzing;
 mod http_helper;
 mod http_protocol;
 mod i18n;

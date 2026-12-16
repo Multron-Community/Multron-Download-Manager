@@ -787,3 +787,5 @@ class AppState {
 }
 
 export const app = new AppState();
+
+if (import.meta.env.DEV) (window as unknown as { __multronApp: AppState }).__multronApp = app;

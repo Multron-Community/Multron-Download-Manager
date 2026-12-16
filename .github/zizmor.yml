@@ -1,0 +1,13 @@
+rules:
+  dangerous-triggers:
+    ignore:
+      - amo-sync.yml
+      - aur-sync.yml
+      - cws-sync.yml
+      - download-badges.yml
+      - gentoo-sync.yml
+      - issue-triage.yml
+      - sourceforge-sync.yml
+  excessive-permissions:
+    ignore:
+      - release.yml

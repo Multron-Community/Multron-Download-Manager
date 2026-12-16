@@ -712,8 +712,11 @@
       .filter((r) => r.ms != null && dnsChoices.some((c) => c.id === r.id))
       .sort((a, b) => (a.ms ?? 0) - (b.ms ?? 0))[0] ?? null,
   );
+  let dnsPresetsAsked = false;
   $effect(() => {
-    if (current.id === 'network' && !dnsPresets.length) api.dnsPresets().then((p) => (dnsPresets = p)).catch(() => {});
+    if (current.id !== 'network' || dnsPresetsAsked) return;
+    dnsPresetsAsked = true;
+    api.dnsPresets().then((p) => (dnsPresets = p)).catch(() => (dnsPresetsAsked = false));
   });
   async function testDns() {
     dnsTesting = true;

@@ -119,8 +119,9 @@ jobs:
         run: |
           su builder -c "makepkg --force --nodeps --noconfirm"
           pkg=$(ls ./*.pkg.tar.zst)
-          tar -tf "$pkg" | grep -qx 'usr/bin/multron-download-manager'
-          tar -tf "$pkg" | grep -qx 'usr/share/licenses/multron-download-manager-bin/LICENSE'
+          files=$(tar -tf "$pkg")
+          grep -qx 'usr/bin/multron-download-manager' <<< "$files"
+          grep -qx 'usr/share/licenses/multron-download-manager-bin/LICENSE' <<< "$files"
           echo "Built $pkg"
 
       - name: Push to the AUR
