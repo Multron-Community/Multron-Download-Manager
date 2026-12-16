@@ -598,7 +598,7 @@ Builds are tuned for speed on every platform:
 - **Dev and test builds** skip debug info for dependencies and keep only line tables for Multron Download Manager itself, so `cargo test` rebuilds in a few seconds and the `target` folder stays far smaller.
 - **CI** caches Rust builds (also after a failed run), cancels outdated runs on the same branch, and installs a pinned Inno Setup 7 (from its GitHub release, after checking the publisher signature) for the Windows installer.
 
-Other useful commands: `npm test` (Rust unit tests), `npm run check` (clippy + svelte-check), `npm run test:ui` (interface smoke test in all languages), `npm run icons` (regenerate icons from `src-tauri/icons/app-icon.png`).
+Other useful commands: `npm test` (Rust unit tests), `npm run check` (clippy + svelte-check), `npm run test:ui` (interface smoke test in all languages), `npm run test:extension` (browser extension test), `npm run icons` (regenerate icons from `src-tauri/icons/app-icon.png`).
 
 To test the Linux packages of a release the way the release workflow does, on any machine with Docker: `sh scripts/docker-package-tests.sh [v<version>]`. It installs and starts the .deb, .rpm and AppImage on Ubuntu, Debian, Fedora, openSUSE, Arch, CachyOS, Manjaro and Gentoo, inside GNOME, KDE Plasma, Cinnamon, MATE, Xfce and LXQt, and keeps the downloaded distribution packages in Docker volumes so later runs are faster. `--only <name,…>` runs some of the checks; the logs are in `~/multron-package-tests/logs`.
 
@@ -661,7 +661,7 @@ Installed copies pick the new release up through automatic updates: each one dow
 
 Each release then waits for your approval before the signing job can read the key. Keep the key safe: installed copies accept only updates signed with it, so a new key (`--rotate`) means every user has to install the next version by hand once.
 
-The **CI** workflow runs svelte-check, the frontend build, `cargo fmt`, clippy and the Rust tests on Windows, macOS and Linux for every push and pull request, together with the pre-release check, whose findings show as warnings there. It also runs an interface smoke test (`npm run test:ui`): the real interface opens in headless Chrome against a stand-in backend and goes through every view, dialog and settings section in all languages, and any script error, console error or page that stops responding fails the job.
+The **CI** workflow runs svelte-check, the frontend build, `cargo fmt`, clippy and the Rust tests on Windows, macOS and Linux for every push and pull request, together with the pre-release check, whose findings show as warnings there. It also runs an interface smoke test (`npm run test:ui`): the real interface opens in headless Chrome against a stand-in backend and goes through every view, dialog and settings section in all languages, and any script error, console error or page that stops responding fails the job. Two more checks guard the joins between the parts: `npm run check:commands` compares every call the interface makes with the Rust command it reaches (name, argument names, and arguments that may be empty), and `npm run test:extension` loads the browser extension into headless Chrome next to a stand-in app, then clicks file and magnet links, lets the browser start a download, uses *Download all* and opens the popup. The requests it records are kept in `scripts/extension-requests.json`, and a Rust test checks that the app reads every field in them.
 
 More checks look for bugs and security problems:
 

@@ -1,0 +1,113 @@
+{
+  "link click": {
+    "userAgent": "Mozilla/5.0 (test)",
+    "referrer": "http://localhost:8000/page.html",
+    "url": "http://localhost:8000/files/sample.zip",
+    "kind": "auto",
+    "filename": null,
+    "pageTitle": "Extension test page",
+    "browserFallback": true,
+    "cookies": [
+      {
+        "name": "session",
+        "value": "abc123",
+        "domain": "localhost",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false
+      }
+    ]
+  },
+  "download attribute": {
+    "userAgent": "Mozilla/5.0 (test)",
+    "referrer": "http://localhost:8000/page.html",
+    "url": "http://localhost:8000/files/disk.iso",
+    "kind": "auto",
+    "filename": "renamed.iso",
+    "pageTitle": "Extension test page",
+    "browserFallback": true,
+    "cookies": [
+      {
+        "name": "session",
+        "value": "abc123",
+        "domain": "localhost",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false
+      }
+    ]
+  },
+  "magnet click": {
+    "userAgent": "Mozilla/5.0 (test)",
+    "referrer": "http://localhost:8000/page.html",
+    "url": "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=test",
+    "kind": "torrent",
+    "pageTitle": "magnet",
+    "cookies": []
+  },
+  "browser download": {
+    "userAgent": "Mozilla/5.0 (test)",
+    "url": "http://localhost:8000/files/data.bin",
+    "kind": "auto",
+    "filename": "data.bin",
+    "referrer": null,
+    "total": 2048,
+    "browserFallback": true,
+    "cookies": [
+      {
+        "name": "session",
+        "value": "abc123",
+        "domain": "localhost",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false
+      }
+    ]
+  },
+  "download all": {
+    "pageUrl": "http://localhost:8000/page.html",
+    "pageTitle": "Extension test page",
+    "items": [
+      {
+        "referrer": "http://localhost:8000/page.html",
+        "url": "http://localhost:8000/files/movie.mp4",
+        "kind": "auto",
+        "mediaType": "video",
+        "name": "movie.mp4",
+        "thumbnail": null
+      },
+      {
+        "referrer": "http://localhost:8000/page.html",
+        "url": "http://localhost:8000/files/sample.zip",
+        "kind": "auto",
+        "mediaType": "file",
+        "name": "sample.zip"
+      },
+      {
+        "referrer": "http://localhost:8000/page.html",
+        "url": "http://localhost:8000/files/disk.iso",
+        "kind": "auto",
+        "mediaType": "file",
+        "name": "renamed.iso"
+      },
+      {
+        "referrer": "http://localhost:8000/page.html",
+        "url": "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=test",
+        "kind": "torrent",
+        "mediaType": "file",
+        "name": "magnet"
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (test)",
+    "cookies": [
+      {
+        "name": "session",
+        "value": "abc123",
+        "domain": "localhost",
+        "path": "/",
+        "secure": false,
+        "httpOnly": false
+      }
+    ]
+  }
+}
