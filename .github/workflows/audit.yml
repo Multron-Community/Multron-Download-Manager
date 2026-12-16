@@ -53,14 +53,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Check every link
-        run: >-
-          docker run --rm -v "$PWD:/w" -w /w lycheeverse/lychee:0.24.2
-          --no-progress --max-concurrency 8 --max-retries 3
-          --accept '200..=299,403,429'
-          --exclude '^https://github.com/Multron-Community/Multron-Download-Manager/compare'
-          --exclude '^https://unsplash.com/'
-          --exclude '^https://apps.microsoft.com/detail/9P9VVK151GXG'
-          --github-token "$GH_TOKEN"
-          README.md README.tr.md SECURITY.md CONTRIBUTING.md CLA.md MULTRON_CLOUD_EULA.md LICENSE-EXCEPTION.md
-        env:
-          GH_TOKEN: ${{ github.token }}
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8
+        with:
+          lycheeVersion: v0.24.2
+          token: ${{ github.token }}
+          args: >-
+            --no-progress --max-concurrency 8 --max-retries 3
+            --accept '200..=299,403,429'
+            --exclude '^https://github.com/Multron-Community/Multron-Download-Manager/compare'
+            --exclude '^https://unsplash.com/'
+            --exclude '^https://apps.microsoft.com/detail/9P9VVK151GXG'
+            README.md README.tr.md SECURITY.md CONTRIBUTING.md CLA.md MULTRON_CLOUD_EULA.md LICENSE-EXCEPTION.md
