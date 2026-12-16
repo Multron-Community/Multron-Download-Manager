@@ -21,7 +21,7 @@ jobs:
   sync:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    container: archlinux:base-devel
+    container: public.ecr.aws/docker/library/archlinux:base-devel
     env:
       AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
       PKG: multron-download-manager-bin
