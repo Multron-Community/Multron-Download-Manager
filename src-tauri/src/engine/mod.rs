@@ -159,6 +159,8 @@ pub struct Progress {
     ceiling: AtomicU32,
     working: AtomicU32,
     proven: AtomicU32,
+    held: std::sync::atomic::AtomicBool,
+    app_agent: std::sync::atomic::AtomicBool,
 }
 
 impl Progress {
@@ -186,6 +188,8 @@ impl Progress {
             ceiling: AtomicU32::new(0),
             working: AtomicU32::new(0),
             proven: AtomicU32::new(0),
+            held: std::sync::atomic::AtomicBool::new(false),
+            app_agent: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -412,11 +416,81 @@ fn validator(headers: &HeaderMap) -> Option<String> {
         .map(str::to_string)
 }
 
+const HOLD_FOR: Duration = Duration::from_secs(300);
+const HOLD_AT_MOST: usize = 4;
+
+struct Held {
+    urls: [String; 2],
+    at: Instant,
+    alive: Arc<std::sync::atomic::AtomicBool>,
+    info: ProbeResult,
+    resp: reqwest::Response,
+}
+
+impl Held {
+    fn usable(&self) -> bool {
+        self.at.elapsed() < HOLD_FOR && self.alive.load(Ordering::Relaxed)
+    }
+}
+
+struct Alive(Arc<std::sync::atomic::AtomicBool>);
+
+impl Drop for Alive {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Relaxed);
+    }
+}
+
+static HELD: Mutex<Vec<Held>> = Mutex::new(Vec::new());
+
+fn hold(url: &str, info: &ProbeResult, resp: reqwest::Response) {
+    let Ok(rt) = tokio::runtime::Handle::try_current() else {
+        return;
+    };
+    let alive = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let guard = Alive(alive.clone());
+    rt.spawn(async move {
+        let _guard = guard;
+        tokio::time::sleep(HOLD_FOR + Duration::from_secs(1)).await;
+        HELD.lock().retain(Held::usable);
+    });
+    let mut held = HELD.lock();
+    held.retain(Held::usable);
+    if held.len() >= HOLD_AT_MOST {
+        held.remove(0);
+    }
+    held.push(Held {
+        urls: [url.to_string(), info.final_url.clone()],
+        at: Instant::now(),
+        alive,
+        info: info.clone(),
+        resp,
+    });
+}
+
+fn held_info(url: &str) -> Option<ProbeResult> {
+    let mut held = HELD.lock();
+    held.retain(Held::usable);
+    held.iter()
+        .find(|h| h.urls.iter().any(|u| u == url))
+        .map(|h| h.info.clone())
+}
+
+fn take_held(url: &str) -> Option<reqwest::Response> {
+    let mut held = HELD.lock();
+    held.retain(Held::usable);
+    let i = held.iter().position(|h| h.urls.iter().any(|u| u == url))?;
+    Some(held.remove(i).resp)
+}
+
 pub async fn probe(client: &Client, url: &str, headers: &HeaderMap) -> Result<ProbeResult> {
+    if let Some(info) = held_info(url) {
+        return Ok(info);
+    }
     let resp = client
         .get(url)
         .headers(headers.clone())
-        .header(RANGE, "bytes=0-0")
+        .header(RANGE, "bytes=0-")
         .send()
         .await
         .with_context(|| format!("could not connect to {url}"))?;
@@ -462,51 +536,84 @@ pub async fn probe(client: &Client, url: &str, headers: &HeaderMap) -> Result<Pr
             }
         }
     }
-    if status == StatusCode::PARTIAL_CONTENT
-        && resp.content_length().is_some_and(|l| l <= 64 * 1024)
-    {
-        let _ = tokio::time::timeout(Duration::from_secs(2), resp.bytes()).await;
-    } else {
-        drop(resp);
-    }
-    Ok(ProbeResult {
+    let info = ProbeResult {
         final_url,
         total,
         resumable,
         filename,
         content_type,
         validator,
-    })
+    };
+    if !info
+        .content_type
+        .as_deref()
+        .is_some_and(|c| c.starts_with("text/html"))
+    {
+        hold(url, &info, resp);
+    }
+    Ok(info)
 }
 
 pub trait ChunkTransform: Send + Sync {
     fn apply(&self, data: &mut [u8], offset: u64);
 }
 
-pub const APP_USER_AGENT: &str = concat!("Multron-Download-Manager/", env!("CARGO_PKG_VERSION"));
+pub const APP_USER_AGENT: &str = concat!(
+    "Multron-Download-Manager/",
+    env!("CARGO_PKG_VERSION"),
+    " (+https://github.com/Multron-Community/Multron-Download-Manager)"
+);
+
+fn is_page(p: &ProbeResult) -> bool {
+    p.content_type
+        .as_deref()
+        .is_some_and(|c| c.starts_with("text/html"))
+}
+
+fn names_a_file(url: &str) -> bool {
+    let Ok(u) = reqwest::Url::parse(url) else {
+        return false;
+    };
+    let name = u
+        .path_segments()
+        .and_then(|mut s| s.next_back())
+        .unwrap_or("");
+    let ext = util::extension(name);
+    !ext.is_empty()
+        && !matches!(
+            ext.as_str(),
+            "html" | "htm" | "xhtml" | "shtml" | "php" | "asp" | "aspx" | "jsp" | "cgi" | "pl"
+        )
+}
 
 pub async fn probe_with_fallback(
     client: &Client,
     url: &str,
     headers: &mut HeaderMap,
 ) -> Result<ProbeResult> {
-    match probe(client, url, headers).await {
-        Ok(p) => Ok(p),
-        Err(first) => {
-            let mut alt = headers.clone();
-            alt.insert(
-                reqwest::header::USER_AGENT,
-                reqwest::header::HeaderValue::from_static(APP_USER_AGENT),
-            );
-            match probe(client, url, &alt).await {
-                Ok(p) => {
-                    tracing::info!("{url} only accepts non-browser User-Agents");
-                    *headers = alt;
-                    Ok(p)
-                }
-                Err(_) => Err(first),
-            }
+    let first = probe(client, url, headers).await;
+    let retry = match &first {
+        Ok(p) => is_page(p) && names_a_file(url),
+        Err(_) => true,
+    };
+    let already = headers
+        .get(reqwest::header::USER_AGENT)
+        .is_some_and(|v| v == APP_USER_AGENT);
+    if !retry || already {
+        return first;
+    }
+    let mut alt = headers.clone();
+    alt.insert(
+        reqwest::header::USER_AGENT,
+        reqwest::header::HeaderValue::from_static(APP_USER_AGENT),
+    );
+    match probe(client, url, &alt).await {
+        Ok(p) if first.is_err() || !is_page(&p) => {
+            tracing::info!("{url} only gives the file to non-browser User-Agents");
+            *headers = alt;
+            Ok(p)
         }
+        _ => first,
     }
 }
 
@@ -526,7 +633,72 @@ pub struct Job {
     pub window: Option<(u64, u64)>,
 }
 
+fn app_headers(headers: &HeaderMap) -> Option<HeaderMap> {
+    if headers
+        .get(reqwest::header::USER_AGENT)
+        .is_some_and(|v| v == APP_USER_AGENT)
+    {
+        return None;
+    }
+    let mut alt = headers.clone();
+    alt.insert(
+        reqwest::header::USER_AGENT,
+        reqwest::header::HeaderValue::from_static(APP_USER_AGENT),
+    );
+    Some(alt)
+}
+
+fn turned_away(status: StatusCode) -> bool {
+    status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::FORBIDDEN
+}
+
 impl Job {
+    fn headers_now(&self) -> HeaderMap {
+        if self.progress.app_agent.load(Ordering::Relaxed) {
+            if let Some(alt) = app_headers(&self.headers) {
+                return alt;
+            }
+        }
+        self.headers.clone()
+    }
+
+    async fn as_the_app(
+        &self,
+        resp: reqwest::Response,
+        range: Option<String>,
+        cancel: &CancellationToken,
+    ) -> Option<reqwest::Response> {
+        if !turned_away(resp.status()) || self.progress.app_agent.load(Ordering::Relaxed) {
+            return Some(resp);
+        }
+        let Some(alt) = app_headers(&self.headers) else {
+            return Some(resp);
+        };
+        let mut again = self.client.get(&self.url).headers(alt);
+        if let Some(range) = range {
+            again = again.header(RANGE, range);
+            if let Some(v) = &self.if_range {
+                again = again.header(IF_RANGE, v.as_str());
+            }
+        }
+        let again = tokio::select! {
+            _ = cancel.cancelled() => return None,
+            r = tokio::time::timeout(RECONNECT_QUIET, again.send()) => r.ok().and_then(Result::ok),
+        };
+        match again {
+            Some(r) if r.status().is_success() => {
+                tracing::info!(
+                    "{} turned away a browser User-Agent with HTTP {}; going on as Multron Download Manager",
+                    self.url,
+                    resp.status()
+                );
+                self.progress.app_agent.store(true, Ordering::Relaxed);
+                Some(r)
+            }
+            _ => Some(resp),
+        }
+    }
+
     async fn throttle(&self, n: usize) {
         for l in &self.limiters {
             l.acquire(n).await;
@@ -609,11 +781,32 @@ async fn run_single(job: Arc<Job>) -> Result<bool> {
 
 async fn single_attempt(job: &Job) -> Result<bool> {
     job.progress.single_pos.store(0, Ordering::Relaxed);
-    let resp = tokio::select! {
-        _ = job.cancel.cancelled() => return Ok(false),
-        r = job.client.get(&job.url).headers(job.headers.clone()).send() => r?,
+    let resp = match take_held(&job.url) {
+        Some(resp) => resp,
+        None => tokio::select! {
+            _ = job.cancel.cancelled() => return Ok(false),
+            r = job.client.get(&job.url).headers(job.headers_now()).send() => r?,
+        },
+    };
+    let Some(resp) = job.as_the_app(resp, None, &job.cancel).await else {
+        return Ok(false);
     };
     let resp = resp.error_for_status()?;
+    if let (Some(total), Some(len)) = (job.progress.total(), resp.content_length()) {
+        let text = resp
+            .headers()
+            .get(CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|c| c.starts_with("text/"));
+        if text && len < total && len <= 4096 {
+            let message = resp.text().await.unwrap_or_default();
+            let message: String = message.split_whitespace().collect::<Vec<_>>().join(" ");
+            bail!(
+                "the server sent a short message instead of the file: \"{}\". Links that work only once must be opened from Multron Download Manager or sent by the browser extension before the browser opens them",
+                message.chars().take(300).collect::<String>()
+            );
+        }
+    }
     if job.progress.total().is_none() {
         if let Some(len) = resp.content_length() {
             job.progress.total.store(len, Ordering::Relaxed);
@@ -849,6 +1042,11 @@ async fn run_segmented(job: Arc<Job>, total: u64) -> Result<bool> {
                         while set.join_next().await.is_some() {}
                         return Err(e);
                     }
+                    Ok(Err(e)) if e.is::<Spent>() => {
+                        tracing::debug!("{e:#}");
+                        failures += 1;
+                        last_error = Some(e);
+                    }
                     Ok(Err(e)) => {
                         tracing::warn!("connection gave up: {e:#}");
                         let received = job.progress.received.load(Ordering::Relaxed);
@@ -927,6 +1125,10 @@ async fn worker(job: Arc<Job>, file: Arc<File>, cancel: CancellationToken) -> Re
                 return Ok(());
             }
             Err(e) if e.is::<DiskError>() => return Err(e),
+            Err(e) if e.is::<Spent>() => {
+                job.progress.give_way();
+                return Err(e);
+            }
             Err(e) if e.is::<RangeIgnored>() && job.window.is_none() => return Err(e),
             Err(e) => {
                 if moved >= MIN_SPLIT {
@@ -988,38 +1190,78 @@ async fn fetch_segment(
         Some((base, size)) => (base, Some(size)),
         None => (0, job.progress.total()),
     };
-    let mut request = job
-        .client
-        .get(&job.url)
-        .headers(job.headers.clone())
-        .header(
-            RANGE,
-            format!("bytes={}-{}", base + start, base + request_end - 1),
-        );
-    if let Some(v) = &job.if_range {
-        request = request.header(IF_RANGE, v.as_str());
-    }
-    let request = request.send();
-    tokio::pin!(request);
-    let asked_at = Instant::now();
-    let others_then = job.progress.received.load(Ordering::Relaxed);
-    let resp = loop {
-        tokio::select! {
-            _ = cancel.cancelled() => return Ok(SegEnd::Cancelled),
-            r = &mut request => break r?,
-            _ = tokio::time::sleep(STALL_AFTER) => {
-                if job.progress.should_retire() {
-                    return Ok(SegEnd::Retired);
+    let held = if start == 0 && job.window.is_none() {
+        take_held(&job.url).filter(|r| {
+            r.status() == StatusCode::PARTIAL_CONTENT
+                && r.headers()
+                    .get(CONTENT_RANGE)
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(parse_content_range)
+                    .is_some_and(|(s, _, t)| s == 0 && t == remote_total)
+        })
+    } else {
+        None
+    };
+    let held_stream = held.is_some();
+    let resp = match held {
+        Some(resp) => {
+            job.progress.held.store(true, Ordering::Relaxed);
+            resp
+        }
+        None => {
+            let range = format!("bytes={}-{}", base + start, base + request_end - 1);
+            let mut request = job
+                .client
+                .get(&job.url)
+                .headers(job.headers_now())
+                .header(RANGE, range.as_str());
+            if let Some(v) = &job.if_range {
+                request = request.header(IF_RANGE, v.as_str());
+            }
+            let request = request.send();
+            tokio::pin!(request);
+            let asked_at = Instant::now();
+            let others_then = job.progress.received.load(Ordering::Relaxed);
+            let resp = loop {
+                tokio::select! {
+                    _ = cancel.cancelled() => return Ok(SegEnd::Cancelled),
+                    r = &mut request => break r?,
+                    _ = tokio::time::sleep(STALL_AFTER) => {
+                        if job.progress.should_retire() {
+                            return Ok(SegEnd::Retired);
+                        }
+                        if asked_at.elapsed() >= RECONNECT_QUIET
+                            && job.progress.received.load(Ordering::Relaxed) == others_then
+                        {
+                            bail!("the server did not answer; reconnecting");
+                        }
+                    }
                 }
-                if asked_at.elapsed() >= RECONNECT_QUIET
-                    && job.progress.received.load(Ordering::Relaxed) == others_then
-                {
-                    bail!("the server did not answer; reconnecting");
-                }
+            };
+            match job.as_the_app(resp, Some(range), cancel).await {
+                Some(resp) => resp,
+                None => return Ok(SegEnd::Cancelled),
             }
         }
     };
     let status = resp.status();
+    let others_work = job.progress.held.load(Ordering::Relaxed)
+        || job.progress.received.load(Ordering::Relaxed) > 0;
+    let whole_file = status == StatusCode::OK
+        && remote_total.is_some()
+        && resp.content_length() == remote_total
+        && !resp
+            .headers()
+            .get(CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|c| c.starts_with("text/"));
+    if status != StatusCode::PARTIAL_CONTENT
+        && others_work
+        && !whole_file
+        && host_wait(status, resp.headers()).is_none()
+    {
+        return Err(Spent(status).into());
+    }
     if status != StatusCode::PARTIAL_CONTENT {
         if status.is_success() {
             if job
@@ -1051,6 +1293,7 @@ async fn fetch_segment(
         _ => {}
     }
 
+    let stream_end = served.map_or(base + request_end, |(_, e, _)| e + 1) - base;
     let mut writer = SegWriter {
         job,
         file,
@@ -1076,7 +1319,7 @@ async fn fetch_segment(
                     if now > others {
                         bail!("connection stalled while the others kept downloading");
                     }
-                    if job.progress.should_retire() {
+                    if !held_stream && job.progress.should_retire() {
                         return Ok(SegEnd::Retired);
                     }
                     if last_data.elapsed() >= RECONNECT_QUIET {
@@ -1100,6 +1343,23 @@ async fn fetch_segment(
             job.throttle(chunk.len()).await;
             let (take, chunk_offset, reached_end) = {
                 let mut segs = job.progress.segs.lock();
+                while segs[idx].end.saturating_sub(segs[idx].pos) <= chunk.len() as u64
+                    && stream_end > segs[idx].end
+                {
+                    let end = segs[idx].end;
+                    let Some(j) = segs.iter().position(|s| {
+                        s.start == end
+                            && s.end > s.start
+                            && s.end <= stream_end
+                            && s.pos == s.start
+                            && s.written == s.start
+                    }) else {
+                        break;
+                    };
+                    let next_end = segs[j].end;
+                    segs[j].end = segs[j].start;
+                    segs[idx].end = next_end;
+                }
                 let seg = &mut segs[idx];
                 let take = (chunk.len() as u64).min(seg.end.saturating_sub(seg.pos)) as usize;
                 let offset = seg.pos;
@@ -1124,10 +1384,10 @@ async fn fetch_segment(
             if reached_end {
                 return Ok(SegEnd::Done);
             }
-            if job.progress.should_retire() {
+            if !held_stream && job.progress.should_retire() {
                 return Ok(SegEnd::Retired);
             }
-            if replace_slow && slow_check.elapsed() >= SLOW_CHECK_EVERY {
+            if !held_stream && replace_slow && slow_check.elapsed() >= SLOW_CHECK_EVERY {
                 slow_check = Instant::now();
                 if job.progress.lagging(idx) {
                     tracing::debug!(
@@ -1147,6 +1407,21 @@ pub const MAX_HOST_WAIT: u64 = 900;
 
 #[derive(Debug)]
 struct Refused(String);
+
+#[derive(Debug)]
+struct Spent(StatusCode);
+
+impl std::fmt::Display for Spent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "the server answered HTTP {} to one more connection; the link may work only once, so open it again on the site and download it from there",
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for Spent {}
 
 #[derive(Debug)]
 struct RangeIgnored(StatusCode);
@@ -1340,18 +1615,535 @@ pub(crate) mod tests {
         let client = Client::builder().http1_only().build().unwrap();
         let probe = probe(&client, &url, &HeaderMap::new()).await.unwrap();
         assert_eq!(probe.total, Some(1000));
-        client
-            .get(&url)
-            .header(RANGE, "bytes=0-0")
-            .send()
-            .await
-            .unwrap()
-            .bytes()
+        let held = take_held(&url).expect("the probe answer was not kept");
+        assert_eq!(held.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(held.bytes().await.unwrap().as_ref(), &[7]);
+        assert_eq!(peers.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_link_that_works_once_with_ranges_is_downloaded_on_the_first_connection() {
+        let data: Arc<Vec<u8>> = Arc::new(
+            (0..3 * 1024 * 1024u32)
+                .map(|i| (i.wrapping_mul(2654435761) >> 11) as u8)
+                .collect(),
+        );
+        let used = Arc::new(AtomicU32::new(0));
+        let (body, count) = (data.clone(), used.clone());
+        let app = axum::Router::new().route(
+            "/d/token/big.bin",
+            axum::routing::get(move |headers: axum::http::HeaderMap| {
+                let (body, count) = (body.clone(), count.clone());
+                async move {
+                    if count.fetch_add(1, Ordering::SeqCst) > 0 {
+                        return axum::response::Response::builder()
+                            .header("content-type", "text/plain")
+                            .body(axum::body::Body::from(
+                                "This download link has already been used.",
+                            ))
+                            .unwrap();
+                    }
+                    let total = body.len() as u64;
+                    let (a, b) = headers
+                        .get("range")
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.strip_prefix("bytes="))
+                        .and_then(|v| v.split_once('-'))
+                        .map(|(a, b)| {
+                            (
+                                a.parse::<u64>().unwrap_or(0),
+                                b.parse::<u64>().unwrap_or(total - 1),
+                            )
+                        })
+                        .unwrap_or((0, total - 1));
+                    let slow = futures_util::stream::iter(
+                        body[a as usize..=b as usize]
+                            .chunks(64 * 1024)
+                            .map(|c| Ok::<_, std::io::Error>(bytes::Bytes::copy_from_slice(c)))
+                            .collect::<Vec<_>>(),
+                    )
+                    .then(|c| async {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                        c
+                    });
+                    axum::response::Response::builder()
+                        .status(206)
+                        .header("content-type", "application/octet-stream")
+                        .header("content-range", format!("bytes {a}-{b}/{total}"))
+                        .header("content-length", (b - a + 1).to_string())
+                        .body(axum::body::Body::from_stream(slow))
+                        .unwrap()
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let url = format!("http://{addr}/d/token/big.bin");
+        let client = Client::new();
+        let first = probe(&client, &url, &HeaderMap::new()).await.unwrap();
+        assert!(first.resumable);
+        assert_eq!(first.total, Some(data.len() as u64));
+        let part =
+            std::env::temp_dir().join(format!("mdm-once-ranges-{}.part", std::process::id()));
+        let _ = std::fs::remove_file(&part);
+        let job = Arc::new(Job {
+            client,
+            url,
+            headers: HeaderMap::new(),
+            part: part.clone(),
+            resumable: true,
+            progress: Progress::new(first.total, &[], 8),
+            cancel: CancellationToken::new(),
+            limiters: Vec::new(),
+            retries: 3,
+            transform: None,
+            if_range: first.validator.clone(),
+            max_request: None,
+            window: None,
+        });
+        assert!(run(job).await.unwrap());
+        assert!(
+            std::fs::read(&part).unwrap() == *data,
+            "the file is not the same"
+        );
+        let _ = std::fs::remove_file(&part);
+    }
+
+    #[derive(Clone, Copy, Debug)]
+    enum Serve {
+        Normal,
+        Capped(u64),
+        DropAfter(u64),
+        StallFirst,
+        RefuseEvery(usize),
+        IgnoreRange,
+        OnceWhole,
+        OnceRanges,
+        ChunkedNoLength,
+        BrowsersOnce,
+    }
+
+    struct Mix(u64);
+
+    impl Mix {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+
+        fn below(&mut self, n: u64) -> u64 {
+            self.next() % n.max(1)
+        }
+    }
+
+    async fn behaving_server(data: Arc<Vec<u8>>, serve: Serve) -> String {
+        use axum::response::Response;
+        let count = Arc::new(AtomicU32::new(0));
+        let app = axum::Router::new().route(
+            "/f/file.bin",
+            axum::routing::get(move |headers: axum::http::HeaderMap| {
+                let (data, count) = (data.clone(), count.clone());
+                async move {
+                    let n = count.fetch_add(1, Ordering::SeqCst) as usize;
+                    let total = data.len() as u64;
+                    let used = "This download link has already been used.";
+                    let text = |status: u16, body: &'static str| {
+                        Response::builder()
+                            .status(status)
+                            .header("content-type", "text/plain")
+                            .body(axum::body::Body::from(body))
+                            .unwrap()
+                    };
+                    match serve {
+                        Serve::RefuseEvery(k) if n > 0 && n % k == 0 => {
+                            return Response::builder()
+                                .status(503)
+                                .header("retry-after", "1")
+                                .body(axum::body::Body::empty())
+                                .unwrap();
+                        }
+                        Serve::OnceWhole | Serve::OnceRanges if n > 0 => return text(200, used),
+                        Serve::BrowsersOnce
+                            if n > 0
+                                && headers
+                                    .get("user-agent")
+                                    .and_then(|v| v.to_str().ok())
+                                    .is_some_and(|v| v.starts_with("Mozilla/")) =>
+                        {
+                            return text(429, "Your request does not comply with our robot policy");
+                        }
+                        _ => {}
+                    }
+                    let range = headers
+                        .get("range")
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.strip_prefix("bytes="))
+                        .and_then(|v| v.split_once('-'))
+                        .and_then(|(a, b)| {
+                            Some((
+                                a.parse::<u64>().ok()?,
+                                b.parse::<u64>().unwrap_or(total - 1).min(total - 1),
+                            ))
+                        });
+                    let whole = matches!(
+                        serve,
+                        Serve::IgnoreRange | Serve::OnceWhole | Serve::ChunkedNoLength
+                    );
+                    let (a, b, partial) = match range {
+                        Some((a, b)) if !whole && a <= b => (a, b, true),
+                        _ => (0, total - 1, false),
+                    };
+                    let rate = match serve {
+                        Serve::Capped(r) => r,
+                        _ => 0,
+                    };
+                    let drop_after = match serve {
+                        Serve::DropAfter(d) if n > 0 => Some(d),
+                        _ => None,
+                    };
+                    let stall = matches!(serve, Serve::StallFirst) && n == 1;
+                    let step = 32 * 1024u64;
+                    let body = futures_util::stream::unfold(a, move |at| {
+                        let data = data.clone();
+                        async move {
+                            if at > b {
+                                return None;
+                            }
+                            if stall && at >= a + step {
+                                std::future::pending::<()>().await;
+                            }
+                            if drop_after.is_some_and(|d| at >= a + d) {
+                                return Some((Err(std::io::Error::other("dropped")), b + 1));
+                            }
+                            let next = (at + step).min(b + 1);
+                            if rate > 0 {
+                                tokio::time::sleep(Duration::from_secs_f64(
+                                    (next - at) as f64 / rate as f64,
+                                ))
+                                .await;
+                            }
+                            Some((
+                                Ok::<_, std::io::Error>(bytes::Bytes::copy_from_slice(
+                                    &data[at as usize..next as usize],
+                                )),
+                                next,
+                            ))
+                        }
+                    });
+                    let mut builder = Response::builder()
+                        .status(if partial { 206 } else { 200 })
+                        .header("content-type", "application/octet-stream")
+                        .header("etag", "\"r1\"");
+                    if partial {
+                        builder = builder.header("content-range", format!("bytes {a}-{b}/{total}"));
+                    }
+                    if !matches!(serve, Serve::ChunkedNoLength) {
+                        builder = builder.header("content-length", (b - a + 1).to_string());
+                    }
+                    builder.body(axum::body::Body::from_stream(body)).unwrap()
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        format!("http://{addr}/f/file.bin")
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    #[ignore = "long random run; MULTRON_ENGINE_CASES sets how many, MULTRON_ENGINE_SEED repeats one"]
+    async fn random_servers_download_correctly() {
+        let seed: u64 = std::env::var("MULTRON_ENGINE_SEED")
+            .ok()
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_nanos() as u64)
+                    .unwrap_or(1)
+            })
+            | 1;
+        let cases: u64 = std::env::var("MULTRON_ENGINE_CASES")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(30);
+        println!("engine seed {seed} (MULTRON_ENGINE_SEED={seed} repeats this run), {cases} cases");
+        let mut mix = Mix(seed);
+        let mut failed = Vec::new();
+        for case in 0..cases {
+            let size = match mix.below(4) {
+                0 => 1 + mix.below(64 * 1024),
+                1 => 64 * 1024 + mix.below(2 << 20),
+                2 => (2 << 20) + mix.below(12 << 20),
+                _ => (12 << 20) + mix.below(20 << 20),
+            } as usize;
+            let serve = match mix.below(10) {
+                0 => Serve::Normal,
+                1 => Serve::Capped((1 << 20) + mix.below(8 << 20)),
+                2 => Serve::DropAfter(128 * 1024 + mix.below(2 << 20)),
+                3 => Serve::StallFirst,
+                4 => Serve::RefuseEvery(2 + mix.below(4) as usize),
+                5 => Serve::IgnoreRange,
+                6 => Serve::OnceWhole,
+                7 => Serve::OnceRanges,
+                8 => Serve::BrowsersOnce,
+                _ => Serve::ChunkedNoLength,
+            };
+            let threads = 1 + mix.below(16) as u32;
+            let grow = if mix.below(2) == 0 { 0 } else { threads * 2 };
+            let data: Arc<Vec<u8>> =
+                Arc::new((0..size).map(|_| (mix.next() >> 32) as u8).collect());
+            let expected = {
+                use sha2::Digest;
+                hex::encode(sha2::Sha256::digest(data.as_slice()))
+            };
+            let url = behaving_server(data.clone(), serve).await;
+            let what = format!(
+                "case {case}: {size} bytes, {serve:?}, {threads} connections, grow to {grow}"
+            );
+            let client = Client::builder()
+                .user_agent(crate::settings::DEFAULT_USER_AGENT)
+                .read_timeout(Duration::from_secs(20))
+                .build()
+                .unwrap();
+            let dir = std::env::temp_dir().join(format!("mdm-random-{}", uuid::Uuid::new_v4()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let part = dir.join("file.part");
+            let outcome = tokio::time::timeout(Duration::from_secs(180), async {
+                let p = probe(&client, &url, &HeaderMap::new()).await?;
+                let job = Arc::new(Job {
+                    client: client.clone(),
+                    url: url.clone(),
+                    headers: HeaderMap::new(),
+                    part: part.clone(),
+                    resumable: p.resumable,
+                    progress: Progress::new(p.total, &[], threads),
+                    cancel: CancellationToken::new(),
+                    limiters: Vec::new(),
+                    retries: 6,
+                    transform: None,
+                    if_range: p.validator.clone(),
+                    max_request: None,
+                    window: None,
+                });
+                job.progress.allow_growth(grow);
+                run(job).await
+            })
+            .await;
+            let verdict = match outcome {
+                Err(_) => Some("hung for 180 s".to_string()),
+                Ok(Err(e)) => Some(format!("failed: {e:#}")),
+                Ok(Ok(false)) => Some("stopped without finishing".to_string()),
+                Ok(Ok(true)) if sha256(&part) != expected => Some("wrong bytes".to_string()),
+                Ok(Ok(true)) => None,
+            };
+            let _ = std::fs::remove_dir_all(&dir);
+            match verdict {
+                Some(v) => {
+                    println!("FAIL {what}: {v}");
+                    failed.push(format!("{what}: {v}"));
+                }
+                None => println!("ok   {what}"),
+            }
+        }
+        assert!(
+            failed.is_empty(),
+            "seed {seed}: {} of {cases} failed:\n{}",
+            failed.len(),
+            failed.join("\n")
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_server_that_turns_away_browser_connections_is_downloaded_as_the_app() {
+        let data: Arc<Vec<u8>> = Arc::new((0..3_000_000u32).map(|i| (i % 253) as u8).collect());
+        let url = behaving_server(data.clone(), Serve::BrowsersOnce).await;
+        let client = Client::builder()
+            .user_agent(crate::settings::DEFAULT_USER_AGENT)
+            .build()
+            .unwrap();
+        let p = probe(&client, &url, &HeaderMap::new()).await.unwrap();
+        assert!(p.resumable);
+        let part = std::env::temp_dir().join(format!("mdm-agent-{}.part", uuid::Uuid::new_v4()));
+        let job = Arc::new(Job {
+            client: client.clone(),
+            url: url.clone(),
+            headers: HeaderMap::new(),
+            part: part.clone(),
+            resumable: true,
+            progress: Progress::new(p.total, &[], 8),
+            cancel: CancellationToken::new(),
+            limiters: Vec::new(),
+            retries: 2,
+            transform: None,
+            if_range: p.validator.clone(),
+            max_request: None,
+            window: None,
+        });
+        let progress = job.progress.clone();
+        assert!(run(job).await.unwrap());
+        assert_eq!(std::fs::read(&part).unwrap(), *data);
+        assert!(progress.app_agent.load(Ordering::Relaxed));
+        let _ = std::fs::remove_file(&part);
+    }
+
+    fn browser_check_server() -> String {
+        let app = axum::Router::new()
+            .route(
+                "/files/data.zip",
+                axum::routing::get(|headers: axum::http::HeaderMap| async move {
+                    let agent = headers
+                        .get("user-agent")
+                        .and_then(|v| v.to_str().ok())
+                        .unwrap_or("");
+                    if agent.starts_with("Mozilla/") {
+                        (
+                            [("content-type", "text/html; charset=utf-8")],
+                            b"<html><title>Making sure you're not a bot!</title></html>".to_vec(),
+                        )
+                    } else {
+                        ([("content-type", "application/zip")], vec![9u8; 4000])
+                    }
+                }),
+            )
+            .route(
+                "/page",
+                axum::routing::get(|| async {
+                    (
+                        [("content-type", "text/html")],
+                        b"<html>page</html>".to_vec(),
+                    )
+                }),
+            );
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            axum::serve(tokio::net::TcpListener::from_std(listener).unwrap(), app)
+                .await
+                .unwrap()
+        });
+        format!("http://{addr}")
+    }
+
+    #[tokio::test]
+    async fn a_file_link_that_shows_browsers_a_check_page_is_probed_as_the_app() {
+        let base = browser_check_server();
+        let client = Client::builder()
+            .user_agent(crate::settings::DEFAULT_USER_AGENT)
+            .build()
+            .unwrap();
+        let mut headers = HeaderMap::new();
+        let file = probe_with_fallback(&client, &format!("{base}/files/data.zip"), &mut headers)
             .await
             .unwrap();
-        let peers = peers.lock().unwrap();
-        assert_eq!(peers.len(), 2);
-        assert_eq!(peers[0], peers[1], "the probe connection was not reused");
+        assert_eq!(file.content_type.as_deref(), Some("application/zip"));
+        assert_eq!(file.total, Some(4000));
+        assert_eq!(
+            headers
+                .get(reqwest::header::USER_AGENT)
+                .and_then(|v| v.to_str().ok()),
+            Some(APP_USER_AGENT)
+        );
+        let mut headers = HeaderMap::new();
+        let page = probe_with_fallback(&client, &format!("{base}/page"), &mut headers)
+            .await
+            .unwrap();
+        assert_eq!(page.content_type.as_deref(), Some("text/html"));
+        assert!(headers.get(reqwest::header::USER_AGENT).is_none());
+        assert!(names_a_file("https://h/a/party%20congress%20data.zip?x=1"));
+        assert!(!names_a_file("https://h/view.php?id=3"));
+        assert!(!names_a_file("https://h/download/"));
+    }
+
+    fn one_time_link() -> (String, Arc<AtomicU32>, Vec<u8>) {
+        let data: Vec<u8> = (0..300_000u32).map(|i| (i * 7 % 251) as u8).collect();
+        let body = data.clone();
+        let used = Arc::new(AtomicU32::new(0));
+        let count = used.clone();
+        let app = axum::Router::new().route(
+            "/d/token/test.bin",
+            axum::routing::get(move || {
+                let body = body.clone();
+                let count = count.clone();
+                async move {
+                    if count.fetch_add(1, Ordering::SeqCst) == 0 {
+                        (
+                            [("content-type", "application/octet-stream")],
+                            body,
+                        )
+                    } else {
+                        (
+                            [("content-type", "text/plain")],
+                            b"This download link has already been used. Each free-user link can be accessed only once.".to_vec(),
+                        )
+                    }
+                }
+            }),
+        );
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            axum::serve(tokio::net::TcpListener::from_std(listener).unwrap(), app)
+                .await
+                .unwrap()
+        });
+        (format!("http://{addr}/d/token/test.bin"), used, data)
+    }
+
+    #[tokio::test]
+    async fn a_link_that_works_once_is_downloaded_from_the_probe_answer() {
+        let (url, used, data) = one_time_link();
+        let client = Client::new();
+        let first = probe(&client, &url, &HeaderMap::new()).await.unwrap();
+        assert_eq!(first.total, Some(data.len() as u64));
+        assert!(!first.resumable);
+        let again = probe(&client, &url, &HeaderMap::new()).await.unwrap();
+        assert_eq!(again.total, first.total);
+        assert_eq!(used.load(Ordering::SeqCst), 1);
+        let part = std::env::temp_dir().join(format!("mdm-once-{}.part", std::process::id()));
+        let _ = std::fs::remove_file(&part);
+        let job = Arc::new(Job {
+            client: client.clone(),
+            url: url.clone(),
+            headers: HeaderMap::new(),
+            part: part.clone(),
+            resumable: false,
+            progress: Progress::new(first.total, &[], 8),
+            cancel: CancellationToken::new(),
+            limiters: Vec::new(),
+            retries: 0,
+            transform: None,
+            if_range: None,
+            max_request: None,
+            window: None,
+        });
+        assert!(run(job).await.unwrap());
+        assert_eq!(std::fs::read(&part).unwrap(), data);
+        assert_eq!(used.load(Ordering::SeqCst), 1);
+
+        let retry = Arc::new(Job {
+            client,
+            url,
+            headers: HeaderMap::new(),
+            part: part.clone(),
+            resumable: false,
+            progress: Progress::new(first.total, &[], 8),
+            cancel: CancellationToken::new(),
+            limiters: Vec::new(),
+            retries: 0,
+            transform: None,
+            if_range: None,
+            max_request: None,
+            window: None,
+        });
+        let err = format!("{:#}", run(retry).await.unwrap_err());
+        assert!(err.contains("already been used"), "{err}");
+        let _ = std::fs::remove_file(&part);
     }
 
     fn local_job(url: &str, part: PathBuf, total: u64, if_range: Option<String>) -> Arc<Job> {
@@ -1984,7 +2776,11 @@ pub(crate) mod tests {
                             ))
                         })
                         .unwrap_or((0, total - 1));
-                    let pace = if n == 0 { Pace::Rate(0) } else { pace(n) };
+                    let pace = match pace(n) {
+                        Pace::Rate(r) => Pace::Rate(r),
+                        _ if n == 0 => Pace::Rate(0),
+                        p => p,
+                    };
                     if matches!(pace, Pace::Refuse) {
                         return (S::SERVICE_UNAVAILABLE, [("retry-after", "1")]).into_response();
                     }

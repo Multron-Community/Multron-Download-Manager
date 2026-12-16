@@ -35,11 +35,11 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 
 <br>
 
-<img src="docs/screenshots/downloads-dark.png" alt="Multron Download Manager: the download list with the live connection view" width="900" />
+<img src="docs/screenshots/downloads-light.png" alt="Multron Download Manager: the download list in the light theme with the live connection view" width="900" />
 
 <br>
 
-**[Install](#install)** &nbsp;·&nbsp; **[Features](#features)** &nbsp;·&nbsp; **[Comparison](#how-it-compares)** &nbsp;·&nbsp; **[Browser extension](#browser-extension)** &nbsp;·&nbsp; **[Security & privacy](#security--privacy)** &nbsp;·&nbsp; **[Under the hood](#under-the-hood)** &nbsp;·&nbsp; **[For developers](#for-developers)** &nbsp;·&nbsp; **[Translating](#translating)** &nbsp;·&nbsp; **[License](#license)**
+**[Quick start](#quick-start)** &nbsp;·&nbsp; **[Install](#install)** &nbsp;·&nbsp; **[Features](#features)** &nbsp;·&nbsp; **[Comparison](#how-it-compares)** &nbsp;·&nbsp; **[Browser extension](#browser-extension)** &nbsp;·&nbsp; **[Security & privacy](#security--privacy)** &nbsp;·&nbsp; **[Under the hood](#under-the-hood)** &nbsp;·&nbsp; **[For developers](#for-developers)** &nbsp;·&nbsp; **[Translating](#translating)** &nbsp;·&nbsp; **[FAQ](#faq)** &nbsp;·&nbsp; **[License](#license)**
 
 </div>
 
@@ -76,6 +76,12 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
   </tr>
 </table>
 
+## Quick start
+
+| 1 · Install | 2 · Add the browser extension | 3 · Download |
+| --- | --- | --- |
+| Pick your system under [Install](#install): a store, a package manager or a direct download. The app keeps itself up to date. | The setup assistant opens on the first start. Pick your browser and add the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) or [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/multron-download-manager/). | Click a file link, press **Download** on a video, or paste a link anywhere in the app. Magnet links and `.torrent` files work the same way. |
+
 ## Screenshots
 
 | | |
@@ -86,10 +92,16 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 | **Appearance** — light, dark or system theme, brightness for each theme, accent colours and transparency. | **Security** — security level from Basic to Strict, SmartScreen mark, safer downloads, safe opening of programs, extension approval, TLS and redirect rules. |
 | <img src="docs/screenshots/background-dark.png" alt="The downloads list over a built-in background by Karem Adem" /> | <img src="docs/screenshots/cloud-dark.png" alt="Multron Cloud settings with cloud-based malware protection" /> |
 | **Background image** — your own picture or one of five built-in backgrounds (photos by Karem Adem on Unsplash) shines through the panels. | **Multron Cloud** — cloud-based malware protection that checks every finished download, separately from your antivirus; the status bar shows *Protected*. |
-| <img src="docs/screenshots/downloads-light-tr.png" alt="The app in Turkish with the light theme" /> | |
-| **37 languages** — follows the system language (Turkish shown here). | |
 | <img src="docs/screenshots/extension-youtube.png" alt="The browser extension's download button on a YouTube video with its menu of formats, qualities and sizes open" /> | <img src="docs/screenshots/extension-any-page.png" alt="The download button moved to the lower left of a video on another site" /> |
 | **One click on YouTube** — the extension puts a download button with the video's name on the player; clicking it opens the formats (MP4, MKV, WebM…), every quality the video has from 4K down to 144p, and MP3 or M4A audio, each with its size. | **Videos on any site** — the button appears on the largest video of every page; drag it where you like and it stays there on that site, a double-click puts it back. |
+
+<div align="center">
+  <img src="docs/screenshots/downloads-light-tr.png" alt="The app in Turkish with the light theme" width="640" />
+  <br>
+  <sub><b>37 languages</b> — follows the system language (Turkish shown here).</sub>
+</div>
+
+<br>
 
 <div align="center">
   <a href="https://www.youtube.com/watch?v=PWFvtYX3gwo"><img src=".github/assets/DownloadManager_Preview_EN.webp" width="700" alt="Setup and overview video"></a>
@@ -156,7 +168,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 ## Features
 
 <details open>
-<summary><b>Speed</b></summary>
+<summary><b>⚡ Speed</b></summary>
 
 - **Multi-connection downloads** — every file is split into parallel byte ranges, **8 connections by default**, adjustable from 1 to 100 globally or per download, even while it is running.
 - **Work stealing by speed** — when a connection finishes its range it takes over part of the range that would take longest to finish. The split follows each connection's measured speed: a slow connection keeps only what it can finish in about a second and a fast one takes the rest, so all connections stay busy until the last byte and slow mirrors never hold a download back.
@@ -180,7 +192,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 </details>
 
 <details>
-<summary><b>Adding downloads (JDownloader-style)</b></summary>
+<summary><b>➕ Adding downloads (JDownloader-style)</b></summary>
 
 - **Link grabber** — turn on *Settings → Files → Link grabber* and every link you copy (http, https and magnet, also several at once) is collected; a bar at the bottom of the window opens them in a picker where you choose what to download. Links already in the list are skipped. Off by default.
 - **Several links at once** — *Add several links at once…* in the new download window takes one link per line, and a number range such as `file[01-20].zip` adds every number (zeros kept, up to 1,000 links).
@@ -193,7 +205,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 </details>
 
 <details>
-<summary><b>Queue & speed control</b></summary>
+<summary><b>⏯️ Queue & speed control</b></summary>
 
 - **Sequential mode** — one click on **Parallel / One at a time** in the toolbar downloads files one after another instead of side by side.
 - **Reorder the queue** — every queued download shows its place (`#1`, `#2`…); the ↑ / ↓ buttons move it (double-click: to the top / bottom).
@@ -204,7 +216,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 </details>
 
 <details>
-<summary><b>Managing the list</b></summary>
+<summary><b>🗂️ Managing the list</b></summary>
 
 - **No accidental duplicates** — adding a link or torrent that is already in the list opens a system warning first that asks whether it should be downloaded again, with *Show existing* to jump to it.
 - **Select several downloads** — Ctrl+click (⌘+click on macOS) picks single downloads, Shift+click picks a range and Ctrl+A picks everything in the current view. A bar above the list then offers *Pause*, *Resume* and *Remove* for all of them; **Delete** removes the selection and **Esc** clears it.
@@ -214,13 +226,23 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 - **Clear the list** — the ✓ button in the toolbar opens *Clear finished*, *Clear failed* and *Clear all…*. Removing several downloads asks once and can delete the downloaded files too.
 - **Deleting from disk is thorough** — unfinished media downloads also lose yt-dlp's temporary pieces (`.part`, fragments, separate video and audio streams), and a file that is still open in another program or being scanned is retried for a few seconds. If it still cannot be deleted, Multron Download Manager says which file is left.
 
+- **Your own category for a download** — drag downloads (any status, also several selected ones) onto a category in the sidebar, or use the *Tags & notes* tab or *Category…*; a download can be shown in any category (built-in or your own) regardless of its file type. It stays there until you choose another one or *Back to automatic*; the file is not moved.
 </details>
 
 <details>
-<summary><b>Everything in one app</b></summary>
+<summary><b>📦 Archives & deleting files</b></summary>
+
+- **Automatic extraction** — finished archives are unpacked by Multron Download Manager itself, without 7-Zip or WinRAR: ZIP, 7z, RAR/RAR5, tar and compressed files (`.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.lz`), split archives (`name.part1.rar`, `name.7z.001`, `name.zip.001`) and archives larger than 50 GB. A progress bar shows the percentage, size, number of files, speed, time left and the file being unpacked; free disk space is checked first, saved archive passwords are tried one by one, and archive bombs are stopped.
+- **Password-protected archives** — when a ZIP or 7z archive is locked, Multron Download Manager asks for its password, unpacks it in a private folder and scans the files inside.
+- **Shred files so they cannot be recovered** — the remove dialog can overwrite the downloaded files with random data before they are deleted, and wipe their name and hidden data streams too (*Automatic* uses 1 pass on SSDs and 3 on hard disks; 1, 3 or 7 passes can be chosen). What happens to an archive after extracting — keep it, Recycle Bin, delete or shred — is set in *Settings → Files → Archives*.
+
+</details>
+
+<details>
+<summary><b>🎬 Videos, torrents and file hosts</b></summary>
 
 - Direct HTTP/HTTPS downloads with queueing (configurable number of simultaneous downloads).
-- Media downloads through **yt-dlp** — YouTube (incl. Shorts & playlists), Reddit, Instagram, X/Twitter, TikTok, Facebook, Vimeo, Twitch, SoundCloud and many more. Pick 4K / 1080p / 720p / … or audio-only MP3/M4A.
+- Media downloads through **yt-dlp** — YouTube (incl. Shorts & playlists), Reddit, Instagram, X/Twitter, TikTok, Facebook, Vimeo, Twitch, SoundCloud and many more. Every quality up to 12K, or audio only (MP3, M4A, FLAC and more).
   - YouTube is downloaded **without your browser cookies** first, because YouTube rejects copied session cookies ("The page needs to be reloaded"). The cookies are used only when YouTube asks to sign in (age-restricted, private or members-only videos). Other sites use the cookies first and retry without them if the site rejects them.
   - The real video title is shown right away, even when the page only says "YouTube".
   - **MP4 plays everywhere** — with the MP4 container, *Best quality* picks H.264 video and AAC audio (on YouTube usually up to 1080p), which every player and Windows Films & TV can show. YouTube offers 1440p and 4K only as VP9/AV1; pick those resolutions explicitly to get them (they need a player with VP9/AV1 support, or MKV).
@@ -232,7 +254,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 </details>
 
 <details>
-<summary><b>Appearance</b></summary>
+<summary><b>🎨 Appearance</b></summary>
 
 - **Light and dark themes**, or **Match the system theme** (follows Windows, macOS and Linux and switches with them). The sun/moon button in the toolbar switches manually.
 - **Nine accent colors and your own** — Blue (default), Cyan, Green, Orange, Purple, Red, Pink, Teal and Gray, or any color with *Custom color* — used for buttons, progress bars and the tint of transparent backgrounds.
@@ -244,15 +266,11 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 </details>
 
 <details>
-<summary><b>Safety</b></summary>
+<summary><b>🛡️ Safety</b></summary>
 
 - **Security level** — a slider like Windows' User Account Control at the top of *Settings → Security*: Basic, Standard (default), High or Strict, which set all the security options at once, together with the protections in other sections (app and yt-dlp updates, checksum checks from the download page, Multron Cloud threat blocking, quarantine and re-checks; from Standard on asking before browser downloads, from High on removing saved browser cookies when the app closes, and in Strict no automatic unpacking of archives); changing one yourself shows *Custom*. High also refuses programs from `http://` links and local network links sent by the browser, Strict also refuses every `http://` link and asks before any downloaded file opens.
 - **SmartScreen / Gatekeeper** — finished files get the "downloaded from the internet" mark, so the system checks them when they are opened, and the download shows a **SmartScreen** (or **Gatekeeper**) badge; when your antivirus blocks or removes a download, it is flagged with a warning. See [Security & privacy](#security--privacy).
 - **Cloud-based malware protection with Multron Cloud (testing)** — every finished download has a **Scan for malware** button that checks it in the cloud, separately from your antivirus, with its own **Multron Cloud** badge. Automatic scanning of finished programs and scripts is on by default; the agreement is asked once, when Multron Download Manager starts, and declining it turns automatic scanning off. You pick which file types it checks (programs and scripts by default, or all files).
-- **Your own category for a download** — drag downloads (any status, also several selected ones) onto a category in the sidebar, or use the *Tags & notes* tab or *Category…*; a download can be shown in any category (built-in or your own) regardless of its file type. It stays there until you choose another one or *Back to automatic*; the file is not moved.
-- **Automatic extraction** — finished archives are unpacked by Multron Download Manager itself, without 7-Zip or WinRAR: ZIP, 7z, RAR/RAR5, tar and compressed files (`.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.lz`), split archives (`name.part1.rar`, `name.7z.001`, `name.zip.001`) and archives larger than 50 GB. A progress bar shows the percentage, size, number of files, speed, time left and the file being unpacked; free disk space is checked first, saved archive passwords are tried one by one, and archive bombs are stopped.
-- **Password-protected archives** — when a ZIP or 7z archive is locked, Multron Download Manager asks for its password, unpacks it in a private folder and scans the files inside.
-- **Shred files so they cannot be recovered** — the remove dialog can overwrite the downloaded files with random data before they are deleted, and wipe their name and hidden data streams too (*Automatic* uses 1 pass on SSDs and 3 on hard disks; 1, 3 or 7 passes can be chosen). What happens to an archive after extracting — keep it, Recycle Bin, delete or shred — is set in *Settings → Files → Archives*.
 - **Clear scan results** — each download shows its Multron Cloud result (for example *Multron Cloud: not scanned*), and *Blocked by your antivirus* when your antivirus stopped it; click a badge to see why a file was not scanned, or what was found.
 - **Download and scan notices** — Multron Download Manager's own cards pop up in the corner of the screen, above other windows and also while the app is in the background or minimized, when a download starts, finishes (with *Open* and *Show in folder*) or fails, when the Multron Cloud scan of a download finishes, and when your antivirus blocks a download. They do not depend on the Windows, macOS or Linux notification settings. Both kinds can be turned off in *Settings → Startup & Shutdown*; *Also show notices inside the window* shows them inside the window instead while it is in front.
 - **No accidental program starts** — double-clicking a downloaded program or pressing its open button asks before starting it, showing the file, where it came from, its Multron Cloud result and whether SmartScreen will check it, with *Scan first* for files that were not scanned yet, unless you turn that off. When you open it from the download window or a notification, the download window closes and the question appears in a small window of its own, without bringing up the main window.
@@ -260,7 +278,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 </details>
 
 <details>
-<summary><b>Desktop integration</b></summary>
+<summary><b>🖥️ Desktop integration</b></summary>
 
 - Runs in the **background** with a tray icon; closing the window keeps downloads, seeding and the browser bridge alive.
 - **Portable Windows version** — extract the portable zip anywhere (also a USB stick); settings and the download list stay in its `data` folder, and it updates itself in place.
@@ -580,7 +598,7 @@ Builds are tuned for speed on every platform:
 - **Dev and test builds** skip debug info for dependencies and keep only line tables for Multron Download Manager itself, so `cargo test` rebuilds in a few seconds and the `target` folder stays far smaller.
 - **CI** caches Rust builds (also after a failed run), cancels outdated runs on the same branch, and installs a pinned Inno Setup 7 (from its GitHub release, after checking the publisher signature) for the Windows installer.
 
-Other useful commands: `npm test` (Rust unit tests), `npm run check` (clippy + svelte-check), `npm run icons` (regenerate icons from `src-tauri/icons/app-icon.png`).
+Other useful commands: `npm test` (Rust unit tests), `npm run check` (clippy + svelte-check), `npm run test:ui` (interface smoke test in all languages), `npm run icons` (regenerate icons from `src-tauri/icons/app-icon.png`).
 
 To test the Linux packages of a release the way the release workflow does, on any machine with Docker: `sh scripts/docker-package-tests.sh [v<version>]`. It installs and starts the .deb, .rpm and AppImage on Ubuntu, Debian, Fedora, openSUSE, Arch, CachyOS, Manjaro and Gentoo, inside GNOME, KDE Plasma, Cinnamon, MATE, Xfce and LXQt, and keeps the downloaded distribution packages in Docker volumes so later runs are faster. `--only <name,…>` runs some of the checks; the logs are in `~/multron-package-tests/logs`.
 
@@ -615,9 +633,21 @@ Version numbers count each part up to 10, and the release after that carries ove
 ```
 
 1. Commit your changes. Write the release notes in `release-notes/v<version>.md` (optional) — the workflow puts them at the top of the GitHub release, above the download table. Without that file it generates the notes from the commits and pull requests since the previous release. Rerunning the workflow refreshes the notes of a release that is still a draft. `npm run release -- --dry-run` prints the version that comes next.
+   - **Pre-release check:** `python scripts/prerelease-check.py` checks before the tag that every version number, the release notes, the AppStream and PAD files, the third-party notices, the translations, the extension and the signing keys are ready and that no secrets, debug leftovers or comment lines slipped in; `--full` also runs formatting, clippy, the tests, cargo deny, svelte-check, npm audit and the builds, `--online` asks GitHub about the tag, the workflow runs on `main`, the latest release and open bugs, and `--fix-notices` rewrites the tables of `THIRD-PARTY-NOTICES.md`.
+   - **Version and date:** `python scripts/set-release.py [<version>|patch|minor|major|--next]` sets the version and today's release date in every file that carries them (`--sync-metainfo` copies the summary of the release notes into the AppStream files).
+   - **Release notes with AI:** `python scripts/release-notes-ai.py` asks GitHub Copilot CLI (or opencode with `--engine opencode`) to write or update `release-notes/v<version>.md` from the changes since the last tag.
+   - **On GitHub:** The same work runs on GitHub: every push and pull request runs the pre-release check as a warning, the release workflow stops before building when the check fails, and the manual **Prepare release** workflow sets the version and date, writes the notes with Copilot (needs a `COPILOT_GITHUB_TOKEN` secret: a fine-grained token with the Copilot Requests permission), refreshes `THIRD-PARTY-NOTICES.md` and opens a pull request with the result of the check.
 2. `npm run release` — picks the next version by the rule above (the first release is `0.0.1`), sets it in `package.json`, `frontend/package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` and `extension/manifest.json`, commits and creates the tag `v<version>` **locally** (nothing is pushed). `npm run release -- 0.2.0` releases a specific version instead.
 3. Push when you are ready: `git push origin HEAD --follow-tags`.
-4. The **Release** workflow runs when a push to `main` changes `src-tauri/tauri.conf.json` (so other pushes start no build) and on every `v*` tag. If the version in that file is not released yet it builds and publishes it, otherwise it stops right away with a notice to raise the version. So pushing a commit that raises the version is enough, a tag is optional. The signing job waits for the approval of the `release-signing` environment (**Review deployments → Approve and deploy** on the run page). Creating and publishing the release uses the **`RELEASE_TOKEN`** secret when it is set (a fine-grained token with *Contents* and *Workflows* read and write on this repository), because the built-in token may not create a release for a commit that changes files in `.github/workflows`. **Actions → Release → Run workflow** builds the current version by hand: *draft* keeps the release as a draft, *pre-release* publishes it without marking it as Latest. The workflow builds everything in parallel and attaches it to **one** GitHub release: Windows Inno Setup installer and portable zip, macOS DMGs (Apple Silicon + Intel), Linux `.deb` built on Ubuntu 24.04 and `.AppImage` built on Ubuntu 22.04 plus native packages built on Debian 12 (`.deb`), Fedora 43 and openSUSE Leap 16 (`.rpm`), all for x86_64 + arm64, the browser extension zips, the Mozilla-signed Firefox `.xpi`, `SHA256SUMS.txt` and the signed `update.json`, then publishes the release. The `.xpi` is downloaded from addons.mozilla.org when that version is already there; otherwise, with the **`AMO_JWT_ISSUER`** and **`AMO_JWT_SECRET`** secrets set (API keys from addons.mozilla.org → Developer Hub → Manage API Keys), the workflow submits the version to Mozilla Add-ons and waits up to 20 minutes for it to be signed. Without either, the release is published without the `.xpi`. The **Firefox add-on sync** workflow (`.github/workflows/amo-sync.yml`) catches up afterwards: after every release, every 6 hours and by hand it checks addons.mozilla.org, submits the latest release's add-on version if AMO does not have it yet and the add-on changed since AMO's current version (a release that only raises the version number sends nothing and gets AMO's current signed `.xpi` instead; each version is sent once: a failed upload is not retried by the 6-hourly runs, running the workflow by hand sends it again, and its **force** option sends an unchanged add-on too), and attaches the signed `.xpi` to the release once Mozilla approves it. The **Chrome Web Store sync** workflow (`.github/workflows/cws-sync.yml`) does the same for the [Chrome Web Store](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme): when the extension changed since the version the store has, it uploads the release's store package and sends it to Google's review; Chrome then updates installed copies by itself. It needs two secrets: **`CWS_SERVICE_ACCOUNT`**, the JSON key of a Google Cloud service account (create it in a project with the Chrome Web Store API enabled and add its email in the Chrome Web Store Developer Dashboard under **Account**), and **`CWS_PUBLISHER_ID`**, the publisher ID from **Publisher → Settings** in the dashboard. Without them the workflow only shows a warning. The **SourceForge sync** workflow (`.github/workflows/sourceforge-sync.yml`) copies every release file that SourceForge does not have yet to a folder named after the tag on [sourceforge.net/projects/multron-download-manager](https://sourceforge.net/projects/multron-download-manager/files/), after every release, after the Firefox add-on sync and by hand. It needs the **`SF_USERNAME`** and **`SF_SSH_KEY`** secrets (the SourceForge username and a private SSH key whose public key is added under Account Settings → SSH Settings); with **`SF_API_KEY`** (Account Settings → Release API) it also makes the installers the "Download Latest Version" files. The **Download badges** workflow (`.github/workflows/download-badges.yml`) counts the downloads on GitHub and SourceForge every 6 hours, after every release and SourceForge sync and by hand (`scripts/download-counts.mjs`; update checks and checksum files are not counted) and publishes the files the download badges at the top read on the `badges` branch. **macOS signing:** with the secrets **`APPLE_CERTIFICATE`** (the Developer ID Application certificate as base64 `.p12`), **`APPLE_CERTIFICATE_PASSWORD`** and **`APPLE_SIGNING_IDENTITY`** the app is signed with that certificate, and with **`APPLE_ID`**, **`APPLE_PASSWORD`** (an app-specific password) and **`APPLE_TEAM_ID`** Apple also notarizes it, so macOS opens it without a warning. Without them the app is ad-hoc signed. The PAD file for software download sites is not attached to the release: it is the `multron-download-manager.xml` file in the repository, at `https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml`. `npm run build:windows` rewrites it for the current version (`node scripts/pad.mjs` does the same from an installer in `dist/`); commit it together with the version change.
+4. The **Release** workflow runs when a push to `main` changes `src-tauri/tauri.conf.json` (so other pushes start no build) and on every `v*` tag. If the version in that file is not released yet it builds and publishes it, otherwise it stops right away with a notice to raise the version. So pushing a commit that raises the version is enough, a tag is optional. The signing job waits for the approval of the `release-signing` environment (**Review deployments → Approve and deploy** on the run page). Creating and publishing the release uses the **`RELEASE_TOKEN`** secret when it is set (a fine-grained token with *Contents* and *Workflows* read and write on this repository), because the built-in token may not create a release for a commit that changes files in `.github/workflows`. **Actions → Release → Run workflow** builds the current version by hand: *draft* keeps the release as a draft, *pre-release* publishes it without marking it as Latest.
+   - **What is built:** The workflow builds everything in parallel and attaches it to **one** GitHub release: Windows Inno Setup installer and portable zip, macOS DMGs (Apple Silicon + Intel), Linux `.deb` built on Ubuntu 24.04 and `.AppImage` built on Ubuntu 22.04 plus native packages built on Debian 12 (`.deb`), Fedora 43 and openSUSE Leap 16 (`.rpm`), all for x86_64 + arm64, the browser extension zips, the Mozilla-signed Firefox `.xpi`, `SHA256SUMS.txt` and the signed `update.json`, then publishes the release.
+   - **Firefox `.xpi`:** The `.xpi` is downloaded from addons.mozilla.org when that version is already there; otherwise, with the **`AMO_JWT_ISSUER`** and **`AMO_JWT_SECRET`** secrets set (API keys from addons.mozilla.org → Developer Hub → Manage API Keys), the workflow submits the version to Mozilla Add-ons and waits up to 20 minutes for it to be signed. Without either, the release is published without the `.xpi`.
+   - The **Firefox add-on sync** workflow (`.github/workflows/amo-sync.yml`) catches up afterwards: after every release, every 6 hours and by hand it checks addons.mozilla.org, submits the latest release's add-on version if AMO does not have it yet and the add-on changed since AMO's current version (a release that only raises the version number sends nothing and gets AMO's current signed `.xpi` instead; each version is sent once: a failed upload is not retried by the 6-hourly runs, running the workflow by hand sends it again, and its **force** option sends an unchanged add-on too), and attaches the signed `.xpi` to the release once Mozilla approves it.
+   - The **Chrome Web Store sync** workflow (`.github/workflows/cws-sync.yml`) does the same for the [Chrome Web Store](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme): when the extension changed since the version the store has, it uploads the release's store package and sends it to Google's review; Chrome then updates installed copies by itself. It needs two secrets: **`CWS_SERVICE_ACCOUNT`**, the JSON key of a Google Cloud service account (create it in a project with the Chrome Web Store API enabled and add its email in the Chrome Web Store Developer Dashboard under **Account**), and **`CWS_PUBLISHER_ID`**, the publisher ID from **Publisher → Settings** in the dashboard. Without them the workflow only shows a warning.
+   - The **SourceForge sync** workflow (`.github/workflows/sourceforge-sync.yml`) copies every release file that SourceForge does not have yet to a folder named after the tag on [sourceforge.net/projects/multron-download-manager](https://sourceforge.net/projects/multron-download-manager/files/), after every release, after the Firefox add-on sync and by hand. It needs the **`SF_USERNAME`** and **`SF_SSH_KEY`** secrets (the SourceForge username and a private SSH key whose public key is added under Account Settings → SSH Settings); with **`SF_API_KEY`** (Account Settings → Release API) it also makes the installers the "Download Latest Version" files.
+   - The **Download badges** workflow (`.github/workflows/download-badges.yml`) counts the downloads on GitHub and SourceForge every 6 hours, after every release and SourceForge sync and by hand (`scripts/download-counts.mjs`; update checks and checksum files are not counted) and publishes the files the download badges at the top read on the `badges` branch.
+   - **macOS signing:** with the secrets **`APPLE_CERTIFICATE`** (the Developer ID Application certificate as base64 `.p12`), **`APPLE_CERTIFICATE_PASSWORD`** and **`APPLE_SIGNING_IDENTITY`** the app is signed with that certificate, and with **`APPLE_ID`**, **`APPLE_PASSWORD`** (an app-specific password) and **`APPLE_TEAM_ID`** Apple also notarizes it, so macOS opens it without a warning. Without them the app is ad-hoc signed.
+   - **PAD file:** The PAD file for software download sites is not attached to the release: it is the `multron-download-manager.xml` file in the repository, at `https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml`. `npm run build:windows` rewrites it for the current version (`node scripts/pad.mjs` does the same from an installer in `dist/`); commit it together with the version change.
 
 5. **Snap and Flatpak** are built after the release is published, from its `.deb` packages, for x86_64 and arm64 (`.github/workflows/snap.yml` and `.github/workflows/flatpak.yml`; both can also be run by hand for any version under **Actions**). The snap (`snap/snapcraft.yaml`) is published to the Snap Store's stable channel when the **`SNAPCRAFT_STORE_CREDENTIALS`** secret is set; without it the snap is only kept as a workflow artifact. The Flatpak (`flatpak/io.github.Multron_Community.MultronDownloadManager.yml`, with its AppStream file next to it) is built as a `.flatpak` bundle that is kept as a workflow artifact and can be installed with `flatpak install --user <file>.flatpak`. Flathub builds apps itself, so publishing there means submitting this manifest to [flathub/flathub](https://github.com/flathub/flathub) once, with the local `app.deb` source replaced by the release `.deb` URLs and their SHA-256 for each architecture. That ready-to-submit copy is `packaging/flathub/`: after every stable release the workflow points it at the new `.deb` files (URLs and SHA-256) and the release list, and commits it to `main` (`node scripts/flathub-update.mjs <version>` does the same by hand). The snap needs no such file: its version comes from the release it is built from. Inside a snap or Flatpak, Multron Download Manager does not update itself (the store does), loads the browser extension from a folder the browser can see, and registers a native-messaging helper that starts it through `flatpak run` or `/snap/bin`. The **AUR sync** workflow (`.github/workflows/aur-sync.yml`) publishes the `multron-download-manager-bin` package on the Arch User Repository after every release: it fills the release version and checksums into `packaging/aur/PKGBUILD` (the `.deb` checksums must match `SHA256SUMS.txt`), builds the package once to check it, and pushes `PKGBUILD` and `.SRCINFO` with the **`AUR_SSH_KEY`** secret (the private key whose public key is in the aur.archlinux.org account). A copy installed by pacman leaves updates to pacman or the AUR helper, like a snap or Flatpak.
 
@@ -631,7 +661,13 @@ Installed copies pick the new release up through automatic updates: each one dow
 
 Each release then waits for your approval before the signing job can read the key. Keep the key safe: installed copies accept only updates signed with it, so a new key (`--rotate`) means every user has to install the next version by hand once.
 
-The **CI** workflow runs svelte-check, the frontend build, `cargo fmt`, clippy and the Rust tests on Windows, macOS and Linux for every push and pull request.
+The **CI** workflow runs svelte-check, the frontend build, `cargo fmt`, clippy and the Rust tests on Windows, macOS and Linux for every push and pull request, together with the pre-release check, whose findings show as warnings there. It also runs an interface smoke test (`npm run test:ui`): the real interface opens in headless Chrome against a stand-in backend and goes through every view, dialog and settings section in all languages, and any script error, console error or page that stops responding fails the job.
+
+More checks look for bugs and security problems:
+
+- **CodeQL** scans the Rust, TypeScript and workflow code on every push and every week; findings appear in the Security tab.
+- **Fuzz tests** run every week and feed random data to the parsers that read untrusted input: archive listings (ZIP, RAR, 7z, tar, ISO, UDF), `.torrent` files, file names from servers, IP filter lists, language files, Click'n'Load data, RSS feeds, web pages and the signatures of the yt-dlp and FFmpeg downloads. An input that crashes a parser is kept as a workflow artifact. To run one locally on Linux or macOS: `cargo install cargo-fuzz`, then `cargo +nightly fuzz run archive` in `src-tauri`.
+- **Workflow and link checks** run zizmor on the GitHub workflows and lychee on the links in the documentation.
 
 </details>
 
@@ -700,6 +736,64 @@ status|Completed=Tamamlandı
 - The same files translate the tray menu, notifications and category folder names.
 - `npm run check:i18n` lists every string a language file is missing (CI fails on missing strings).
 - `node scripts/add-language.mjs <code>` machine-translates a new language (for example `et`, `he`, `sw`) into `lang/<code>.ini`, and `--extension` adds the browser add-on too; `--update` fills in only the missing strings of existing languages after new text was added. It uses DeepL when it knows the language and Azure Translator otherwise, with the keys from the `DEEPL_API_KEY` or `AZURE_TRANSLATOR_KEY` (+ `AZURE_TRANSLATOR_REGION`) environment variables; both have a free monthly allowance (DeepL 500 000 characters, Azure 2 000 000), and one language is about 70 000. Without a key, `--provider opencode` uses a free model through an installed [OpenCode](https://opencode.ai) (`--model` picks another one); it is slower, but notes on short, ambiguous labels give it the context a plain translator lacks. Hand translations are never overwritten. `--dry-run` shows the size first.
+
+## FAQ
+
+<details>
+<summary><b>Is Multron Download Manager free?</b></summary>
+
+Yes. It is free and open-source software under the GPL-3.0-or-later license, for Windows, macOS and Linux. See [License](#license).
+
+</details>
+
+<details>
+<summary><b>Browser downloads do not go to Multron Download Manager. What should I check?</b></summary>
+
+Install the browser extension (see [Browser extension](#browser-extension)). The extension talks to the app over `http://127.0.0.1:6801`, must be approved once in the app, and can start the app when it is closed. *Settings → Browser Integration* lists every connected extension and can reinstall it. File types listed under *Never take over these file types* in the extension popup stay in the browser.
+
+</details>
+
+<details>
+<summary><b>Why are YouTube downloads slow?</b></summary>
+
+Without Deno, YouTube slows downloads to about 100 KB/s. Multron Download Manager installs Deno by itself the first time you download a YouTube video; *Settings → Updates & About* shows its state and has an *Update now* button.
+
+</details>
+
+<details>
+<summary><b>macOS says the app is damaged or cannot be opened.</b></summary>
+
+The macOS builds are not notarized by Apple yet. Open the app once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. If macOS says the app is damaged, run `xattr -cr "/Applications/Multron Download Manager.app"` in Terminal.
+
+</details>
+
+<details>
+<summary><b>Does Multron Cloud upload my files?</b></summary>
+
+Multron Cloud scanning is in testing. It first sends only the SHA-256 fingerprints of the files; only files the cloud does not know are uploaded, up to the upload limit (15 MB by default for automatic scans, 100 MB for the *Scan for malware* button). The full path is not sent. The agreement is asked before the first scan, and declining it turns automatic scanning off. See [Security & privacy](#security--privacy).
+
+</details>
+
+<details>
+<summary><b>How does Multron Download Manager update?</b></summary>
+
+Direct downloads update themselves: a new release is installed only after its signed `update.json` and the file's SHA-256 check out (see [How updates are verified](#how-updates-are-verified)). In the Microsoft Store, Snap, Flatpak and AUR versions the store or the package manager updates it instead.
+
+</details>
+
+<details>
+<summary><b>Can I use it without installing it?</b></summary>
+
+Yes, on Windows: the portable zip runs from any folder, also a USB stick. Settings and the download list stay in the `data` folder next to it, and it updates itself in place.
+
+</details>
+
+<details>
+<summary><b>How can I help?</b></summary>
+
+Report bugs and ideas in the [issues](https://github.com/Multron-Community/Multron-Download-Manager/issues), correct a translation (see [Translating](#translating)), send a pull request (see [Contributing](#contributing)), join the [Discord server](https://discord.gg/xXmQw3MUAR) or support the project on [Patreon](https://www.patreon.com/cw/multron).
+
+</details>
 
 ## Contributing
 

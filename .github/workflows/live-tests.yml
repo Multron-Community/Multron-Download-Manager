@@ -57,6 +57,7 @@ jobs:
             search::tests::live_search_on_built_in_sites
             torrent::tests::live_downloads_from_a_random_open_movie_torrent
             torrent::tests::live_downloads_a_random_internet_archive_torrent
+            updates::tests::live_reads_the_latest_release_from_the_release_page
             net::tests::net_resolves_through_public_dns"
           if [ "$RUNNER_OS" != macOS ]; then
             tests="$tests media::tests::live_installs_ffmpeg"
@@ -64,17 +65,57 @@ jobs:
           # shellcheck disable=SC2086
           cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored --exact --nocapture --test-threads 1 $tests
 
+  torrents:
+    name: Random torrents (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install Linux dependencies
+        if: startsWith(matrix.os, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: src-tauri -> target
+          key: live-${{ matrix.os }}
+          cache-on-failure: true
+      - name: Placeholder frontend build
+        shell: bash
+        run: mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
+      - name: Generate the Firefox extension build
+        run: node scripts/extension-builds.mjs
+      - name: 200 random torrents
+        shell: bash
+        env:
+          MULTRON_TORRENT_CASES: '200'
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib -- --exact --nocapture torrent::tests::random_torrents_download_correctly
+      - name: 60 random torrents that are paused, resumed and get more files chosen
+        shell: bash
+        env:
+          MULTRON_TORRENT_CASES: '60'
+          MULTRON_TORRENT_HARD: '1'
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib -- --exact --nocapture torrent::tests::random_torrents_download_correctly
+
   report:
     name: Report
-    needs: tests
-    if: always() && (needs.tests.result == 'success' || needs.tests.result == 'failure')
+    needs: [tests, torrents]
+    if: always() && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped')
     runs-on: ubuntu-latest
     permissions:
       issues: write
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         env:
-          RESULT: ${{ needs.tests.result }}
+          RESULT: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -86,7 +127,7 @@ jobs:
               const body = [
                 `The live download tests failed: ${runUrl}`,
                 '',
-                'They download from real servers, so a failure means a site changed how it serves its files, a tool download moved, a search site changed, or the engine has a regression. Open the run, find the failing test in the "Live tests" step and check whether Multron Download Manager still handles that site.',
+                'They download from real servers, so a failure means a site changed how it serves its files, a tool download moved, a search site changed, or the engine has a regression. Open the run, find the failing test in the "Live tests" step and check whether Multron Download Manager still handles that site. A failure in a "Random torrents" job is a torrent engine bug found with random torrents shared on the runner itself; its log prints the seed, and MULTRON_TORRENT_SEED repeats the run.',
               ].join('\n');
               if (issue) {
                 await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: `Still failing: ${runUrl}` });

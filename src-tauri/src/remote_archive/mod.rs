@@ -249,10 +249,10 @@ impl Seek for SourceReader<'_> {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "fuzzing"))]
 pub struct MemSource(pub Vec<u8>);
 
-#[cfg(test)]
+#[cfg(any(test, feature = "fuzzing"))]
 impl Source for MemSource {
     fn size(&self) -> u64 {
         self.0.len() as u64

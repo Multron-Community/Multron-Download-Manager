@@ -280,6 +280,8 @@ pub fn captcha_in(html: &str) -> Option<&'static str> {
         Some("reCAPTCHA")
     } else if l.contains("h-captcha") || l.contains("hcaptcha.com") {
         Some("hCaptcha")
+    } else if l.contains("anubis_challenge") || l.contains("techaro.lol-anubis") {
+        Some("Anubis")
     } else if l.contains("solvemedia")
         || l.contains("circlecaptcha")
         || l.contains("cutcaptcha")
@@ -522,6 +524,10 @@ mod tests {
         assert_eq!(
             captcha_in("<script src=https://hcaptcha.com/1/api.js>"),
             Some("hCaptcha")
+        );
+        assert_eq!(
+            captcha_in("<script id=\"anubis_challenge\" type=\"application/json\">"),
+            Some("Anubis")
         );
         assert_eq!(captcha_in("<p>no captcha talk here</p>"), None);
         assert!(is_crypter("https://www.filecrypt.cc/Container/ABC.html"));
