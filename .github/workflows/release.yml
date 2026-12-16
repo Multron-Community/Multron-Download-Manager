@@ -285,28 +285,28 @@ jobs:
         include:
           - name: Debian 12 (amd64)
             platform: ubuntu-24.04
-            image: debian:12
+            image: public.ecr.aws/docker/library/debian:12
             family: debian
             flavor: debian12
             bundle: deb
             arch: amd64
           - name: Debian 12 (arm64)
             platform: ubuntu-24.04-arm
-            image: debian:12
+            image: public.ecr.aws/docker/library/debian:12
             family: debian
             flavor: debian12
             bundle: deb
             arch: arm64
           - name: Fedora (x86_64)
             platform: ubuntu-24.04
-            image: fedora:43
+            image: public.ecr.aws/docker/library/fedora:43
             family: fedora
             flavor: fedora
             bundle: rpm
             arch: x86_64
           - name: Fedora (aarch64)
             platform: ubuntu-24.04-arm
-            image: fedora:43
+            image: public.ecr.aws/docker/library/fedora:43
             family: fedora
             flavor: fedora
             bundle: rpm
