@@ -938,11 +938,15 @@ def check_workflows(r):
         else:
             r.fail("actionlint", tail(p.stdout + p.stderr, 40))
     elif shutil.which("docker"):
-        p = run(["docker", "run", "--rm", "-v", f"{ROOT}:/repo", "-w", "/repo", "rhysd/actionlint:latest", "-no-color"], timeout=600)
+        p = run(["docker", "run", "--rm", "-v", f"{ROOT}:/repo", "-w", "/repo", "rhysd/actionlint:1.7.12", "-no-color"], timeout=600)
         if p.returncode == 0:
             r.ok("actionlint (docker) finds no problems")
         else:
-            r.fail("actionlint (docker)", tail(p.stdout + p.stderr, 40))
+            out = p.stdout + p.stderr
+            if p.returncode == 125 or any(x in out for x in ("Unable to find image", "error from registry", "Too Many Requests", "toomanyrequests", "failed to resolve reference")):
+                r.warn("actionlint (docker) could not start: the image could not be pulled", tail(out, 5))
+            else:
+                r.fail("actionlint (docker)", tail(out, 40))
     else:
         r.skip("actionlint and docker are not installed; CI runs actionlint")
 
