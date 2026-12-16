@@ -402,6 +402,63 @@ pub fn is_media_site(url: &str) -> bool {
 mod tests {
     use super::*;
 
+    fn ignored(
+        sent: &serde_json::Value,
+        read: &serde_json::Value,
+        path: &str,
+        out: &mut Vec<String>,
+    ) {
+        match (sent, read) {
+            (serde_json::Value::Object(a), serde_json::Value::Object(b)) => {
+                for (k, v) in a {
+                    match b.get(k) {
+                        Some(w) => ignored(v, w, &format!("{path}.{k}"), out),
+                        None => out.push(format!("{path}.{k}")),
+                    }
+                }
+            }
+            (serde_json::Value::Array(a), serde_json::Value::Array(b)) => {
+                for (i, v) in a.iter().enumerate() {
+                    if let Some(w) = b.get(i) {
+                        ignored(v, w, &format!("{path}[{i}]"), out);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    #[test]
+    fn the_extension_requests_are_read_by_the_app() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../scripts/extension-requests.json");
+        let text = std::fs::read_to_string(&path).expect("scripts/extension-requests.json");
+        let all: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&text).unwrap();
+        assert!(all.len() >= 5, "{} scenarios", all.len());
+        for (name, sent) in &all {
+            let read = if sent.get("items").is_some() {
+                let batch: PageBatch = serde_json::from_value(sent.clone())
+                    .unwrap_or_else(|e| panic!("{name}: the app cannot read this batch: {e}"));
+                assert!(
+                    !batch.items.is_empty() && batch.items.iter().all(|i| !i.url.is_empty()),
+                    "{name}"
+                );
+                serde_json::to_value(batch).unwrap()
+            } else {
+                let req: AddRequest = serde_json::from_value(sent.clone())
+                    .unwrap_or_else(|e| panic!("{name}: the app cannot read this download: {e}"));
+                assert!(!req.url.is_empty() && req.user_agent.is_some(), "{name}");
+                serde_json::to_value(req).unwrap()
+            };
+            let mut lost = Vec::new();
+            ignored(sent, &read, "", &mut lost);
+            assert!(
+                lost.is_empty(),
+                "{name}: the extension sends fields the app ignores: {lost:?}"
+            );
+        }
+    }
+
     #[test]
     fn recognizes_the_same_link() {
         assert!(same_link(

@@ -51,10 +51,12 @@ jobs:
           npm audit --audit-level=high
       - name: Translations are complete
         run: node scripts/i18n-check.mjs
+      - name: Every call from the interface matches its Rust command
+        run: node scripts/command-check.mjs
       - run: npm --prefix frontend run build
 
   ui-smoke:
-    name: Interface smoke test
+    name: Interface and extension tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -67,6 +69,8 @@ jobs:
       - run: npm ci --prefix frontend
       - name: Every view, dialog and settings section in all languages
         run: node scripts/ui-smoke.mjs
+      - name: Browser extension against a stand-in app
+        run: node scripts/extension-smoke.mjs
 
   rust:
     name: Rust (${{ matrix.os }})
