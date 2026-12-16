@@ -39,7 +39,7 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 
 <br>
 
-**[Kurulum](#kurulum)** &nbsp;·&nbsp; **[Özellikler](#özellikler)** &nbsp;·&nbsp; **[Karşılaştırma](#karşılaştırma)** &nbsp;·&nbsp; **[Tarayıcı eklentisi](#tarayıcı-eklentisi)** &nbsp;·&nbsp; **[Güvenlik ve gizlilik](#güvenlik-ve-gizlilik)** &nbsp;·&nbsp; **[Perde arkası](#perde-arkası)** &nbsp;·&nbsp; **[Geliştiriciler için](#geliştiriciler-için)** &nbsp;·&nbsp; **[Çeviri yapma](#çeviri-yapma)** &nbsp;·&nbsp; **[Lisans](#lisans)**
+**[Hızlı başlangıç](#hızlı-başlangıç)** &nbsp;·&nbsp; **[Kurulum](#kurulum)** &nbsp;·&nbsp; **[Özellikler](#özellikler)** &nbsp;·&nbsp; **[Karşılaştırma](#karşılaştırma)** &nbsp;·&nbsp; **[Tarayıcı eklentisi](#tarayıcı-eklentisi)** &nbsp;·&nbsp; **[Güvenlik ve gizlilik](#güvenlik-ve-gizlilik)** &nbsp;·&nbsp; **[Perde arkası](#perde-arkası)** &nbsp;·&nbsp; **[Geliştiriciler için](#geliştiriciler-için)** &nbsp;·&nbsp; **[Çeviri yapma](#çeviri-yapma)** &nbsp;·&nbsp; **[SSS](#sık-sorulan-sorular)** &nbsp;·&nbsp; **[Lisans](#lisans)**
 
 </div>
 
@@ -76,6 +76,12 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
   </tr>
 </table>
 
+## Hızlı başlangıç
+
+| 1 · Kurun | 2 · Tarayıcı eklentisini ekleyin | 3 · İndirin |
+| --- | --- | --- |
+| [Kurulum](#kurulum) bölümünden sisteminize uygun olanı seçin: bir mağaza, bir paket yöneticisi ya da doğrudan indirme. Uygulama kendini güncel tutar. | Kurulum asistanı ilk açılışta açılır. Tarayıcınızı seçin ve eklentiyi [Chrome Web Mağazası](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) ya da [Mozilla Eklentileri](https://addons.mozilla.org/firefox/addon/multron-download-manager/) üzerinden ekleyin. | Bir dosya bağlantısına tıklayın, bir videodaki **İndir** düğmesine basın ya da uygulamada herhangi bir yere bir bağlantı yapıştırın. Magnet bağlantıları ve `.torrent` dosyaları da aynı şekilde çalışır. |
+
 ## Ekran Görüntüleri
 
 | | |
@@ -86,10 +92,16 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 | **Görünüm** — açık, koyu veya sistem teması, her tema için parlaklık, vurgu renkleri ve saydamlık. | **Güvenlik** — Temel'den Katı'ya güvenlik düzeyi, SmartScreen işareti, daha güvenli indirmeler, programların güvenli açılması, eklenti onayı, TLS ve yönlendirme kuralları. |
 | <img src="docs/screenshots/background-dark.png" alt="Karem Adem'in yerleşik arka planı üzerinde indirme listesi" /> | <img src="docs/screenshots/cloud-dark.png" alt="Bulut tabanlı kötü amaçlı yazılım korumasıyla Multron Cloud ayarları" /> |
 | **Arka plan resmi** — kendi resminiz veya beş yerleşik arka plandan biri (Karem Adem'in Unsplash fotoğrafları) panellerin arkasından görünür. | **Multron Cloud** — antivirüsünüzden ayrı olarak tamamlanan her indirmeyi denetleyen bulut tabanlı kötü amaçlı yazılım koruması; durum çubuğu *Korunuyor* gösterir. |
-| <img src="docs/screenshots/downloads-light-tr.png" alt="Açık tema ile Türkçe dilinde uygulama" /> | |
-| **37 dil seçeneği** — sistem dilini otomatik takip eder (burada Türkçe gösterilmektedir). | |
 | <img src="docs/screenshots/extension-youtube.png" alt="Tarayıcı eklentisinin bir YouTube videosu üzerindeki indirme düğmesi, biçim, kalite ve boyut menüsü açık" /> | <img src="docs/screenshots/extension-any-page.png" alt="Başka bir sitedeki videonun sol altına taşınmış indirme düğmesi" /> |
 | **YouTube'da tek tık** — eklenti oynatıcının üzerine videonun adını taşıyan bir indirme düğmesi koyar; tıklayınca biçimler (MP4, MKV, WebM…), videonun 4K'dan 144p'ye kadar bütün kaliteleri ve MP3 ya da M4A ses, her biri boyutuyla açılır. | **Her sitedeki videolar** — düğme her sayfanın en büyük videosunda çıkar; istediğiniz yere sürükleyin, o sitede orada kalır, çift tıklama yerine geri koyar. |
+
+<div align="center">
+  <img src="docs/screenshots/downloads-light.png" alt="Açık tema ile İngilizce arayüz" width="640" />
+  <br>
+  <sub><b>37 dil seçeneği</b> — sistem dilini otomatik takip eder (burada İngilizce gösterilmektedir).</sub>
+</div>
+
+<br>
 
 <div align="center">
   <a href="https://www.youtube.com/watch?v=4Bk3NDFmTy4"><img src=".github/assets/DownloadManager_Preview_TR.webp" width="700" alt="Kurulum ve tanıtım videosu"></a>
@@ -156,7 +168,7 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 ## Özellikler
 
 <details open>
-<summary><b>Hız</b></summary>
+<summary><b>⚡ Hız</b></summary>
 
 - **Çoklu bağlantılı indirme** — her dosya paralel bayt aralıklarına bölünür; **varsayılan olarak 8 bağlantı** kullanılır, indirme çalışırken bile genel veya indirme bazında 1'den 100'e kadar ayarlanabilir.
 - **Hıza göre iş çalma (Work stealing)** — bir bağlantı kendi aralığını bitirdiğinde, tamamlanması en uzun sürecek aralığın bir kısmını devralır. Bölünme her bağlantının ölçülen hızına göre yapılır: yavaş bir bağlantı yalnızca yaklaşık bir saniyede bitirebileceği kadarını tutar, hızlı olan ise geri kalanını alır. Böylece son bayta kadar tüm bağlantılar meşgul kalır ve yavaş sunucular indirmeyi geciktirmez.
@@ -180,7 +192,7 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 </details>
 
 <details>
-<summary><b>İndirme ekleme (JDownloader tarzı)</b></summary>
+<summary><b>➕ İndirme ekleme (JDownloader tarzı)</b></summary>
 
 - **Bağlantı yakalayıcı** — *Ayarlar → Dosyalar → Bağlantı yakalayıcı* açıldığında kopyaladığınız her bağlantı (http, https ve magnet, aynı anda birden çok da olabilir) toplanır; pencerenin altındaki çubuk bunları, indireceklerinizi seçtiğiniz bir listede açar. Listede zaten olan bağlantılar atlanır. Varsayılan olarak kapalıdır.
 - **Birden çok bağlantıyı aynı anda ekleme** — yeni indirme penceresindeki *Birden çok bağlantıyı aynı anda ekle…* her satıra bir bağlantı alır; `dosya[01-20].zip` gibi bir sayı aralığı her numarayı ekler (baştaki sıfırlar korunur, en fazla 1.000 bağlantı).
@@ -193,7 +205,7 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 </details>
 
 <details>
-<summary><b>Kuyruk ve hız kontrolü</b></summary>
+<summary><b>⏯️ Kuyruk ve hız kontrolü</b></summary>
 
 - **Sıralı mod** — araç çubuğundaki **Paralel / Teker teker** butonuna tek bir tıklama, dosyaların yan yana yerine sırayla indirilmesini sağlar.
 - **Kuyruğu yeniden sıralama** — kuyruktaki her indirme kendi sırasını gösterir (`#1`, `#2`…); ↑ / ↓ butonları indirmeyi taşır (çift tıklama: en üste / en alta).
@@ -204,7 +216,7 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 </details>
 
 <details>
-<summary><b>Listeyi yönetme</b></summary>
+<summary><b>🗂️ Listeyi yönetme</b></summary>
 
 - **Yanlışlıkla yinelenen indirme yok** — listede zaten bulunan bir bağlantıyı veya torrenti eklemek, öncelikle tekrar indirilip indirilmeyeceğini soran bir sistem uyarısı açar ve ona gitmek için *Mevcut olanı göster* seçeneği sunar.
 - **Birden fazla indirme seçme** — Ctrl+tıklama (macOS'ta ⌘+tıklama) tekil indirmeleri seçer, Shift+tıklama bir aralığı seçer ve Ctrl+A geçerli görünümdeki her şeyi seçer. Listenin üzerindeki çubuk hepsi için *Duraklat*, *Devam Et* ve *Kaldır* seçenekleri sunar; **Delete** seçimi kaldırır ve **Esc** seçimi temizler.
@@ -214,13 +226,23 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 - **Listeyi temizleme** — araç çubuğundaki ✓ butonu *Bitenleri temizle*, *Başarısız olanları temizle* ve *Tümünü temizle…* seçeneklerini açar. Birden fazla indirmeyi kaldırmak bir kez onay ister ve indirilen dosyaları da silebilir.
 - **Diskten silme kapsamlıdır** — tamamlanmamış medya indirmeleri yt-dlp'nin geçici parçalarını da (`.part`, fragmentler, ayrı video ve ses akışları) kaybeder ve başka bir programda hala açık olan veya taranan bir dosya birkaç saniye boyunca silinmek üzere yeniden denenir. Hala silinemiyorsa Multron Download Manager hangi dosyanın kaldığını bildirir.
 
+- **İndirmeye özel kategori** — indirmeleri (her durumda, birden çok seçili olanlar da) kenar çubuğundaki bir kategorinin üzerine sürükleyin ya da *Etiketler ve notlar* sekmesini veya *Kategori…*'yi kullanın; bir indirme, dosya türünden bağımsız olarak herhangi bir kategoride (yerleşik ya da kendi kategorileriniz) gösterilebilir. Siz başka birini veya *Otomatiğe döndür*'ü seçene kadar orada kalır; dosyanın kendisi taşınmaz.
 </details>
 
 <details>
-<summary><b>Her şey tek bir uygulamada</b></summary>
+<summary><b>📦 Arşivler ve dosya silme</b></summary>
+
+- **Otomatik çıkarma** — biten arşivler 7-Zip veya WinRAR olmadan Multron Download Manager tarafından açılır: ZIP, 7z, RAR/RAR5, tar ve sıkıştırılmış dosyalar (`.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.lz`), bölünmüş arşivler (`ad.part1.rar`, `ad.7z.001`, `ad.zip.001`) ve 50 GB'tan büyük arşivler. İlerleme çubuğu yüzdeyi, boyutu, dosya sayısını, hızı, kalan süreyi ve açılan dosyayı gösterir; önce boş disk alanı denetlenir, kayıtlı arşiv parolaları sırayla denenir ve arşiv bombaları durdurulur.
+- **Parola korumalı arşivler** — bir ZIP veya 7z arşivi kilitli olduğunda, Multron Download Manager parolasını sorar, özel bir klasörde açar ve içindeki dosyaları tarar.
+- **Kurtarılamayacak şekilde parçalama** — kaldırma penceresi indirilen dosyaları silmeden önce rastgele verilerle üzerine yazabilir, adlarını ve gizli veri akışlarını da temizler (*Otomatik* SSD'lerde 1, sabit disklerde 3 geçiş kullanır; 1, 3 veya 7 geçiş seçilebilir). Bir arşivin çıkarıldıktan sonra ne olacağı — saklamak, Geri Dönüşüm Kutusu, silmek veya parçalamak — *Ayarlar → Dosyalar → Arşivler*'de seçilir.
+
+</details>
+
+<details>
+<summary><b>🎬 Videolar, torrentler ve dosya barındırma siteleri</b></summary>
 
 - Kuyruklama özellikli doğrudan HTTP/HTTPS indirmeleri (eşzamanlı indirme sayısı yapılandırılabilir).
-- **yt-dlp** aracılığıyla medya indirmeleri — YouTube (Shorts ve oynatma listeleri dahil), Reddit, Instagram, X/Twitter, TikTok, Facebook, Vimeo, Twitch, SoundCloud ve çok daha fazlası. 4K / 1080p / 720p / … veya yalnızca ses MP3/M4A seçin.
+- **yt-dlp** aracılığıyla medya indirmeleri — YouTube (Shorts ve oynatma listeleri dahil), Reddit, Instagram, X/Twitter, TikTok, Facebook, Vimeo, Twitch, SoundCloud ve çok daha fazlası. 12K'ya kadar her kalite ya da yalnızca ses (MP3, M4A, FLAC ve daha fazlası).
   - YouTube, YouTube kopyalanan oturum çerezlerini reddettiği için ("Sayfanın yeniden yüklenmesi gerekiyor") önce **tarayıcı çerezleriniz olmadan** indirilir. Çerezler yalnızca YouTube oturum açılmasını istediğinde kullanılır (yaş kısıtlamalı, gizli veya yalnızca üyelere özel videolar). Diğer siteler önce çerezleri kullanır ve site bunları reddederse çerezsiz tekrar dener.
   - Sayfada yalnızca "YouTube" yazsa bile gerçek video başlığı hemen gösterilir.
   - **MP4 her yerde çalışır** — MP4 kapsayıcısı ile *En iyi kalite*, her oynatıcının ve Windows Film ve TV'nin gösterebildiği H.264 video ve AAC sesi (YouTube'da genellikle 1080p'ye kadar) seçer. YouTube, 1440p ve 4K'yı yalnızca VP9/AV1 olarak sunar; bunları elde etmek için bu çözünürlükleri açıkça seçin (VP9/AV1 destekli bir oynatıcıya veya MKV'ye ihtiyaç duyarlar).
@@ -232,7 +254,7 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 </details>
 
 <details>
-<summary><b>Görünüm</b></summary>
+<summary><b>🎨 Görünüm</b></summary>
 
 - **Açık ve koyu temalar** veya **Sistem temasına uy** (Windows, macOS ve Linux'u takip eder ve onlarla birlikte geçiş yapar). Araç çubuğundaki güneş/ay butonu manuel olarak geçiş sağlar.
 - **Dokuz vurgu rengi ve kendi renginiz** — Mavi (varsayılan), Camgöbeği, Yeşil, Turuncu, Mor, Kırmızı, Pembe, Camgöbeği Yeşili ve Gri ya da *Özel renk* ile istediğiniz herhangi bir renk — butonlar, ilerleme çubukları ve saydam arka planların tonu için kullanılır.
@@ -244,15 +266,11 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 </details>
 
 <details>
-<summary><b>Güvenlik</b></summary>
+<summary><b>🛡️ Güvenlik</b></summary>
 
 - **Güvenlik düzeyi** — *Ayarlar → Güvenlik*'in başında Windows'taki Kullanıcı Hesabı Denetimi gibi bir kaydırıcı: Temel, Standart (varsayılan), Yüksek veya Katı; bunlar tüm güvenlik seçeneklerini, diğer bölümlerdeki korumalarla birlikte (uygulama ve yt-dlp güncellemeleri, indirme sayfasındaki sağlama toplamı kontrolü, Multron Cloud tehdit engelleme, karantina ve yeniden kontrol; Standart’tan itibaren tarayıcı indirmelerinden önce sorma, Yüksek’ten itibaren uygulama kapanınca kayıtlı tarayıcı çerezlerini silme, Katı’da arşivleri kendiliğinden açmama) tek seferde ayarlar, birini kendiniz değiştirirseniz *Özel* görünür. Yüksek ayrıca `http://` bağlantılarından gelen programları ve tarayıcının gönderdiği yerel ağ bağlantılarını reddeder, Katı ise ek olarak her `http://` bağlantısını reddeder ve indirilen her dosya açılmadan önce sorar.
 - **SmartScreen / Gatekeeper** — tamamlanan dosyalar "internet üzerinden indirildi" işaretini alır, böylece sistem açıldıklarında bunları kontrol eder ve indirme bir **SmartScreen** (veya **Gatekeeper**) rozeti gösterir; antivirüsünüz bir indirmeyi engellediğinde veya kaldırdığında bir uyarı ile işaretlenir. Bkz. [Güvenlik ve gizlilik](#güvenlik-ve-gizlilik).
 - **Multron Cloud ile bulut tabanlı kötü amaçlı yazılım koruması (test aşamasında)** — tamamlanan her indirme, antivirüsünüzden ayrı olarak bulutta kontrol eden ve kendine ait bir **Multron Cloud** rozeti bulunan bir **Kötü amaçlı yazılım tara** butonuna sahiptir. Tamamlanan programların ve betiklerin otomatik taranması varsayılan olarak açıktır; sözleşme Multron Download Manager başladığında bir kez sorulur ve reddetmek otomatik taramayı kapatır. Hangi dosya türlerini kontrol edeceğini siz seçersiniz (varsayılan olarak programlar ve betikler veya tüm dosyalar).
-- **İndirmeye özel kategori** — indirmeleri (her durumda, birden çok seçili olanlar da) kenar çubuğundaki bir kategorinin üzerine sürükleyin ya da *Etiketler ve notlar* sekmesini veya *Kategori…*'yi kullanın; bir indirme, dosya türünden bağımsız olarak herhangi bir kategoride (yerleşik ya da kendi kategorileriniz) gösterilebilir. Siz başka birini veya *Otomatiğe döndür*'ü seçene kadar orada kalır; dosyanın kendisi taşınmaz.
-- **Otomatik çıkarma** — biten arşivler 7-Zip veya WinRAR olmadan Multron Download Manager tarafından açılır: ZIP, 7z, RAR/RAR5, tar ve sıkıştırılmış dosyalar (`.gz`, `.tgz`, `.bz2`, `.xz`, `.zst`, `.lz`), bölünmüş arşivler (`ad.part1.rar`, `ad.7z.001`, `ad.zip.001`) ve 50 GB'tan büyük arşivler. İlerleme çubuğu yüzdeyi, boyutu, dosya sayısını, hızı, kalan süreyi ve açılan dosyayı gösterir; önce boş disk alanı denetlenir, kayıtlı arşiv parolaları sırayla denenir ve arşiv bombaları durdurulur.
-- **Parola korumalı arşivler** — bir ZIP veya 7z arşivi kilitli olduğunda, Multron Download Manager parolasını sorar, özel bir klasörde açar ve içindeki dosyaları tarar.
-- **Kurtarılamayacak şekilde parçalama** — kaldırma penceresi indirilen dosyaları silmeden önce rastgele verilerle üzerine yazabilir, adlarını ve gizli veri akışlarını da temizler (*Otomatik* SSD'lerde 1, sabit disklerde 3 geçiş kullanır; 1, 3 veya 7 geçiş seçilebilir). Bir arşivin çıkarıldıktan sonra ne olacağı — saklamak, Geri Dönüşüm Kutusu, silmek veya parçalamak — *Ayarlar → Dosyalar → Arşivler*'de seçilir.
 - **Tarama sonuçlarını temizleme** — her indirme kendi Multron Cloud sonucunu (örneğin *Multron Cloud: taranmadı*) ve antivirüsünüz durdurduğunda *Antivirüsünüz tarafından engellendi* bilgisini gösterir; bir dosyanın neden taranmadığını veya ne bulunduğunu görmek için bir rozete tıklayın.
 - **İndirme ve tarama bildirimleri** — bir indirme başladığında, bittiğinde (*Aç* ve *Klasörde göster* ile) veya başarısız olduğunda, bir indirmenin Multron Cloud taraması bittiğinde ve antivirüsünüz bir indirmeyi engellediğinde, Multron Download Manager'ın kendi kartları ekranın köşesinde, diğer pencerelerin üzerinde ve uygulama arka plandayken veya simge durumundayken açılır. Windows, macOS veya Linux bildirim ayarlarına bağlı değildirler. Her iki tür de *Ayarlar → Başlangıç ve Kapatma* bölümünden kapatılabilir; *Bildirimleri pencere içinde de göster* seçeneği, ön plandayken bunları pencere içinde gösterir.
 - **Yanlışlıkla program çalıştırma yok** — indirilen bir programa çift tıklamak veya aç butonuna basmak, bu seçeneği kapatmadığınız sürece, çalıştırmadan önce dosyayı, nereden geldiğini, Multron Cloud sonucunu ve SmartScreen'in kontrol edip etmeyeceğini göstererek ve henüz taranmamış dosyalar için *Önce tara* seçeneğiyle onay ister. İndirme penceresinden veya bir bildirimden açtığınızda indirme penceresi kapanır ve soru, ana pencereyi öne getirmeden kendi küçük penceresinde çıkar.
@@ -260,10 +278,10 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 </details>
 
 <details>
-<summary><b>Masaüstü entegrasyonu</b></summary>
+<summary><b>🖥️ Masaüstü entegrasyonu</b></summary>
 
 - Sistem tepsisi (sistem çekmecesi) simgesiyle **arka planda** çalışır; pencereyi kapatmak indirmeleri, beslemeyi (seeding) ve tarayıcı köprüsünü canlı tutar.
-- **Tasınabilir (Portable) Windows sürümü** — taşınabilir zip dosyasını herhangi bir yere (USB bellek dahil) çıkarın; ayarlar ve indirme listesi `data` klasöründe kalır ve kendi kendini bulunduğu yerde günceller.
+- **Taşınabilir (Portable) Windows sürümü** — taşınabilir zip dosyasını herhangi bir yere (USB bellek dahil) çıkarın; ayarlar ve indirme listesi `data` klasöründe kalır ve kendi kendini bulunduğu yerde günceller.
 - **Sistemle birlikte başlat** — tepside gizli olarak başlayacak şekilde *Windows ile başlat*, macOS'ta *Oturum açıldığında aç* (Giriş Öğeleri) veya Linux'ta (GNOME, KDE, Xfce…) bir otomatik başlatma girdisi.
 - **Görev çubuğunda ilerleme** — dosyalar indirilirken, Windows görev çubuğundaki Multron Download Manager butonu (macOS'taki Dock simgesi) genel ilerleme ile dolar ve sağ alt köşesinde (vurgu renginizde) dönen bir halka alır; tepsi simgesi aynı halkayı alır ve ipucu yüzdeyi ve hızı gösterir. Multron Download Manager arka plandayken bir indirme bittiğinde, başarısız olduğunda veya bir tehdit bulunduğunda görev çubuğu butonu yanıp söner.
 - Bildirimler, .torrent dosyalarını sürükleyip bırakma, eklemek için herhangi bir yere bağlantı yapıştırma.
@@ -580,7 +598,7 @@ Derlemeler her platformda hız için ayarlanmıştır:
 - **Dev ve test derlemeleri** bağımlılıklar için hata ayıklama bilgilerini atlar ve yalnızca Multron Download Manager'ın kendisi için satır tablolarını tutar, böylece `cargo test` birkaç saniye içinde yeniden derlenir ve `target` klasörü çok daha küçük kalır.
 - **CI** Rust derlemelerini önbelleğe alır (başarısız bir çalıştırmadan sonra da), aynı daldaki eski çalıştırmaları iptal eder ve Windows kurulum dosyası için sabit sürümlü Inno Setup 7’yi (GitHub sürümünden, yayıncı imzasını kontrol ettikten sonra) kurar.
 
-Diğer yararlı komutlar: `npm test` (Rust birim testleri), `npm run check` (clippy + svelte-check), `npm run icons` (`src-tauri/icons/app-icon.png` dosyasından simgeleri yeniden üretme).
+Diğer yararlı komutlar: `npm test` (Rust birim testleri), `npm run check` (clippy + svelte-check), `npm run test:ui` (tüm dillerde arayüz duman testi), `npm run icons` (`src-tauri/icons/app-icon.png` dosyasından simgeleri yeniden üretme).
 
 Bir sürümün Linux paketlerini yayın iş akışının yaptığı gibi Docker olan herhangi bir makinede denemek için: `sh scripts/docker-package-tests.sh [v<sürüm>]`. .deb, .rpm ve AppImage paketlerini Ubuntu, Debian, Fedora, openSUSE, Arch, CachyOS, Manjaro ve Gentoo üzerinde, GNOME, KDE Plasma, Cinnamon, MATE, Xfce ve LXQt içinde kurup başlatır; indirilen dağıtım paketlerini Docker birimlerinde tuttuğu için sonraki çalıştırmalar daha hızlıdır. `--only <ad,…>` denetimlerin bir kısmını çalıştırır; kayıtlar `~/multron-package-tests/logs` içindedir.
 
@@ -615,9 +633,21 @@ Sürüm numaraları her bir parçayı 10'a kadar sayar ve bundan sonraki sürüm
 ```
 
 1. Değişikliklerinizi commit edin. Sürüm notlarını `release-notes/v<sürüm>.md` içinde yazın (isteğe bağlı) — iş akışı bunları GitHub sürümünün en üstüne, indirme tablosunun üzerine koyar. Bu dosya olmadan notları önceki sürümden bu yana yapılan commit'lerden ve pull request'lerden üretir. İş akışını yeniden çalıştırmak, hala taslak olan bir sürümün notlarını yeniler. `npm run release -- --dry-run` sıradaki sürümü yazdırır.
+   - **Sürüm öncesi kontrol:** `python scripts/prerelease-check.py`, etiketten önce tüm sürüm numaralarının, sürüm notlarının, AppStream ve PAD dosyalarının, üçüncü taraf bildirimlerinin, çevirilerin, eklentinin ve imza anahtarlarının hazır olduğunu ve gizli anahtar, hata ayıklama kalıntısı ya da yorum satırı kalmadığını denetler; `--full` ayrıca biçimlendirme, clippy, testler, cargo deny, svelte-check, npm audit ve derlemeleri çalıştırır, `--online` GitHub'a etiketi, `main` üzerindeki iş akışlarını, son sürümü ve açık hataları sorar, `--fix-notices` ise `THIRD-PARTY-NOTICES.md` tablolarını yeniden yazar.
+   - **Sürüm ve tarih:** `python scripts/set-release.py [<sürüm>|patch|minor|major|--next]` sürümü ve bugünün sürüm tarihini bunları taşıyan her dosyada ayarlar (`--sync-metainfo` sürüm notlarının özetini AppStream dosyalarına kopyalar).
+   - **Yapay zekâ ile sürüm notları:** `python scripts/release-notes-ai.py` son etiketten bu yana yapılan değişikliklerden `release-notes/v<sürüm>.md` dosyasını GitHub Copilot CLI'a (ya da `--engine opencode` ile opencode'a) yazdırır veya günceller.
+   - **GitHub'da:** Aynı işler GitHub'da da çalışır: her push ve pull request sürüm öncesi kontrolü uyarı olarak çalıştırır, kontrol başarısız olursa yayın iş akışı derlemeye geçmeden durur, elle başlatılan **Prepare release** iş akışı ise sürümü ve tarihi ayarlar, notları Copilot'a yazdırır (Copilot Requests izni olan fine-grained bir token ile `COPILOT_GITHUB_TOKEN` gizli anahtarı gerekir), `THIRD-PARTY-NOTICES.md` dosyasını yeniler ve kontrolün sonucuyla bir pull request açar.
 2. `npm run release` — yukarıdaki kurala göre bir sonraki sürümü seçer (ilk sürüm `0.0.1`dir), `package.json`, `frontend/package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` ve `extension/manifest.json` içinde ayarlar, commit eder ve **yerel olarak** `v<sürüm>` etiketini oluşturur (hiçbir şey push edilmez). `npm run release -- 0.2.0` bunun yerine belirli bir sürümü yayınlar.
 3. Hazır olduğunuzda push edin: `git push origin HEAD --follow-tags`.
-4. **Release** iş akışı, `main` dalına yapılan bir push `src-tauri/tauri.conf.json` dosyasını değiştirdiğinde (diğer push işlemleri derleme başlatmaz) ve her `v*` etiketinde çalışır. Bu dosyadaki sürüm henüz yayınlanmamışsa derler ve yayınlar, aksi takdirde sürümü yükseltmek için bir bildirimle hemen durur. Dolayısıyla sürümü yükselten bir commit push etmek yeterlidir, etiket isteğe bağlıdır. İmzalama işi `release-signing` ortamının onayını bekler (çalışma sayfasında **Review deployments → Approve and deploy**). Sürümü oluşturmak ve yayınlamak, tanımlıysa **`RELEASE_TOKEN`** gizli anahtarını kullanır (bu depoda *Contents* ve *Workflows* okuma ve yazma izni olan ince ayarlı bir token); çünkü yerleşik token, `.github/workflows` içindeki dosyaları değiştiren bir commit için sürüm oluşturamayabilir. **Actions → Release → Run workflow** mevcut sürümü elle derler: *draft* sürümü taslak olarak tutar, *pre-release* En Son (Latest) olarak işaretlemeden yayınlar. İş akışı her şeyi paralel olarak derler ve **tek bir** GitHub sürümüne ekler: Windows Inno Setup kurulum dosyası ve taşınabilir zip, macOS DMG'leri (Apple Silicon + Intel), Ubuntu 24.04 üzerinde derlenen Linux `.deb` ve Ubuntu 22.04 üzerinde derlenen `.AppImage` artı Debian 12 (`.deb`), Fedora 43 ve openSUSE Leap 16 (`.rpm`) üzerinde derlenen yerel paketler, tümü x86_64 + arm64 için, tarayıcı eklentisi zip dosyaları, Mozilla imzalı Firefox `.xpi` dosyası, `SHA256SUMS.txt` ve imzalı `update.json`, ardından sürümü yayınlar. `.xpi` o sürüm addons.mozilla.org’da zaten varsa oradan indirilir; yoksa **`AMO_JWT_ISSUER`** ve **`AMO_JWT_SECRET`** gizli anahtarları tanımlıysa (addons.mozilla.org → Developer Hub → Manage API Keys) iş akışı sürümü Mozilla Eklentileri’ne gönderir ve imzalanması için en fazla 20 dakika bekler. İkisi de yoksa sürüm `.xpi` olmadan yayınlanır. **Firefox add-on sync** iş akışı (`.github/workflows/amo-sync.yml`) bunu sonradan tamamlar: her sürümden sonra, 6 saatte bir ve elle çalıştırıldığında addons.mozilla.org'u kontrol eder, AMO'da henüz yoksa ve eklenti AMO'daki güncel sürümden bu yana değiştiyse son sürümün eklenti sürümünü gönderir (yalnızca sürüm numarasını artıran bir sürüm hiçbir şey göndermez ve onun yerine AMO'daki güncel imzalı `.xpi` dosyasını alır; her sürüm bir kez gönderilir: başarısız bir yükleme 6 saatlik çalışmalarda yeniden denenmez, iş akışını elle çalıştırmak yeniden gönderir ve **force** seçeneği değişmemiş eklentiyi de gönderir) ve Mozilla onayladığında imzalı `.xpi` dosyasını sürüme ekler. **Chrome Web Store sync** iş akışı (`.github/workflows/cws-sync.yml`) aynısını [Chrome Web Mağazası](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) için yapar: eklenti mağazadaki sürümden bu yana değiştiyse sürümün mağaza paketini yükler ve Google incelemesine gönderir; Chrome kurulu kopyaları sonra kendiliğinden günceller. İki gizli anahtar ister: **`CWS_SERVICE_ACCOUNT`**, bir Google Cloud hizmet hesabının JSON anahtarı (Chrome Web Store API'nin etkin olduğu bir projede oluşturun ve e-postasını Chrome Web Store Developer Dashboard'da **Account** bölümüne ekleyin) ve **`CWS_PUBLISHER_ID`**, panelde **Publisher → Settings** altındaki yayıncı kimliği. Bunlar yoksa iş akışı yalnızca bir uyarı gösterir. **SourceForge sync** iş akışı (`.github/workflows/sourceforge-sync.yml`) her sürümden sonra, Firefox add-on sync bittikten sonra ve elle çalıştırıldığında, SourceForge'da henüz olmayan sürüm dosyalarını [sourceforge.net/projects/multron-download-manager](https://sourceforge.net/projects/multron-download-manager/files/) üzerinde etiket adını taşıyan klasöre kopyalar. **`SF_USERNAME`** ve **`SF_SSH_KEY`** gizli anahtarlarını ister (SourceForge kullanıcı adı ve açık anahtarı Account Settings → SSH Settings altına eklenmiş özel bir SSH anahtarı); **`SF_API_KEY`** (Account Settings → Release API) tanımlıysa kurulum dosyalarını "Download Latest Version" dosyaları olarak da ayarlar. **Download badges** iş akışı (`.github/workflows/download-badges.yml`) GitHub ve SourceForge indirmelerini 6 saatte bir, her sürümden ve SourceForge sync'ten sonra ve elle çalıştırıldığında sayar (`scripts/download-counts.mjs`; güncelleme kontrolleri ve sağlama dosyaları sayılmaz) ve en üstteki indirme rozetlerinin okuduğu dosyaları `badges` dalında yayınlar. **macOS imzası:** **`APPLE_CERTIFICATE`** (base64 `.p12` olarak Developer ID Application sertifikası), **`APPLE_CERTIFICATE_PASSWORD`** ve **`APPLE_SIGNING_IDENTITY`** gizli anahtarlarıyla uygulama bu sertifikayla imzalanır; **`APPLE_ID`**, **`APPLE_PASSWORD`** (uygulamaya özel parola) ve **`APPLE_TEAM_ID`** ile Apple ayrıca noter onayı verir ve macOS uygulamayı uyarısız açar. Bunlar yoksa uygulama ad-hoc imzalanır. Yazılım indirme siteleri için PAD dosyası sürüme eklenmez: depodaki `multron-download-manager.xml` dosyasıdır (`[https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml](https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml)`). `npm run build:windows` mevcut sürüm için bunu yeniden yazar (`node scripts/pad.mjs` `dist/` içindeki bir kurulum dosyasından aynısını yapar); sürüm değişikliği ile birlikte commit edin.
+4. **Release** iş akışı, `main` dalına yapılan bir push `src-tauri/tauri.conf.json` dosyasını değiştirdiğinde (diğer push işlemleri derleme başlatmaz) ve her `v*` etiketinde çalışır. Bu dosyadaki sürüm henüz yayınlanmamışsa derler ve yayınlar, aksi takdirde sürümü yükseltmek için bir bildirimle hemen durur. Dolayısıyla sürümü yükselten bir commit push etmek yeterlidir, etiket isteğe bağlıdır. İmzalama işi `release-signing` ortamının onayını bekler (çalışma sayfasında **Review deployments → Approve and deploy**). Sürümü oluşturmak ve yayınlamak, tanımlıysa **`RELEASE_TOKEN`** gizli anahtarını kullanır (bu depoda *Contents* ve *Workflows* okuma ve yazma izni olan ince ayarlı bir token); çünkü yerleşik token, `.github/workflows` içindeki dosyaları değiştiren bir commit için sürüm oluşturamayabilir. **Actions → Release → Run workflow** mevcut sürümü elle derler: *draft* sürümü taslak olarak tutar, *pre-release* En Son (Latest) olarak işaretlemeden yayınlar.
+   - **Derlenenler:** İş akışı her şeyi paralel olarak derler ve **tek bir** GitHub sürümüne ekler: Windows Inno Setup kurulum dosyası ve taşınabilir zip, macOS DMG'leri (Apple Silicon + Intel), Ubuntu 24.04 üzerinde derlenen Linux `.deb` ve Ubuntu 22.04 üzerinde derlenen `.AppImage` artı Debian 12 (`.deb`), Fedora 43 ve openSUSE Leap 16 (`.rpm`) üzerinde derlenen yerel paketler, tümü x86_64 + arm64 için, tarayıcı eklentisi zip dosyaları, Mozilla imzalı Firefox `.xpi` dosyası, `SHA256SUMS.txt` ve imzalı `update.json`, ardından sürümü yayınlar.
+   - **Firefox `.xpi`:** `.xpi` o sürüm addons.mozilla.org’da zaten varsa oradan indirilir; yoksa **`AMO_JWT_ISSUER`** ve **`AMO_JWT_SECRET`** gizli anahtarları tanımlıysa (addons.mozilla.org → Developer Hub → Manage API Keys) iş akışı sürümü Mozilla Eklentileri’ne gönderir ve imzalanması için en fazla 20 dakika bekler. İkisi de yoksa sürüm `.xpi` olmadan yayınlanır.
+   - **Firefox add-on sync** iş akışı (`.github/workflows/amo-sync.yml`) bunu sonradan tamamlar: her sürümden sonra, 6 saatte bir ve elle çalıştırıldığında addons.mozilla.org'u kontrol eder, AMO'da henüz yoksa ve eklenti AMO'daki güncel sürümden bu yana değiştiyse son sürümün eklenti sürümünü gönderir (yalnızca sürüm numarasını artıran bir sürüm hiçbir şey göndermez ve onun yerine AMO'daki güncel imzalı `.xpi` dosyasını alır; her sürüm bir kez gönderilir: başarısız bir yükleme 6 saatlik çalışmalarda yeniden denenmez, iş akışını elle çalıştırmak yeniden gönderir ve **force** seçeneği değişmemiş eklentiyi de gönderir) ve Mozilla onayladığında imzalı `.xpi` dosyasını sürüme ekler.
+   - **Chrome Web Store sync** iş akışı (`.github/workflows/cws-sync.yml`) aynısını [Chrome Web Mağazası](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) için yapar: eklenti mağazadaki sürümden bu yana değiştiyse sürümün mağaza paketini yükler ve Google incelemesine gönderir; Chrome kurulu kopyaları sonra kendiliğinden günceller. İki gizli anahtar ister: **`CWS_SERVICE_ACCOUNT`**, bir Google Cloud hizmet hesabının JSON anahtarı (Chrome Web Store API'nin etkin olduğu bir projede oluşturun ve e-postasını Chrome Web Store Developer Dashboard'da **Account** bölümüne ekleyin) ve **`CWS_PUBLISHER_ID`**, panelde **Publisher → Settings** altındaki yayıncı kimliği. Bunlar yoksa iş akışı yalnızca bir uyarı gösterir.
+   - **SourceForge sync** iş akışı (`.github/workflows/sourceforge-sync.yml`) her sürümden sonra, Firefox add-on sync bittikten sonra ve elle çalıştırıldığında, SourceForge'da henüz olmayan sürüm dosyalarını [sourceforge.net/projects/multron-download-manager](https://sourceforge.net/projects/multron-download-manager/files/) üzerinde etiket adını taşıyan klasöre kopyalar. **`SF_USERNAME`** ve **`SF_SSH_KEY`** gizli anahtarlarını ister (SourceForge kullanıcı adı ve açık anahtarı Account Settings → SSH Settings altına eklenmiş özel bir SSH anahtarı); **`SF_API_KEY`** (Account Settings → Release API) tanımlıysa kurulum dosyalarını "Download Latest Version" dosyaları olarak da ayarlar.
+   - **Download badges** iş akışı (`.github/workflows/download-badges.yml`) GitHub ve SourceForge indirmelerini 6 saatte bir, her sürümden ve SourceForge sync'ten sonra ve elle çalıştırıldığında sayar (`scripts/download-counts.mjs`; güncelleme kontrolleri ve sağlama dosyaları sayılmaz) ve en üstteki indirme rozetlerinin okuduğu dosyaları `badges` dalında yayınlar.
+   - **macOS imzası:** **`APPLE_CERTIFICATE`** (base64 `.p12` olarak Developer ID Application sertifikası), **`APPLE_CERTIFICATE_PASSWORD`** ve **`APPLE_SIGNING_IDENTITY`** gizli anahtarlarıyla uygulama bu sertifikayla imzalanır; **`APPLE_ID`**, **`APPLE_PASSWORD`** (uygulamaya özel parola) ve **`APPLE_TEAM_ID`** ile Apple ayrıca noter onayı verir ve macOS uygulamayı uyarısız açar. Bunlar yoksa uygulama ad-hoc imzalanır.
+   - **PAD dosyası:** Yazılım indirme siteleri için PAD dosyası sürüme eklenmez: depodaki `multron-download-manager.xml` dosyasıdır (`https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml`). `npm run build:windows` mevcut sürüm için bunu yeniden yazar (`node scripts/pad.mjs` `dist/` içindeki bir kurulum dosyasından aynısını yapar); sürüm değişikliği ile birlikte commit edin.
 
 5. **Snap ve Flatpak**, sürüm yayınlandıktan sonra onun `.deb` paketlerinden x86_64 ve arm64 için derlenir (`.github/workflows/snap.yml` ve `.github/workflows/flatpak.yml`; ikisi de **Actions** altından herhangi bir sürüm için elle de çalıştırılabilir). Snap (`snap/snapcraft.yaml`), **`SNAPCRAFT_STORE_CREDENTIALS`** gizli anahtarı tanımlıysa Snap Store'un stable kanalında yayınlanır; tanımlı değilse yalnızca iş akışı çıktısı olarak saklanır. Flatpak (`flatpak/io.github.Multron_Community.MultronDownloadManager.yml` ve yanındaki AppStream dosyası), iş akışı çıktısı olarak saklanan bir `.flatpak` paketi olarak derlenir ve `flatpak install --user <dosya>.flatpak` ile kurulabilir. Flathub uygulamaları kendisi derlediği için orada yayınlamak, bu manifesti bir kez [flathub/flathub](https://github.com/flathub/flathub) deposuna göndermek demektir; yerel `app.deb` kaynağı her mimari için sürümün `.deb` adresi ve SHA-256 değeriyle değiştirilir. Gönderime hazır bu kopya `packaging/flathub/` klasöründedir: her kararlı sürümden sonra iş akışı onu yeni `.deb` dosyalarına (adres ve SHA-256) ve sürüm listesine yönlendirir ve `main` dalına commit eder (`node scripts/flathub-update.mjs <sürüm>` aynısını elle yapar). Snap için böyle bir dosya gerekmez: sürümünü derlendiği sürümden alır. Snap veya Flatpak içinde Multron Download Manager kendini güncellemez (bunu mağaza yapar), tarayıcı eklentisini tarayıcının görebileceği bir klasörden yükler ve kendisini `flatpak run` ya da `/snap/bin` üzerinden başlatan bir native messaging yardımcısı kaydeder. **AUR sync** iş akışı (`.github/workflows/aur-sync.yml`) her sürümden sonra `multron-download-manager-bin` paketini Arch User Repository'de yayınlar: sürüm numarasını ve sağlama değerlerini `packaging/aur/PKGBUILD` dosyasına yazar (`.deb` sağlama değerleri `SHA256SUMS.txt` ile aynı olmalıdır), paketi denetim için bir kez derler ve `PKGBUILD` ile `.SRCINFO` dosyalarını **`AUR_SSH_KEY`** gizli anahtarıyla (açık anahtarı aur.archlinux.org hesabında olan özel anahtar) gönderir. pacman ile kurulan kopya, snap ve Flatpak gibi güncellemeleri pacman'a veya AUR yardımcısına bırakır.
 
@@ -631,7 +661,13 @@ Kurulu kopyalar otomatik güncellemeler aracılığıyla yeni sürümü alır: h
 
 Her sürüm ardından imzalama işi anahtarı okumadan önce onayınızı bekler. Anahtarı güvende tutun: kurulu kopyalar yalnızca onunla imzalanmış güncellemeleri kabul eder, dolayısıyla yeni bir anahtar (`--rotate`) her kullanıcının bir sonraki sürümü bir kez elle kurması gerektiği anlamına gelir.
 
-**CI** iş akışı, her push ve pull request için Windows, macOS ve Linux üzerinde svelte-check, ön uç derlemesi, `cargo fmt`, clippy ve Rust testlerini çalıştırır.
+**CI** iş akışı, her push ve pull request için Windows, macOS ve Linux üzerinde svelte-check, ön uç derlemesi, `cargo fmt`, clippy ve Rust testlerini, ayrıca bulguları orada uyarı olarak görünen sürüm öncesi kontrolü çalıştırır. Bunlara bir arayüz duman testi (`npm run test:ui`) da eklenir: gerçek arayüz, sahte bir arka uca bağlı olarak başsız Chrome'da açılır ve tüm dillerde her görünümü, iletişim kutusunu ve ayar bölümünü dolaşır. Herhangi bir betik hatası, konsol hatası ya da yanıt vermeyi bırakan bir sayfa işi başarısız yapar.
+
+Hata ve güvenlik sorunu arayan başka denetimler de vardır:
+
+- **CodeQL**, Rust, TypeScript ve iş akışı kodunu her push'ta ve her hafta tarar; bulgular Security sekmesinde görünür.
+- **Fuzz testleri** her hafta çalışır ve güvenilmeyen veri okuyan ayrıştırıcılara rastgele veri verir: arşiv listeleri (ZIP, RAR, 7z, tar, ISO, UDF), `.torrent` dosyaları, sunucudan gelen dosya adları, IP filtre listeleri, dil dosyaları, Click'n'Load verisi, RSS beslemeleri, web sayfaları ve yt-dlp ile FFmpeg indirmelerinin imzaları. Bir ayrıştırıcıyı çökerten girdi, iş akışı çıktısı olarak saklanır. Linux veya macOS'ta yerel olarak çalıştırmak için: `cargo install cargo-fuzz`, ardından `src-tauri` içinde `cargo +nightly fuzz run archive`.
+- **İş akışı ve bağlantı denetimleri**, GitHub iş akışlarında zizmor'u, belgelerdeki bağlantılarda lychee'yi çalıştırır.
 
 </details>
 
@@ -699,6 +735,64 @@ status|Completed=Tamamlandı
 - Aynı dosyalar sistem tepsisi menüsünü, bildirimleri ve kategori klasör adlarını da çevirir.
 - `npm run check:i18n` bir dil dosyasında eksik olan her dizeyi listeler (CI eksik dizelerde başarısız olur).
 - `node scripts/add-language.mjs <kod>` yeni bir dili (örneğin `et`, `he`, `sw`) makineyle `lang/<kod>.ini` dosyasına çevirir, `--extension` tarayıcı eklentisini de ekler; `--update` yeni metin eklendikten sonra mevcut dillerde yalnızca eksik dizeleri doldurur. Dili biliyorsa DeepL, bilmiyorsa Azure Translator kullanılır; anahtarlar `DEEPL_API_KEY` veya `AZURE_TRANSLATOR_KEY` (+ `AZURE_TRANSLATOR_REGION`) ortam değişkenlerinden okunur. İkisinin de ücretsiz aylık hakkı vardır (DeepL 500.000 karakter, Azure 2.000.000); bir dil yaklaşık 70.000 karakterdir. Anahtar yoksa `--provider opencode`, kurulu bir [OpenCode](https://opencode.ai) üzerinden ücretsiz bir model kullanır (`--model` başka birini seçer); daha yavaştır, ama kısa ve belirsiz etiketler için eklenen notlar ona sıradan bir çevirmende olmayan bağlamı verir. Elle yapılan çeviriler asla üzerine yazılmaz. `--dry-run` önce boyutu gösterir.
+
+## Sık sorulan sorular
+
+<details>
+<summary><b>Multron Download Manager ücretsiz mi?</b></summary>
+
+Evet. Windows, macOS ve Linux için GPL-3.0-or-later lisansıyla yayınlanan ücretsiz ve açık kaynaklı bir yazılımdır. Bkz. [Lisans](#lisans).
+
+</details>
+
+<details>
+<summary><b>Tarayıcı indirmeleri Multron Download Manager'a gelmiyor. Neye bakmalıyım?</b></summary>
+
+Tarayıcı eklentisini kurun (bkz. [Tarayıcı eklentisi](#tarayıcı-eklentisi)). Eklenti uygulamayla `http://127.0.0.1:6801` üzerinden konuşur, uygulamada bir kez onaylanması gerekir ve uygulama kapalıyken onu başlatabilir. *Ayarlar → Tarayıcı Entegrasyonu* bağlı her eklentiyi listeler ve eklentiyi yeniden kurabilir. Eklenti açılır penceresinde *Şu dosya türlerini devralma* altında listelenen dosya türleri tarayıcıda kalır.
+
+</details>
+
+<details>
+<summary><b>YouTube indirmeleri neden yavaş?</b></summary>
+
+Deno olmadan YouTube indirmeleri yaklaşık 100 KB/s'ye yavaşlatır. Multron Download Manager, ilk YouTube videosunu indirdiğinizde Deno'yu kendisi kurar; *Ayarlar → Güncellemeler ve Hakkında* durumunu gösterir ve bir *Şimdi güncelle* düğmesi sunar.
+
+</details>
+
+<details>
+<summary><b>macOS uygulamanın hasarlı olduğunu ya da açılamayacağını söylüyor.</b></summary>
+
+macOS derlemeleri henüz Apple tarafından noter onaylı değil. Uygulamayı bir kez açın, ardından **Sistem Ayarları → Gizlilik ve Güvenlik** bölümüne gidip **Yine de Aç**'a tıklayın. macOS uygulamanın hasarlı olduğunu söylerse Terminal'de `xattr -cr "/Applications/Multron Download Manager.app"` komutunu çalıştırın.
+
+</details>
+
+<details>
+<summary><b>Multron Cloud dosyalarımı yüklüyor mu?</b></summary>
+
+Multron Cloud taraması test aşamasındadır. Önce yalnızca dosyaların SHA-256 parmak izlerini gönderir; yalnızca bulutun tanımadığı dosyalar, yükleme sınırına kadar yüklenir (otomatik taramalarda varsayılan 15 MB, *Kötü amaçlı yazılım tara* düğmesinde 100 MB). Tam yol gönderilmez. Sözleşme ilk taramadan önce sorulur ve reddetmek otomatik taramayı kapatır. Bkz. [Güvenlik ve gizlilik](#güvenlik-ve-gizlilik).
+
+</details>
+
+<details>
+<summary><b>Multron Download Manager nasıl güncellenir?</b></summary>
+
+Doğrudan indirilen sürümler kendini günceller: yeni bir sürüm, ancak imzalı `update.json` dosyası ve dosyanın SHA-256 değeri doğrulandıktan sonra kurulur (bkz. [Güncellemeler nasıl doğrulanır](#güncellemeler-nasıl-doğrulanır)). Microsoft Store, Snap, Flatpak ve AUR sürümlerini ise mağaza ya da paket yöneticisi günceller.
+
+</details>
+
+<details>
+<summary><b>Kurmadan kullanabilir miyim?</b></summary>
+
+Evet, Windows'ta: taşınabilir zip, USB bellek dahil her klasörden çalışır. Ayarlar ve indirme listesi yanındaki `data` klasöründe kalır ve bulunduğu yerde kendini günceller.
+
+</details>
+
+<details>
+<summary><b>Nasıl yardımcı olabilirim?</b></summary>
+
+Hataları ve fikirleri [issues](https://github.com/Multron-Community/Multron-Download-Manager/issues) bölümüne yazın, bir çeviriyi düzeltin (bkz. [Çeviri yapma](#çeviri-yapma)), bir pull request gönderin (bkz. [Katkıda bulunma](#katkıda-bulunma)), [Discord sunucusuna](https://discord.gg/xXmQw3MUAR) katılın ya da projeyi [Patreon](https://www.patreon.com/cw/multron) üzerinden destekleyin.
+
+</details>
 
 ## Katkıda bulunma
 

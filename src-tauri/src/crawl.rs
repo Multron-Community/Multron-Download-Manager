@@ -72,7 +72,10 @@ pub fn decode_entities(s: &str) -> String {
     while let Some(i) = rest.find('&') {
         out.push_str(&rest[..i]);
         rest = &rest[i..];
-        let Some(end) = rest[..rest.len().min(12)].find(';') else {
+        let Some(end) = rest.as_bytes()[..rest.len().min(12)]
+            .iter()
+            .position(|&b| b == b';')
+        else {
             out.push('&');
             rest = &rest[1..];
             continue;
@@ -504,6 +507,8 @@ mod tests {
 
     #[test]
     fn decodes_entities() {
+        assert_eq!(decode_entities("Ali & Ayşe Çağrı;"), "Ali & Ayşe Çağrı;");
+        assert_eq!(decode_entities("&動画&amp;"), "&動画&");
         assert_eq!(
             decode_entities("a&amp;b&#47;c&#x41;&unknown;"),
             "a&b/cA&unknown;"

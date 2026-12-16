@@ -94,6 +94,24 @@ pub fn set_file_lengths(info_hash: &str, folder: &Path, file_ids: &[usize]) -> b
     true
 }
 
+pub fn set_plain_lengths(files: &[(PathBuf, u64)]) {
+    for (path, len) in files {
+        let Ok(meta) = std::fs::metadata(path) else {
+            continue;
+        };
+        if !meta.is_file() || meta.len() == *len {
+            continue;
+        }
+        let result = OpenOptions::new()
+            .write(true)
+            .open(path)
+            .and_then(|f| f.set_len(*len));
+        if let Err(e) = result {
+            tracing::warn!("could not set the size of {}: {e}", path.display());
+        }
+    }
+}
+
 pub fn remember_torrent_folder(torrent: &[u8], folder: &Path) {
     if let Ok(t) = librqbit::torrent_from_bytes(torrent) {
         remember_folder(&t.info_hash.as_string(), folder);

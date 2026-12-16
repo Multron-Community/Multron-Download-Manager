@@ -19,6 +19,9 @@ pub(crate) const RESERVED_WINDOWS_NAMES: [&str; 22] = [
     "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 ];
 
+const MAX_NAME_CHARS: usize = 200;
+const MAX_NAME_BYTES: usize = 240;
+
 pub fn sanitize_filename(name: &str) -> String {
     let replaced: String = name
         .chars()
@@ -37,12 +40,24 @@ pub fn sanitize_filename(name: &str) -> String {
     } else {
         trimmed
     };
-    if out.chars().count() > 200 {
+    if out.chars().count() > MAX_NAME_CHARS || out.len() > MAX_NAME_BYTES {
         let (stem, ext) = split_ext(&out);
-        let keep: String = stem
-            .chars()
-            .take(200 - ext.chars().count().min(40))
-            .collect();
+        let (stem, ext) = if ext.len() <= 40 {
+            (stem, ext)
+        } else {
+            (out.clone(), String::new())
+        };
+        let mut keep = String::new();
+        let (mut chars, mut bytes) = (ext.chars().count(), ext.len());
+        for c in stem.chars() {
+            if chars + 1 > MAX_NAME_CHARS || bytes + c.len_utf8() > MAX_NAME_BYTES {
+                break;
+            }
+            keep.push(c);
+            chars += 1;
+            bytes += c.len_utf8();
+        }
+        let keep = keep.trim_end_matches(['.', ' ']);
         out = format!("{keep}{ext}");
     }
     if out.is_empty() {
@@ -542,6 +557,13 @@ mod tests {
             "report.pdf .exe"
         );
         assert_eq!(sanitize_filename("a\u{200B}b.zip"), "ab.zip");
+        let cjk = sanitize_filename(&format!("{}.mp4", "動画".repeat(150)));
+        assert!(cjk.len() <= 240 && cjk.ends_with(".mp4"), "{}", cjk.len());
+        let long_ext = sanitize_filename(&format!("a.{}", "x".repeat(400)));
+        assert!(long_ext.len() <= 240 && long_ext.chars().count() <= 200);
+        let latin = sanitize_filename(&format!("{}.zip", "a".repeat(300)));
+        assert_eq!(latin.chars().count(), 200);
+        assert!(latin.ends_with(".zip"));
     }
 
     #[test]

@@ -62,6 +62,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2.1" date="2026-12-16">
+      <description>
+        <p>Downloads from file hosts such as Katfile and from sites that turn away browser-like download programs work, a torrent file that was already too long on disk is cut to its right size on Linux and macOS, the update check works again when GitHub refuses it with "403 Forbidden", and libraries for archive extraction and secure connections are updated.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-14">
       <description>
         <p>Multron Cloud sends the download address of malware it finds (a setting can turn this off), yt-dlp, FFmpeg and Deno are installed only after their signatures or checksums are checked (a setting can turn this off), and Rust libraries whose versions were withdrawn by their authors are updated. The app no longer needs OpenSSL, so it starts on systems that moved to OpenSSL 4. Torrents with large pieces show their progress while pieces arrive instead of staying at 0%. Torrents made with Create torrent are valid in every client, pausing a torrent during its check works, and files chosen later get their right size. Gentoo Linux has a package, and the AppImage has an installer that adds the app to the menu of every desktop. Every package is now installed and started on clean systems before a release is published (openSUSE, Fedora, Debian, Ubuntu and Arch Linux on x86_64 and arm64, inside GNOME, KDE Plasma, Cinnamon, MATE, Xfce and LXQt, Windows and macOS), and again every two days. Download speed is measured on every engine change, the Rust dependencies are checked for security advisories and licenses, and the tests that download from real servers run every two days.</p>

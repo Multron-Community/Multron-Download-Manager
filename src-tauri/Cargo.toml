@@ -1,6 +1,6 @@
 [package]
 name = "multron-download-manager"
-version = "1.2.0"
+version = "1.2.1"
 description = "Multron Download Manager - fast multi-connection, media and torrent downloader"
 authors = ["Multron Community"]
 license = "GPL-3.0-or-later"
@@ -11,6 +11,7 @@ rust-version = "1.85"
 
 [workspace]
 members = [".", "http-helper"]
+exclude = ["fuzz"]
 
 [lib]
 name = "multron_lib"
@@ -20,6 +21,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 default = ["rar"]
 rar = ["dep:unrar-ng"]
 distro = []
+fuzzing = []
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

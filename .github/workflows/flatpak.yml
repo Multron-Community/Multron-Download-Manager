@@ -82,7 +82,7 @@ jobs:
       - name: Use the .deb for this architecture
         run: cp "debs/${{ matrix.deb }}.deb" flatpak/app.deb
 
-      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3
         with:
           bundle: multron-download-manager-${{ needs.fetch.outputs.version }}-${{ matrix.arch }}.flatpak
           manifest-path: flatpak/io.github.Multron_Community.MultronDownloadManager.yml

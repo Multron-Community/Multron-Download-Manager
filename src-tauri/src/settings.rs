@@ -1813,4 +1813,39 @@ mod tests {
         };
         assert!(!chosen.normalized().ask_before_starting_programs);
     }
+
+    fn keys(v: &serde_json::Value, prefix: &str, out: &mut Vec<String>) {
+        if let serde_json::Value::Object(map) = v {
+            for (k, child) in map {
+                let path = format!("{prefix}{k}");
+                out.push(path.clone());
+                keys(child, &format!("{path}."), out);
+            }
+        }
+    }
+
+    #[test]
+    fn the_ui_smoke_test_settings_match_the_defaults() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../scripts/ui-smoke-settings.json");
+        let defaults = serde_json::to_value(Settings::default()).unwrap();
+        if std::env::var_os("MULTRON_WRITE_FIXTURES").is_some() {
+            std::fs::write(
+                &path,
+                serde_json::to_string_pretty(&defaults).unwrap() + "\n",
+            )
+            .unwrap();
+        }
+        let saved: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let (mut want, mut have) = (Vec::new(), Vec::new());
+        keys(&defaults, "", &mut want);
+        keys(&saved, "", &mut have);
+        want.sort();
+        have.sort();
+        assert_eq!(
+            want, have,
+            "scripts/ui-smoke-settings.json is out of date; run MULTRON_WRITE_FIXTURES=1 cargo test the_ui_smoke_test_settings"
+        );
+    }
 }

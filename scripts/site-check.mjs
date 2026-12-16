@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
 import { root } from './lib.mjs';
 
@@ -179,15 +181,34 @@ async function discover(out) {
   for (const s of chosen) console.log(`  ${(s.size / 1048576).toFixed(1).padStart(6)} MB  ${s.url}  [${s.source}]`);
 }
 
+function rawGet(url, deadline, hops = 0) {
+  return new Promise((resolve, reject) => {
+    const lib = url.startsWith('https:') ? https : http;
+    const req = lib.get(url, { headers: { 'User-Agent': AGENT, 'Accept-Encoding': 'identity' } }, (res) => {
+      const to = res.headers.location;
+      if (res.statusCode >= 300 && res.statusCode < 400 && to && hops < 10) {
+        res.resume();
+        resolve(rawGet(new URL(to, url).href, deadline, hops + 1));
+        return;
+      }
+      resolve(res);
+    });
+    req.setTimeout(Math.max(1, deadline - Date.now()), () => req.destroy(new Error('timed out')));
+    req.on('error', reject);
+  });
+}
+
 async function reference(url) {
-  const res = await get(url, {}, 300);
-  if (!res.ok) {
-    await res.body?.cancel();
-    throw new Error(`HTTP ${res.status}`);
+  const deadline = Date.now() + 300 * 1000;
+  const res = await rawGet(url, deadline);
+  if (res.statusCode < 200 || res.statusCode >= 300) {
+    res.resume();
+    throw new Error(`HTTP ${res.statusCode}`);
   }
   const hash = crypto.createHash('sha256');
   let size = 0;
-  for await (const chunk of res.body) {
+  for await (const chunk of res) {
+    if (Date.now() > deadline) throw new Error('timed out');
     hash.update(chunk);
     size += chunk.length;
   }

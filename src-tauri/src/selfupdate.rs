@@ -1312,7 +1312,7 @@ mod tests {
 
     async fn run_update(gh: &FakeGitHub, official_only: bool) -> Result<Option<ReadyUpdate>> {
         let client = reqwest::Client::new();
-        let info = crate::updates::check_app_at(&client, &gh.api, "0.0.5").await;
+        let info = crate::updates::check_app_from(&client, &gh.api, None, "0.0.5").await;
         let policy = Policy {
             key: signing_key(7).verifying_key().to_bytes(),
             current: "0.0.5",

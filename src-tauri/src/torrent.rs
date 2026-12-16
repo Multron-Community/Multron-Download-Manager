@@ -952,8 +952,22 @@ impl TorrentEngine {
         if !added.is_empty() {
             let hash = h.info_hash().as_string();
             let folder = h.output_folder().to_path_buf();
+            let plain: Vec<(PathBuf, u64)> = h
+                .metadata
+                .load_full()
+                .map(|m| {
+                    added
+                        .iter()
+                        .filter_map(|&i| m.file_infos.get(i))
+                        .filter(|fi| !fi.attrs.padding)
+                        .map(|fi| (folder.join(&fi.relative_filename), fi.len))
+                        .collect()
+                })
+                .unwrap_or_default();
             tokio::task::spawn_blocking(move || {
-                crate::torrent_paths::set_file_lengths(&hash, &folder, &added)
+                if !crate::torrent_paths::set_file_lengths(&hash, &folder, &added) {
+                    crate::torrent_paths::set_plain_lengths(&plain);
+                }
             })
             .await?;
         }

@@ -44,7 +44,7 @@ fn list5(src: &dyn Source) -> Result<(Vec<Entry>, bool)> {
     let mut entries = Vec::new();
     let mut pos = RAR5.len() as u64;
     let mut solid = false;
-    while pos + 7 <= size {
+    while size.checked_sub(pos).is_some_and(|left| left >= 7) {
         let probe = match src.read_at(pos, 16) {
             Ok(b) => b,
             Err(e) => return walk_error(e, entries),
@@ -53,10 +53,10 @@ fn list5(src: &dyn Source) -> Result<(Vec<Entry>, bool)> {
         let Some(header_size) = vint(&probe, &mut p) else {
             break;
         };
-        let total = p as u64 + header_size;
         if header_size == 0 || header_size > 2 * 1024 * 1024 {
             bail!("the RAR archive is damaged");
         }
+        let total = p as u64 + header_size;
         let h = match read_exact_at(src, pos, total as usize) {
             Ok(h) => h,
             Err(e) => return walk_error(e, entries),
@@ -75,7 +75,7 @@ fn list5(src: &dyn Source) -> Result<(Vec<Entry>, bool)> {
             0
         };
         let data = pos + total;
-        pos = data + data_size;
+        pos = data.saturating_add(data_size);
         match kind {
             1 => {
                 let archive_flags = vint(&h, &mut i).unwrap_or(0);
@@ -105,19 +105,19 @@ fn list5(src: &dyn Source) -> Result<(Vec<Entry>, bool)> {
                 let compression = vint(&h, &mut i).unwrap_or(0);
                 let _host = vint(&h, &mut i);
                 let name_len = vint(&h, &mut i).unwrap_or(0) as usize;
-                let name =
-                    String::from_utf8_lossy(h.get(i..i + name_len).unwrap_or(&[])).into_owned();
-                i += name_len;
+                let name_end = i.saturating_add(name_len);
+                let name = String::from_utf8_lossy(h.get(i..name_end).unwrap_or(&[])).into_owned();
+                i = name_end;
                 let mut encrypted = false;
                 if extra_size > 0 {
-                    let end = (i + extra_size as usize).min(h.len());
+                    let end = i.saturating_add(extra_size as usize).min(h.len());
                     while i < end {
                         let rec_size = vint(&h, &mut i).unwrap_or(0) as usize;
                         let rec_start = i;
                         if vint(&h, &mut i) == Some(1) {
                             encrypted = true;
                         }
-                        i = rec_start + rec_size;
+                        i = rec_start.saturating_add(rec_size);
                         if rec_size == 0 {
                             break;
                         }
@@ -221,7 +221,7 @@ fn list4(src: &dyn Source) -> Result<(Vec<Entry>, bool)> {
     let mut entries = Vec::new();
     let mut pos = RAR4.len() as u64;
     let mut solid = false;
-    while pos + 7 <= size {
+    while size.checked_sub(pos).is_some_and(|left| left >= 7) {
         let fixed = match read_exact_at(src, pos, 7) {
             Ok(b) => b,
             Err(e) => return walk_error(e, entries),
@@ -276,7 +276,7 @@ fn list4(src: &dyn Source) -> Result<(Vec<Entry>, bool)> {
                 };
                 let is_dir = flags & 0xE0 == 0xE0;
                 let path = clean_path(&name);
-                pos = data + packed;
+                pos = data.saturating_add(packed);
                 if path.is_empty() {
                     continue;
                 }
@@ -317,7 +317,7 @@ fn list4(src: &dyn Source) -> Result<(Vec<Entry>, bool)> {
             0x7B => break,
             _ => {}
         }
-        pos = data + add_size;
+        pos = data.saturating_add(add_size);
     }
     Ok((entries, false))
 }
@@ -425,6 +425,27 @@ mod tests {
             find(&entries, "comp.txt").problem.as_deref(),
             Some("method")
         );
+    }
+
+    #[test]
+    fn huge_sizes_in_headers_end_the_walk() {
+        let rar5 = b"Rar!\x1A\x07\x01\x00\x00\xFB\x52\x00\xFB\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\x4B\x50\x05\x97\x97\x97\x00\xFB\x52\x61\x72\x21\x1A\x00\x00\x82";
+        let _ = list(&MemSource(rar5.to_vec()));
+        let mut rar4 = RAR4.to_vec();
+        let mut h = vec![0u8; 41];
+        h[2] = 0x74;
+        h[3..5].copy_from_slice(&0x8100u16.to_le_bytes());
+        h[5..7].copy_from_slice(&41u16.to_le_bytes());
+        h[7..11].copy_from_slice(&u32::MAX.to_le_bytes());
+        h[25] = 0x30;
+        h[26..28].copy_from_slice(&1u16.to_le_bytes());
+        h[32..36].copy_from_slice(&u32::MAX.to_le_bytes());
+        h[40] = b'a';
+        rar4.extend(h);
+        rar4.extend([0u8; 16]);
+        let (entries, _) = list(&MemSource(rar4)).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].fetch, u64::MAX);
     }
 
     #[test]
