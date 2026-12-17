@@ -13,13 +13,6 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 
 <br>
 
-<a href="https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme"><img src=".github/assets/badges/chrome.png" alt="Chrome Web Mağazası'nda" height="48"></a>&nbsp;
-<a href="https://microsoftedge.microsoft.com/addons/search/Multron%20Download%20Manager"><img src=".github/assets/badges/edge.png" alt="Microsoft Edge'den edinin" height="48"></a>&nbsp;
-<a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src=".github/assets/badges/firefox.png" alt="Firefox eklentisini edinin" height="48"></a>
-
-<a href="https://apps.microsoft.com/detail/9P9VVK151GXG"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/microsoft-store-dark.svg"><img src=".github/assets/badges/microsoft-store-light.svg" alt="Microsoft Store'dan edinin" width="197"></picture></a>&nbsp;
-<a href="https://snapcraft.io/multron-download-manager"><picture><source media="(prefers-color-scheme: dark)" srcset="https://snapcraft.io/en/dark/install.svg"><img src="https://snapcraft.io/en/light/install.svg" alt="Snap Store'dan edinin" height="48"></picture></a>
-
 [![Son sürüm](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=flat-square&label=s%C3%BCr%C3%BCm&color=2ea44f&logo=github&logoColor=white)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
 [![Toplam indirme](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Ftotal.json&style=flat-square&label=toplam%20indirme&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTUgMjBoMTR2LTJINXYyek0xOSA5aC00VjNIOXY2SDVsNyA3IDctN3oiLz48L3N2Zz4%3D)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
 [![GitHub indirmeleri](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fgithub.json&style=flat-square&label=GitHub%20indirme)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
@@ -54,6 +47,15 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 <a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Linux için indir" height="38"></a>
 
 <a href="#mağazalar-ve-paket-yöneticileri"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-kur-2b2b2b?style=for-the-badge" alt="Paket yöneticileri" height="38"></a>
+
+<br>
+
+<a href="https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme"><img src=".github/assets/badges/chrome.png" alt="Chrome Web Mağazası'nda" height="48"></a>&nbsp;
+<a href="https://microsoftedge.microsoft.com/addons/search/Multron%20Download%20Manager"><img src=".github/assets/badges/edge.png" alt="Microsoft Edge'den edinin" height="48"></a>&nbsp;
+<a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src=".github/assets/badges/firefox.png" alt="Firefox eklentisini edinin" height="48"></a>
+
+<a href="https://apps.microsoft.com/detail/9P9VVK151GXG"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/microsoft-store-dark.svg"><img src=".github/assets/badges/microsoft-store-light.svg" alt="Microsoft Store'dan edinin" width="197"></picture></a>&nbsp;
+<a href="https://snapcraft.io/multron-download-manager"><picture><source media="(prefers-color-scheme: dark)" srcset="https://snapcraft.io/en/dark/install.svg"><img src="https://snapcraft.io/en/light/install.svg" alt="Snap Store'dan edinin" height="48"></picture></a>
 
 <br>
 
