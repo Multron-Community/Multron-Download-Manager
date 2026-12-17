@@ -3428,8 +3428,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
+name = "multron-cli"
+version = "1.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "multron-download-manager"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "aes 0.8.4",
  "anyhow",

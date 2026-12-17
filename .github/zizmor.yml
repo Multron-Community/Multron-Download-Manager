@@ -5,6 +5,7 @@ rules:
       - aur-sync.yml
       - cws-sync.yml
       - download-badges.yml
+      - edge-sync.yml
       - gentoo-sync.yml
       - issue-triage.yml
       - sourceforge-sync.yml

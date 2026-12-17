@@ -9,37 +9,55 @@
 Multi-connection downloads · videos from YouTube and 1,800+ sites up to 12K · a built-in BitTorrent client<br>
 a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windows, macOS and Linux · 37 languages
 
-[![Latest release](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=flat-square&label=release&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
-[![Total downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Ftotal.json&style=flat-square)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+**English** · [Türkçe](README.tr.md)
+
+<br>
+
+<a href="https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme"><img src=".github/assets/badges/chrome.png" alt="Available in the Chrome Web Store" height="48"></a>&nbsp;
+<a href="https://microsoftedge.microsoft.com/addons/search/Multron%20Download%20Manager"><img src=".github/assets/badges/edge.png" alt="Get it from Microsoft Edge" height="48"></a>&nbsp;
+<a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src=".github/assets/badges/firefox.png" alt="Get the Firefox add-on" height="48"></a>
+
+<a href="https://apps.microsoft.com/detail/9P9VVK151GXG"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/microsoft-store-dark.svg"><img src=".github/assets/badges/microsoft-store-light.svg" alt="Get it from Microsoft Store" width="197"></picture></a>&nbsp;
+<a href="https://snapcraft.io/multron-download-manager"><picture><source media="(prefers-color-scheme: dark)" srcset="https://snapcraft.io/en/dark/install.svg"><img src="https://snapcraft.io/en/light/install.svg" alt="Get it from the Snap Store" height="48"></picture></a>
+
+[![Latest release](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=flat-square&label=release&color=2ea44f&logo=github&logoColor=white)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
+[![Total downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Ftotal.json&style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTUgMjBoMTR2LTJINXYyek0xOSA5aC00VjNIOXY2SDVsNyA3IDctN3oiLz48L3N2Zz4%3D)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
 [![GitHub downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fgithub.json&style=flat-square)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
 [![SourceForge downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fsourceforge.json&style=flat-square)](https://sourceforge.net/projects/multron-download-manager/files/)
-[![In-app updates](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fupdates.json&style=flat-square)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+[![In-app updates](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fupdates.json&style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDRWMUw4IDVsNCA0VjZjMy4zMSAwIDYgMi42OSA2IDYgMCAxLjAxLS4yNSAxLjk3LS43IDIuOGwxLjQ2IDEuNDZDMTkuNTQgMTUuMDMgMjAgMTMuNTcgMjAgMTJjMC00LjQyLTMuNTgtOC04LTh6bTAgMTRjLTMuMzEgMC02LTIuNjktNi02IDAtMS4wMS4yNS0xLjk3LjctMi44TDUuMjQgNy43NEM0LjQ2IDguOTcgNCAxMC40MyA0IDEyYzAgNC40MiAzLjU4IDggOCA4djNsNC00LTQtNHYzeiIvPjwvc3ZnPg%3D%3D)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
 [![Snap Store](https://img.shields.io/snapcraft/v/multron-download-manager/latest/stable?style=flat-square&logo=snapcraft&logoColor=white&label=snap)](https://snapcraft.io/multron-download-manager)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#install)
-[![Languages](https://img.shields.io/badge/languages-37-8250df?style=flat-square)](#translating)
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Multron-Community/Multron-Download-Manager/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/Multron-Community/Multron-Download-Manager/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-0078D4?style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEgMjFoMTJ2Mkgxek01LjI0NSA4LjA3bDIuODMtMi44MjcgMTQuMTQgMTQuMTQyLTIuODI4IDIuODI4ek0xMi4zMTcgMWw1LjY1NyA1LjY1Ni0yLjgzIDIuODMtNS42NTQtNS42NnpNMy44MjUgOS40ODVsNS42NTcgNS42NTctMi44MjggMi44MjgtNS42NTctNS42NTd6Ii8%2BPC9zdmc%2B)](#license)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTIwIDE4YzEuMSAwIDEuOTktLjkgMS45OS0yTDIyIDZjMC0xLjEtLjktMi0yLTJINGMtMS4xIDAtMiAuOS0yIDJ2MTBjMCAxLjEuOSAyIDIgMkgwdjJoMjR2LTJoLTR6TTQgNmgxNnYxMEg0VjZ6Ii8%2BPC9zdmc%2B)](#install)
+[![Languages](https://img.shields.io/badge/languages-37-8250df?style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyLjg3IDE1LjA3bC0yLjU0LTIuNTEuMDMtLjAzYzEuNzQtMS45NCAyLjk4LTQuMTcgMy43MS02LjUzSDE3VjRoLTdWMkg4djJIMXYxLjk5aDExLjE3QzExLjUgNy45MiAxMC40NCA5Ljc1IDkgMTEuMzUgOC4wNyAxMC4zMiA3LjMgOS4xOSA2LjY5IDhoLTJjLjczIDEuNjMgMS43MyAzLjE3IDIuOTggNC41NmwtNS4wOSA1LjAyTDQgMTlsNS01IDMuMTEgMy4xMS43Ni0yLjA0ek0xOC41IDEwaC0yTDEyIDIyaDJsMS4xMi0zaDQuNzVMMjEgMjJoMmwtNC41LTEyem0tMi42MiA3bDEuNjItNC4zM0wxOS4xMiAxN2gtMy4yNHoiLz48L3N2Zz4%3D)](#translating)
+[![Multron Cloud](https://img.shields.io/website?url=https%3A%2F%2Fapi.viruskov.com%2Fhealth&style=flat-square&label=Multron%20Cloud&up_message=online&down_message=offline&up_color=2ea44f&down_color=e5534b&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTE5LjM1IDEwLjA0QzE4LjY3IDYuNTkgMTUuNjQgNCAxMiA0IDkuMTEgNCA2LjYgNS42NCA1LjM1IDguMDQgMi4zNCA4LjM2IDAgMTAuOTEgMCAxNGMwIDMuMzEgMi42OSA2IDYgNmgxM2MyLjc2IDAgNS0yLjI0IDUtNSAwLTIuNjQtMi4wNS00Ljc4LTQuNjUtNC45NnoiLz48L3N2Zz4%3D)](https://github.com/HydraDragonAntivirus/)
+
+[![Rust](https://img.shields.io/badge/rust-2021_edition-DEA584?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://v2.tauri.app/)
+[![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/xXmQw3MUAR)
 
 <br>
 
-<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Windows-0078D4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B" alt="Download for Windows" height="38"></a>&nbsp;
 <a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="38"></a>&nbsp;
 <a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux" height="38"></a>
 
-<a href="https://apps.microsoft.com/detail/9P9VVK151GXG"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft Store" height="46"></a>&nbsp;
-<a href="https://snapcraft.io/multron-download-manager"><img src="https://snapcraft.io/en/dark/install.svg" alt="Get it from the Snap Store" height="46"></a>&nbsp;
-<a href="https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme"><img src="https://img.shields.io/badge/Chrome-Get_the_extension-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Get the Chrome extension" height="38"></a>&nbsp;
-<a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src="https://img.shields.io/badge/Firefox-Get_the_add--on-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Get the Firefox add-on" height="38"></a>&nbsp;
 <a href="#stores-and-package-managers"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-install-2b2b2b?style=for-the-badge" alt="Package managers" height="38"></a>
-
-**English** · [Türkçe](README.tr.md)
 
 <br>
 
 <img src="docs/screenshots/Downloads-en.png" alt="Multron Download Manager: the download list in the light theme with the live connection view" width="900" />
 
+<br><br>
+
+<a href="#install"><img src=".github/assets/os-support.svg" alt="Runs on Windows 10, Windows 11, macOS, Ubuntu, Debian, Linux Mint, Fedora, openSUSE, Arch Linux and Gentoo" width="820"></a>
+
 <br>
 
-**[Quick start](#quick-start)** &nbsp;·&nbsp; **[Install](#install)** &nbsp;·&nbsp; **[Features](#features)** &nbsp;·&nbsp; **[Comparison](#how-it-compares)** &nbsp;·&nbsp; **[Browser extension](#browser-extension)** &nbsp;·&nbsp; **[Security & privacy](#security--privacy)** &nbsp;·&nbsp; **[Under the hood](#under-the-hood)** &nbsp;·&nbsp; **[For developers](#for-developers)** &nbsp;·&nbsp; **[Translating](#translating)** &nbsp;·&nbsp; **[FAQ](#faq)** &nbsp;·&nbsp; **[License](#license)**
+**[Quick start](#quick-start)** &nbsp;·&nbsp; **[Install](#install)** &nbsp;·&nbsp; **[Features](#features)** &nbsp;·&nbsp; **[Comparison](#how-it-compares)** &nbsp;·&nbsp; **[Browser extension](#browser-extension)** &nbsp;·&nbsp; **[Command line](#command-line)** &nbsp;·&nbsp; **[Security & privacy](#security--privacy)** &nbsp;·&nbsp; **[Under the hood](#under-the-hood)** &nbsp;·&nbsp; **[For developers](#for-developers)** &nbsp;·&nbsp; **[Translating](#translating)** &nbsp;·&nbsp; **[FAQ](#faq)** &nbsp;·&nbsp; **[License](#license)**
 
 </div>
 
@@ -66,7 +84,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
       Takes over browser downloads in Chrome, Edge, Brave, Opera, Vivaldi and Firefox, puts a download button on videos and collects every file on a page in one click.
     </td>
     <td width="33%" valign="top">
-      <h3>🛡️ Safe by default</h3>
+      <h3>☂️ Safe by default</h3>
       SHA-256 checks, the SmartScreen / Gatekeeper mark, a question before downloaded programs start, an optional Multron Cloud malware scan, and updates that are installed only when their signature checks out.
     </td>
     <td width="33%" valign="top">
@@ -80,7 +98,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 
 | 1 · Install | 2 · Add the browser extension | 3 · Download |
 | --- | --- | --- |
-| Pick your system under [Install](#install): a store, a package manager or a direct download. The app keeps itself up to date. | The setup assistant opens on the first start. Pick your browser and add the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) or [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/multron-download-manager/). | Click a file link, press **Download** on a video, or paste a link anywhere in the app. Magnet links and `.torrent` files work the same way. |
+| Pick your system under [Install](#install): a store, a package manager or a direct download. The app keeps itself up to date. | The setup assistant opens on the first start. Pick your browser and add the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme), Microsoft Edge Add-ons *(in review)* or [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/multron-download-manager/). | Click a file link, press **Download** on a video, or paste a link anywhere in the app. Magnet links and `.torrent` files work the same way. |
 
 ## Screenshots
 
@@ -117,9 +135,9 @@ A store or package manager is the easiest way: it installs Multron Download Mana
 
 | | Where | Install with |
 | :---: | --- | --- |
-| 🪟 | **Windows — [Microsoft Store](https://apps.microsoft.com/detail/9P9VVK151GXG)** *(in review)* | `winget install 9P9VVK151GXG --source msstore` |
-| 🪟 | **Windows — winget** | `winget install MultronCommunity.MultronDownloadManager` |
-| 🪟 | **Windows — [Scoop](https://github.com/Multron-Community/scoop-bucket)** | `scoop bucket add multron https://github.com/Multron-Community/scoop-bucket`<br>`scoop install multron/multron-download-manager` |
+| <img src=".github/assets/icons/windows.svg" width="20" alt=""> | **Windows — [Microsoft Store](https://apps.microsoft.com/detail/9P9VVK151GXG)** *(in review)* | `winget install 9P9VVK151GXG --source msstore` |
+| <img src=".github/assets/icons/windows.svg" width="20" alt=""> | **Windows — winget** | `winget install MultronCommunity.MultronDownloadManager` |
+| <img src=".github/assets/icons/windows.svg" width="20" alt=""> | **Windows — [Scoop](https://github.com/Multron-Community/scoop-bucket)** | `scoop bucket add multron https://github.com/Multron-Community/scoop-bucket`<br>`scoop install multron/multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/chocolatey/80B5E3" width="20" alt=""> | **Windows — [Chocolatey](https://community.chocolatey.org/packages/multron-download-manager)** | `choco install multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/homebrew/FBB040" width="20" alt=""> | **macOS — [Homebrew](https://github.com/Multron-Community/homebrew-tap)** | `brew tap multron-community/tap`<br>`brew trust multron-community/tap`<br>`brew install --cask multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/snapcraft/82BEA0" width="20" alt=""> | **Linux — [Snap Store](https://snapcraft.io/multron-download-manager)** | `sudo snap install multron-download-manager` |
@@ -128,14 +146,26 @@ In the Microsoft Store and Snap versions, updates come from the Microsoft Store 
 
 ### Direct downloads
 
-Download the file for your system from the [latest release](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest). Every release contains all platforms:
+Download the file for your system from the [latest release](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest). Every release contains all platforms.
 
-| Platform | File | Install |
+#### <img src=".github/assets/icons/windows.svg" width="20" alt=""> Windows 10 / 11 (x64)
+
+| Type | File | Install |
 | --- | --- | --- |
-| Windows 10/11 x64 | `Multron-Download-Manager-<version>-x64-Setup.exe` | Run the installer (Inno Setup). It installs WebView2 if it is missing, and can associate `.torrent` files and `magnet:` links. |
-| Windows 10/11 x64, portable | `Multron-Download-Manager-<version>-x64-portable.zip` | Extract it anywhere (also a USB stick) and run `multron-download-manager.exe`. Settings and the download list stay in the `data` folder next to it, and it updates itself in place. Needs WebView2, which Windows 10/11 normally already have. |
-| macOS Apple Silicon | `*_aarch64.dmg` | Open the DMG and drag the app to Applications. |
-| macOS Intel | `*_x64.dmg` | Same as above. |
+| Installer | `Multron-Download-Manager-<version>-x64-Setup.exe` | Run the installer (Inno Setup). It installs WebView2 if it is missing, and can associate `.torrent` files and `magnet:` links. |
+| Portable | `Multron-Download-Manager-<version>-x64-portable.zip` | Extract it anywhere (also a USB stick) and run `multron-download-manager.exe`. Settings and the download list stay in the `data` folder next to it, and it updates itself in place. Needs WebView2, which Windows 10/11 normally already have. |
+
+#### <img src="https://cdn.simpleicons.org/apple/A2AAAD" width="20" alt=""> macOS
+
+| Type | File | Install |
+| --- | --- | --- |
+| Apple Silicon (M1+) | `*_aarch64.dmg` | Open the DMG and drag the app to Applications. |
+| Intel | `*_x64.dmg` | Same as above. |
+
+#### <img src="https://cdn.simpleicons.org/linux/FCC624" width="20" alt=""> Linux
+
+| Distribution | File | Install |
+| --- | --- | --- |
 | Ubuntu 22.04+ / Mint 21+ / Debian 13+ (apt) | `*_amd64.deb` (or `*_arm64.deb`) | `sudo apt install ./<file>.deb` |
 | Debian 12 bookworm / LMDE 6 (apt) | `*_debian12_amd64.deb` (or `*_debian12_arm64.deb`) | `sudo apt install ./<file>.deb` |
 | Fedora 43+ (dnf) | `*_fedora_x86_64.rpm` (or `*_fedora_aarch64.rpm`) | `sudo dnf install ./<file>.rpm` |
@@ -143,10 +173,11 @@ Download the file for your system from the [latest release](https://github.com/M
 | Ubuntu 22.04+ / Linux Mint 21+ / any Linux with glibc 2.35+ | `*_amd64.AppImage` (or `*_aarch64.AppImage`) | `chmod +x <file>.AppImage && ./<file>.AppImage` |
 | AppImage with a menu entry, any desktop (GNOME, KDE Plasma, Xfce, Cinnamon, MATE, LXQt …) | `install-appimage.py` (downloads and checks the AppImage) | `curl -fsSL https://github.com/Multron-Community/Multron-Download-Manager/releases/latest/download/install-appimage.py \| python3 - --install-deps` |
 | Gentoo (Portage) | `net-misc/multron-download-manager-bin` from the [Multron overlay](https://github.com/Multron-Community/download-manager-gentoo-overlay) | `eselect repository add multron git https://github.com/Multron-Community/download-manager-gentoo-overlay.git && emaint sync --repo multron`, accept `~amd64` (or `~arm64`), then `emerge --ask net-misc/multron-download-manager-bin` |
-| Browser extension | [Chrome Web Store](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) (Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers), Microsoft Edge Add-ons for Edge *(in review)*, or `multron-browser-extension-chromium-v<version>.zip` to load by hand. Firefox: [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/multron-download-manager/), or the signed `multron-browser-extension-firefox-v<version>.xpi` (installs permanently) / `-firefox-v<version>.zip` | See [Browser extension](#browser-extension). |
+
+**Browser extension:** from the [Chrome Web Store](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) (Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers), Microsoft Edge Add-ons *(in review)* or [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/multron-download-manager/) for Firefox. Every release also has `multron-browser-extension-chromium-v<version>.zip` to load by hand and, for Firefox, the signed `multron-browser-extension-firefox-v<version>.xpi` (installs permanently) and `-firefox-v<version>.zip`. See [Browser extension](#browser-extension).
 
 <details>
-<summary><b>Checking a download, notes for Linux and macOS, and the helper tools (yt-dlp, FFmpeg, Deno)</b></summary>
+<summary><b>Checking a download, and notes for Linux and macOS</b></summary>
 
 Every release has a signed `update.json` that lists the SHA-256 of each file. Check a download with `node scripts/verify-update.mjs update.json update.json.sig <file>` from this repository, or check where it was built with `gh attestation verify <file> --repo Multron-Community/Multron-Download-Manager` (see [How updates are verified](#how-updates-are-verified)).
 
@@ -154,13 +185,16 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 
 > **macOS:** builds are not notarized by Apple yet. The first time, open the app once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. If macOS says the app is damaged, run `xattr -cr "/Applications/Multron Download Manager.app"` in Terminal. Copies downloaded with Multron Download Manager itself (and its updates) open without this step.
 
-**External tools** — nothing needs to be installed by hand:
+</details>
+
+<details>
+<summary><b>Helper tools: yt-dlp, FFmpeg and Deno</b></summary>
+
+Nothing needs to be installed by hand:
 - **yt-dlp** is downloaded from its latest GitHub release into the app's data folder on first use (no Python required).
-- **Always up to date** — unless you turn it off for them in *Settings → Updates & About*, Multron Download Manager checks yt-dlp, Deno and the FFmpeg it installed when it starts and every 6 hours, and updates them while no video is downloading (otherwise it tries again 30 minutes later). The new FFmpeg is unpacked next to the old one and swapped in only when it is complete. On Windows and Linux FFmpeg is refreshed at most once a week, because its builds change daily; on macOS when a new release is out. An FFmpeg from the system package manager is left to the package manager.
 - **FFmpeg** (needed because most sites, YouTube included, serve video and audio as separate streams, and for MP3 conversion) is installed automatically on the first media download on Windows, macOS and Linux (x86_64 and arm64, also from the AppImage), or from *Settings → Media*. An FFmpeg that is already installed on the system is used instead.
-- **Every quality up to 12K** — *Best* takes the highest resolution a video has (4K, 8K, 12K); you can also pick 12K, 8K, 5K, 4K, 1440p, 1080p, 720p, 480p, 360p, 240p, 144p or audio only (MP3, M4A, AAC, Opus, OGG Vorbis, FLAC, WAV, ALAC), in the app and in the browser extension. Every quality shows its size before you download. Videos can be saved as MP4, MP4 (H.264, plays everywhere — for WhatsApp, phones and TVs), MKV, WebM, MOV, AVI or FLV, chosen per download in the new download window or in the extension's menu.
-- **Multi-connection video downloads** — yt-dlp finds the video, and a video served as one file is downloaded with the multi-connection engine (using the download's *Connections* setting), then handed back to yt-dlp, which joins picture and sound and adds metadata and the thumbnail. YouTube videos also go through the engine, with requests of at most 8 MB so YouTube does not slow them down. Videos served in pieces (HLS / DASH) are fetched with as many pieces at once as the *Connections* setting allows, up to 100. Changing the connections while a video downloads applies within two seconds without losing progress. If the direct way does not work for a video, yt-dlp downloads it on its own.
 - **Deno** (the JavaScript runtime yt-dlp needs to answer YouTube's speed check; without it YouTube slows downloads to about 100 KB/s) is installed automatically the first time you download a YouTube video, on Windows (x86_64), macOS and Linux (x86_64 and ARM64). A Deno already on your system is used instead. It is kept up to date with yt-dlp and FFmpeg.
+- **Always up to date** — unless you turn it off for them in *Settings → Updates & About*, Multron Download Manager checks yt-dlp, Deno and the FFmpeg it installed when it starts and every 6 hours, and updates them while no video is downloading (otherwise it tries again 30 minutes later). The new FFmpeg is unpacked next to the old one and swapped in only when it is complete. On Windows and Linux FFmpeg is refreshed at most once a week, because its builds change daily; on macOS when a new release is out. An FFmpeg from the system package manager is left to the package manager.
 - They are downloaded with the same multi-connection engine as your files. While FFmpeg installs, the download shows its own status (`FFmpeg: 61 MB / 142 MB · Installing FFmpeg · 43%`, then *Extracting FFmpeg*), and pause or remove stops the install. If the install fails, a warning says why and the video is saved in a lower quality.
 
 </details>
@@ -246,6 +280,8 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
   - YouTube is downloaded **without your browser cookies** first, because YouTube rejects copied session cookies ("The page needs to be reloaded"). The cookies are used only when YouTube asks to sign in (age-restricted, private or members-only videos). Other sites use the cookies first and retry without them if the site rejects them.
   - The real video title is shown right away, even when the page only says "YouTube".
   - **MP4 plays everywhere** — with the MP4 container, *Best quality* picks H.264 video and AAC audio (on YouTube usually up to 1080p), which every player and Windows Films & TV can show. YouTube offers 1440p and 4K only as VP9/AV1; pick those resolutions explicitly to get them (they need a player with VP9/AV1 support, or MKV).
+  - **Every quality up to 12K** — *Best* takes the highest resolution a video has (4K, 8K, 12K); you can also pick 12K, 8K, 5K, 4K, 1440p, 1080p, 720p, 480p, 360p, 240p, 144p or audio only (MP3, M4A, AAC, Opus, OGG Vorbis, FLAC, WAV, ALAC), in the app and in the browser extension. Every quality shows its size before you download. Videos can be saved as MP4, MP4 (H.264, plays everywhere — for WhatsApp, phones and TVs), MKV, WebM, MOV, AVI or FLV, chosen per download in the new download window or in the extension's menu.
+  - **Multi-connection video downloads** — yt-dlp finds the video, and a video served as one file is downloaded with the multi-connection engine (using the download's *Connections* setting), then handed back to yt-dlp, which joins picture and sound and adds metadata and the thumbnail. YouTube videos also go through the engine, with requests of at most 8 MB so YouTube does not slow them down. Videos served in pieces (HLS / DASH) are fetched with as many pieces at once as the *Connections* setting allows, up to 100. Changing the connections while a video downloads applies within two seconds without losing progress. If the direct way does not work for a video, yt-dlp downloads it on its own.
 - Share-link resolvers for **Google Drive** (incl. large-file confirmation and Docs/Sheets/Slides export), **MEGA** (decrypted on the fly with AES-128-CTR), **Dropbox**, **MediaFire**, **Pixeldrain** and **GitHub**.
 - **Torrent search** — searches Torrents-CSV, the Internet Archive, RuTor, RuTracker and NNM-Club (the last two through your browser session) and sites you add (any RSS, Atom or Torznab search address with `{query}`, for example Jackett or Prowlarr) at once, with seeders, leechers, size and date.
 - A built-in **BitTorrent client** (librqbit): magnet links, .torrent files, file selection, DHT, uTP, UPnP, LSD, trackers, seeding rules, IP filters, SOCKS5 proxy and a BiglyBT-style detail view (Speed, Files, Options, Sources, Peers, Pieces, Info, Privacy, Log).
@@ -266,7 +302,7 @@ Every release has a signed `update.json` that lists the SHA-256 of each file. Ch
 </details>
 
 <details>
-<summary><b>🛡️ Safety</b></summary>
+<summary><b>☂️ Safety</b></summary>
 
 - **Security level** — a slider like Windows' User Account Control at the top of *Settings → Security*: Basic, Standard (default), High or Strict, which set all the security options at once, together with the protections in other sections (app and yt-dlp updates, checksum checks from the download page, Multron Cloud threat blocking, quarantine and re-checks; from Standard on asking before browser downloads, from High on removing saved browser cookies when the app closes, and in Strict no automatic unpacking of archives); changing one yourself shows *Custom*. High also refuses programs from `http://` links and local network links sent by the browser, Strict also refuses every `http://` link and asks before any downloaded file opens.
 - **SmartScreen / Gatekeeper** — finished files get the "downloaded from the internet" mark, so the system checks them when they are opened, and the download shows a **SmartScreen** (or **Gatekeeper**) badge; when your antivirus blocks or removes a download, it is flagged with a warning. See [Security & privacy](#security--privacy).
@@ -385,6 +421,37 @@ The easiest way is the official store page: [Chrome Web Store](https://chromeweb
 The extension talks to the app over `http://127.0.0.1:6801` only (port configurable on both sides).
 
 </details>
+
+## Command line
+
+The `multron` command controls Multron Download Manager from a terminal or a script. It talks to the running app (and starts it in the tray when it is closed), so downloads added from the command line appear in the window and use the same engine, connections and settings — the speed is the same as from the window.
+
+```sh
+multron add https://example.org/file.iso --folder D:\Downloads --connections 16
+multron add "https://www.youtube.com/watch?v=…" --quality 1080 --format mp4
+multron add magnet:?xt=urn:btih:… ./linux.torrent --paused
+multron list                      # ID, status, progress, speed and name
+multron pause 3f9a                # an id can be shortened to its first characters
+multron resume --all
+multron wait 3f9a                 # waits until it finishes (exit code 0 = done)
+multron limit 2M                  # global speed limit; `multron limit off` removes it
+multron remove 3f9a --delete-files
+multron status --json             # every command that prints data has --json
+```
+
+`multron help` lists every command and option. Exit codes: 0 done, 1 failed, 2 wrong usage, 3 the app is not running (with `--no-start`). A link that is already in the list is not added twice unless you add `--again`.
+
+| Installed from | Command |
+| --- | --- |
+| Windows installer | `multron` — the installer adds its folder to PATH (the *Add the multron command to PATH* option, on by default) |
+| Windows portable zip | `multron.exe` in the program folder |
+| Microsoft Store | `multron-download-manager <command>` |
+| `.deb` / `.rpm` / Snap | `multron-download-manager <command>` |
+| AppImage | `./<file>.AppImage <command>` |
+| Flatpak | `flatpak run io.github.Multron_Community.MultronDownloadManager <command>` |
+| macOS | `"/Applications/Multron Download Manager.app/Contents/MacOS/multron-download-manager" <command>` |
+
+`multron` and `multron-download-manager <command>` are the same; `multron` alone can also take a link without a command (`multron https://…`). The command line only listens on `127.0.0.1`, on a random port, and only answers requests that carry the key the app writes to `cli.json` in its data folder (your user folder; in the portable version, the `data` folder next to the program). Browsers and other computers cannot use it.
 
 ## Security & privacy
 
@@ -646,6 +713,7 @@ Version numbers count each part up to 10, and the release after that carries ove
    - **Firefox `.xpi`:** The `.xpi` is downloaded from addons.mozilla.org when that version is already there; otherwise, with the **`AMO_JWT_ISSUER`** and **`AMO_JWT_SECRET`** secrets set (API keys from addons.mozilla.org → Developer Hub → Manage API Keys), the workflow submits the version to Mozilla Add-ons and waits up to 20 minutes for it to be signed. Without either, the release is published without the `.xpi`.
    - The **Firefox add-on sync** workflow (`.github/workflows/amo-sync.yml`) catches up afterwards: after every release, every 6 hours and by hand it checks addons.mozilla.org, submits the latest release's add-on version if AMO does not have it yet and the add-on changed since AMO's current version (a release that only raises the version number sends nothing and gets AMO's current signed `.xpi` instead; each version is sent once: a failed upload is not retried by the 6-hourly runs, running the workflow by hand sends it again, and its **force** option sends an unchanged add-on too), and attaches the signed `.xpi` to the release once Mozilla approves it.
    - The **Chrome Web Store sync** workflow (`.github/workflows/cws-sync.yml`) does the same for the [Chrome Web Store](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme): when the extension changed since the version the store has, it uploads the release's store package and sends it to Google's review; Chrome then updates installed copies by itself. It needs two secrets: **`CWS_SERVICE_ACCOUNT`**, the JSON key of a Google Cloud service account (create it in a project with the Chrome Web Store API enabled and add its email in the Chrome Web Store Developer Dashboard under **Account**), and **`CWS_PUBLISHER_ID`**, the publisher ID from **Publisher → Settings** in the dashboard. Without them the workflow only shows a warning.
+   - The **Edge Add-ons sync** workflow (`.github/workflows/edge-sync.yml`, script `scripts/edge-sync.mjs`) does the same for Microsoft Edge Add-ons, with the same store package: it reads the version Edge Add-ons has from its public product page (store ID `0RDCKFP9H480`), and when the extension changed since then it uploads the package through the Edge Add-ons API and sends it to Microsoft's review. While another submission is still in review it waits for a later run. It does nothing until the first version is published from Partner Center. It needs two secrets from Partner Center → **Microsoft Edge** → **Publish API** (**Create API credentials**): **`EDGE_CLIENT_ID`** and **`EDGE_API_KEY`**. API keys expire; renew the key on the same page and update the secret. Without them the workflow only shows a warning.
    - The **SourceForge sync** workflow (`.github/workflows/sourceforge-sync.yml`) copies every release file that SourceForge does not have yet to a folder named after the tag on [sourceforge.net/projects/multron-download-manager](https://sourceforge.net/projects/multron-download-manager/files/), after every release, after the Firefox add-on sync and by hand. It needs the **`SF_USERNAME`** and **`SF_SSH_KEY`** secrets (the SourceForge username and a private SSH key whose public key is added under Account Settings → SSH Settings); with **`SF_API_KEY`** (Account Settings → Release API) it also makes the installers the "Download Latest Version" files.
    - The **Download badges** workflow (`.github/workflows/download-badges.yml`) counts the downloads on GitHub and SourceForge every 6 hours, after every release and SourceForge sync and by hand (`scripts/download-counts.mjs`; update checks and checksum files are not counted) and publishes the files the download badges at the top read on the `badges` branch.
    - **macOS signing:** with the secrets **`APPLE_CERTIFICATE`** (the Developer ID Application certificate as base64 `.p12`), **`APPLE_CERTIFICATE_PASSWORD`** and **`APPLE_SIGNING_IDENTITY`** the app is signed with that certificate, and with **`APPLE_ID`**, **`APPLE_PASSWORD`** (an app-specific password) and **`APPLE_TEAM_ID`** Apple also notarizes it, so macOS opens it without a warning. Without them the app is ad-hoc signed.
