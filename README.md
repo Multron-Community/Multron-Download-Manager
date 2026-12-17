@@ -41,19 +41,19 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 
 <br>
 
-<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Windows-0078D4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B" alt="Download for Windows" height="38"></a>&nbsp;
-<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="38"></a>&nbsp;
-<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux" height="38"></a>
-
-<a href="#stores-and-package-managers"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-install-2b2b2b?style=for-the-badge" alt="Package managers" height="38"></a>
-
-<br>
-
 <img src="docs/screenshots/Downloads-en.png" alt="Multron Download Manager: the download list in the light theme with the live connection view" width="900" />
 
 <br><br>
 
 <a href="#install"><img src=".github/assets/os-support.svg" alt="Runs on Windows 10, Windows 11, macOS, Ubuntu, Debian, Linux Mint, Fedora, openSUSE, Arch Linux and Gentoo" width="820"></a>
+
+<br><br>
+
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Windows-0078D4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B" alt="Download for Windows" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/Download_for-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux" height="38"></a>
+
+<a href="#stores-and-package-managers"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-install-2b2b2b?style=for-the-badge" alt="Package managers" height="38"></a>
 
 <br>
 
