@@ -49,6 +49,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.2.2" date="2026-12-17">
+      <description>
+        <p>You can now control downloads from a terminal on Windows, macOS and Linux, and the browser extension is being submitted to Microsoft Edge Add-ons automatically. The Windows installer can add the multron command to PATH, and the Snap can install the browser extension’s native messaging connection once the Snap Store approves it.</p>
+      </description>
+    </release>
     <release version="1.2.1" date="2026-12-16">
       <description>
         <p>Downloads from file hosts such as Katfile and from sites that turn away browser-like download programs work, a torrent file that was already too long on disk is cut to its right size on Linux and macOS, the update check works again when GitHub refuses it with "403 Forbidden", and libraries for archive extraction and secure connections are updated.</p>
