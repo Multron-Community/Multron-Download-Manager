@@ -1,0 +1,90 @@
+name: Attach Snap and Flatpak
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release version
+        type: string
+        required: true
+      run-id:
+        description: Run that built the snap and Flatpak bundles
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version, for example 1.2.2
+        type: string
+        required: true
+      run-id:
+        description: ID of the Release run that built the snap and Flatpak bundles (the number in its Actions URL)
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release-bundles-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  attach:
+    name: Attach to the release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the snaps
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: snap-*
+          path: bundles
+          merge-multiple: true
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Download the Flatpak bundles
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: "*flatpak*"
+          path: bundles
+          merge-multiple: true
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Upload them and add them to SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          RUN_ID: ${{ inputs.run-id }}
+        run: |
+          shopt -s nullglob
+          mkdir -p bundles
+          cd bundles
+          files=(*.snap *.flatpak)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::warning::Run $RUN_ID has no snap or Flatpak bundle, so nothing was attached to v$VERSION."
+            exit 0
+          fi
+          for f in "${files[@]}"; do
+            case "$f" in
+              *"$VERSION"*) ;;
+              *) echo "::error::$f does not belong to v$VERSION"; exit 1 ;;
+            esac
+          done
+          gh release download "v$VERSION" --pattern SHA256SUMS.txt --dir ../sums
+          cp ../sums/SHA256SUMS.txt SHA256SUMS.txt
+          for f in "${files[@]}"; do
+            grep -v -F "  $f" SHA256SUMS.txt > sums.tmp || true
+            sha256sum "$f" >> sums.tmp
+            mv sums.tmp SHA256SUMS.txt
+          done
+          gh release upload "v$VERSION" "${files[@]}" SHA256SUMS.txt --clobber
+          {
+            echo "### Attached to v$VERSION"
+            for f in "${files[@]}"; do echo "- \`$f\` ($(du -h "$f" | cut -f1))"; done
+          } >> "$GITHUB_STEP_SUMMARY"
