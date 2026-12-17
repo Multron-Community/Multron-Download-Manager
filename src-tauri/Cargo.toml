@@ -1,6 +1,6 @@
 [package]
 name = "multron-download-manager"
-version = "1.2.1"
+version = "1.2.2"
 description = "Multron Download Manager - fast multi-connection, media and torrent downloader"
 authors = ["Multron Community"]
 license = "GPL-3.0-or-later"
@@ -10,7 +10,7 @@ edition = "2021"
 rust-version = "1.85"
 
 [workspace]
-members = [".", "http-helper"]
+members = [".", "http-helper", "cli"]
 exclude = ["fuzz"]
 
 [lib]
@@ -107,4 +107,4 @@ strip = true
 webview2-com = "0.39"
 windows-core = "0.62"
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
-windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_System_IO", "Win32_System_Ioctl", "Win32_Graphics_Dwm", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Power", "Win32_Storage_Packaging_Appx"] }
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_IO", "Win32_System_Ioctl", "Win32_Graphics_Dwm", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Power", "Win32_Storage_Packaging_Appx"] }

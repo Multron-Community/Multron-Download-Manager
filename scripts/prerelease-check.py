@@ -26,7 +26,7 @@ ROOT = find_root()
 SET_RELEASE = 'python "' + str(Path(__file__).resolve().parent / "set-release.py") + '"'
 REPO = "Multron-Community/Multron-Download-Manager"
 APP_CRATE = "multron-download-manager"
-WORKSPACE_CRATES = {"multron-download-manager", "multron-http-helper"}
+WORKSPACE_CRATES = {"multron-download-manager", "multron-http-helper", "multron-cli"}
 METAINFO = [
     "flatpak/io.github.Multron_Community.MultronDownloadManager.metainfo.xml",
     "packaging/flathub/io.github.Multron_Community.MultronDownloadManager.metainfo.xml",

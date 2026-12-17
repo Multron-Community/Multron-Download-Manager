@@ -1,0 +1,133 @@
+name: Edge Add-ons sync
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Send the extension even if only its version number changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+      EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+    steps:
+      - name: Find the latest release
+        id: rel
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Latest release: $tag"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ steps.rel.outputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: .tools
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/cws-sync.mjs
+            scripts/edge-sync.mjs
+            scripts/extension-changed.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Compare with Edge Add-ons
+        id: edge
+        run: |
+          ext=$(node -p "require('./extension/manifest.json').version")
+          echo "ext=$ext" >> "$GITHUB_OUTPUT"
+          read -r status store < <(node .tools/scripts/edge-sync.mjs status "$ext" 2> edge-status.log)
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "store=$store" >> "$GITHUB_OUTPUT"
+          echo "::notice::Extension $ext on Edge Add-ons: $status (the store has $store). $(tr '\n' ' ' < edge-status.log)"
+          case "$status" in
+            not-listed) echo "::notice::The extension is not on Edge Add-ons yet (store ID 0RDCKFP9H480 is still in its first review). Nothing is sent until it is published." ;;
+            no-keys) echo "::warning::The EDGE_CLIENT_ID / EDGE_API_KEY repository secrets are not set, so Edge Add-ons is not updated. Create them in Partner Center > Microsoft Edge > Publish API and add them under Settings > Secrets and variables > Actions." ;;
+            auth-error) echo "::warning::Edge Add-ons refused the API key. $(tr '\n' ' ' < edge-status.log)" ;;
+            error) echo "::warning::Edge Add-ons could not be checked; the next run tries again. $(tr '\n' ' ' < edge-status.log)" ;;
+          esac
+
+      - name: Check whether the extension changed
+        if: steps.edge.outputs.status == 'missing'
+        id: changed
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
+        run: |
+          store="${{ steps.edge.outputs.store }}"
+          if [ "$store" = "-" ]; then
+            echo "send=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          result=$(node .tools/scripts/extension-changed.mjs "$store" 2> changed.log)
+          echo "::notice::Extension ${{ steps.edge.outputs.ext }} compared with $store on Edge Add-ons: $result ($(tr '\n' ' ' < changed.log))"
+          if [ "$result" = "changed" ] || [ "$FORCE" = "true" ]; then
+            echo "send=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "send=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The extension did not change since $store, so ${{ steps.edge.outputs.ext }} is not sent to Edge Add-ons. Copies installed from the store keep working with this release."
+          fi
+
+      - name: Check whether this version was already sent
+        if: steps.changed.outputs.send == 'true'
+        id: sent
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: edge-sent
+          key: edge-sent-${{ steps.edge.outputs.ext }}
+          lookup-only: true
+
+      - name: Already sent
+        if: steps.changed.outputs.send == 'true' && steps.sent.outputs.cache-hit == 'true' && github.event_name != 'workflow_dispatch'
+        run: echo "::notice::Extension ${{ steps.edge.outputs.ext }} was already sent to Edge Add-ons once and is not sent again automatically. Run this workflow by hand (Run workflow) to send it again."
+
+      - name: Upload to Edge Add-ons and send it to review
+        if: steps.changed.outputs.send == 'true' && (steps.sent.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
+        id: submit
+        run: |
+          ext="${{ steps.edge.outputs.ext }}"
+          node scripts/package-extension.mjs
+          zip="dist/store/multron-browser-extension-chrome-web-store-v$ext.zip"
+          built=$(node -p "require('./extension-build/chrome-web-store/manifest.json').version")
+          if [ ! -f "$zip" ] || [ "$built" != "$ext" ]; then
+            echo "::error::The store package for $ext was not built (found version $built)."
+            exit 1
+          fi
+          result=$(node .tools/scripts/edge-sync.mjs submit "$ext" "$zip" 2> edge-submit.log)
+          cat edge-submit.log
+          case "$result" in
+            submitted) echo "sent=true" >> "$GITHUB_OUTPUT"; echo "::notice::Extension $ext was uploaded to Edge Add-ons and is waiting for Microsoft's review. $(tr '\n' ' ' < edge-submit.log)" ;;
+            busy) echo "::notice::Another Edge Add-ons submission is still in review; $ext is sent by a later run. $(tr '\n' ' ' < edge-submit.log)" ;;
+            *) echo "::warning::Extension $ext could not be sent to Edge Add-ons ($result): $(tr '\n' ' ' < edge-submit.log | cut -c1-900)" ;;
+          esac
+
+      - name: Remember that this version was sent
+        if: steps.submit.outputs.sent == 'true' && steps.sent.outputs.cache-hit != 'true'
+        run: mkdir -p edge-sent && date -u > "edge-sent/${{ steps.edge.outputs.ext }}"
+
+      - if: steps.submit.outputs.sent == 'true' && steps.sent.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: edge-sent
+          key: edge-sent-${{ steps.edge.outputs.ext }}
+

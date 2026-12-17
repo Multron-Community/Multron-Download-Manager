@@ -44,6 +44,29 @@ function Test-Launch([string]$exe, [string]$label) {
   return $ok
 }
 
+function Test-Cli([string]$cli, [string]$label) {
+  if (-not (Test-Path $cli)) { Write-Host "::error::$label has no multron.exe"; return $false }
+  $version = (& $cli version | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+') {
+    Write-Host "::error::multron.exe version in $label printed '$version' (exit code $LASTEXITCODE)"
+    return $false
+  }
+  $help = (& $cli help | Out-String)
+  if ($help -notmatch 'add <link') { Write-Host "::error::multron.exe help in $label does not list the commands"; return $false }
+  $null = & $cli --no-start status 2>&1
+  if ($LASTEXITCODE -ne 3) {
+    Write-Host "::error::multron.exe --no-start status in $label should report that the app is not running (exit code 3), got $LASTEXITCODE"
+    return $false
+  }
+  Write-Host "multron.exe in $label works (version $version)."
+  return $true
+}
+
+function Test-UserPath([string]$dir) {
+  $paths = [Environment]::GetEnvironmentVariable('Path', 'User')
+  return (";$paths;").ToUpperInvariant().Contains(";$($dir.ToUpperInvariant());")
+}
+
 if ($Installer) {
   $installer = (Resolve-Path $Installer).Path
   $dir = Join-Path ([IO.Path]::GetTempPath()) ("mdm-install-" + [guid]::NewGuid())
@@ -56,7 +79,7 @@ if ($Installer) {
   }
   $exe = Join-Path $dir $exeName
   if (-not (Test-Path $exe)) { Write-Host "::error::the installer did not create $exe"; exit 1 }
-  foreach ($need in @('multron-http-helper.exe', 'browser-extension')) {
+  foreach ($need in @('multron-http-helper.exe', 'multron.exe', 'browser-extension')) {
     if (-not (Get-ChildItem -Path $dir -Recurse -Filter $need -ErrorAction SilentlyContinue)) {
       Write-Host "::warning::$need was not found in the installation"
     }
@@ -64,6 +87,8 @@ if ($Installer) {
   $uninstallKey = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
     Where-Object { $_.PSChildName -like '*7E3C2B1A-4D5F-4B8E-9C1A-6F2D3E4B5A61*' }
   if (-not $uninstallKey) { Write-Host '::error::the installer did not register an uninstall entry'; $failed = $true }
+  if (-not (Test-Cli (Join-Path $dir 'multron.exe') 'the installation')) { $failed = $true }
+  if (Test-UserPath $dir) { Write-Host 'The installation folder was added to the user PATH.' } else { Write-Host '::error::the installer did not add its folder to the user PATH'; $failed = $true }
   if (-not (Test-Launch $exe 'the installed app')) { $failed = $true }
 
   $uninstaller = Get-ChildItem -Path $dir -Filter 'unins*.exe' | Select-Object -First 1
@@ -80,6 +105,10 @@ if ($Installer) {
     } else {
       Write-Host 'Uninstalled; the program files are gone.'
     }
+    if (Test-UserPath $dir) {
+      Write-Host '::error::the uninstaller left its folder in the user PATH'
+      $failed = $true
+    }
   }
 }
 
@@ -89,6 +118,7 @@ if ($Portable) {
   Expand-Archive -Path $zip -DestinationPath $dir
   $exe = Get-ChildItem -Path $dir -Recurse -Filter $exeName | Select-Object -First 1
   if (-not $exe) { Write-Host "::error::$exeName is not in the portable zip"; exit 1 }
+  if (-not (Test-Cli (Join-Path $exe.DirectoryName 'multron.exe') 'the portable zip')) { $failed = $true }
   if (-not (Test-Launch $exe.FullName 'the portable app')) { $failed = $true }
   Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
 }

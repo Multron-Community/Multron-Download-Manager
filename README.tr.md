@@ -9,37 +9,55 @@
 Çoklu bağlantılı indirme · YouTube ve 1.800'den fazla siteden 12K'ya kadar video · yerleşik BitTorrent istemcisi<br>
 Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Windows, macOS ve Linux · 37 dil
 
-[![Son sürüm](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=flat-square&label=s%C3%BCr%C3%BCm&color=2ea44f)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
-[![Toplam indirme](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Ftotal.json&style=flat-square&label=toplam%20indirme)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+[English](README.md) · **Türkçe**
+
+<br>
+
+<a href="https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme"><img src=".github/assets/badges/chrome.png" alt="Chrome Web Mağazası'nda" height="48"></a>&nbsp;
+<a href="https://microsoftedge.microsoft.com/addons/search/Multron%20Download%20Manager"><img src=".github/assets/badges/edge.png" alt="Microsoft Edge'den edinin" height="48"></a>&nbsp;
+<a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src=".github/assets/badges/firefox.png" alt="Firefox eklentisini edinin" height="48"></a>
+
+<a href="https://apps.microsoft.com/detail/9P9VVK151GXG"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/microsoft-store-dark.svg"><img src=".github/assets/badges/microsoft-store-light.svg" alt="Microsoft Store'dan edinin" width="197"></picture></a>&nbsp;
+<a href="https://snapcraft.io/multron-download-manager"><picture><source media="(prefers-color-scheme: dark)" srcset="https://snapcraft.io/en/dark/install.svg"><img src="https://snapcraft.io/en/light/install.svg" alt="Snap Store'dan edinin" height="48"></picture></a>
+
+[![Son sürüm](https://img.shields.io/github/v/release/Multron-Community/Multron-Download-Manager?style=flat-square&label=s%C3%BCr%C3%BCm&color=2ea44f&logo=github&logoColor=white)](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest)
+[![Toplam indirme](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Ftotal.json&style=flat-square&label=toplam%20indirme&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTUgMjBoMTR2LTJINXYyek0xOSA5aC00VjNIOXY2SDVsNyA3IDctN3oiLz48L3N2Zz4%3D)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
 [![GitHub indirmeleri](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fgithub.json&style=flat-square&label=GitHub%20indirme)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
 [![SourceForge indirmeleri](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fsourceforge.json&style=flat-square)](https://sourceforge.net/projects/multron-download-manager/files/)
-[![Uygulama içi güncellemeler](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fupdates.json&style=flat-square&label=uygulama%20i%C3%A7i%20g%C3%BCncelleme)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
+[![Uygulama içi güncellemeler](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMultron-Community%2FMultron-Download-Manager%2Fbadges%2Fupdates.json&style=flat-square&label=g%C3%BCncelleme&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDRWMUw4IDVsNCA0VjZjMy4zMSAwIDYgMi42OSA2IDYgMCAxLjAxLS4yNSAxLjk3LS43IDIuOGwxLjQ2IDEuNDZDMTkuNTQgMTUuMDMgMjAgMTMuNTcgMjAgMTJjMC00LjQyLTMuNTgtOC04LTh6bTAgMTRjLTMuMzEgMC02LTIuNjktNi02IDAtMS4wMS4yNS0xLjk3LjctMi44TDUuMjQgNy43NEM0LjQ2IDguOTcgNCAxMC40MyA0IDEyYzAgNC40MiAzLjU4IDggOCA4djNsNC00LTQtNHYzeiIvPjwvc3ZnPg%3D%3D)](https://github.com/Multron-Community/Multron-Download-Manager/releases)
 [![Snap Store](https://img.shields.io/snapcraft/v/multron-download-manager/latest/stable?style=flat-square&logo=snapcraft&logoColor=white&label=snap)](https://snapcraft.io/multron-download-manager)
-[![Platformlar](https://img.shields.io/badge/platformlar-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#kurulum)
-[![Diller](https://img.shields.io/badge/diller-37-8250df?style=flat-square)](#çeviri-yapma)
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Multron-Community/Multron-Download-Manager/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/Multron-Community/Multron-Download-Manager/actions/workflows/ci.yml)
+[![Lisans](https://img.shields.io/badge/lisans-GPL--3.0--or--later-0078D4?style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEgMjFoMTJ2Mkgxek01LjI0NSA4LjA3bDIuODMtMi44MjcgMTQuMTQgMTQuMTQyLTIuODI4IDIuODI4ek0xMi4zMTcgMWw1LjY1NyA1LjY1Ni0yLjgzIDIuODMtNS42NTQtNS42NnpNMy44MjUgOS40ODVsNS42NTcgNS42NTctMi44MjggMi44MjgtNS42NTctNS42NTd6Ii8%2BPC9zdmc%2B)](#lisans)
+[![Platformlar](https://img.shields.io/badge/platformlar-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTIwIDE4YzEuMSAwIDEuOTktLjkgMS45OS0yTDIyIDZjMC0xLjEtLjktMi0yLTJINGMtMS4xIDAtMiAuOS0yIDJ2MTBjMCAxLjEuOSAyIDIgMkgwdjJoMjR2LTJoLTR6TTQgNmgxNnYxMEg0VjZ6Ii8%2BPC9zdmc%2B)](#kurulum)
+[![Diller](https://img.shields.io/badge/diller-37-8250df?style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyLjg3IDE1LjA3bC0yLjU0LTIuNTEuMDMtLjAzYzEuNzQtMS45NCAyLjk4LTQuMTcgMy43MS02LjUzSDE3VjRoLTdWMkg4djJIMXYxLjk5aDExLjE3QzExLjUgNy45MiAxMC40NCA5Ljc1IDkgMTEuMzUgOC4wNyAxMC4zMiA3LjMgOS4xOSA2LjY5IDhoLTJjLjczIDEuNjMgMS43MyAzLjE3IDIuOTggNC41NmwtNS4wOSA1LjAyTDQgMTlsNS01IDMuMTEgMy4xMS43Ni0yLjA0ek0xOC41IDEwaC0yTDEyIDIyaDJsMS4xMi0zaDQuNzVMMjEgMjJoMmwtNC41LTEyem0tMi42MiA3bDEuNjItNC4zM0wxOS4xMiAxN2gtMy4yNHoiLz48L3N2Zz4%3D)](#çeviri-yapma)
+[![Multron Cloud](https://img.shields.io/website?url=https%3A%2F%2Fapi.viruskov.com%2Fhealth&style=flat-square&label=Multron%20Cloud&up_message=%C3%A7evrimi%C3%A7i&down_message=%C3%A7evrimd%C4%B1%C5%9F%C4%B1&up_color=2ea44f&down_color=e5534b&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTE5LjM1IDEwLjA0QzE4LjY3IDYuNTkgMTUuNjQgNCAxMiA0IDkuMTEgNCA2LjYgNS42NCA1LjM1IDguMDQgMi4zNCA4LjM2IDAgMTAuOTEgMCAxNGMwIDMuMzEgMi42OSA2IDYgNmgxM2MyLjc2IDAgNS0yLjI0IDUtNSAwLTIuNjQtMi4wNS00Ljc4LTQuNjUtNC45NnoiLz48L3N2Zz4%3D)](https://github.com/HydraDragonAntivirus/)
+
+[![Rust](https://img.shields.io/badge/rust-2021_edition-DEA584?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://v2.tauri.app/)
+[![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Discord](https://img.shields.io/badge/Discord-kat%C4%B1l-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/xXmQw3MUAR)
 
 <br>
 
-<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows için indir" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Windows-0078D4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B" alt="Windows için indir" height="38"></a>&nbsp;
 <a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir" height="38"></a>&nbsp;
 <a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Linux için indir" height="38"></a>
 
-<a href="https://apps.microsoft.com/detail/9P9VVK151GXG"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Microsoft Store'dan edinin" height="46"></a>&nbsp;
-<a href="https://snapcraft.io/multron-download-manager"><img src="https://snapcraft.io/en/dark/install.svg" alt="Snap Store'dan edinin" height="46"></a>&nbsp;
-<a href="https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme"><img src="https://img.shields.io/badge/Chrome-Eklentiyi_edinin-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome eklentisi" height="38"></a>&nbsp;
-<a href="https://addons.mozilla.org/firefox/addon/multron-download-manager/"><img src="https://img.shields.io/badge/Firefox-Eklentiyi_edinin-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Firefox eklentisi" height="38"></a>&nbsp;
 <a href="#mağazalar-ve-paket-yöneticileri"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-kur-2b2b2b?style=for-the-badge" alt="Paket yöneticileri" height="38"></a>
-
-[English](README.md) · **Türkçe**
 
 <br>
 
 <img src="docs/screenshots/Downloads-tr.png" alt="Multron Download Manager: Türkçe arayüz ve canlı bağlantı görünümü" width="900" />
 
+<br><br>
+
+<a href="#kurulum"><img src=".github/assets/os-support.svg" alt="Windows 10, Windows 11, macOS, Ubuntu, Debian, Linux Mint, Fedora, openSUSE, Arch Linux ve Gentoo üzerinde çalışır" width="820"></a>
+
 <br>
 
-**[Hızlı başlangıç](#hızlı-başlangıç)** &nbsp;·&nbsp; **[Kurulum](#kurulum)** &nbsp;·&nbsp; **[Özellikler](#özellikler)** &nbsp;·&nbsp; **[Karşılaştırma](#karşılaştırma)** &nbsp;·&nbsp; **[Tarayıcı eklentisi](#tarayıcı-eklentisi)** &nbsp;·&nbsp; **[Güvenlik ve gizlilik](#güvenlik-ve-gizlilik)** &nbsp;·&nbsp; **[Perde arkası](#perde-arkası)** &nbsp;·&nbsp; **[Geliştiriciler için](#geliştiriciler-için)** &nbsp;·&nbsp; **[Çeviri yapma](#çeviri-yapma)** &nbsp;·&nbsp; **[SSS](#sık-sorulan-sorular)** &nbsp;·&nbsp; **[Lisans](#lisans)**
+**[Hızlı başlangıç](#hızlı-başlangıç)** &nbsp;·&nbsp; **[Kurulum](#kurulum)** &nbsp;·&nbsp; **[Özellikler](#özellikler)** &nbsp;·&nbsp; **[Karşılaştırma](#karşılaştırma)** &nbsp;·&nbsp; **[Tarayıcı eklentisi](#tarayıcı-eklentisi)** &nbsp;·&nbsp; **[Komut satırı](#komut-satırı)** &nbsp;·&nbsp; **[Güvenlik ve gizlilik](#güvenlik-ve-gizlilik)** &nbsp;·&nbsp; **[Perde arkası](#perde-arkası)** &nbsp;·&nbsp; **[Geliştiriciler için](#geliştiriciler-için)** &nbsp;·&nbsp; **[Çeviri yapma](#çeviri-yapma)** &nbsp;·&nbsp; **[SSS](#sık-sorulan-sorular)** &nbsp;·&nbsp; **[Lisans](#lisans)**
 
 </div>
 
@@ -66,7 +84,7 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
       Chrome, Edge, Brave, Opera, Vivaldi ve Firefox'taki indirmeleri devralır, videolara indirme butonu ekler ve bir sayfadaki tüm dosyaları tek tıkla toplar.
     </td>
     <td width="33%" valign="top">
-      <h3>🛡️ Varsayılan olarak güvenli</h3>
+      <h3>☂️ Varsayılan olarak güvenli</h3>
       SHA-256 kontrolü, SmartScreen / Gatekeeper işareti, indirilen programlar açılmadan önce soru, isteğe bağlı Multron Cloud kötü amaçlı yazılım taraması ve yalnızca imzası doğrulanınca kurulan güncellemeler.
     </td>
     <td width="33%" valign="top">
@@ -80,7 +98,7 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 
 | 1 · Kurun | 2 · Tarayıcı eklentisini ekleyin | 3 · İndirin |
 | --- | --- | --- |
-| [Kurulum](#kurulum) bölümünden sisteminize uygun olanı seçin: bir mağaza, bir paket yöneticisi ya da doğrudan indirme. Uygulama kendini güncel tutar. | Kurulum asistanı ilk açılışta açılır. Tarayıcınızı seçin ve eklentiyi [Chrome Web Mağazası](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) ya da [Mozilla Eklentileri](https://addons.mozilla.org/firefox/addon/multron-download-manager/) üzerinden ekleyin. | Bir dosya bağlantısına tıklayın, bir videodaki **İndir** düğmesine basın ya da uygulamada herhangi bir yere bir bağlantı yapıştırın. Magnet bağlantıları ve `.torrent` dosyaları da aynı şekilde çalışır. |
+| [Kurulum](#kurulum) bölümünden sisteminize uygun olanı seçin: bir mağaza, bir paket yöneticisi ya da doğrudan indirme. Uygulama kendini güncel tutar. | Kurulum asistanı ilk açılışta açılır. Tarayıcınızı seçin ve eklentiyi [Chrome Web Mağazası](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme), Microsoft Edge Eklentileri *(incelemede)* ya da [Mozilla Eklentileri](https://addons.mozilla.org/firefox/addon/multron-download-manager/) üzerinden ekleyin. | Bir dosya bağlantısına tıklayın, bir videodaki **İndir** düğmesine basın ya da uygulamada herhangi bir yere bir bağlantı yapıştırın. Magnet bağlantıları ve `.torrent` dosyaları da aynı şekilde çalışır. |
 
 ## Ekran Görüntüleri
 
@@ -117,9 +135,9 @@ En kolay yol bir mağaza veya paket yöneticisidir: Multron Download Manager'ı 
 
 | | Nereden | Kurulum komutu |
 | :---: | --- | --- |
-| 🪟 | **Windows — [Microsoft Store](https://apps.microsoft.com/detail/9P9VVK151GXG)** *(incelemede)* | `winget install 9P9VVK151GXG --source msstore` |
-| 🪟 | **Windows — winget** | `winget install MultronCommunity.MultronDownloadManager` |
-| 🪟 | **Windows — [Scoop](https://github.com/Multron-Community/scoop-bucket)** | `scoop bucket add multron https://github.com/Multron-Community/scoop-bucket`<br>`scoop install multron/multron-download-manager` |
+| <img src=".github/assets/icons/windows.svg" width="20" alt=""> | **Windows — [Microsoft Store](https://apps.microsoft.com/detail/9P9VVK151GXG)** *(incelemede)* | `winget install 9P9VVK151GXG --source msstore` |
+| <img src=".github/assets/icons/windows.svg" width="20" alt=""> | **Windows — winget** | `winget install MultronCommunity.MultronDownloadManager` |
+| <img src=".github/assets/icons/windows.svg" width="20" alt=""> | **Windows — [Scoop](https://github.com/Multron-Community/scoop-bucket)** | `scoop bucket add multron https://github.com/Multron-Community/scoop-bucket`<br>`scoop install multron/multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/chocolatey/80B5E3" width="20" alt=""> | **Windows — [Chocolatey](https://community.chocolatey.org/packages/multron-download-manager)** | `choco install multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/homebrew/FBB040" width="20" alt=""> | **macOS — [Homebrew](https://github.com/Multron-Community/homebrew-tap)** | `brew tap multron-community/tap`<br>`brew trust multron-community/tap`<br>`brew install --cask multron-download-manager` |
 | <img src="https://cdn.simpleicons.org/snapcraft/82BEA0" width="20" alt=""> | **Linux — [Snap Store](https://snapcraft.io/multron-download-manager)** | `sudo snap install multron-download-manager` |
@@ -128,14 +146,26 @@ Microsoft Store ve Snap sürümlerinde güncellemeler uygulamanın kendisinden d
 
 ### Doğrudan indirme
 
-Sisteminiz için uygun dosyayı [en son sürümden](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest) indirin. Her sürüm tüm platformları içerir:
+Sisteminiz için uygun dosyayı [en son sürümden](https://github.com/Multron-Community/Multron-Download-Manager/releases/latest) indirin. Her sürüm tüm platformları içerir.
 
-| Platform | Dosya | Kurulum |
+#### <img src=".github/assets/icons/windows.svg" width="20" alt=""> Windows 10 / 11 (x64)
+
+| Tür | Dosya | Kurulum |
 | --- | --- | --- |
-| Windows 10/11 x64 | `Multron-Download-Manager-<sürüm>-x64-Setup.exe` | Kurulum programını (Inno Setup) çalıştırın. Eksikse WebView2'yi kurar ve `.torrent` dosyaları ile `magnet:` bağlantılarını ilişkilendirebilir. |
-| Windows 10/11 x64, taşınabilir | `Multron-Download-Manager-<sürüm>-x64-portable.zip` | İstediğiniz yere (USB bellek dahil) çıkarın ve `multron-download-manager.exe` dosyasını çalıştırın. Ayarlar ve indirme listesi yanındaki `data` klasöründe kalır ve yerinde güncellenir. Windows 10/11'de normalde zaten bulunan WebView2'ye ihtiyaç duyar. |
-| macOS Apple Silicon | `*_aarch64.dmg` | DMG dosyasını açın ve uygulamayı Uygulamalar (Applications) klasörüne sürükleyin. |
-| macOS Intel | `*_x64.dmg` | Yukarıdaki ile aynı. |
+| Kurulum programı | `Multron-Download-Manager-<sürüm>-x64-Setup.exe` | Kurulum programını (Inno Setup) çalıştırın. Eksikse WebView2'yi kurar ve `.torrent` dosyaları ile `magnet:` bağlantılarını ilişkilendirebilir. |
+| Taşınabilir | `Multron-Download-Manager-<sürüm>-x64-portable.zip` | İstediğiniz yere (USB bellek dahil) çıkarın ve `multron-download-manager.exe` dosyasını çalıştırın. Ayarlar ve indirme listesi yanındaki `data` klasöründe kalır ve yerinde güncellenir. Windows 10/11'de normalde zaten bulunan WebView2'ye ihtiyaç duyar. |
+
+#### <img src="https://cdn.simpleicons.org/apple/A2AAAD" width="20" alt=""> macOS
+
+| Tür | Dosya | Kurulum |
+| --- | --- | --- |
+| Apple Silicon (M1+) | `*_aarch64.dmg` | DMG dosyasını açın ve uygulamayı Uygulamalar (Applications) klasörüne sürükleyin. |
+| Intel | `*_x64.dmg` | Yukarıdaki ile aynı. |
+
+#### <img src="https://cdn.simpleicons.org/linux/FCC624" width="20" alt=""> Linux
+
+| Dağıtım | Dosya | Kurulum |
+| --- | --- | --- |
 | Ubuntu 22.04+ / Mint 21+ / Debian 13+ (apt) | `*_amd64.deb` (veya `*_arm64.deb`) | `sudo apt install ./<dosya>.deb` |
 | Debian 12 bookworm / LMDE 6 (apt) | `*_debian12_amd64.deb` (veya `*_debian12_arm64.deb`) | `sudo apt install ./<dosya>.deb` |
 | Fedora 43+ (dnf) | `*_fedora_x86_64.rpm` (veya `*_fedora_aarch64.rpm`) | `sudo dnf install ./<dosya>.rpm` |
@@ -143,10 +173,11 @@ Sisteminiz için uygun dosyayı [en son sürümden](https://github.com/Multron-C
 | Ubuntu 22.04+ / Linux Mint 21+ / glibc 2.35+ olan her Linux | `*_amd64.AppImage` (veya `*_aarch64.AppImage`) | `chmod +x <dosya>.AppImage && ./<dosya>.AppImage` |
 | Menü kaydıyla AppImage, her masaüstü (GNOME, KDE Plasma, Xfce, Cinnamon, MATE, LXQt …) | `install-appimage.py` (AppImage'ı indirir ve doğrular) | `curl -fsSL https://github.com/Multron-Community/Multron-Download-Manager/releases/latest/download/install-appimage.py \| python3 - --install-deps` |
 | Gentoo (Portage) | [Multron overlay](https://github.com/Multron-Community/download-manager-gentoo-overlay) içindeki `net-misc/multron-download-manager-bin` | `eselect repository add multron git https://github.com/Multron-Community/download-manager-gentoo-overlay.git && emaint sync --repo multron`, `~amd64` (veya `~arm64`) anahtar kelimesini kabul edin, sonra `emerge --ask net-misc/multron-download-manager-bin` |
-| Tarayıcı eklentisi | [Chrome Web Mağazası](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) (Chrome, Edge, Brave, Opera, Vivaldi ve diğer Chromium tarayıcılar), Edge için Microsoft Edge Eklentileri *(incelemede)* veya elle yüklemek için `multron-browser-extension-chromium-v<sürüm>.zip`. Firefox: [Mozilla Eklentileri](https://addons.mozilla.org/firefox/addon/multron-download-manager/) veya imzalı `multron-browser-extension-firefox-v<sürüm>.xpi` (kalıcı kurulur) / `-firefox-v<sürüm>.zip` | Bkz. [Tarayıcı eklentisi](#tarayıcı-eklentisi). |
+
+**Tarayıcı eklentisi:** [Chrome Web Mağazası](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) (Chrome, Edge, Brave, Opera, Vivaldi ve diğer Chromium tarayıcılar), Microsoft Edge Eklentileri *(incelemede)* ya da Firefox için [Mozilla Eklentileri](https://addons.mozilla.org/firefox/addon/multron-download-manager/). Her sürümde elle yüklemek için `multron-browser-extension-chromium-v<sürüm>.zip` ve Firefox için imzalı `multron-browser-extension-firefox-v<sürüm>.xpi` (kalıcı kurulur) ile `-firefox-v<sürüm>.zip` de bulunur. Bkz. [Tarayıcı eklentisi](#tarayıcı-eklentisi).
 
 <details>
-<summary><b>İndirmeyi doğrulama, Linux ve macOS notları ve yardımcı araçlar (yt-dlp, FFmpeg, Deno)</b></summary>
+<summary><b>İndirmeyi doğrulama, Linux ve macOS notları</b></summary>
 
 Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.json` dosyasına sahiptir. Bu depodan `node scripts/verify-update.mjs update.json update.json.sig <dosya>` komutuyla bir indirmeyi kontrol edin veya `gh attestation verify <dosya> --repo Multron-Community/Multron-Download-Manager` komutuyla nerede derlendiğini doğrulayın (bkz. [Güncellemeler nasıl doğrulanır](#güncellemeler-nasıl-doğrulanır)).
 
@@ -154,13 +185,16 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 
 > **macOS:** derlemeler henüz Apple noter onayından (notarization) geçmemiştir. İlk seferinde uygulamayı bir kez açın, ardından **Sistem Ayarları → Gizlilik ve Güvenlik** bölümünde **Yine de Aç**’a tıklayın. macOS uygulamanın hasarlı olduğunu söylerse Terminal’de `xattr -cr "/Applications/Multron Download Manager.app"` komutunu çalıştırın. Multron Download Manager ile indirilen kopyalar (ve güncellemeleri) bu adım olmadan açılır.
 
-**Harici araçlar** — elle hiçbir şeyin kurulması gerekmez:
+</details>
+
+<details>
+<summary><b>Yardımcı araçlar: yt-dlp, FFmpeg ve Deno</b></summary>
+
+Elle hiçbir şeyin kurulması gerekmez:
 - **yt-dlp**, ilk kullanımda uygulamanın veri klasörüne en son GitHub sürümünden indirilir (Python gerekmez).
-- **Her zaman güncel** — *Ayarlar → Güncellemeler ve Hakkında* içinden kapatmadığınız sürece Multron Download Manager başladığında ve her 6 saatte bir yt-dlp'yi, Deno'yu ve kurduğu FFmpeg'i kontrol eder ve video indirilmiyorken bunları günceller (aksi takdirde 30 dakika sonra tekrar dener). Yeni FFmpeg eskisinin yanına çıkarılır ve yalnızca tamamlandığında değiştirilir. Windows ve Linux'ta FFmpeg en fazla haftada bir kez yenilenir, çünkü derlemeleri günlük olarak değişir; macOS'ta yeni bir sürüm çıktığında yenilenir. Sistem paket yöneticisinden gelen bir FFmpeg paket yöneticisine bırakılır.
 - **FFmpeg** (çoğu site, YouTube dahil, video ve sesi ayrı akışlar olarak sunduğundan ve MP3 dönüştürme için gereklidir) Windows, macOS ve Linux'ta (x86_64 ve arm64, ayrıca AppImage'dan) ilk medya indirmesinde veya *Ayarlar → Medya* bölümünden otomatik olarak kurulur. Sistemde zaten kurulu olan bir FFmpeg varsa o kullanılır.
-- **12K'ya kadar her kalite** — *En İyi*, bir videonun sahip olduğu en yüksek çözünürlüğü (4K, 8K, 12K) alır; ayrıca uygulama içinde ve tarayıcı eklentisinde 12K, 8K, 5K, 4K, 1440p, 1080p, 720p, 480p, 360p, 240p, 144p veya yalnızca ses (MP3, M4A, AAC, Opus, OGG Vorbis, FLAC, WAV, ALAC) seçebilirsiniz. Her kalite indirmeden önce boyutunu gösterir. Videolar MP4, MP4 (H.264, her yerde çalışır — WhatsApp, telefonlar ve TV'ler için), MKV, WebM, MOV, AVI veya FLV olarak kaydedilebilir, yeni indirme penceresinde veya eklenti menüsünde indirme başına seçilebilir.
-- **Çoklu bağlantılı video indirmeleri** — yt-dlp videoyu bulur ve tek bir dosya olarak sunulan bir video, çoklu bağlantı motoruyla indirilir (indirmenin *Bağlantılar* ayarı kullanılarak), ardından resim ve sesi birleştiren, meta verileri ve küçük resmi ekleyen yt-dlp'ye geri teslim edilir. YouTube videoları da YouTube'un yavaşlatmaması için en fazla 8 MB'lık isteklerle motor üzerinden geçer. Parçalar halinde sunulan videolar (HLS / DASH), *Bağlantılar* ayarının izin verdiği kadar çok parça aynı anda çekilecek şekilde (100'e kadar) alınır. Bir video indirilirken bağlantıları değiştirmek, ilerlemeyi kaybetmeden iki saniye içinde uygulanır. Doğrudan yöntem bir video için çalışmazsa, yt-dlp videoyu kendi başına indirir.
 - **Deno** (yt-dlp'nin YouTube'un hız kontrolünü yanıtlamak için ihtiyaç duyduğu JavaScript çalışma zamanı; o olmadan YouTube indirmeleri yaklaşık 100 KB/s'ye yavaşlatır) Windows (x86_64), macOS ve Linux (x86_64 ve ARM64) üzerinde bir YouTube videosunu ilk indirdiğinizde otomatik olarak kurulur. Sisteminizde zaten var olan bir Deno kullanılır. yt-dlp ve FFmpeg ile güncel tutulur.
+- **Her zaman güncel** — *Ayarlar → Güncellemeler ve Hakkında* içinden kapatmadığınız sürece Multron Download Manager başladığında ve her 6 saatte bir yt-dlp'yi, Deno'yu ve kurduğu FFmpeg'i kontrol eder ve video indirilmiyorken bunları günceller (aksi takdirde 30 dakika sonra tekrar dener). Yeni FFmpeg eskisinin yanına çıkarılır ve yalnızca tamamlandığında değiştirilir. Windows ve Linux'ta FFmpeg en fazla haftada bir kez yenilenir, çünkü derlemeleri günlük olarak değişir; macOS'ta yeni bir sürüm çıktığında yenilenir. Sistem paket yöneticisinden gelen bir FFmpeg paket yöneticisine bırakılır.
 - Dosyalarınızla aynı çoklu bağlantı motoruyla indirilirler. FFmpeg kurulurken indirme kendi durumunu gösterir (`FFmpeg: 61 MB / 142 MB · FFmpeg Kuruluyor · %43`, ardından *FFmpeg Çıkarılıyor*); duraklatma veya kaldırma kurulumu durdurur. Kurulum başarısız olursa bir uyarı nedenini belirtir ve video daha düşük bir kalitede kaydedilir.
 
 </details>
@@ -246,6 +280,8 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
   - YouTube, YouTube kopyalanan oturum çerezlerini reddettiği için ("Sayfanın yeniden yüklenmesi gerekiyor") önce **tarayıcı çerezleriniz olmadan** indirilir. Çerezler yalnızca YouTube oturum açılmasını istediğinde kullanılır (yaş kısıtlamalı, gizli veya yalnızca üyelere özel videolar). Diğer siteler önce çerezleri kullanır ve site bunları reddederse çerezsiz tekrar dener.
   - Sayfada yalnızca "YouTube" yazsa bile gerçek video başlığı hemen gösterilir.
   - **MP4 her yerde çalışır** — MP4 kapsayıcısı ile *En iyi kalite*, her oynatıcının ve Windows Film ve TV'nin gösterebildiği H.264 video ve AAC sesi (YouTube'da genellikle 1080p'ye kadar) seçer. YouTube, 1440p ve 4K'yı yalnızca VP9/AV1 olarak sunar; bunları elde etmek için bu çözünürlükleri açıkça seçin (VP9/AV1 destekli bir oynatıcıya veya MKV'ye ihtiyaç duyarlar).
+  - **12K'ya kadar her kalite** — *En İyi*, bir videonun sahip olduğu en yüksek çözünürlüğü (4K, 8K, 12K) alır; ayrıca uygulama içinde ve tarayıcı eklentisinde 12K, 8K, 5K, 4K, 1440p, 1080p, 720p, 480p, 360p, 240p, 144p veya yalnızca ses (MP3, M4A, AAC, Opus, OGG Vorbis, FLAC, WAV, ALAC) seçebilirsiniz. Her kalite indirmeden önce boyutunu gösterir. Videolar MP4, MP4 (H.264, her yerde çalışır — WhatsApp, telefonlar ve TV'ler için), MKV, WebM, MOV, AVI veya FLV olarak kaydedilebilir, yeni indirme penceresinde veya eklenti menüsünde indirme başına seçilebilir.
+  - **Çoklu bağlantılı video indirmeleri** — yt-dlp videoyu bulur ve tek bir dosya olarak sunulan bir video, çoklu bağlantı motoruyla indirilir (indirmenin *Bağlantılar* ayarı kullanılarak), ardından resim ve sesi birleştiren, meta verileri ve küçük resmi ekleyen yt-dlp'ye geri teslim edilir. YouTube videoları da YouTube'un yavaşlatmaması için en fazla 8 MB'lık isteklerle motor üzerinden geçer. Parçalar halinde sunulan videolar (HLS / DASH), *Bağlantılar* ayarının izin verdiği kadar çok parça aynı anda çekilecek şekilde (100'e kadar) alınır. Bir video indirilirken bağlantıları değiştirmek, ilerlemeyi kaybetmeden iki saniye içinde uygulanır. Doğrudan yöntem bir video için çalışmazsa, yt-dlp videoyu kendi başına indirir.
 - **Google Drive** (büyük dosya onayı ve Docs/Sheets/Slides dışa aktarma dahil), **MEGA** (AES-128-CTR ile anında şifresi çözülür), **Dropbox**, **MediaFire**, **Pixeldrain** ve **GitHub** için paylaşım bağlantısı çözücüler.
 - **Torrent arama** — Torrents-CSV, Internet Archive, RuTor, RuTracker ve NNM-Club (son ikisi tarayıcı oturumunuzla) ve eklediğiniz sitelerde (`{query}` içeren herhangi bir RSS, Atom veya Torznab arama adresi, örneğin Jackett veya Prowlarr) aynı anda arar; seeder, leecher, boyut ve tarihi gösterir.
 - Yerleşik **BitTorrent istemcisi** (librqbit): magnet bağlantıları, .torrent dosyaları, dosya seçimi, DHT, uTP, UPnP, LSD, izleyiciler, besleme (seeding) kuralları, IP filtreleri, SOCKS5 vekil sunucusu ve BiglyBT tarzı ayrıntı görünümü (Hız, Dosyalar, Seçenekler, Kaynaklar, Eşler, Parçalar, Bilgi, Gizlilik, Günlük).
@@ -266,7 +302,7 @@ Her sürüm, her dosyanın SHA-256 karmasını listeleyen imzalı bir `update.js
 </details>
 
 <details>
-<summary><b>🛡️ Güvenlik</b></summary>
+<summary><b>☂️ Güvenlik</b></summary>
 
 - **Güvenlik düzeyi** — *Ayarlar → Güvenlik*'in başında Windows'taki Kullanıcı Hesabı Denetimi gibi bir kaydırıcı: Temel, Standart (varsayılan), Yüksek veya Katı; bunlar tüm güvenlik seçeneklerini, diğer bölümlerdeki korumalarla birlikte (uygulama ve yt-dlp güncellemeleri, indirme sayfasındaki sağlama toplamı kontrolü, Multron Cloud tehdit engelleme, karantina ve yeniden kontrol; Standart’tan itibaren tarayıcı indirmelerinden önce sorma, Yüksek’ten itibaren uygulama kapanınca kayıtlı tarayıcı çerezlerini silme, Katı’da arşivleri kendiliğinden açmama) tek seferde ayarlar, birini kendiniz değiştirirseniz *Özel* görünür. Yüksek ayrıca `http://` bağlantılarından gelen programları ve tarayıcının gönderdiği yerel ağ bağlantılarını reddeder, Katı ise ek olarak her `http://` bağlantısını reddeder ve indirilen her dosya açılmadan önce sorar.
 - **SmartScreen / Gatekeeper** — tamamlanan dosyalar "internet üzerinden indirildi" işaretini alır, böylece sistem açıldıklarında bunları kontrol eder ve indirme bir **SmartScreen** (veya **Gatekeeper**) rozeti gösterir; antivirüsünüz bir indirmeyi engellediğinde veya kaldırdığında bir uyarı ile işaretlenir. Bkz. [Güvenlik ve gizlilik](#güvenlik-ve-gizlilik).
@@ -385,6 +421,37 @@ En kolay yol resmî mağaza sayfasıdır: Chromium tarayıcılar için [Chrome W
 Eklenti, uygulama ile yalnızca `[http://127.0.0.1:6801](http://127.0.0.1:6801)` üzerinden konuşur (port her iki tarafta da yapılandırılabilir).
 
 </details>
+
+## Komut satırı
+
+`multron` komutu Multron Download Manager'ı bir terminalden ya da betikten yönetir. Çalışan uygulamayla konuşur (kapalıysa onu sistem tepsisinde başlatır); bu yüzden komut satırından eklenen indirmeler pencerede görünür ve aynı motoru, bağlantıları ve ayarları kullanır — hız pencereden eklemekle aynıdır.
+
+```sh
+multron add https://example.org/file.iso --folder D:\Indirilenler --connections 16
+multron add "https://www.youtube.com/watch?v=…" --quality 1080 --format mp4
+multron add magnet:?xt=urn:btih:… ./linux.torrent --paused
+multron list                      # kimlik, durum, ilerleme, hız ve ad
+multron pause 3f9a                # kimlik ilk birkaç karakterine kısaltılabilir
+multron resume --all
+multron wait 3f9a                 # bitene kadar bekler (çıkış kodu 0 = bitti)
+multron limit 2M                  # genel hız sınırı; `multron limit off` kaldırır
+multron remove 3f9a --delete-files
+multron status --json             # veri yazdıran her komutta --json vardır
+```
+
+`multron help` tüm komutları ve seçenekleri listeler. Çıkış kodları: 0 bitti, 1 başarısız, 2 yanlış kullanım, 3 uygulama çalışmıyor (`--no-start` ile). Listede zaten olan bir bağlantı, `--again` eklenmedikçe ikinci kez eklenmez.
+
+| Nereden kuruldu | Komut |
+| --- | --- |
+| Windows kurulum programı | `multron` — kurulum programı klasörünü PATH'e ekler (*multron komutunu PATH'e ekle* seçeneği, varsayılan olarak açık) |
+| Windows taşınabilir zip | program klasöründeki `multron.exe` |
+| Microsoft Store | `multron-download-manager <komut>` |
+| `.deb` / `.rpm` / Snap | `multron-download-manager <komut>` |
+| AppImage | `./<dosya>.AppImage <komut>` |
+| Flatpak | `flatpak run io.github.Multron_Community.MultronDownloadManager <komut>` |
+| macOS | `"/Applications/Multron Download Manager.app/Contents/MacOS/multron-download-manager" <komut>` |
+
+`multron` ile `multron-download-manager <komut>` aynıdır; yalnızca `multron` komutsuz bir bağlantı da alabilir (`multron https://…`). Komut satırı yalnızca `127.0.0.1` üzerinde, rastgele bir bağlantı noktasında dinler ve yalnızca uygulamanın veri klasöründeki `cli.json` dosyasına yazdığı anahtarı taşıyan isteklere yanıt verir (kullanıcı klasörünüzde; taşınabilir sürümde programın yanındaki `data` klasöründe). Tarayıcılar ve başka bilgisayarlar onu kullanamaz.
 
 ## Güvenlik ve gizlilik
 
@@ -646,6 +713,7 @@ Sürüm numaraları her bir parçayı 10'a kadar sayar ve bundan sonraki sürüm
    - **Firefox `.xpi`:** `.xpi` o sürüm addons.mozilla.org’da zaten varsa oradan indirilir; yoksa **`AMO_JWT_ISSUER`** ve **`AMO_JWT_SECRET`** gizli anahtarları tanımlıysa (addons.mozilla.org → Developer Hub → Manage API Keys) iş akışı sürümü Mozilla Eklentileri’ne gönderir ve imzalanması için en fazla 20 dakika bekler. İkisi de yoksa sürüm `.xpi` olmadan yayınlanır.
    - **Firefox add-on sync** iş akışı (`.github/workflows/amo-sync.yml`) bunu sonradan tamamlar: her sürümden sonra, 6 saatte bir ve elle çalıştırıldığında addons.mozilla.org'u kontrol eder, AMO'da henüz yoksa ve eklenti AMO'daki güncel sürümden bu yana değiştiyse son sürümün eklenti sürümünü gönderir (yalnızca sürüm numarasını artıran bir sürüm hiçbir şey göndermez ve onun yerine AMO'daki güncel imzalı `.xpi` dosyasını alır; her sürüm bir kez gönderilir: başarısız bir yükleme 6 saatlik çalışmalarda yeniden denenmez, iş akışını elle çalıştırmak yeniden gönderir ve **force** seçeneği değişmemiş eklentiyi de gönderir) ve Mozilla onayladığında imzalı `.xpi` dosyasını sürüme ekler.
    - **Chrome Web Store sync** iş akışı (`.github/workflows/cws-sync.yml`) aynısını [Chrome Web Mağazası](https://chromewebstore.google.com/detail/hgkcmkfmkomikbfpgihbmilcbmbejlme) için yapar: eklenti mağazadaki sürümden bu yana değiştiyse sürümün mağaza paketini yükler ve Google incelemesine gönderir; Chrome kurulu kopyaları sonra kendiliğinden günceller. İki gizli anahtar ister: **`CWS_SERVICE_ACCOUNT`**, bir Google Cloud hizmet hesabının JSON anahtarı (Chrome Web Store API'nin etkin olduğu bir projede oluşturun ve e-postasını Chrome Web Store Developer Dashboard'da **Account** bölümüne ekleyin) ve **`CWS_PUBLISHER_ID`**, panelde **Publisher → Settings** altındaki yayıncı kimliği. Bunlar yoksa iş akışı yalnızca bir uyarı gösterir.
+   - **Edge Add-ons sync** iş akışı (`.github/workflows/edge-sync.yml`, betik `scripts/edge-sync.mjs`) aynı mağaza paketiyle aynısını Microsoft Edge Eklentileri için yapar: Edge Eklentileri'ndeki sürümü herkese açık ürün sayfasından okur (mağaza kimliği `0RDCKFP9H480`), eklenti o sürümden bu yana değiştiyse paketi Edge Add-ons API ile yükler ve Microsoft incelemesine gönderir. Başka bir gönderim hâlâ incelemedeyse sonraki çalıştırmayı bekler. İlk sürüm Partner Center'dan yayınlanana kadar hiçbir şey yapmaz. Partner Center → **Microsoft Edge** → **Publish API** (**Create API credentials**) sayfasından iki gizli anahtar ister: **`EDGE_CLIENT_ID`** ve **`EDGE_API_KEY`**. API anahtarlarının süresi dolar; anahtarı aynı sayfada yenileyip gizli anahtarı güncelleyin. Bunlar yoksa iş akışı yalnızca bir uyarı gösterir.
    - **SourceForge sync** iş akışı (`.github/workflows/sourceforge-sync.yml`) her sürümden sonra, Firefox add-on sync bittikten sonra ve elle çalıştırıldığında, SourceForge'da henüz olmayan sürüm dosyalarını [sourceforge.net/projects/multron-download-manager](https://sourceforge.net/projects/multron-download-manager/files/) üzerinde etiket adını taşıyan klasöre kopyalar. **`SF_USERNAME`** ve **`SF_SSH_KEY`** gizli anahtarlarını ister (SourceForge kullanıcı adı ve açık anahtarı Account Settings → SSH Settings altına eklenmiş özel bir SSH anahtarı); **`SF_API_KEY`** (Account Settings → Release API) tanımlıysa kurulum dosyalarını "Download Latest Version" dosyaları olarak da ayarlar.
    - **Download badges** iş akışı (`.github/workflows/download-badges.yml`) GitHub ve SourceForge indirmelerini 6 saatte bir, her sürümden ve SourceForge sync'ten sonra ve elle çalıştırıldığında sayar (`scripts/download-counts.mjs`; güncelleme kontrolleri ve sağlama dosyaları sayılmaz) ve en üstteki indirme rozetlerinin okuduğu dosyaları `badges` dalında yayınlar.
    - **macOS imzası:** **`APPLE_CERTIFICATE`** (base64 `.p12` olarak Developer ID Application sertifikası), **`APPLE_CERTIFICATE_PASSWORD`** ve **`APPLE_SIGNING_IDENTITY`** gizli anahtarlarıyla uygulama bu sertifikayla imzalanır; **`APPLE_ID`**, **`APPLE_PASSWORD`** (uygulamaya özel parola) ve **`APPLE_TEAM_ID`** ile Apple ayrıca noter onayı verir ve macOS uygulamayı uyarısız açar. Bunlar yoksa uygulama ad-hoc imzalanır.

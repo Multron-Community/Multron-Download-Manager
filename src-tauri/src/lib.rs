@@ -5,6 +5,8 @@ mod bridge;
 mod browserjobs;
 mod browsers;
 mod captcha;
+pub mod cli;
+mod cli_server;
 mod clicknload;
 mod clipboard;
 mod cloudscan;
@@ -226,6 +228,7 @@ pub fn run() {
             bridge::restart(mgr.clone());
             remote::restart(mgr.clone());
             clicknload::start(mgr.clone());
+            cli_server::start(mgr.clone());
             tauri::async_runtime::spawn(mgr.clone().background());
             handle_args(&handle, std::env::args().skip(1));
 
@@ -456,6 +459,7 @@ pub fn run() {
         }
         RunEvent::Exit => {
             window_geometry::save();
+            cli_server::stop();
             if let Some(mgr) = app.try_state::<Arc<Manager>>() {
                 let mgr = mgr.inner().clone();
                 tauri::async_runtime::block_on(async move { mgr.shutdown().await });
