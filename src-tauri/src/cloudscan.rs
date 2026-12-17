@@ -131,7 +131,7 @@ impl Default for Options {
 const ANALYZED_FOR: u64 = 24 * 3600;
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
-struct Cache {
+pub(crate) struct Cache {
     #[serde(default)]
     files: HashMap<String, (u64, u64, String)>,
     #[serde(default)]

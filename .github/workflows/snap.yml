@@ -94,8 +94,12 @@ jobs:
           # shellcheck disable=SC2012
           SNAP_FILE=$(ls multron-download-manager_*.snap | head -n 1)
           for i in 1 2 3; do
-            if snapcraft upload --release=stable "$SNAP_FILE"; then
+            if snapcraft upload --release=stable "$SNAP_FILE" 2>&1 | tee "$RUNNER_TEMP/upload.log"; [ "${PIPESTATUS[0]}" -eq 0 ]; then
               exit 0
+            fi
+            if grep -qiE "manual review|human review" "$RUNNER_TEMP/upload.log"; then
+              echo "::error title=Snap Store review::The Snap Store holds this revision for a manual review, so it was not released. The personal-files plug browser-native-messaging in snap/snapcraft.yaml needs the store's approval once: ask for it in the store-requests category on forum.snapcraft.io. After that, release the revision from the Snap Store dashboard or with snapcraft release."
+              exit 1
             fi
             echo "Upload timed out, retrying in 15s ($i/3)..."
             sleep 15

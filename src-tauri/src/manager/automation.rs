@@ -21,7 +21,7 @@ pub struct FeedState {
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
-struct RssStore {
+pub(crate) struct RssStore {
     feeds: HashMap<String, FeedState>,
     downloaded: Vec<String>,
 }

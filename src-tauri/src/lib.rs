@@ -38,6 +38,8 @@ mod remote_archive;
 mod resolver;
 mod rss;
 mod sandbox;
+#[cfg(test)]
+mod saved_data_tests;
 mod search;
 mod secret;
 mod security;

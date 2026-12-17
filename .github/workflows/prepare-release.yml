@@ -34,6 +34,17 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install what the app needs to build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
+          mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
+          node scripts/extension-builds.mjs
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+
       - name: Set the version and the release date
         id: bump
         env:
