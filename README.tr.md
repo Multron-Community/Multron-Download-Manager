@@ -41,19 +41,19 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 
 <br>
 
-<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Windows-0078D4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B" alt="Windows için indir" height="38"></a>&nbsp;
-<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir" height="38"></a>&nbsp;
-<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Linux için indir" height="38"></a>
-
-<a href="#mağazalar-ve-paket-yöneticileri"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-kur-2b2b2b?style=for-the-badge" alt="Paket yöneticileri" height="38"></a>
-
-<br>
-
 <img src="docs/screenshots/Downloads-tr.png" alt="Multron Download Manager: Türkçe arayüz ve canlı bağlantı görünümü" width="900" />
 
 <br><br>
 
 <a href="#kurulum"><img src=".github/assets/os-support.svg" alt="Windows 10, Windows 11, macOS, Ubuntu, Debian, Linux Mint, Fedora, openSUSE, Arch Linux ve Gentoo üzerinde çalışır" width="820"></a>
+
+<br><br>
+
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Windows-0078D4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B" alt="Windows için indir" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-macOS-6E7681?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir" height="38"></a>&nbsp;
+<a href="https://github.com/Multron-Community/Multron-Download-Manager/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-Linux-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Linux için indir" height="38"></a>
+
+<a href="#mağazalar-ve-paket-yöneticileri"><img src="https://img.shields.io/badge/winget_·_Scoop_·_Chocolatey_·_Homebrew-kur-2b2b2b?style=for-the-badge" alt="Paket yöneticileri" height="38"></a>
 
 <br>
 
