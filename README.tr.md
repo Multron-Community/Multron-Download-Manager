@@ -35,7 +35,7 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 
 <br>
 
-<img src="docs/screenshots/downloads-light-tr.png" alt="Multron Download Manager: Türkçe arayüz ve canlı bağlantı görünümü" width="900" />
+<img src="docs/screenshots/Downloads-tr.png" alt="Multron Download Manager: Türkçe arayüz ve canlı bağlantı görünümü" width="900" />
 
 <br>
 
