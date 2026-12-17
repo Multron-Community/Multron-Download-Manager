@@ -949,7 +949,8 @@ impl TorrentEngine {
             .copied()
             .filter(|i| before.as_ref().is_some_and(|b| !b.contains(i)))
             .collect();
-        if !added.is_empty() {
+        let widened = !added.is_empty();
+        if widened {
             let hash = h.info_hash().as_string();
             let folder = h.output_folder().to_path_buf();
             let plain: Vec<(PathBuf, u64)> = h
@@ -971,7 +972,26 @@ impl TorrentEngine {
             })
             .await?;
         }
-        self.session.update_only_files(&h, &set).await
+        self.session.update_only_files(&h, &set).await?;
+        if widened {
+            let session = self.session.clone();
+            tokio::spawn(async move {
+                for wait in [400, 2000] {
+                    tokio::time::sleep(Duration::from_millis(wait)).await;
+                    let same = h
+                        .only_files()
+                        .is_some_and(|now| now.iter().copied().collect::<HashSet<_>>() == set);
+                    if !same || h.is_paused() || h.stats().finished {
+                        return;
+                    }
+                    if let Err(e) = session.update_only_files(&h, &set).await {
+                        tracing::debug!("could not refresh the file selection: {e:#}");
+                        return;
+                    }
+                }
+            });
+        }
+        Ok(())
     }
 
     pub async fn stream(&self, hash: &str, file: usize) -> Result<(Box<dyn ReadSeek>, u64)> {
