@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -428,6 +428,13 @@ async function run() {
     process.exit(1);
   }
   console.log('UI smoke test passed');
+}
+
+const dump = option('--dump');
+if (dump) {
+  writeFileSync(dump, JSON.stringify({ settings, responses, languages, sectionIds, stats, stub: String(stub) }));
+  console.log(`wrote ${dump}`);
+  process.exit(0);
 }
 
 run().catch((e) => {
