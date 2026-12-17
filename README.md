@@ -35,7 +35,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 
 <br>
 
-<img src="docs/screenshots/downloads-light.png" alt="Multron Download Manager: the download list in the light theme with the live connection view" width="900" />
+<img src="docs/screenshots/Downloads-en.png" alt="Multron Download Manager: the download list in the light theme with the live connection view" width="900" />
 
 <br>
 
