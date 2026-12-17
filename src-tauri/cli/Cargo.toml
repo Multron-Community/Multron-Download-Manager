@@ -1,0 +1,17 @@
+[package]
+name = "multron-cli"
+version = "1.0.0"
+description = "Command line of Multron Download Manager: controls the running app from a terminal"
+authors = ["Multron Community"]
+license = "GPL-3.0-or-later"
+publish = false
+repository = "https://github.com/Multron-Community/Multron-Download-Manager"
+edition = "2021"
+rust-version = "1.85"
+
+[[bin]]
+name = "multron"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
