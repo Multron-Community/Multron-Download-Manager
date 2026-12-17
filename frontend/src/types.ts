@@ -363,7 +363,7 @@ export interface BrowserCookie {
   path?: string;
   secure?: boolean;
   httpOnly?: boolean;
-  expirationDate?: number;
+  expirationDate?: number | null;
 }
 
 export interface HistoryEntry {

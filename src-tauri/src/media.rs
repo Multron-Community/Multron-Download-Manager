@@ -281,6 +281,14 @@ struct FfmpegFile {
     sha256: String,
 }
 
+pub(crate) fn parse_ffmpeg_stamp(bytes: &[u8]) -> Option<(String, i64)> {
+    let v: Value = serde_json::from_slice(bytes).ok()?;
+    Some((
+        v.get("source")?.as_str()?.to_string(),
+        v.get("installedAt")?.as_i64()?,
+    ))
+}
+
 fn ffmpeg_platform() -> Option<&'static str> {
     if cfg!(windows) {
         Some("win64")
@@ -1155,12 +1163,7 @@ impl Tools {
     }
 
     fn read_ffmpeg_stamp(&self) -> Option<(String, i64)> {
-        let v: Value =
-            serde_json::from_slice(&std::fs::read(self.ffmpeg_stamp_path()).ok()?).ok()?;
-        Some((
-            v.get("source")?.as_str()?.to_string(),
-            v.get("installedAt")?.as_i64()?,
-        ))
+        parse_ffmpeg_stamp(&std::fs::read(self.ffmpeg_stamp_path()).ok()?)
     }
 
     fn write_ffmpeg_stamp(&self, source: &str) {

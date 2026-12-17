@@ -1,0 +1,12 @@
+[
+  {
+    "at": 1765000600000,
+    "dir": "/home/ayse/İndirilenler",
+    "host": "files.example.org",
+    "id": "rec-0",
+    "kind": "http",
+    "name": "Ubuntu 26.04.iso",
+    "size": 6000000000,
+    "url": "https://files.example.org/u.iso"
+  }
+]

@@ -53,6 +53,8 @@ jobs:
         run: node scripts/i18n-check.mjs
       - name: Every call from the interface matches its Rust command
         run: node scripts/command-check.mjs
+      - name: Interface types match what the Rust commands send and expect
+        run: node scripts/type-check.mjs
       - run: npm --prefix frontend run build
 
   ui-smoke:
@@ -71,6 +73,8 @@ jobs:
         run: node scripts/ui-smoke.mjs
       - name: Browser extension against a stand-in app
         run: node scripts/extension-smoke.mjs
+      - name: Firefox extension against a stand-in app
+        run: node scripts/extension-smoke.mjs --firefox
 
   rust:
     name: Rust (${{ matrix.os }})

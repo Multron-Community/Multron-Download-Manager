@@ -13,6 +13,17 @@ contact: https://github.com/Multron-Community/Multron-Download-Manager/issues
 grade: stable
 confinement: strict
 
+plugs:
+  browser-native-messaging:
+    interface: personal-files
+    write:
+      - $HOME/.mozilla/native-messaging-hosts
+      - $HOME/.config/google-chrome/NativeMessagingHosts
+      - $HOME/.config/chromium/NativeMessagingHosts
+      - $HOME/.config/microsoft-edge/NativeMessagingHosts
+      - $HOME/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts
+      - $HOME/.config/vivaldi/NativeMessagingHosts
+
 apps:
   multron-download-manager:
     command: usr/bin/multron-download-manager
@@ -29,6 +40,7 @@ apps:
       - opengl
       - audio-playback
       - browser-support
+      - browser-native-messaging
 
 parts:
   multron-deb:

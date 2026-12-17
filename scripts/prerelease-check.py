@@ -32,6 +32,7 @@ METAINFO = [
     "packaging/flathub/io.github.Multron_Community.MultronDownloadManager.metainfo.xml",
 ]
 FLATHUB_MANIFEST = "packaging/flathub/io.github.Multron_Community.MultronDownloadManager.yml"
+SNAPSHOTS = "src-tauri/tests/fixtures/saved-data"
 PAD = "multron-download-manager.xml"
 SKIP_DIRS = (
     "node_modules/",
@@ -415,6 +416,21 @@ def check_metainfo(r, version):
                 r.fail(f"appstreamcli could not validate {path}", tail(out))
     else:
         r.skip("appstreamcli is not installed; the Flatpak workflow validates the files")
+
+
+def check_saved_data(r, version):
+    r.start("Saved data for the upgrade tests")
+    snap = ROOT / SNAPSHOTS / f"v{version}"
+    if not snap.is_dir():
+        r.fail(f"{SNAPSHOTS}/v{version} is missing; {SET_RELEASE} {version} writes it, so later versions are tested against the data this one saves")
+        return
+    files = [p for p in snap.rglob("*") if p.is_file()]
+    r.ok(f"{SNAPSHOTS}/v{version} ({len(files)} files)")
+    if not (snap / "torrent" / "expect.json").is_file():
+        r.warn("the snapshot has no torrent session")
+    untracked = run(["git", "ls-files", "--others", "--exclude-standard", "--", snap.relative_to(ROOT).as_posix()])
+    if untracked and untracked.returncode == 0 and untracked.stdout.strip():
+        r.warn("the snapshot is not committed", untracked.stdout.split("\n")[:5])
 
 
 def check_pad(r, version):
@@ -1118,6 +1134,7 @@ def main():
     check_release_notes(r, version)
     check_metainfo(r, version)
     check_pad(r, version)
+    check_saved_data(r, version)
     check_flathub(r, version, last_tag)
     check_git(r, last_tag)
     check_hygiene(r, last_tag)

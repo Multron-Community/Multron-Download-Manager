@@ -597,7 +597,7 @@ const MAX_ATTEMPTS: u32 = 2;
 const ATTEMPT_PAUSE_SECS: i64 = 12 * 3600;
 
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-struct Attempt {
+pub(crate) struct Attempt {
     version: String,
     count: u32,
     at: i64,

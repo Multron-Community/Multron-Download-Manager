@@ -5,6 +5,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -30,6 +31,8 @@ EXTENSION = "extension/manifest.json"
 CARGO = "src-tauri/Cargo.toml"
 CARGO_LOCK = "src-tauri/Cargo.lock"
 APP_CRATE = "multron-download-manager"
+SNAPSHOTS = "src-tauri/tests/fixtures/saved-data"
+SNAPSHOT_TEST = "saved_data_tests::write_saved_data_snapshot"
 STEPS = 10
 SEMVER = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?")
 
@@ -247,11 +250,31 @@ def plan(version, day, old_version, sync=False):
     return changes, skipped
 
 
+def write_snapshot(version):
+    cmd = ["cargo", "test", "--manifest-path", "src-tauri/Cargo.toml", "--lib", SNAPSHOT_TEST, "--", "--ignored", "--exact", "--nocapture"]
+    shown = f"MULTRON_SNAPSHOT_VERSION={version} " + " ".join(cmd)
+    if not shutil.which("cargo"):
+        raise Problem(f"cargo is not installed, so {SNAPSHOTS}/v{version} was not written; run {shown}")
+    print(f"writing the saved data of {version} to {SNAPSHOTS}/v{version} for the upgrade tests ...", flush=True)
+    try:
+        p = subprocess.run(cmd, cwd=ROOT, env=dict(os.environ, MULTRON_SNAPSHOT_VERSION=version), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600)
+    except subprocess.TimeoutExpired:
+        raise Problem(f"writing {SNAPSHOTS}/v{version} took more than an hour; run {shown}")
+    out = (p.stdout or "") + (p.stderr or "")
+    if p.returncode != 0:
+        raise Problem(f"writing {SNAPSHOTS}/v{version} failed (exit {p.returncode}); run {shown}\n" + "\n".join(out.strip().splitlines()[-25:]))
+    empty = re.search(r"^these values are empty.*?(?=^test |\Z)", out, re.S | re.M)
+    print(f"wrote {SNAPSHOTS}/v{version}")
+    if empty:
+        print(empty.group(0).rstrip())
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="Sets the version and the release date in every file that carries them: package.json, frontend/package.json, "
         "both package-lock.json files, src-tauri/tauri.conf.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock, extension/manifest.json, "
-        "the PAD file and both AppStream metainfo files (a new release entry is added from the summary of release-notes/v<version>.md)."
+        "the PAD file and both AppStream metainfo files (a new release entry is added from the summary of release-notes/v<version>.md), "
+        "and writes the data this version saves to src-tauri/tests/fixtures/saved-data/v<version>, which later versions are tested against."
     )
     ap.add_argument("version", nargs="?", help="the new version, for example 1.2.2, or patch, minor or major for the next one of that kind (1.2.1 -> 1.2.2, 1.3.0 or 2.0.0; default: keep the current version)")
     ap.add_argument("--next", action="store_true", help="use the version after the current one (each part counts up to 10)")
@@ -260,6 +283,7 @@ def main():
     ap.add_argument("--sync-metainfo", action="store_true", help="also copy the summary paragraph of release-notes/v<version>.md into the metainfo entry of this version")
     ap.add_argument("--check", action="store_true", help="change nothing; exit 1 when a file has another version or date")
     ap.add_argument("--dry-run", action="store_true", help="show what would change without writing")
+    ap.add_argument("--no-snapshot", action="store_true", help="do not write the saved data snapshot of the version (it needs cargo and a build of the app)")
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -289,30 +313,42 @@ def main():
     for path in skipped:
         print(f"SKIP {path}: no entry for {version} yet; write the summary paragraph of release-notes/v{version}.md and run this again")
     changed = [(p, o, n) for p, o, n in changes if n != read(p)]
+    snapshot = (ROOT / SNAPSHOTS / f"v{version}").is_dir()
     if args.check:
         for path, old, new in changes:
             print(f"{'ok  ' if new == read(path) else 'DIFF'} {path}: {old}")
-        if changed or skipped:
+        print(f"{'ok  ' if snapshot else 'MISS'} {SNAPSHOTS}/v{version}")
+        if changed or skipped or not snapshot:
             print(f"{len(changed)} file(s) differ from version {version} on {day}; run {SET_RELEASE} {'' if version == current else version + ' '}--date {day}".replace("  ", " "))
             return 1
         print(f"every file says version {version} on {day}")
         return 0
     if not changed:
         print(f"every file already says version {version} on {day}")
-        return 0
-    verb = "would change" if args.dry_run else "changed"
-    for path, old, new in changes:
-        if new == read(path):
-            continue
-        if not args.dry_run:
-            write(path, new)
-        print(f"{verb} {path} (was {old})")
+    else:
+        verb = "would change" if args.dry_run else "changed"
+        for path, old, new in changes:
+            if new == read(path):
+                continue
+            if not args.dry_run:
+                write(path, new)
+            print(f"{verb} {path} (was {old})")
     if args.dry_run:
+        if not args.no_snapshot:
+            print(f"would write {SNAPSHOTS}/v{version}")
         print("nothing written (--dry-run)")
         return 0
-    print(f"version {version}, release date {day}")
-    if version != current:
-        print("the PAD file sizes are from the last setup; npm run build:windows or node scripts/pad.mjs refreshes them")
+    if changed:
+        print(f"version {version}, release date {day}")
+        if version != current:
+            print("the PAD file sizes are from the last setup; npm run build:windows or node scripts/pad.mjs refreshes them")
+    if args.no_snapshot:
+        return 0
+    try:
+        write_snapshot(version)
+    except Problem as e:
+        print(f"FAIL {e}")
+        return 1
     return 0
 
 

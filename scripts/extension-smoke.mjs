@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chromeDriver, firefoxDriver, sleep, waitFor } from './browser-drivers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = join(root, 'scripts', 'extension-requests.json');
 const args = process.argv.slice(2);
 const write = args.includes('--write');
+const firefox = args.includes('--firefox');
 const verbose = args.includes('--verbose');
 const problems = [];
 const fail = (where, message) => {
@@ -17,17 +19,6 @@ const fail = (where, message) => {
   if (!problems.includes(line)) problems.push(line);
 };
 const log = (...m) => verbose && console.log(...m);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function findBrowser() {
-  const candidates = [process.env.CHROME, 'google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge',
-    'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
-  for (const c of candidates) {
-    if (c.includes('/') ? existsSync(c) : process.env.PATH?.split(process.platform === 'win32' ? ';' : ':').some((d) => existsSync(join(d, c)))) return c;
-  }
-  throw new Error('no Chrome, Chromium or Edge found; set CHROME to its path');
-}
 
 function listen(handler) {
   return new Promise((resolve) => {
@@ -130,107 +121,17 @@ const pageUrl = `${siteUrl}/page.html`;
 
 const work = mkdtempSync(join(tmpdir(), 'multron-ext-'));
 const extDir = join(work, 'extension');
-cpSync(join(root, 'extension'), extDir, { recursive: true });
+if (firefox) {
+  const built = spawnSync(process.execPath, [join(root, 'scripts', 'extension-builds.mjs')], { cwd: root, encoding: 'utf8' });
+  if (built.status !== 0) throw new Error(`scripts/extension-builds.mjs failed: ${built.stderr || built.stdout}`);
+}
+cpSync(join(root, firefox ? join('extension-build', 'firefox') : 'extension'), extDir, { recursive: true });
 const bgPath = join(extDir, 'background.js');
 const bg = readFileSync(bgPath, 'utf8');
 if (!bg.includes('port: 6801,')) throw new Error('background.js no longer has "port: 6801," in DEFAULTS; update this test');
 writeFileSync(bgPath, bg.replace('port: 6801,', `port: ${bridgePort},`));
 
-const browserPath = findBrowser();
-const browserArgs = [
-  '--headless=new', '--remote-debugging-pipe', '--enable-unsafe-extension-debugging', `--user-data-dir=${join(work, 'profile')}`,
-  '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--disable-sync', '--disable-background-networking',
-  ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
-  'about:blank'
-];
-const proc = spawn(browserPath, browserArgs, { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
-let stderr = '';
-proc.stderr.on('data', (c) => (stderr += c));
-const toBrowser = proc.stdio[3];
-const fromBrowser = proc.stdio[4];
-
-let nextId = 0;
-const pending = new Map();
-const listeners = new Set();
-let buffer = '';
-fromBrowser.on('data', (chunk) => {
-  buffer += chunk.toString('utf8');
-  let at;
-  while ((at = buffer.indexOf('\0')) >= 0) {
-    const msg = JSON.parse(buffer.slice(0, at));
-    buffer = buffer.slice(at + 1);
-    if (msg.id && pending.has(msg.id)) {
-      const { resolve, reject, method } = pending.get(msg.id);
-      pending.delete(msg.id);
-      if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
-      else resolve(msg.result);
-    } else for (const l of listeners) l(msg);
-  }
-});
-function cdp(method, params = {}, sessionId, timeout = 20000) {
-  const id = ++nextId;
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      pending.delete(id);
-      reject(new Error(`${method} timed out`));
-    }, timeout);
-    pending.set(id, {
-      method,
-      resolve: (v) => (clearTimeout(timer), resolve(v)),
-      reject: (e) => (clearTimeout(timer), reject(e))
-    });
-    toBrowser.write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + '\0');
-  });
-}
-
-const sessions = new Map();
-const contexts = new Map();
-listeners.add((msg) => {
-  const s = msg.sessionId ? sessions.get(msg.sessionId) : null;
-  const where = s ? `${s.type} ${s.url.replace(siteUrl, '').replace(/chrome-extension:\/\/\w+/, 'extension')}` : 'browser';
-  if (msg.method === 'Target.attachedToTarget') {
-    const { sessionId, targetInfo, waitingForDebugger } = msg.params;
-    sessions.set(sessionId, { type: targetInfo.type, url: targetInfo.url, targetId: targetInfo.targetId });
-    (async () => {
-      await cdp('Runtime.enable', {}, sessionId).catch(() => {});
-      await cdp('Log.enable', {}, sessionId).catch(() => {});
-      if (targetInfo.type === 'page') await cdp('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, sessionId).catch(() => {});
-      if (waitingForDebugger) await cdp('Runtime.runIfWaitingForDebugger', {}, sessionId).catch(() => {});
-    })();
-  } else if (msg.method === 'Target.targetInfoChanged' || msg.method === 'Target.targetCreated') {
-    for (const s2 of sessions.values()) if (s2.targetId === msg.params.targetInfo.targetId) s2.url = msg.params.targetInfo.url;
-  } else if (msg.method === 'Runtime.executionContextCreated') {
-    const list = contexts.get(msg.sessionId) ?? [];
-    list.push(msg.params.context);
-    contexts.set(msg.sessionId, list);
-  } else if (msg.method === 'Runtime.exceptionThrown') {
-    const d = msg.params.exceptionDetails;
-    fail(where, `exception: ${d.exception?.description?.split('\n')[0] ?? d.text}`);
-  } else if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'assert'].includes(msg.params.type)) {
-    fail(where, `console.${msg.params.type}: ${msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300)}`);
-  } else if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
-    const e = msg.params.entry;
-    if (/favicon\.ico/.test(e.url ?? '')) return;
-    fail(where, `log error: ${e.text}${e.url ? ` (${e.url})` : ''}`);
-  }
-});
-
-async function waitFor(what, test, ms = 10000) {
-  const until = Date.now() + ms;
-  while (Date.now() < until) {
-    const v = await test();
-    if (v) return v;
-    await sleep(100);
-  }
-  throw new Error(`timed out waiting for ${what}`);
-}
-
-const sessionOf = (targetId) => [...sessions.entries()].find(([, s]) => s.targetId === targetId)?.[0];
-async function evaluate(sessionId, expression, contextId) {
-  const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, ...(contextId ? { contextId } : {}) }, sessionId);
-  if (r.exceptionDetails) throw new Error(`${expression.slice(0, 60)}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
-  return r.result.value;
-}
+const driver = firefox ? firefoxDriver({ work, extDir, fail, site: siteUrl }) : chromeDriver({ work, fail, site: siteUrl });
 const requestsTo = (path) => bridge.requests.filter((r) => r.path === path);
 
 const steps = [];
@@ -246,56 +147,49 @@ async function step(name, fn) {
 }
 
 const scenarios = {};
-let extensionId = '';
-let swSession = '';
-let pageSession = '';
-let contentContext = 0;
+let base = '';
+let page = null;
+const statusText = `document.getElementById('status-text')?.textContent ?? ''`;
 
-console.log(`Extension test: ${browserPath.split(/[\\/]/).pop()}, fake app on port ${bridgePort}`);
 try {
-  await waitFor('the browser', async () => (await cdp('Browser.getVersion', {}, undefined, 3000).catch(() => null)) !== null, 20000);
-  await cdp('Target.setDiscoverTargets', { discover: true });
-  await cdp('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
+  await driver.start();
+  console.log(`Extension test: ${driver.name}, fake app on port ${bridgePort}`);
 
   await step('the extension loads', async () => {
-    extensionId = (await cdp('Extensions.loadUnpacked', { path: extDir })).id;
-    swSession = await waitFor('the service worker', async () => [...sessions.entries()].find(([, s]) => s.type === 'service_worker' && s.url.startsWith(`chrome-extension://${extensionId}/`))?.[0]);
-    await waitFor('the first ping', async () => requestsTo('/api/ping').length > 0);
+    base = await driver.install(extDir);
+    await waitFor('the first ping', async () => requestsTo('/api/ping').length > 0, 15000);
   });
 
   await step('requests come from the extension origin', async () => {
-    const bad = bridge.requests.filter((r) => r.origin !== `chrome-extension://${extensionId}`);
+    const bad = bridge.requests.filter((r) => r.origin !== base);
     if (bad.length) throw new Error(`${bad.length} request(s) had origin ${bad[0].origin}`);
   });
 
   await step('the popup asks to connect and pairs', async () => {
-    const { targetId } = await cdp('Target.createTarget', { url: `chrome-extension://${extensionId}/popup.html` });
-    const s = await waitFor('the popup session', async () => sessionOf(targetId));
+    const tab = await driver.open(`${base}/popup.html`);
     await waitFor('the popup status', async () => {
-      const text = await evaluate(s, `document.getElementById('status-text')?.textContent ?? ''`).catch(() => '');
+      const text = await driver.eval(tab, statusText).catch(() => '');
       return text && !/Checking/.test(text);
     });
     if (!bridge.paired) {
-      await waitFor('the Connect button', async () => evaluate(s, `!document.getElementById('connect').hidden`));
-      await evaluate(s, `document.getElementById('connect').click()`);
+      await waitFor('the Connect button', async () => driver.eval(tab, `!document.getElementById('connect').hidden`));
+      await driver.eval(tab, `document.getElementById('connect').click()`);
       await waitFor('the pair request', async () => requestsTo('/api/pair').length > 0);
     }
     if (!bridge.paired) throw new Error('the extension did not pair');
-    await cdp('Target.closeTarget', { targetId });
+    await driver.close(tab);
   });
 
   await step('the content script runs on a web page', async () => {
-    const { targetId } = await cdp('Target.createTarget', { url: pageUrl });
-    pageSession = await waitFor('the page session', async () => sessionOf(targetId));
-    await waitFor('the page to load', async () => (await evaluate(pageSession, 'document.readyState').catch(() => '')) === 'complete');
-    contentContext = await waitFor('the content script', async () =>
-      (contexts.get(pageSession) ?? []).find((c) => c.auxData?.type === 'isolated' && c.origin?.startsWith?.('chrome-extension://') !== false && /Multron/i.test(c.name))?.id, 15000);
+    page = await driver.open(pageUrl);
+    await waitFor('the page to load', async () => (await driver.eval(page, 'document.readyState').catch(() => '')) === 'complete');
+    await waitFor('the content script', async () => driver.contentScript(page).catch(() => false), 15000);
     await sleep(500);
   });
 
   await step('clicking a file link sends it to the app', async () => {
     const before = requestsTo('/api/download').length;
-    await evaluate(pageSession, `document.getElementById('zip').click()`);
+    await driver.eval(page, `document.getElementById('zip').click()`);
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
     scenarios['link click'] = r.body;
     const b = r.body;
@@ -303,13 +197,13 @@ try {
     if (b.referrer !== pageUrl) throw new Error(`referrer is ${b.referrer}`);
     if (!b.cookies?.some((c) => c.name === 'session' && c.value === 'abc123')) throw new Error('the page cookie was not sent');
     if (!b.userAgent) throw new Error('no userAgent');
-    await waitFor('the "Sent" message on the page', async () => /Sent to Multron/.test(await evaluate(pageSession, `[...document.querySelectorAll('.multron-toast')].map((e) => e.textContent).join('|')`)));
-    if ((await evaluate(pageSession, 'location.href')) !== pageUrl) throw new Error('the page navigated away');
+    await waitFor('the "Sent" message on the page', async () => /Sent to Multron/.test(await driver.eval(page, `[...document.querySelectorAll('.multron-toast')].map((e) => e.textContent).join('|')`)));
+    if ((await driver.eval(page, 'location.href')) !== pageUrl) throw new Error('the page navigated away');
   });
 
   await step('a download attribute keeps its file name', async () => {
     const before = requestsTo('/api/download').length;
-    await evaluate(pageSession, `document.getElementById('iso').click()`);
+    await driver.eval(page, `document.getElementById('iso').click()`);
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
     scenarios['download attribute'] = r.body;
     if (r.body.filename !== 'renamed.iso') throw new Error(`filename is ${r.body.filename}`);
@@ -317,7 +211,7 @@ try {
 
   await step('a magnet link goes to the app without cookies', async () => {
     const before = requestsTo('/api/download').length;
-    await evaluate(pageSession, `document.getElementById('magnet').click()`);
+    await driver.eval(page, `document.getElementById('magnet').click()`);
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
     scenarios['magnet click'] = r.body;
     if (!r.body.url.startsWith('magnet:?xt=urn:btih:')) throw new Error(`url is ${r.body.url}`);
@@ -327,31 +221,32 @@ try {
 
   await step('a normal link still opens', async () => {
     const before = requestsTo('/api/download').length;
-    const { targetId } = await cdp('Target.createTarget', { url: pageUrl });
-    const s = await waitFor('the page session', async () => sessionOf(targetId));
-    await waitFor('the page', async () => (await evaluate(s, 'document.readyState').catch(() => '')) === 'complete');
+    const tab = await driver.open(pageUrl);
+    await waitFor('the page', async () => (await driver.eval(tab, 'document.readyState').catch(() => '')) === 'complete');
     await sleep(800);
-    await evaluate(s, `document.getElementById('page').click()`);
-    await waitFor('the other page', async () => (await evaluate(s, 'location.pathname').catch(() => '')) === '/other.html');
+    await driver.eval(tab, `document.getElementById('page').click()`);
+    await waitFor('the other page', async () => (await driver.eval(tab, 'location.pathname').catch(() => '')) === '/other.html');
     if (requestsTo('/api/download').length !== before) throw new Error('a normal page link was sent to the app');
-    await cdp('Target.closeTarget', { targetId });
+    await driver.close(tab);
   });
 
   await step('a browser download is taken over', async () => {
     const before = requestsTo('/api/download').length;
-    const { targetId } = await cdp('Target.createTarget', { url: `${siteUrl}/files/data.bin` });
+    const tab = await driver.open(`${siteUrl}/files/data.bin`, { download: true });
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before], 15000);
     scenarios['browser download'] = r.body;
     if (r.body.url !== `${siteUrl}/files/data.bin`) throw new Error(`url is ${r.body.url}`);
     if (r.body.filename !== 'data.bin') throw new Error(`filename is ${r.body.filename}`);
-    if (r.body.total !== BIN.length) throw new Error(`total is ${r.body.total}`);
-    await cdp('Target.closeTarget', { targetId }).catch(() => {});
+    if (r.body.total !== BIN.length && !(firefox && r.body.total === null)) throw new Error(`total is ${r.body.total}`);
+    await driver.close(tab);
   });
 
   await step('"Download all" sends the page links', async () => {
     const before = requestsTo('/api/batch').length;
-    const result = await evaluate(swSession, `(async () => { const tabs = await chrome.tabs.query({}); const t = tabs.find((x) => x.url === ${JSON.stringify(pageUrl)}); return grabPage(t.id, 0); })()`);
-    if (!result?.ok) throw new Error(`grabPage answered ${JSON.stringify(result)}`);
+    const tab = await driver.open(`${base}/popup.html`);
+    const result = await driver.eval(tab, `(async () => { const tabs = await chrome.tabs.query({}); const t = tabs.find((x) => x.url === ${JSON.stringify(pageUrl)}); return chrome.runtime.sendMessage({ type: 'grab-page', tabId: t.id, pages: 0 }); })()`);
+    await driver.close(tab);
+    if (!result?.ok) throw new Error(`grab-page answered ${JSON.stringify(result)}`);
     const r = await waitFor('the batch request', async () => requestsTo('/api/batch')[before]);
     scenarios['download all'] = r.body;
     const urls = r.body.items.map((i) => i.url);
@@ -360,24 +255,23 @@ try {
   });
 
   await step('the popup shows the page', async () => {
-    const { targetId } = await cdp('Target.createTarget', { url: `chrome-extension://${extensionId}/popup.html` });
-    const s = await waitFor('the popup session', async () => sessionOf(targetId));
-    await waitFor('the popup to settle', async () => /Connected|connected|ready|Ready/.test(await evaluate(s, `document.getElementById('status-text')?.textContent ?? ''`).catch(() => '')) || null, 8000)
+    const tab = await driver.open(`${base}/popup.html`);
+    await waitFor('the popup to settle', async () => /Connected|connected|ready|Ready/.test(await driver.eval(tab, statusText).catch(() => '')) || null, 8000)
       .catch(async () => {
-        throw new Error(`status says "${await evaluate(s, `document.getElementById('status-text')?.textContent ?? ''`).catch(() => '?')}"`);
+        throw new Error(`status says "${await driver.eval(tab, statusText).catch(() => '?')}"`);
       });
     await sleep(500);
-    await cdp('Target.closeTarget', { targetId });
+    await driver.close(tab);
   });
 
   await sleep(800);
 } catch (e) {
   fail('run', e.message);
 } finally {
-  proc.kill();
+  await driver.stop().catch(() => {});
   bridgeServer.close();
   site.close();
-  await sleep(300);
+  await sleep(500);
   try {
     rmSync(work, { recursive: true, force: true });
   } catch {
@@ -418,24 +312,29 @@ function differences(a, b, path = '', out = []) {
   return out;
 }
 
-const captured = normalize(scenarios);
-const expected = ['link click', 'download attribute', 'magnet click', 'browser download', 'download all'];
+const captured = Object.fromEntries(Object.entries(normalize(scenarios)).map(([k, v]) => [driver.key + k, v]));
+const expected = ['link click', 'download attribute', 'magnet click', 'browser download', 'download all'].map((k) => driver.key + k);
+const rerun = `node scripts/extension-smoke.mjs${firefox ? ' --firefox' : ''} --write`;
 if (expected.every((k) => k in captured)) {
+  const saved = existsSync(fixture) ? JSON.parse(readFileSync(fixture, 'utf8')) : null;
   if (write) {
-    writeFileSync(fixture, JSON.stringify(captured, null, 2) + '\n');
+    writeFileSync(fixture, JSON.stringify({ ...(saved ?? {}), ...captured }, null, 2) + '\n');
     console.log(`  wrote ${fixture.replace(root, '').replace(/^[\\/]/, '')}`);
-  } else if (!existsSync(fixture)) {
-    fail('requests', 'scripts/extension-requests.json is missing; run with --write');
+  } else if (!saved) {
+    fail('requests', `scripts/extension-requests.json is missing; run ${rerun}`);
   } else {
-    const saved = JSON.parse(readFileSync(fixture, 'utf8'));
     for (const k of expected) {
-      const diff = differences(shape(captured[k]), shape(saved[k] ?? {}));
-      if (diff.length) fail(`requests "${k}"`, `the extension now sends other fields than scripts/extension-requests.json (${diff.slice(0, 4).join('; ')}). Run node scripts/extension-smoke.mjs --write, then cargo test the_extension_requests to check the app reads them`);
+      if (!(k in saved)) {
+        fail(`requests "${k}"`, `scripts/extension-requests.json has no "${k}"; run ${rerun}`);
+        continue;
+      }
+      const diff = differences(shape(captured[k]), shape(saved[k]));
+      if (diff.length) fail(`requests "${k}"`, `the extension now sends other fields than scripts/extension-requests.json (${diff.slice(0, 4).join('; ')}). Run ${rerun}, then cargo test the_extension_requests to check the app reads them`);
     }
   }
 }
 
-if (problems.length && verbose) console.log(stderr.split('\n').slice(-20).join('\n'));
+if (problems.length && verbose) console.log(driver.log().split('\n').slice(-20).join('\n'));
 console.log(`${steps.length} steps, ${bridge.requests.length} requests to the app, ${problems.length} problem(s)`);
 for (const p of problems) console.log(`  FAIL ${p}`);
 if (problems.length) {
