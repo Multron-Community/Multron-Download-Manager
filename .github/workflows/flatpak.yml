@@ -88,3 +88,4 @@ jobs:
           manifest-path: flatpak/io.github.Multron_Community.MultronDownloadManager.yml
           arch: ${{ matrix.arch }}
           cache-key: flatpak-builder-${{ matrix.arch }}-${{ needs.fetch.outputs.version }}
+          artifact-name: flatpak-${{ matrix.arch }}

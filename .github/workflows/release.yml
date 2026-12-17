@@ -808,6 +808,18 @@ jobs:
     with:
       version: ${{ needs.create-release.outputs.version }}
 
+  bundles:
+    name: Attach Snap and Flatpak
+    needs: [create-release, snap, flatpak]
+    if: ${{ !cancelled() && needs.create-release.outputs.skip != 'true' && github.event.inputs.draft != 'true' }}
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/release-bundles.yml
+    with:
+      version: ${{ needs.create-release.outputs.version }}
+      run-id: ${{ github.run_id }}
+
   flathub-files:
     name: Update Flathub files
     needs: [create-release, publish]
