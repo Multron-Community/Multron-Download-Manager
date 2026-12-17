@@ -36,6 +36,29 @@ fn detect(
     }
 }
 
+#[cfg(unix)]
+pub fn user_home() -> Option<PathBuf> {
+    let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty());
+    pick_home(
+        matches!(current(), Some(Sandbox::Snap(_))),
+        var("SNAP_REAL_HOME"),
+        var("HOME"),
+    )
+}
+
+#[cfg(any(unix, test))]
+fn pick_home(
+    in_snap: bool,
+    snap_real_home: Option<std::ffi::OsString>,
+    home: Option<std::ffi::OsString>,
+) -> Option<PathBuf> {
+    in_snap
+        .then_some(snap_real_home)
+        .flatten()
+        .or(home)
+        .map(PathBuf::from)
+}
+
 pub fn store_managed() -> bool {
     current().is_some()
         || pacman_managed()
@@ -119,6 +142,25 @@ mod tests {
         );
         assert_eq!(detect(None, false, Some("leftover"), false), None);
         assert_eq!(detect(None, false, None, false), None);
+    }
+
+    #[test]
+    fn a_snap_uses_the_real_home_folder() {
+        let real = || Some("/home/me".into());
+        let private = || Some("/home/me/snap/multron-download-manager/46".into());
+        assert_eq!(
+            pick_home(true, real(), private()),
+            Some(PathBuf::from("/home/me"))
+        );
+        assert_eq!(
+            pick_home(true, None, private()),
+            Some(PathBuf::from("/home/me/snap/multron-download-manager/46"))
+        );
+        assert_eq!(
+            pick_home(false, Some("/elsewhere".into()), real()),
+            Some(PathBuf::from("/home/me"))
+        );
+        assert_eq!(pick_home(false, None, None), None);
     }
 
     #[test]

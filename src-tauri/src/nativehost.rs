@@ -182,7 +182,7 @@ const VENDORS: [&str; 6] = [
 
 #[cfg(unix)]
 fn unix_manifest_paths() -> Vec<PathBuf> {
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+    let Some(home) = crate::sandbox::user_home() else {
         return Vec::new();
     };
     let file = format!("{HOST_NAME}.json");
@@ -391,7 +391,7 @@ pub fn register(data_dir: &Path, trusted: &[String]) {
     #[cfg(unix)]
     {
         let _ = data_dir;
-        let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        let Some(home) = crate::sandbox::user_home() else {
             return;
         };
         let (chromium_dirs, firefox_dir): (Vec<PathBuf>, PathBuf) = if cfg!(target_os = "macos") {
