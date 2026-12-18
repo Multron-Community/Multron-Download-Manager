@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "Il tuo browser non è in grado di riprodurre questo formato. Aprilo invece nel lettore di sistema."
+  },
+  "Advanced": {
+    "message": "Avanzate"
+  },
+  "Done": {
+    "message": "Fatto"
+  },
+  "Settings": {
+    "message": "Impostazioni"
   }
 }

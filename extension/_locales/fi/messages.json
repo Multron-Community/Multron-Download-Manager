@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "Selaimesi ei tue tätä tiedostomuotoa. Avaa se sen sijaan järjestelmän soittimella."
+  },
+  "Advanced": {
+    "message": "Edistynyt"
+  },
+  "Done": {
+    "message": "Valmis"
+  },
+  "Settings": {
+    "message": "Asetukset"
   }
 }

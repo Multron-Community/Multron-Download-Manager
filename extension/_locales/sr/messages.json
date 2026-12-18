@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "Ваш прегледач не може да репродукује овај формат. Отворите га уместо тога у системском плејеру."
+  },
+  "Advanced": {
+    "message": "Напредно"
+  },
+  "Done": {
+    "message": "Завршено"
+  },
+  "Settings": {
+    "message": "Подешавања"
   }
 }

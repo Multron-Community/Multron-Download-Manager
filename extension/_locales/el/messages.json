@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "Ο περιηγητής σας δεν υποστηρίζει αυτή τη μορφή αρχείου. Ανοίξτε το αντί αυτού στον προεπιλεγμένο προγράμμα αναπαραγωγής του συστήματος."
+  },
+  "Advanced": {
+    "message": "Για προχωρημένους"
+  },
+  "Done": {
+    "message": "Έγινε"
+  },
+  "Settings": {
+    "message": "Ρυθμίσεις"
   }
 }

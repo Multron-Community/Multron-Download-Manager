@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "El teu navegador no pot reproduir aquest format. Obre'l amb el reproductor del sistema en lloc d'això."
+  },
+  "Advanced": {
+    "message": "Avançat"
+  },
+  "Done": {
+    "message": "Enllestit"
+  },
+  "Settings": {
+    "message": "Configuració"
   }
 }

@@ -5,134 +5,151 @@
   <title>Multron Download Manager</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
-<body>
-  <header>
-    <img src="icons/icon64.png" alt="" />
-    <div>
-      <h1>Multron Download Manager</h1>
-      <p id="status"><span class="dot"></span><span id="status-text" data-i18n>Checking…</span></p>
-    </div>
-    <button id="connect" class="btn accent" hidden data-i18n>Connect</button>
-  </header>
-
-  <section id="perm-box" class="warn" hidden>
-    <div data-i18n>Multron Download Manager needs access to websites to show the Download video button and take over downloads.</div>
-    <button id="grant" class="btn accent" data-i18n>Allow on all sites</button>
-  </section>
-
-  <section id="page-box" hidden>
-    <div class="label" id="page-label" data-i18n>This page</div>
-    <div class="row">
-      <select id="quality">
-        <option value="best" data-i18n>Best quality</option>
-        <option value="6480">12K</option>
-        <option value="4320">8K</option>
-        <option value="2880">5K</option>
-        <option value="2160">4K</option>
-        <option value="1440">1440p</option>
-        <option value="1080">1080p</option>
-        <option value="720">720p</option>
-        <option value="480">480p</option>
-        <option value="360">360p</option>
-        <option value="240">240p</option>
-        <option value="144">144p</option>
-        <option value="audio-mp3" data-i18n="Audio ($1)" data-i18n-sub="MP3">Audio (MP3)</option>
-        <option value="audio-m4a" data-i18n="Audio ($1)" data-i18n-sub="M4A">Audio (M4A)</option>
-        <option value="audio-aac" data-i18n="Audio ($1)" data-i18n-sub="AAC">Audio (AAC)</option>
-        <option value="audio-opus" data-i18n="Audio ($1)" data-i18n-sub="Opus">Audio (Opus)</option>
-        <option value="audio-vorbis" data-i18n="Audio ($1)" data-i18n-sub="OGG Vorbis">Audio (OGG Vorbis)</option>
-        <option value="audio-flac" data-i18n="Audio ($1)" data-i18n-sub="FLAC">Audio (FLAC)</option>
-        <option value="audio-wav" data-i18n="Audio ($1)" data-i18n-sub="WAV">Audio (WAV)</option>
-        <option value="audio-alac" data-i18n="Audio ($1)" data-i18n-sub="ALAC">Audio (ALAC)</option>
-      </select>
-      <button id="send-page" class="btn primary" data-i18n>Download</button>
-    </div>
-    <div class="row format-row">
-      <span data-i18n>Video format</span>
-      <select id="container">
-        <option value="default" data-i18n>Default</option>
-        <option value="mp4">MP4</option>
-        <option value="mp4-h264" data-i18n>MP4 (H.264, plays everywhere)</option>
-        <option value="mkv">MKV</option>
-        <option value="webm">WebM</option>
-        <option value="mov">MOV</option>
-        <option value="avi">AVI</option>
-        <option value="flv">FLV</option>
-      </select>
-    </div>
-    <div id="size-status" class="size-status" hidden></div>
-  </section>
-
-  <section>
-    <div class="label" data-i18n>Everything on this page</div>
-    <div class="row">
-      <select id="grab-pages" title="Infinite feeds (Reddit, Instagram, X…) load more while scrolling" data-i18n-title>
-        <option value="0" data-i18n>Visible part</option>
-        <option value="5" data-i18n>Scroll 5 screens</option>
-        <option value="20" data-i18n>Scroll 20 screens</option>
-        <option value="60" data-i18n>Scroll 60 screens</option>
-      </select>
-      <button id="grab" class="btn" data-i18n>Download all…</button>
-    </div>
-  </section>
-
-  <section>
-    <div class="label" data-i18n>Link or magnet</div>
-    <div class="row">
-      <input id="link" placeholder="https://… or magnet:?…" data-i18n-placeholder />
-      <button id="send-link" class="btn" data-i18n>Send</button>
-    </div>
-  </section>
-
-  <section class="appearance">
-    <div class="label" data-i18n>Appearance</div>
-    <div class="grid">
-      <span data-i18n>Theme</span>
-      <select id="themeMode">
-        <option value="multron" data-i18n>Follow Multron</option>
-        <option value="system" data-i18n>System</option>
-        <option value="light" data-i18n>Light</option>
-        <option value="dark" data-i18n>Dark</option>
-      </select>
-      <span data-i18n>Accent color</span>
-      <div class="row accent-row">
-        <select id="accentMode">
-          <option value="multron" data-i18n>Follow Multron</option>
-          <option value="blue" data-i18n>Blue</option>
-          <option value="cyan" data-i18n>Cyan</option>
-          <option value="green" data-i18n>Green</option>
-          <option value="orange" data-i18n>Orange</option>
-          <option value="purple" data-i18n>Purple</option>
-          <option value="red" data-i18n>Red</option>
-          <option value="pink" data-i18n>Pink</option>
-          <option value="teal" data-i18n>Teal</option>
-          <option value="gray" data-i18n>Gray</option>
-          <option value="custom" data-i18n>Custom</option>
-        </select>
-        <input id="accentCustom" type="color" value="#2f8cf0" title="Custom color" data-i18n-title hidden />
+<body data-view="main">
+  <div id="main-view" class="view">
+    <header>
+      <img src="icons/icon64.png" alt="" />
+      <div class="head-text">
+        <h1>Multron Download Manager</h1>
+        <p id="status"><span class="dot"></span><span id="status-text" data-i18n>Checking…</span></p>
       </div>
-      <span data-i18n>Video button style</span>
-      <select id="overlayStyle">
-        <option value="glass" data-i18n>Glass</option>
-        <option value="solid" data-i18n>Solid</option>
-      </select>
-    </div>
-  </section>
+      <button id="connect" class="btn accent small" hidden data-i18n>Connect</button>
+      <button id="open-settings" class="icon-btn" type="button" title="Settings" aria-label="Settings" data-i18n-title data-i18n-aria>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>
+      </button>
+    </header>
 
-  <section class="opts">
-    <label><input type="checkbox" id="intercept" /> <span data-i18n>Take over browser downloads</span></label>
-    <label><input type="checkbox" id="interceptMagnets" /> <span data-i18n>Open magnet links in Multron Download Manager</span></label>
-    <label><input type="checkbox" id="mediaButton" /> <span data-i18n>Show the download button on video pages</span></label>
-    <label><input type="checkbox" id="sendCookies" /> <span data-i18n>Send site cookies (private / login-only files)</span></label>
-    <div class="grid">
-      <span data-i18n>Ignore files smaller than (KB)</span><input id="minSizeKB" type="number" min="0" />
-      <span data-i18n>Never take over from</span><input id="skipDomains" placeholder="example.com other.org" />
-      <span data-i18n>Never take over these file types</span><input id="skipExtensions" placeholder="pdf torrent" />
-      <span data-i18n>App port</span><input id="port" type="number" min="1024" max="65535" />
-    </div>
-  </section>
+    <section id="perm-box" class="warn" hidden>
+      <div data-i18n>Multron Download Manager needs access to websites to show the Download video button and take over downloads.</div>
+      <button id="grant" class="btn accent" data-i18n>Allow on all sites</button>
+    </section>
 
-  <footer id="msg"></footer>
+    <section id="page-box" class="card hero" hidden>
+      <div class="label" id="page-label" data-i18n>This page</div>
+      <div class="row">
+        <select id="quality">
+          <option value="best" data-i18n>Best quality</option>
+          <option value="6480">12K</option>
+          <option value="4320">8K</option>
+          <option value="2880">5K</option>
+          <option value="2160">4K</option>
+          <option value="1440">1440p</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+          <option value="360">360p</option>
+          <option value="240">240p</option>
+          <option value="144">144p</option>
+          <option value="audio-mp3" data-i18n="Audio ($1)" data-i18n-sub="MP3">Audio (MP3)</option>
+          <option value="audio-m4a" data-i18n="Audio ($1)" data-i18n-sub="M4A">Audio (M4A)</option>
+          <option value="audio-aac" data-i18n="Audio ($1)" data-i18n-sub="AAC">Audio (AAC)</option>
+          <option value="audio-opus" data-i18n="Audio ($1)" data-i18n-sub="Opus">Audio (Opus)</option>
+          <option value="audio-vorbis" data-i18n="Audio ($1)" data-i18n-sub="OGG Vorbis">Audio (OGG Vorbis)</option>
+          <option value="audio-flac" data-i18n="Audio ($1)" data-i18n-sub="FLAC">Audio (FLAC)</option>
+          <option value="audio-wav" data-i18n="Audio ($1)" data-i18n-sub="WAV">Audio (WAV)</option>
+          <option value="audio-alac" data-i18n="Audio ($1)" data-i18n-sub="ALAC">Audio (ALAC)</option>
+        </select>
+        <select id="container" title="Video format" data-i18n-title>
+          <option value="default" data-i18n>Default</option>
+          <option value="mp4">MP4</option>
+          <option value="mp4-h264" data-i18n>MP4 (H.264, plays everywhere)</option>
+          <option value="mkv">MKV</option>
+          <option value="webm">WebM</option>
+          <option value="mov">MOV</option>
+          <option value="avi">AVI</option>
+          <option value="flv">FLV</option>
+        </select>
+      </div>
+      <div id="size-status" class="size-status" hidden></div>
+      <button id="send-page" class="btn primary big" data-i18n>Download</button>
+    </section>
+
+    <section class="card">
+      <div class="label" data-i18n>Link or magnet</div>
+      <div class="row">
+        <input id="link" placeholder="https://… or magnet:?…" data-i18n-placeholder />
+        <button id="send-link" class="btn" data-i18n>Send</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label" data-i18n>Everything on this page</div>
+      <div class="row">
+        <select id="grab-pages" title="Infinite feeds (Reddit, Instagram, X…) load more while scrolling" data-i18n-title>
+          <option value="0" data-i18n>Visible part</option>
+          <option value="5" data-i18n>Scroll 5 screens</option>
+          <option value="20" data-i18n>Scroll 20 screens</option>
+          <option value="60" data-i18n>Scroll 60 screens</option>
+        </select>
+        <button id="grab" class="btn" data-i18n>Download all…</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="settings-view" class="view">
+    <header class="sub">
+      <button id="close-settings" class="icon-btn" type="button" title="Done" aria-label="Done" data-i18n-title data-i18n-aria>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2 data-i18n>Settings</h2>
+    </header>
+
+    <section class="card opts">
+      <label><span data-i18n>Take over browser downloads</span><input type="checkbox" id="intercept" /></label>
+      <label><span data-i18n>Open magnet links in Multron Download Manager</span><input type="checkbox" id="interceptMagnets" /></label>
+      <label><span data-i18n>Show the download button on video pages</span><input type="checkbox" id="mediaButton" /></label>
+      <label><span data-i18n>Send site cookies (private / login-only files)</span><input type="checkbox" id="sendCookies" /></label>
+    </section>
+
+    <section class="card appearance">
+      <div class="label" data-i18n>Appearance</div>
+      <div class="grid">
+        <span data-i18n>Theme</span>
+        <select id="themeMode">
+          <option value="multron" data-i18n>Follow Multron</option>
+          <option value="system" data-i18n>System</option>
+          <option value="light" data-i18n>Light</option>
+          <option value="dark" data-i18n>Dark</option>
+        </select>
+        <span data-i18n>Accent color</span>
+        <div class="row accent-row">
+          <select id="accentMode">
+            <option value="multron" data-i18n>Follow Multron</option>
+            <option value="blue" data-i18n>Blue</option>
+            <option value="cyan" data-i18n>Cyan</option>
+            <option value="green" data-i18n>Green</option>
+            <option value="orange" data-i18n>Orange</option>
+            <option value="purple" data-i18n>Purple</option>
+            <option value="red" data-i18n>Red</option>
+            <option value="pink" data-i18n>Pink</option>
+            <option value="teal" data-i18n>Teal</option>
+            <option value="gray" data-i18n>Gray</option>
+            <option value="custom" data-i18n>Custom</option>
+          </select>
+          <input id="accentCustom" type="color" value="#2f8cf0" title="Custom color" data-i18n-title hidden />
+        </div>
+        <span data-i18n>Video button style</span>
+        <select id="overlayStyle">
+          <option value="glass" data-i18n>Glass</option>
+          <option value="solid" data-i18n>Solid</option>
+        </select>
+      </div>
+    </section>
+
+    <details class="card advanced">
+      <summary data-i18n>Advanced</summary>
+      <div class="grid">
+        <span data-i18n>Ignore files smaller than (KB)</span><input id="minSizeKB" type="number" min="0" />
+        <span data-i18n>Never take over from</span><input id="skipDomains" placeholder="example.com other.org" />
+        <span data-i18n>Never take over these file types</span><input id="skipExtensions" placeholder="pdf torrent" />
+        <span data-i18n>App port</span><input id="port" type="number" min="1024" max="65535" />
+      </div>
+    </details>
+
+    <button id="settings-done" class="btn primary big" type="button" data-i18n>Done</button>
+  </div>
+
+  <footer id="msg" role="status" aria-live="polite"></footer>
   <script src="appearance.js"></script>
   <script src="popup.js"></script>
 </body>

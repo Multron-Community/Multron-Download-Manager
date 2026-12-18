@@ -320,6 +320,7 @@ function tr(text, ...subs) {
   return out || fill(text, subs);
 }
 
+const LOCALE_REVISION = 2;
 const LOCALE_DIRS = { en: 'en', de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', ru: 'ru', tr: 'tr', 'pt-br': 'pt_BR', 'zh-cn': 'zh_CN', 'zh-tw': 'zh_TW', pl: 'pl', nl: 'nl', uk: 'uk', cs: 'cs', sv: 'sv', ro: 'ro', hu: 'hu', el: 'el', id: 'id', vi: 'vi', th: 'th', hi: 'hi', bn: 'bn', ms: 'ms', da: 'da', fi: 'fi', nb: 'no', bg: 'bg', sk: 'sk', hr: 'hr', sr: 'sr', lt: 'lt', ca: 'ca', fa: 'fa', ar: 'ar' };
 
 chrome.storage.local.get({ uiMessages: null }).then(({ uiMessages: m }) => {
@@ -340,7 +341,7 @@ async function syncDesktopAppearance(value) {
 async function syncLanguage(lang) {
   const dir = LOCALE_DIRS[String(lang || '').toLowerCase()];
   if (!dir) return;
-  const cacheKey = `${dir}@${chrome.runtime.getManifest().version}`;
+  const cacheKey = `${dir}@${chrome.runtime.getManifest().version}@${LOCALE_REVISION}`;
   const { uiLang } = await chrome.storage.local.get({ uiLang: '' });
   if (uiLang === cacheKey && uiMessages) return;
   try {

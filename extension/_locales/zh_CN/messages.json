@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "您的浏览器无法播放此格式。请改用系统播放器打开。"
+  },
+  "Advanced": {
+    "message": "高级"
+  },
+  "Done": {
+    "message": "完成"
+  },
+  "Settings": {
+    "message": "设置"
   }
 }

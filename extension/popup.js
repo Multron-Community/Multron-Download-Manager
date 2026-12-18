@@ -12,7 +12,7 @@ function fill(text, subs) {
 
 function tr(text, ...subs) {
   const id = text.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 120);
-  if (uiMessages) return fill(uiMessages[id] || text, subs);
+  if (uiMessages?.[id]) return fill(uiMessages[id], subs);
   let out = '';
   try {
     out = chrome.i18n.getMessage(id, subs.map(String));
@@ -31,6 +31,10 @@ function localize() {
   for (const el of document.querySelectorAll('[data-i18n-title]')) {
     if (!el.dataset.i18nTitle) el.dataset.i18nTitle = el.title;
     el.title = tr(el.dataset.i18nTitle);
+  }
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) {
+    if (!el.dataset.i18nAria) el.dataset.i18nAria = el.getAttribute('aria-label') || '';
+    el.setAttribute('aria-label', tr(el.dataset.i18nAria));
   }
   for (const el of document.querySelectorAll('[data-i18n-placeholder]')) {
     if (!el.dataset.i18nPlaceholder) el.dataset.i18nPlaceholder = el.placeholder;
@@ -84,9 +88,32 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
+let msgTimer = 0;
+
 function msg(text) {
-  $('msg').textContent = text;
+  const box = $('msg');
+  clearTimeout(msgTimer);
+  box.textContent = text;
+  box.classList.toggle('show', !!text);
+  if (text) msgTimer = setTimeout(() => box.classList.remove('show'), 6000);
 }
+
+function showView(view) {
+  document.body.dataset.view = view;
+  const focus = view === 'settings' ? $('close-settings') : $('open-settings');
+  focus?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+$('open-settings').addEventListener('click', () => showView('settings'));
+$('close-settings').addEventListener('click', () => showView('main'));
+$('settings-done').addEventListener('click', () => showView('main'));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.body.dataset.view === 'settings') {
+    e.preventDefault();
+    showView('main');
+  }
+});
 
 async function refreshStatus(force = false) {
   const info = await chrome.runtime.sendMessage({ type: 'ping', force });
@@ -178,7 +205,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('page-label').textContent = tr('File on this page');
   }
 
-  $('container').closest('.format-row').hidden = !MEDIA.test(host);
+  $('container').hidden = !MEDIA.test(host);
   chrome.storage.local.get('videoFormat').then((v) => ($('container').value = v?.videoFormat || 'default')).catch(() => {});
   $('container').addEventListener('change', () => chrome.storage.local.set({ videoFormat: $('container').value }));
 

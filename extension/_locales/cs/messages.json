@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "Váš prohlížeč tento formát nepodporuje. Otevřete jej místo toho v systémovém přehrávači."
+  },
+  "Advanced": {
+    "message": "Pokročilé"
+  },
+  "Done": {
+    "message": "Hotovo"
+  },
+  "Settings": {
+    "message": "Nastavení"
   }
 }

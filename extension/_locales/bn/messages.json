@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "আপনার ব্রাউজার এই ফরম্যাট চালাতে পারে না। পরিবর্তে এটি সিস্টেম প্লেয়ারে খুলুন।"
+  },
+  "Advanced": {
+    "message": "উন্নত"
+  },
+  "Done": {
+    "message": "সম্পন্ন"
+  },
+  "Settings": {
+    "message": "সেটিংস"
   }
 }

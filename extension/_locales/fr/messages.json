@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "Votre navigateur ne prend pas en charge ce format. Ouvrez-le plutôt dans le lecteur système."
+  },
+  "Advanced": {
+    "message": "Avancé"
+  },
+  "Done": {
+    "message": "Terminé"
+  },
+  "Settings": {
+    "message": "Paramètres"
   }
 }
