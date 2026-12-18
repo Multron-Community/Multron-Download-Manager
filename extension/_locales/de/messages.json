@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Einstellungen"
+  },
+  "Download_and_install": {
+    "message": "Herunterladen und installieren"
+  },
+  "Not_installed": {
+    "message": "Nicht installiert"
+  },
+  "Open": {
+    "message": "Öffnen"
   }
 }

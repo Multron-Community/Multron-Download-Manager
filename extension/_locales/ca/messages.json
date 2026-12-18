@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Configuració"
+  },
+  "Download_and_install": {
+    "message": "Descarrega i instal·la"
+  },
+  "Not_installed": {
+    "message": "No instal·lat"
+  },
+  "Open": {
+    "message": "Obre"
   }
 }

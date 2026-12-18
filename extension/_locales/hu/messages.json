@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Beállítások"
+  },
+  "Download_and_install": {
+    "message": "Letöltés és telepítés"
+  },
+  "Not_installed": {
+    "message": "Nincs telepítve"
+  },
+  "Open": {
+    "message": "Megnyitás"
   }
 }

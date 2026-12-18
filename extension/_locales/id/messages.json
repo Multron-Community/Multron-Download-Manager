@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Pengaturan"
+  },
+  "Download_and_install": {
+    "message": "Unduh dan pasang"
+  },
+  "Not_installed": {
+    "message": "Belum terinstal"
+  },
+  "Open": {
+    "message": "Buka"
   }
 }

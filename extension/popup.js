@@ -119,9 +119,12 @@ async function refreshStatus(force = false) {
   const info = await chrome.runtime.sendMessage({ type: 'ping', force });
   const dot = document.querySelector('.dot');
   dot.className = 'dot';
+  let missing = false;
   if (!info) {
+    const state = await chrome.runtime.sendMessage({ type: 'app-state' }).catch(() => null);
+    missing = state?.installed === false;
     dot.classList.add('bad');
-    $('status-text').textContent = tr('App not running');
+    $('status-text').textContent = missing ? tr('Not installed') : tr('App not running');
     $('connect').hidden = true;
   } else if (!info.paired) {
     dot.classList.add('warn');
@@ -132,6 +135,9 @@ async function refreshStatus(force = false) {
     $('status-text').textContent = tr('Connected · v$1', info.version);
     $('connect').hidden = true;
   }
+  $('launch').hidden = !!info || missing;
+  $('get-app').hidden = !missing;
+  document.body.classList.toggle('app-missing', missing);
   return info;
 }
 
@@ -247,6 +253,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     const ok = await chrome.permissions.request(ALL_SITES).catch(() => false);
     $('perm-box').hidden = ok;
     msg(ok ? tr('Access granted. Reload the page to see the button.') : tr('Access was not granted.'));
+  });
+
+  $('get-app-btn').addEventListener('click', async () => {
+    await chrome.runtime.sendMessage({ type: 'get-app' }).catch(() => null);
+    window.close();
+  });
+
+  $('launch').addEventListener('click', async () => {
+    $('launch').disabled = true;
+    $('status-text').textContent = tr('Checking…');
+    const info = await chrome.runtime.sendMessage({ type: 'launch' }).catch(() => null);
+    $('launch').disabled = false;
+    if (!info) msg(tr('Multron Download Manager is not running and could not be started. Start the app and try again.'));
+    await refreshStatus(true);
   });
 
   $('connect').addEventListener('click', async () => {

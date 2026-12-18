@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Asetukset"
+  },
+  "Download_and_install": {
+    "message": "Lataa ja asenna"
+  },
+  "Not_installed": {
+    "message": "Ei asennettu"
+  },
+  "Open": {
+    "message": "Avaa"
   }
 }
