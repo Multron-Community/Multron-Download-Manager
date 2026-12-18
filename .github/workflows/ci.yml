@@ -16,6 +16,50 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      extension: ${{ steps.diff.outputs.extension }}
+      installer: ${{ steps.diff.outputs.installer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Compare with the last commit that passed CI
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          everything() {
+            echo "::notice::$1, so every test runs"
+            echo "extension=true" >> "$GITHUB_OUTPUT"
+            echo "installer=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          if [ "$EVENT" = pull_request ]; then
+            base=$PR_BASE
+          else
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$REF_NAME&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' 2> "$RUNNER_TEMP/gh.err") || everything "The last CI run that passed could not be read ($(tail -n 1 "$RUNNER_TEMP/gh.err"))"
+          fi
+          [ -n "$base" ] || everything "No earlier CI run passed on $REF_NAME"
+          git cat-file -e "$base^{commit}" 2> /dev/null || everything "Commit $base is not in this history"
+          files=$(git diff --name-only "$base...$GITHUB_SHA") || everything "git diff against $base failed"
+          echo "Changed since $base:"
+          printf '%s\n' "$files" | sed 's/^/  /'
+          match() { if grep -Eq "$1" <<< "$files"; then echo true; else echo false; fi; }
+          extension=$(match '^(extension/|scripts/(extension-|browser-drivers\.mjs|package-extension\.mjs)|src-tauri/src/bridge|\.github/workflows/ci\.yml$)')
+          installer=$(match '^(scripts/(install-appimage\.py|pull-image\.sh)|\.github/workflows/ci\.yml$)')
+          echo "extension=$extension" >> "$GITHUB_OUTPUT"
+          echo "installer=$installer" >> "$GITHUB_OUTPUT"
+          echo "Extension tests: $extension, AppImage installer test: $installer"
+
   release-readiness:
     name: Release readiness
     runs-on: ubuntu-latest
@@ -59,6 +103,7 @@ jobs:
 
   ui-smoke:
     name: Interface and extension tests
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -72,8 +117,10 @@ jobs:
       - name: Every view, dialog and settings section in all languages
         run: node scripts/ui-smoke.mjs
       - name: Browser extension against a stand-in app
+        if: needs.changes.outputs.extension == 'true'
         run: node scripts/extension-smoke.mjs
       - name: Firefox extension against a stand-in app
+        if: needs.changes.outputs.extension == 'true'
         run: node scripts/extension-smoke.mjs --firefox
 
   rust:
@@ -124,6 +171,8 @@ jobs:
 
   extension:
     name: Browser extension
+    needs: changes
+    if: needs.changes.outputs.extension == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -147,6 +196,7 @@ jobs:
 
   workflows:
     name: Workflow lint
+    needs: changes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -162,6 +212,7 @@ jobs:
           shellcheck -s sh scripts/linux-package-check.sh scripts/macos-package-check.sh scripts/docker-package-tests.sh
           shellcheck scripts/pull-image.sh
       - name: AppImage installer on the oldest and newest Python
+        if: needs.changes.outputs.installer == 'true'
         run: |
           for v in 3.6 3.14; do
             bash scripts/pull-image.sh "public.ecr.aws/docker/library/python:$v-slim"

@@ -96,10 +96,55 @@ jobs:
         env:
           ASSET: ${{ matrix.asset }}
         run: gh release download ${TAG:+"$TAG"} --pattern "$ASSET" --dir pkg
+      - name: Name the cached test image
+        id: image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          echo "file=$RUNNER_TEMP/test-image.tar" >> "$GITHUB_OUTPUT"
+          echo "key=test-image-${RUNNER_ARCH}-$(printf '%s' "$IMAGE" | tr -c 'A-Za-z0-9._-' '_')-$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore the test image from the cache
+        id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.image.outputs.file }}
+          key: ${{ steps.image.outputs.key }}
+      - name: Load the cached test image
+        if: steps.restore.outputs.cache-hit == 'true'
+        env:
+          FILE: ${{ steps.image.outputs.file }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          if docker load -i "$FILE" && docker image inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "Loaded $IMAGE from the cache"
+          else
+            echo "::warning::The cached copy of $IMAGE could not be loaded; pulling it instead"
+          fi
+          rm -f "$FILE"
       - name: Pull the test image
         env:
           IMAGE: ${{ matrix.image }}
         run: bash scripts/pull-image.sh "$IMAGE"
+      - name: Prepare the test image for the cache
+        id: export
+        if: steps.restore.outputs.cache-hit != 'true'
+        env:
+          FILE: ${{ steps.image.outputs.file }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          if docker save -o "$FILE" "$IMAGE"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Could not export $IMAGE for the cache; the next run pulls it again"
+            rm -f "$FILE"
+          fi
+      - name: Save the test image to the cache
+        if: steps.export.outputs.ready == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.image.outputs.file }}
+          key: ${{ steps.image.outputs.key }}
       - name: Install, check libraries and start the app
         env:
           IMAGE: ${{ matrix.image }}
