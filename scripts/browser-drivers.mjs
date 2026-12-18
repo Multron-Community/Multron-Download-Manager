@@ -132,8 +132,8 @@ export function chromeDriver({ work, fail, site = '', profileReady = () => {} })
       }, 15000);
       return tab;
     },
-    async eval(tab, expression) {
-      const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, tab.sessionId);
+    async eval(tab, expression, { gesture = false } = {}) {
+      const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: gesture }, tab.sessionId);
       if (r.exceptionDetails) throw new Error(`${expression.slice(0, 60)}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
       return r.result.value;
     },
@@ -295,11 +295,12 @@ export function firefoxDriver({ work, extDir, fail, site = '', uuid = randomUUID
       else await go;
       return { context };
     },
-    async eval(tab, expression) {
+    async eval(tab, expression, { gesture = false } = {}) {
       const r = await bidi('script.evaluate', {
         expression: `(async () => { const v = await (${expression}); return v === undefined ? undefined : JSON.stringify(v); })()`,
         target: { context: tab.context },
         awaitPromise: true,
+        userActivation: gesture,
         resultOwnership: 'none'
       });
       if (r.type === 'exception') throw new Error(`${expression.slice(0, 60)}: ${r.exceptionDetails?.text}`);
