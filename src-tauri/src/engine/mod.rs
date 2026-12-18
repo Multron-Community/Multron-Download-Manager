@@ -1967,6 +1967,7 @@ pub(crate) mod tests {
             .unwrap();
         let p = probe(&client, &url, &HeaderMap::new()).await.unwrap();
         assert!(p.resumable);
+        drop(take_held(&url));
         let part = std::env::temp_dir().join(format!("mdm-agent-{}.part", uuid::Uuid::new_v4()));
         let job = Arc::new(Job {
             client: client.clone(),
