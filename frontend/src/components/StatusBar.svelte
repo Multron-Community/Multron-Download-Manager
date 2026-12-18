@@ -205,12 +205,10 @@
     88% { transform: translateY(var(--fall)) scaleY(1); opacity: 0.8; }
     100% { transform: translateY(var(--fall)) scaleX(3) scaleY(0.3); opacity: 0; }
   }
+  :global(:root.dq-still) .drop {
+    animation-iteration-count: infinite !important;
+  }
   :global(.motion-off) .rain {
     display: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .rain {
-      display: none;
-    }
   }
 </style>
