@@ -62,9 +62,9 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.2.2" date="2026-12-17">
+    <release version="1.2.2" date="2026-12-18">
       <description>
-        <p>You can now control downloads from a terminal on Windows, macOS and Linux, and the browser extension is being submitted to Microsoft Edge Add-ons automatically. The Windows installer can add the multron command to PATH, and the Snap can install the browser extension’s native messaging connection once the Snap Store approves it.</p>
+        <p>You can now control downloads from a terminal on Windows, macOS and Linux, a torrent no longer stops without peers when you select more of its files, the Snap and Flatpak files are on the release page, and the browser extension is being submitted to Microsoft Edge Add-ons automatically. The Windows installer can add the multron command to PATH, and the Snap can install the browser extension’s native messaging connection once the Snap Store approves it.</p>
       </description>
     </release>
     <release version="1.2.1" date="2026-12-16">
