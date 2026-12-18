@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "お使いのブラウザではこの形式を再生できません。代わりに、システムプレイヤーで開いてください。"
+  },
+  "Advanced": {
+    "message": "詳細"
+  },
+  "Done": {
+    "message": "完了"
+  },
+  "Settings": {
+    "message": "設定"
   }
 }

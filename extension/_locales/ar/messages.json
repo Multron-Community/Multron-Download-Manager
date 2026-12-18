@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "لا يستطيع متصفحك تشغيل هذا التنسيق. افتحه في مشغّل النظام بدلًا من ذلك."
+  },
+  "Advanced": {
+    "message": "متقدم"
+  },
+  "Done": {
+    "message": "تم"
+  },
+  "Settings": {
+    "message": "الإعدادات"
   }
 }

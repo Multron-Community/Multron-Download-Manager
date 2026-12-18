@@ -1,0 +1,69 @@
+name: Release retry
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: release-retry-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: Re-run jobs that got no runner
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
+      && github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-run the failed jobs when GitHub had no runner for them
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const run_id = Number(process.env.RUN_ID);
+            const attempt_number = Number(process.env.ATTEMPT);
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, { owner, repo, run_id, attempt_number, per_page: 100 });
+            const runner = /not acquired by Runner|lost communication with the server|runner has received a shutdown signal|No runner|waiting for a runner/i;
+            const byHand = /was canceled by @|was cancelled by @/i;
+            const bad = jobs.filter((j) => j.conclusion === 'failure' || j.conclusion === 'cancelled');
+            let missing = [];
+            for (const job of bad) {
+              const notes = await github.paginate(github.rest.checks.listAnnotations, { owner, repo, check_run_id: job.id, per_page: 100 }).catch(() => []);
+              const text = notes.map((n) => n.message || '').join('\n');
+              if (byHand.test(text)) {
+                core.notice(`Run ${run_id} was cancelled by hand, so it is not re-run.`);
+                return;
+              }
+              if (runner.test(text)) missing.push(job.name);
+              else if (job.conclusion === 'failure' && job.steps?.some((s) => s.conclusion === 'failure')) {
+                core.notice(`${job.name} failed in a step, so the run is not re-run automatically.`);
+                return;
+              }
+            }
+            if (!missing.length) {
+              core.notice(`No job of run ${run_id} waited in vain for a runner; nothing to re-run.`);
+              return;
+            }
+            core.info(`No runner for: ${missing.join(', ')}. Waiting 5 minutes before re-running.`);
+            await new Promise((r) => setTimeout(r, 5 * 60 * 1000));
+            const tokens = process.env.RELEASE_TOKEN ? [process.env.RELEASE_TOKEN, ''] : [''];
+            for (const token of tokens) {
+              const api = token ? new github.constructor({ auth: token }) : github;
+              try {
+                await api.rest.actions.reRunWorkflowFailedJobs({ owner, repo, run_id });
+                core.notice(`Re-ran the failed jobs of run ${run_id} (attempt ${attempt_number + 1}): ${missing.join(', ')}`);
+                return;
+              } catch (e) {
+                core.warning(`Re-running with ${token ? 'RELEASE_TOKEN' : 'the workflow token'} failed: ${e.message}`);
+              }
+            }
+            core.setFailed(`Could not re-run run ${run_id}. Re-run its failed jobs by hand under Actions.`);

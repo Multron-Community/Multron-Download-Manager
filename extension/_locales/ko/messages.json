@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "이 형식은 현재 사용 중인 브라우저에서 재생할 수 없습니다. 대신 시스템 플레이어에서 열어 주세요."
+  },
+  "Advanced": {
+    "message": "고급"
+  },
+  "Done": {
+    "message": "완료"
+  },
+  "Settings": {
+    "message": "설정"
   }
 }

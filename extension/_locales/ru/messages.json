@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "Ваш браузер не поддерживает этот формат. Откройте файл в системном проигрывателе."
+  },
+  "Advanced": {
+    "message": "Дополнительно"
+  },
+  "Done": {
+    "message": "Готово"
+  },
+  "Settings": {
+    "message": "Настройки"
   }
 }

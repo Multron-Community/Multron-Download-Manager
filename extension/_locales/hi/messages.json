@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "आपका ब्राउज़र इस प्रारूप को चला नहीं सकता। इसके बजाय इसे सिस्टम प्लेयर में खोलें।"
+  },
+  "Advanced": {
+    "message": "उन्नत"
+  },
+  "Done": {
+    "message": "हो गया"
+  },
+  "Settings": {
+    "message": "सेटिंग्स"
   }
 }

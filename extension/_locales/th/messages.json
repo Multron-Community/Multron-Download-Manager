@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "เบราว์เซอร์ของคุณไม่สามารถเล่นรูปแบบนี้ได้ โปรดเปิดในโปรแกรมเล่นของระบบแทน"
+  },
+  "Advanced": {
+    "message": "ขั้นสูง"
+  },
+  "Done": {
+    "message": "เสร็จ"
+  },
+  "Settings": {
+    "message": "การตั้งค่า"
   }
 }

@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "Din browser kan ikke afspille dette format. Åbn det i stedet i systemafspilleren."
+  },
+  "Advanced": {
+    "message": "Avanceret"
+  },
+  "Done": {
+    "message": "Færdig"
+  },
+  "Settings": {
+    "message": "Indstillinger"
   }
 }
