@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Ρυθμίσεις"
+  },
+  "Download_and_install": {
+    "message": "Λήψη και εγκατάσταση"
+  },
+  "Not_installed": {
+    "message": "Δεν έχει εγκατασταθεί"
+  },
+  "Open": {
+    "message": "Άνοιγμα"
   }
 }

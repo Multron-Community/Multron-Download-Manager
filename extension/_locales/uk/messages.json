@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Налаштування"
+  },
+  "Download_and_install": {
+    "message": "Завантажити й установити"
+  },
+  "Not_installed": {
+    "message": "Не встановлено"
+  },
+  "Open": {
+    "message": "Відкрити"
   }
 }

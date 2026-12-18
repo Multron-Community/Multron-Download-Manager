@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Nastavení"
+  },
+  "Download_and_install": {
+    "message": "Stáhnout a nainstalovat"
+  },
+  "Not_installed": {
+    "message": "Není nainstalováno"
+  },
+  "Open": {
+    "message": "Otevřít"
   }
 }

@@ -264,6 +264,14 @@ try {
     await driver.close(tab);
   });
 
+  await step('the popup can tell whether the app is installed', async () => {
+    const tab = await driver.open(`${base}/popup.html`);
+    const state = await driver.eval(tab, `chrome.runtime.sendMessage({ type: 'app-state' })`);
+    await driver.close(tab);
+    if (!state || !('installed' in state) || ![true, false, null].includes(state.installed)) throw new Error(`app-state answered ${JSON.stringify(state)}`);
+    scenarios['app installed'] = state.installed;
+  });
+
   await sleep(800);
 } catch (e) {
   fail('run', e.message);

@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "सेटिंग्स"
+  },
+  "Download_and_install": {
+    "message": "डाउनलोड और इंस्टॉल करें"
+  },
+  "Not_installed": {
+    "message": "स्थापित नहीं"
+  },
+  "Open": {
+    "message": "खोलें"
   }
 }

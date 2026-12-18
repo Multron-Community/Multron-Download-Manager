@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "设置"
+  },
+  "Download_and_install": {
+    "message": "下载并安装"
+  },
+  "Not_installed": {
+    "message": "未安装"
+  },
+  "Open": {
+    "message": "打开"
   }
 }
