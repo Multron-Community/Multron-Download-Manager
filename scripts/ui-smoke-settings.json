@@ -117,6 +117,8 @@
   "dnsProvider": "cloudflare",
   "downloadDir": "",
   "downloadNotices": true,
+  "drawCustomOff": [],
+  "drawQuality": "auto",
   "effectsOff": [
     "accents",
     "aurora",
@@ -157,6 +159,10 @@
   "language": "auto",
   "launchAtStartup": false,
   "lightBrightness": 0,
+  "linuxBackend": "auto",
+  "linuxCompositing": "auto",
+  "linuxDmabuf": "auto",
+  "linuxNvidiaSync": "auto",
   "loginsAuto": true,
   "markDownloads": true,
   "maxConcurrent": 4,
@@ -298,5 +304,8 @@
   "watchInMemory": false,
   "watchMemoryMb": 512,
   "whenDone": "nothing",
+  "windowsGpu": "auto",
+  "windowsGpuRaster": "auto",
+  "windowsSmoothScrolling": "auto",
   "ytdlpAutoUpdate": true
 }

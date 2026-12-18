@@ -117,6 +117,15 @@ export interface Settings {
   stateGlow: boolean;
   motion: 'on' | 'system' | 'off';
   effectsOff: string[];
+  drawQuality: 'auto' | 'full' | 'balanced' | 'light' | 'custom';
+  drawCustomOff: string[];
+  linuxDmabuf: string;
+  linuxCompositing: string;
+  linuxBackend: string;
+  linuxNvidiaSync: string;
+  windowsGpu: string;
+  windowsGpuRaster: string;
+  windowsSmoothScrolling: string;
   headingColor: string;
   lightBrightness: number;
   darkBrightness: number;

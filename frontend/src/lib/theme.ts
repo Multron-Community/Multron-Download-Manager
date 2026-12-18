@@ -17,6 +17,9 @@ export interface Appearance {
   stateGlow?: boolean;
   motion?: 'on' | 'system' | 'off';
   effectsOff?: string[];
+  drawParts?: string[];
+  drawQuality?: string;
+  drawCustomOff?: string[];
   headingColor?: string;
   lightBrightness?: number;
   darkBrightness?: number;
@@ -299,8 +302,12 @@ export async function applyAppearance(a: Appearance, windowEffect = true) {
   const accent = rgb(customHex ?? accentOf(a.accentColor).color);
   const black: RGB = [0, 0, 0];
 
+  const parts = a.drawParts ?? [];
   document.documentElement.classList.toggle('glass', a.glassEffect !== false);
-  const glow = a.glassEffect !== false && a.hoverGlow !== false;
+  for (const part of ['blur', 'rows', 'controls', 'idle']) {
+    document.documentElement.classList.toggle(`dq-${part === 'blur' ? 'no-blur' : part === 'rows' ? 'flat-rows' : part === 'controls' ? 'flat-controls' : 'still'}`, parts.includes(part));
+  }
+  const glow = a.glassEffect !== false && a.hoverGlow !== false && !parts.includes('glow');
   document.documentElement.classList.toggle('glow', glow);
   if (glow) trackGlow();
   document.documentElement.classList.toggle('ripple', a.clickRipple !== false);

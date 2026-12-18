@@ -258,7 +258,11 @@
             <span>{bytes(item.downloaded)}{item.total ? ` / ${bytes(item.total)}` : ''}</span>
           {/if}
           <span class="w-[3px] h-[3px] rounded-full bg-dim"></span>
-          <span class={statusColor}>{statusText}</span>
+          {#if item.status === 'completed' && !item.seeding}
+            <span class="flex items-center gap-1 {statusColor}"><Icon name="check" size={11} stroke={2.4} />{statusText}</span>
+          {:else}
+            <span class={statusColor}>{statusText}</span>
+          {/if}
           {#if item.status === 'queued' && item.queuePos}
             <span class="text-accent" title={t('Place in the queue')}>#{item.queuePos}</span>
           {/if}
@@ -283,7 +287,7 @@
             <button type="button" class="flex items-center gap-1 text-bad hover:underline cursor-pointer" title={t('Click to see why')} onclick={(e) => explain(e, 'error', t('Antivirus') + ': ' + (item.scanDetail || t('No details')))} ondblclick={(e) => e.stopPropagation()}><Icon name="alert" size={11} />{t('Blocked by your antivirus')}</button>
           {:else if item.scanState === 'marked'}
             {@const shield = app.platform === 'macos' ? 'Gatekeeper' : 'SmartScreen'}
-            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield })} onclick={(e) => explain(e, 'success', t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield }))} ondblclick={(e) => e.stopPropagation()}><Icon name="shield" size={11} />{shield}</button>
+            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield })} onclick={(e) => explain(e, 'success', t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield }))} ondblclick={(e) => e.stopPropagation()}><Icon name="guard" size={11} />{shield}</button>
           {/if}
           {#if item.cloudState === 'scanning'}
             <span class="flex items-center gap-1 text-accent font-medium cursor-pointer hover:underline" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); app.showCloudReport(item); }} onkeydown={() => {}}><Icon name="shield" size={11} />{t('Multron Cloud: scanning…')}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></span>

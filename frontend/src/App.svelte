@@ -7,6 +7,7 @@
   import { t } from './lib/i18n.svelte';
   import { api, errorText } from './lib/api';
   import { applyAppearance } from './lib/theme';
+  import { drawParts, reportReady } from './lib/display';
   import { builtinBackground } from './lib/backgrounds';
   import { canvasBlur, prepareWallpaper } from './lib/wallpaper';
   import { bytes, speed } from './lib/format';
@@ -52,6 +53,7 @@
         stateGlow: a.stateGlow,
         motion: a.motion,
         effectsOff: a.effectsOff,
+        drawParts: app.drawPartsPreview ?? drawParts(a.drawQuality, a.drawCustomOff, app.platform),
         headingColor: a.headingColor,
         lightBrightness: a.lightBrightness,
         darkBrightness: a.darkBrightness,
@@ -119,6 +121,7 @@
 
   onMount(() => {
     app.init().catch((e) => (initError = errorText(e)));
+    reportReady();
 
     let unlisten: (() => void) | undefined;
     getCurrentWebview()

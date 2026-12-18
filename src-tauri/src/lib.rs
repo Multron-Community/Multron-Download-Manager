@@ -12,6 +12,7 @@ mod clipboard;
 mod cloudscan;
 mod commands;
 mod crawl;
+pub mod display;
 mod dragout;
 mod engine;
 mod extras;
@@ -80,6 +81,7 @@ pub fn show_main_window(app: &AppHandle) {
         }
         let _ = w.set_focus();
         report_visibility(app, true);
+        display::shown(app);
     }
 }
 
@@ -432,6 +434,9 @@ pub fn run() {
             commands::retry_mandatory_update,
             commands::install_app_update,
             commands::quit_app,
+            commands::display_info,
+            commands::display_ready,
+            commands::restart_app,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Multron Download Manager");
@@ -469,6 +474,7 @@ pub fn run() {
                     }
                 }
             }
+            display::relaunch_if_asked();
         }
         _ => {}
     });
