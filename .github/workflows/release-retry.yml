@@ -14,13 +14,13 @@ concurrency:
 
 jobs:
   retry:
-    name: Re-run jobs that got no runner
+    name: Re-run jobs that failed for a passing reason
     if: >-
       (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
       && github.event.workflow_run.run_attempt < 4
     runs-on: ubuntu-latest
     steps:
-      - name: Re-run the failed jobs when GitHub had no runner for them
+      - name: Re-run the failed jobs when they had no runner or hit a passing network error
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         env:
           RUN_ID: ${{ github.event.workflow_run.id }}
@@ -31,9 +31,30 @@ jobs:
             const { owner, repo } = context.repo;
             const run_id = Number(process.env.RUN_ID);
             const attempt_number = Number(process.env.ATTEMPT);
+            const supersededBy = async () => {
+              const { data: run } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id });
+              const { data: list } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: run.workflow_id, branch: run.head_branch, per_page: 10 });
+              return list.workflow_runs.find((r) => r.id !== run_id && new Date(r.created_at) > new Date(run.created_at)) ?? null;
+            };
+            const newer = await supersededBy();
+            if (newer) {
+              core.notice(`Run ${run_id} is followed by the newer Release run ${newer.id}, so it is not re-run.`);
+              return;
+            }
             const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, { owner, repo, run_id, attempt_number, per_page: 100 });
             const runner = /not acquired by Runner|lost communication with the server|runner has received a shutdown signal|No runner|waiting for a runner/i;
             const byHand = /was canceled by @|was cancelled by @/i;
+            const passing = /toomanyrequests|rate exceeded|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Time-?out|Connection reset by peer|TLS handshake timeout|net\/http: request canceled|i\/o timeout|Could not resolve host|Temporary failure in name resolution|ECONNRESET|ETIMEDOUT|EAI_AGAIN/i;
+            const logTail = async (job) => {
+              try {
+                const res = await github.rest.actions.downloadJobLogsForWorkflowRun({ owner, repo, job_id: job.id });
+                const text = typeof res.data === 'string' ? res.data : Buffer.from(res.data).toString('utf8');
+                return text.slice(-6000);
+              } catch (e) {
+                core.warning(`Could not read the log of ${job.name}: ${e.message}`);
+                return '';
+              }
+            };
             const bad = jobs.filter((j) => j.conclusion === 'failure' || j.conclusion === 'cancelled');
             let missing = [];
             for (const job of bad) {
@@ -43,18 +64,29 @@ jobs:
                 core.notice(`Run ${run_id} was cancelled by hand, so it is not re-run.`);
                 return;
               }
-              if (runner.test(text)) missing.push(job.name);
-              else if (job.conclusion === 'failure' && job.steps?.some((s) => s.conclusion === 'failure')) {
-                core.notice(`${job.name} failed in a step, so the run is not re-run automatically.`);
-                return;
+              if (runner.test(text)) {
+                missing.push(`${job.name} (no runner)`);
+              } else if (job.conclusion === 'failure' && job.steps?.some((s) => s.conclusion === 'failure')) {
+                const tail = await logTail(job);
+                const hit = tail.match(passing);
+                if (!hit) {
+                  core.notice(`${job.name} failed in a step, so the run is not re-run automatically.`);
+                  return;
+                }
+                missing.push(`${job.name} (${hit[0]})`);
               }
             }
             if (!missing.length) {
-              core.notice(`No job of run ${run_id} waited in vain for a runner; nothing to re-run.`);
+              core.notice(`No job of run ${run_id} failed for a passing reason; nothing to re-run.`);
               return;
             }
-            core.info(`No runner for: ${missing.join(', ')}. Waiting 5 minutes before re-running.`);
+            core.info(`Failed for a passing reason: ${missing.join(', ')}. Waiting 5 minutes before re-running.`);
             await new Promise((r) => setTimeout(r, 5 * 60 * 1000));
+            const later = await supersededBy();
+            if (later) {
+              core.notice(`The newer Release run ${later.id} started while waiting, so run ${run_id} is not re-run.`);
+              return;
+            }
             const tokens = process.env.RELEASE_TOKEN ? [process.env.RELEASE_TOKEN, ''] : [''];
             for (const token of tokens) {
               const api = token ? new github.constructor({ auth: token }) : github;

@@ -96,6 +96,10 @@ jobs:
         env:
           ASSET: ${{ matrix.asset }}
         run: gh release download ${TAG:+"$TAG"} --pattern "$ASSET" --dir pkg
+      - name: Pull the test image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: bash scripts/pull-image.sh "$IMAGE"
       - name: Install, check libraries and start the app
         env:
           IMAGE: ${{ matrix.image }}
