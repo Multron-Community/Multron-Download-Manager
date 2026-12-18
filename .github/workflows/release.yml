@@ -76,6 +76,15 @@ jobs:
             const tag = `v${process.env.VERSION}`;
             const releases = await github.paginate(github.rest.repos.listReleases, { owner, repo, per_page: 100 });
             let release = releases.find((r) => r.tag_name === tag);
+            const extraDrafts = releases.filter((r) => r.tag_name === tag && r.draft && r.id !== release?.id);
+            for (const old of extraDrafts) {
+              try {
+                await github.rest.repos.deleteRelease({ owner, repo, release_id: old.id });
+                core.notice(`Removed an extra draft of ${tag} from ${old.created_at}; ${release.created_at} is kept.`);
+              } catch (e) {
+                core.warning(`could not remove an extra draft of ${tag} (${old.id}): ${e.message}`);
+              }
+            }
             if (release && !release.draft) {
               core.notice(`${tag} is already released. Raise the version to publish a new release.`);
               core.setOutput('skip', 'true');
@@ -814,7 +823,7 @@ jobs:
   bundles:
     name: Attach Snap and Flatpak
     needs: [create-release, snap, flatpak]
-    if: ${{ !cancelled() && needs.create-release.outputs.skip != 'true' && github.event.inputs.draft != 'true' }}
+    if: ${{ !cancelled() && needs.create-release.outputs.skip != 'true' && github.event.inputs.draft != 'true' && (needs.snap.result != 'skipped' || needs.flatpak.result != 'skipped') }}
     permissions:
       contents: write
       actions: read

@@ -68,7 +68,7 @@
     </div>
     {#if sv}
       <div class="rounded-[10px] border px-3 py-2 flex items-center gap-2 text-[12.5px] {sv.valid ? toneBox.ok : sv.tone === 'bad' ? toneBox.bad : toneBox.warn}">
-        <Icon name={sv.valid ? 'shield' : 'alert'} size={14} class={sv.valid ? 'text-ok' : sv.tone === 'bad' ? 'text-bad' : 'text-warn'} />
+        <Icon name={sv.valid ? 'seal' : 'alert'} size={14} class={sv.valid ? 'text-ok' : sv.tone === 'bad' ? 'text-bad' : 'text-warn'} />
         <span class="font-medium">{t('Digital signature')}</span>
         <span class="ms-auto text-end truncate {sv.valid ? 'text-ok' : sv.tone === 'bad' ? 'text-bad' : 'text-warn'}">{sv.valid ? sv.text : t(sv.text)}</span>
       </div>
@@ -96,7 +96,7 @@
         </div>
       {:else if d.scanState === 'marked'}
         <div class="rounded-[10px] border px-3 py-2 flex items-center gap-2 text-[12.5px] {toneBox.ok}">
-          <Icon name="shield" size={14} class="text-ok" />
+          <Icon name={app.platform === 'macos' ? 'gate' : 'guard'} size={14} class="text-ok" />
           <span class="font-medium">{shield}</span>
           <span class="ms-auto text-ok text-end">{t('Checks the file when it starts')}</span>
         </div>
@@ -105,7 +105,7 @@
   </div>
   <div class="flex items-center gap-2 px-5 py-3 border-t border-line">
     {#if ['', 'skipped', 'error', 'partial'].includes(d.cloudState) && app.settings?.cloudScanButton !== false}
-      <button class="btn" onclick={onScanFirst}><Icon name="shield" size={13} />{t('Scan first')}</button>
+      <button class="btn" onclick={onScanFirst}><Icon name="scan" size={13} />{t('Scan first')}</button>
     {/if}
     <div class="flex gap-2 ms-auto">
       <button class="btn" onclick={onCancel}>{t('Cancel')}</button>

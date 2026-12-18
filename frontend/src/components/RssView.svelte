@@ -257,7 +257,7 @@
         {/if}
       </div>
 
-      <div class="px-6 pb-2 text-[10.5px] font-semibold text-dim uppercase tracking-wider flex items-center gap-1.5"><Icon name="shield" size={11} />{t('Built-in feeds')}</div>
+      <div class="px-6 pb-2 text-[10.5px] font-semibold text-dim uppercase tracking-wider flex items-center gap-1.5"><Icon name="star" size={11} />{t('Built-in feeds')}</div>
       <div class="px-6 pb-5 grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
         {#each builtIn as b (b.url)}
           {@const added = subscribed.has(b.url)}

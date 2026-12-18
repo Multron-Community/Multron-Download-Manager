@@ -25,6 +25,7 @@ jobs:
     outputs:
       extension: ${{ steps.diff.outputs.extension }}
       installer: ${{ steps.diff.outputs.installer }}
+      drawing: ${{ steps.diff.outputs.drawing }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -39,8 +40,7 @@ jobs:
         run: |
           everything() {
             echo "::notice::$1, so every test runs"
-            echo "extension=true" >> "$GITHUB_OUTPUT"
-            echo "installer=true" >> "$GITHUB_OUTPUT"
+            printf '%s\n' extension=true installer=true drawing=true >> "$GITHUB_OUTPUT"
             exit 0
           }
           if [ "$EVENT" = pull_request ]; then
@@ -56,9 +56,9 @@ jobs:
           match() { if grep -Eq "$1" <<< "$files"; then echo true; else echo false; fi; }
           extension=$(match '^(extension/|scripts/(extension-|browser-drivers\.mjs|package-extension\.mjs)|src-tauri/src/bridge|\.github/workflows/ci\.yml$)')
           installer=$(match '^(scripts/(install-appimage\.py|pull-image\.sh)|\.github/workflows/ci\.yml$)')
-          echo "extension=$extension" >> "$GITHUB_OUTPUT"
-          echo "installer=$installer" >> "$GITHUB_OUTPUT"
-          echo "Extension tests: $extension, AppImage installer test: $installer"
+          drawing=$(match '^(frontend/|scripts/(webkit-lag-test\.py|readme-screenshots\.py|ui-smoke\.mjs)|src-tauri/src/display\.rs$|flatpak/[^/]+\.yml$|snap/snapcraft\.yaml$|\.github/workflows/ci\.yml$)')
+          printf '%s\n' "extension=$extension" "installer=$installer" "drawing=$drawing" >> "$GITHUB_OUTPUT"
+          echo "Extension tests: $extension, AppImage installer test: $installer, drawing smoothness: $drawing"
 
   release-readiness:
     name: Release readiness
@@ -168,6 +168,108 @@ jobs:
       - name: Custom DNS test (Linux)
         if: startsWith(matrix.os, 'ubuntu')
         run: cargo test --manifest-path src-tauri/Cargo.toml net_resolves_through_public_dns -- --ignored --nocapture
+
+  smoothness:
+    name: Drawing smoothness (${{ matrix.name }})
+    needs: changes
+    if: needs.changes.outputs.drawing == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu WebKitGTK
+            os: ubuntu-24.04
+            engine: system
+          - name: Snap runtime
+            os: ubuntu-24.04
+            engine: snap
+          - name: Flatpak runtime
+            os: ubuntu-24.04
+            engine: flatpak
+          - name: Windows WebView2
+            os: windows-latest
+            engine: chromium
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - name: Build the test bundle
+        run: |
+          py=python3
+          [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" scripts/webkit-lag-test.py --prepare lag-bundle
+      - name: Install WebKitGTK and a virtual display
+        if: runner.os == 'Linux'
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends python3-gi gir1.2-webkit2-4.1 xvfb dbus-x11 && exit 0
+            echo "::warning::apt-get failed (attempt $i of 3)"
+            sleep $((i * 20))
+          done
+          exit 1
+      - name: Install the Snap runtime
+        if: matrix.engine == 'snap'
+        run: |
+          base=$(sed -n 's/^ *base: *//p' snap/snapcraft.yaml | head -n 1)
+          runtime=gnome-46-2404
+          [ "$base" = core24 ] || { echo "::error::snap/snapcraft.yaml uses base $base; update the runtime of this test"; exit 1; }
+          for i in 1 2 3; do
+            sudo snap install "$runtime" && break
+            [ "$i" = 3 ] && exit 1
+            echo "::warning::snap install failed (attempt $i of 3)"
+            sleep $((i * 20))
+          done
+          echo "SNAP_RUNTIME=/snap/$runtime/current" >> "$GITHUB_ENV"
+      - name: Install the Flatpak runtime
+        if: matrix.engine == 'flatpak'
+        run: |
+          version=$(sed -n "s/^runtime-version: *'\{0,1\}\([^']*\)'\{0,1\} *$/\1/p" flatpak/*.yml | head -n 1)
+          [ -n "$version" ] || { echo "::error::No runtime-version in flatpak/"; exit 1; }
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends flatpak
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          for i in 1 2 3; do
+            flatpak install --user -y --noninteractive flathub "org.gnome.Platform//$version" && break
+            [ "$i" = 3 ] && exit 1
+            echo "::warning::flatpak install failed (attempt $i of 3)"
+            sleep $((i * 30))
+          done
+          echo "FLATPAK_RUNTIME=org.gnome.Platform//$version" >> "$GITHUB_ENV"
+      - name: Measure the drawing qualities
+        env:
+          ENGINE: ${{ matrix.engine }}
+          LABEL: ${{ matrix.name }}
+        run: |
+          bundle=$PWD/lag-bundle
+          variants=quality-full,quality-auto,quality-balanced,quality-light
+          args=(--bundle "$bundle" --seconds 4 --variants "$variants" --check --label "$LABEL")
+          if [ "$ENGINE" = chromium ]; then
+            python scripts/webkit-lag-test.py --chromium "${args[@]}"
+            exit
+          fi
+          Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp > /dev/null 2>&1 &
+          for _ in $(seq 50); do [ -e /tmp/.X11-unix/X99 ] && break; sleep 0.2; done
+          [ -e /tmp/.X11-unix/X99 ] || { echo "::error::Xvfb did not start"; exit 1; }
+          export DISPLAY=:99
+          case "$ENGINE" in
+            system)
+              python3 "$bundle/webkit-lag-test.py" "${args[@]}" ;;
+            snap)
+              lib=$SNAP_RUNTIME/usr/lib/x86_64-linux-gnu
+              LD_LIBRARY_PATH=$lib GI_TYPELIB_PATH=$lib/girepository-1.0 WEBKIT_EXEC_PATH=$lib/webkit2gtk-4.1 python3 "$bundle/webkit-lag-test.py" "${args[@]}" ;;
+            flatpak)
+              summary_dir=$(dirname "$GITHUB_STEP_SUMMARY")
+              dbus-run-session -- flatpak run --share=network --socket=x11 --filesystem="$bundle" --filesystem="$summary_dir" \
+                --env=GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" --command=python3 "$FLATPAK_RUNTIME" "$bundle/webkit-lag-test.py" "${args[@]}" ;;
+          esac
 
   extension:
     name: Browser extension

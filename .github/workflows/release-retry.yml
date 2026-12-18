@@ -88,14 +88,21 @@ jobs:
               return;
             }
             const tokens = process.env.RELEASE_TOKEN ? [process.env.RELEASE_TOKEN, ''] : [''];
+            const errors = [];
             for (const token of tokens) {
               const api = token ? new github.constructor({ auth: token }) : github;
               try {
                 await api.rest.actions.reRunWorkflowFailedJobs({ owner, repo, run_id });
+                errors.forEach((m) => core.info(m));
                 core.notice(`Re-ran the failed jobs of run ${run_id} (attempt ${attempt_number + 1}): ${missing.join(', ')}`);
                 return;
               } catch (e) {
-                core.warning(`Re-running with ${token ? 'RELEASE_TOKEN' : 'the workflow token'} failed: ${e.message}`);
+                if (/already running/i.test(e.message)) {
+                  core.notice(`Run ${run_id} is already running again, so it is not re-run from here.`);
+                  return;
+                }
+                errors.push(`Re-running with ${token ? 'RELEASE_TOKEN' : 'the workflow token'} failed: ${e.message}`);
               }
             }
+            errors.forEach((m) => core.warning(m));
             core.setFailed(`Could not re-run run ${run_id}. Re-run its failed jobs by hand under Actions.`);

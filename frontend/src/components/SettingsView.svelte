@@ -28,7 +28,7 @@
     { id: 'language', label: 'Language', icon: 'globe', keywords: 'language translation locale dil sprache idioma langue lingua extension' },
     { id: 'files', label: 'Files', icon: 'folder', keywords: 'download folder directory organize category' },
     { id: 'connection', label: 'Connection', icon: 'link', keywords: 'threads connections parallel concurrent retries user agent big large files fast start 16' },
-    { id: 'network', label: 'Proxy & DNS', icon: 'shield', parent: 'connection', keywords: 'proxy socks http https dns resolver name server cloudflare google quad9 adguard speed test bypass adapter interface vpn network card bind kill switch' },
+    { id: 'network', label: 'Proxy & DNS', icon: 'route', parent: 'connection', keywords: 'proxy socks http https dns resolver name server cloudflare google quad9 adguard speed test bypass adapter interface vpn network card bind kill switch' },
     { id: 'transfer', label: 'Transfer', icon: 'down', keywords: 'speed limit bandwidth queue away idle full speed battery laptop power unplugged' },
     { id: 'integrity', label: 'Integrity (SHA-256)', icon: 'hash', keywords: 'sha256 hash checksum verify' },
     { id: 'browser', label: 'Browser Integration', icon: 'globe', keywords: 'extension bridge port chrome firefox edge download window remember folder save to open file open folder close window finished' },
@@ -51,8 +51,8 @@
     { id: 'components', label: 'Components', icon: 'puzzle', keywords: 'plugins components engine modules load startup' },
     { id: 'cloud', label: 'Multron Cloud', icon: 'cloud', keywords: 'cloud scan malware virus real-time realtime quarantine history threat restore block rescan virustotal' },
     { id: 'anonymity', label: 'Privacy', icon: 'eyeOff', keywords: 'privacy tor onion anonymous proxy socks ip referrer cookies clear history forget' },
-    { id: 'virustotal', label: 'VirusTotal', icon: 'plus', keywords: 'virustotal virus total api key antivirus engines hash upload' },
-    { id: 'captcha', label: 'CAPTCHAs', icon: 'shield', keywords: 'captcha recaptcha hcaptcha turnstile solve human check browser sound retry' },
+    { id: 'virustotal', label: 'VirusTotal', icon: 'virus', keywords: 'virustotal virus total api key antivirus engines hash upload' },
+    { id: 'captcha', label: 'CAPTCHAs', icon: 'puzzle', keywords: 'captcha recaptcha hcaptcha turnstile solve human check browser sound retry' },
     { id: 'security', label: 'Security', icon: 'lock', keywords: 'tls certificate ssl pairing trusted extensions cookies' },
     { id: 'backup', label: 'Backup & restore', icon: 'archive', keywords: 'backup restore export import transfer move computer settings' },
     { id: 'about', label: 'Updates & About', icon: 'info', keywords: 'version update check about license' }
@@ -626,7 +626,7 @@
     { id: 'keep', icon: 'archive', title: 'Keep the archive', desc: 'Nothing is deleted.' },
     { id: 'recycle', icon: 'refresh', title: 'Move it to the Recycle Bin', desc: 'You can still get it back from the Recycle Bin.' },
     { id: 'delete', icon: 'trash', title: 'Delete it', desc: 'Deleted for good, without the Recycle Bin.' },
-    { id: 'shred', icon: 'shield', title: 'Shred it', desc: 'Overwritten before it is deleted, so it cannot be recovered.' },
+    { id: 'shred', icon: 'shred', title: 'Shred it', desc: 'Overwritten before it is deleted, so it cannot be recovered.' },
   ];
   const SHRED_PASSES: { n: number; title: string; desc: string }[] = [
     { n: 0, title: 'Automatic (recommended)', desc: '1 pass on SSDs, 3 passes on hard disks' },
@@ -1377,8 +1377,8 @@
             <div class="flex flex-wrap items-center gap-2 mt-3 p-3 rounded-[10px] border border-line">
               <span class="text-[11px] text-dim me-1">{t('Preview')}</span>
               <button type="button" class="btn">{t('Browse')}</button>
-              <button type="button" class="chip-btn chip-accent">{t('Scan for malware')}</button>
-              <button type="button" class="chip-btn">VirusTotal</button>
+              <button type="button" class="chip-btn chip-accent"><Icon name="scan" size={12} />{t('Scan for malware')}</button>
+              <button type="button" class="chip-btn"><Icon name="virus" size={12} />VirusTotal</button>
               <button type="button" class="round-btn" aria-label={t('Open')}><Icon name="file" size={13} /></button>
               <button type="button" class="btn btn-accent">{t('Add feed')}</button>
               <button type="button" class="btn btn-primary">{t('New Task')}</button>
@@ -2598,7 +2598,7 @@
               {#each IP_LISTS as l (l.url)}
                 {@const inUse = draft.ipFilterSource.trim() === l.url}
                 <div class="rounded-[10px] border p-3 flex flex-col gap-1.5 {inUse ? 'border-accent/60 bg-accent/5' : 'border-line'}">
-                  <div class="text-[12.5px] font-semibold flex items-center gap-1.5"><Icon name="shield" size={12} class="text-accent" />{l.name}</div>
+                  <div class="text-[12.5px] font-semibold flex items-center gap-1.5"><Icon name="filter" size={12} class="text-accent" />{l.name}</div>
                   <p class="text-[11.5px] text-muted leading-snug flex-1">{t(l.desc)}</p>
                   {#if inUse}
                     <span class="text-[11.5px] text-ok flex items-center gap-1"><Icon name="check" size={11} />{t('In use')}{filterStatus?.rules ? ` · ${t('{count} ranges loaded', { count: filterStatus.rules })}` : ''}</span>
@@ -2804,7 +2804,7 @@
             {@render toggle('Show the VirusTotal button', 'On by default. Finished downloads get a VirusTotal button next to the scan button, with or without a key.', draft.virustotalButton, (v) => (draft!.virustotalButton = v))}
           {:else if current.id === 'captcha'}
             <div class="rounded-[12px] border border-line bg-raised/60 p-4 flex gap-3 items-start">
-              <div class="w-[38px] h-[38px] rounded-[10px] bg-accent/15 text-accent flex items-center justify-center flex-shrink-0"><Icon name="shield" size={18} /></div>
+              <div class="w-[38px] h-[38px] rounded-[10px] bg-accent/15 text-accent flex items-center justify-center flex-shrink-0"><Icon name="puzzle" size={18} /></div>
               <div class="space-y-1">
                 <div class="text-[13px] font-semibold">{t('You solve CAPTCHAs, everything else is automatic')}</div>
                 <p class="text-[11.5px] text-muted leading-relaxed">{t('Some sites show a CAPTCHA before they give the file. Multron Download Manager recognizes it, opens the page for you, lets you know and tries the download again by itself once you have solved it. It never solves CAPTCHAs by itself and never sends them to solving services.')}</p>
@@ -2896,7 +2896,7 @@
                   <span>{app.platform === 'macos' ? t('Gatekeeper is turned off on this Mac, so these options are turned off.') : t('SmartScreen is turned off (Windows Security › App & browser control › Reputation-based protection, or a group policy), so these options are turned off.')}</span>
                 </div>
               {:else}
-                <p class="text-[12px] text-ok flex items-center gap-1.5 mb-1"><Icon name="guard" size={13} />{t('{name} is active.', { name: shield })}</p>
+                <p class="text-[12px] text-ok flex items-center gap-1.5 mb-1"><Icon name={app.platform === 'macos' ? 'gate' : 'guard'} size={13} />{t('{name} is active.', { name: shield })}</p>
               {/if}
               <div class={smartscreen === 'on' ? '' : 'opacity-45 pointer-events-none'}>
                 {@render toggle(app.platform === 'macos' ? 'Mark downloaded files for Gatekeeper' : 'Mark downloaded files for SmartScreen', app.platform === 'macos' ? 'Adds the quarantine flag, so macOS checks apps and documents from the internet when they are opened.' : 'Adds the “downloaded from the internet” mark (Mark of the Web), so Windows SmartScreen and Office check the file when it is opened, like files downloaded with a browser.', smartscreen === 'on' && draft.markDownloads, (v) => (draft!.markDownloads = v))}
