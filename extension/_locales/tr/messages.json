@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Ayarlar"
+  },
+  "Download_and_install": {
+    "message": "İndir ve kur"
+  },
+  "Not_installed": {
+    "message": "Yüklenmemiş"
+  },
+  "Open": {
+    "message": "Aç"
   }
 }

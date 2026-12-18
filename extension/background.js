@@ -209,6 +209,38 @@ async function ensureRunning() {
   return launching;
 }
 
+const DOWNLOAD_PAGE = 'https://github.com/Multron-Community/Multron-Download-Manager#install';
+const DOWNLOAD_PAGE_TR = 'https://github.com/Multron-Community/Multron-Download-Manager/blob/main/README.tr.md#kurulum';
+const DOWNLOAD_PAGE_GAP = 10 * 60 * 1000;
+
+function downloadPageUrl() {
+  const lang = String(chrome.i18n?.getUILanguage?.() || '').toLowerCase();
+  return lang === 'tr' || lang.startsWith('tr-') ? DOWNLOAD_PAGE_TR : DOWNLOAD_PAGE;
+}
+
+async function appInstalled() {
+  if (!chrome.runtime.sendNativeMessage) return null;
+  try {
+    await chrome.runtime.sendNativeMessage(NATIVE_HOST, { action: 'status' });
+    return true;
+  } catch (e) {
+    return /native messaging host not found|no such native application/i.test(String(e?.message ?? e)) ? false : null;
+  }
+}
+
+async function openDownloadPage(force = false) {
+  const { downloadPageAt = 0 } = await chrome.storage.local.get({ downloadPageAt: 0 }).catch(() => ({}));
+  if (!force && Date.now() - downloadPageAt < DOWNLOAD_PAGE_GAP) return true;
+  await chrome.storage.local.set({ downloadPageAt: Date.now() }).catch(() => {});
+  await chrome.tabs.create({ url: downloadPageUrl() }).catch(() => {});
+  return true;
+}
+
+async function sendToDownloadPage() {
+  if ((await appInstalled()) !== false) return false;
+  return openDownloadPage();
+}
+
 function removeSelf() {
   const management = chrome.management;
   if (!management?.uninstallSelf) return;
@@ -320,7 +352,7 @@ function tr(text, ...subs) {
   return out || fill(text, subs);
 }
 
-const LOCALE_REVISION = 2;
+const LOCALE_REVISION = 3;
 const LOCALE_DIRS = { en: 'en', de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', ru: 'ru', tr: 'tr', 'pt-br': 'pt_BR', 'zh-cn': 'zh_CN', 'zh-tw': 'zh_TW', pl: 'pl', nl: 'nl', uk: 'uk', cs: 'cs', sv: 'sv', ro: 'ro', hu: 'hu', el: 'el', id: 'id', vi: 'vi', th: 'th', hi: 'hi', bn: 'bn', ms: 'ms', da: 'da', fi: 'fi', nb: 'no', bg: 'bg', sk: 'sk', hr: 'hr', sr: 'sr', lt: 'lt', ca: 'ca', fa: 'fa', ar: 'ar' };
 
 chrome.storage.local.get({ uiMessages: null }).then(({ uiMessages: m }) => {
@@ -406,7 +438,7 @@ async function send(req) {
     await ensureRunning();
     r = await call('download', body, 15000);
   } catch {
-    notify(tr('Multron Download Manager is not running and could not be started. Start the app and try again.'));
+    if (!(await sendToDownloadPage())) notify(tr('Multron Download Manager is not running and could not be started. Start the app and try again.'));
     return false;
   }
   if (r.status === 401) {
@@ -446,7 +478,7 @@ async function grabPage(tabId, pages = 0) {
     await ensureRunning();
     r = await call('batch', body, 15000);
   } catch {
-    notify(tr('Multron Download Manager is not running. Start the app and try again.'));
+    if (!(await sendToDownloadPage())) notify(tr('Multron Download Manager is not running. Start the app and try again.'));
     return { error: 'Multron Download Manager is not running.' };
   }
   if (r.status === 401) {
@@ -502,6 +534,8 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     await chrome.storage.local.set({ autoPairPending: true });
     const access = await chrome.permissions.contains({ origins: ['<all_urls>'] }).catch(() => true);
     if (!access) chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') });
+    if (!(await ping(true)) && (await appInstalled()) === false) await openDownloadPage(true);
+    return;
   }
   ping(true);
 });
@@ -800,7 +834,7 @@ async function watchTorrent(url, mode, page, title) {
     await ensureRunning();
     r = await call('play', body, 15000);
   } catch {
-    notify(tr('Multron Download Manager is not running and could not be started. Start the app and try again.'));
+    if (!(await sendToDownloadPage())) notify(tr('Multron Download Manager is not running and could not be started. Start the app and try again.'));
     return;
   }
   if (r.status === 401) {
@@ -1000,6 +1034,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         }
         break;
       }
+      case 'app-state':
+        reply({ installed: await appInstalled() });
+        break;
+      case 'launch':
+        forgetPing();
+        reply(await ensureRunning());
+        break;
+      case 'get-app':
+        reply(await openDownloadPage(true));
+        break;
       case 'grab-page':
         reply(await grabPage(msg.tabId, msg.pages));
         break;

@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "الإعدادات"
+  },
+  "Download_and_install": {
+    "message": "تنزيل وتثبيت"
+  },
+  "Not_installed": {
+    "message": "غير مثبّت"
+  },
+  "Open": {
+    "message": "فتح"
   }
 }

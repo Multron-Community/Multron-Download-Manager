@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "সেটিংস"
+  },
+  "Download_and_install": {
+    "message": "ডাউনলোড এবং ইনস্টল করুন"
+  },
+  "Not_installed": {
+    "message": "ইনস্টল করা হয়নি"
+  },
+  "Open": {
+    "message": "খুলুন"
   }
 }

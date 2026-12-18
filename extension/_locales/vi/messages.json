@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Cài đặt"
+  },
+  "Download_and_install": {
+    "message": "Tải về và cài đặt"
+  },
+  "Not_installed": {
+    "message": "Chưa cài đặt"
+  },
+  "Open": {
+    "message": "Mở"
   }
 }

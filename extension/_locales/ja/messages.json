@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "設定"
+  },
+  "Download_and_install": {
+    "message": "ダウンロードしてインストール"
+  },
+  "Not_installed": {
+    "message": "未インストール"
+  },
+  "Open": {
+    "message": "開く"
   }
 }

@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Подешавања"
+  },
+  "Download_and_install": {
+    "message": "Преузмите и инсталирајте"
+  },
+  "Not_installed": {
+    "message": "Није инсталирано"
+  },
+  "Open": {
+    "message": "Отвори"
   }
 }

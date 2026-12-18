@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Nustatymai"
+  },
+  "Download_and_install": {
+    "message": "Atsisiųskite ir įdiekite"
+  },
+  "Not_installed": {
+    "message": "Neįdiegta"
+  },
+  "Open": {
+    "message": "Atidaryti"
   }
 }

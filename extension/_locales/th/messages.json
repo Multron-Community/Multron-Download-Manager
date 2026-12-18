@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "การตั้งค่า"
+  },
+  "Download_and_install": {
+    "message": "ดาวน์โหลดและติดตั้ง"
+  },
+  "Not_installed": {
+    "message": "ยังไม่ได้ติดตั้ง"
+  },
+  "Open": {
+    "message": "เปิด"
   }
 }

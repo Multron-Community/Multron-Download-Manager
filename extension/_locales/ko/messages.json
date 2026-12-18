@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "설정"
+  },
+  "Download_and_install": {
+    "message": "다운로드 및 설치"
+  },
+  "Not_installed": {
+    "message": "설치되지 않음"
+  },
+  "Open": {
+    "message": "열기"
   }
 }

@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "Setări"
+  },
+  "Download_and_install": {
+    "message": "Descarcă și instalează"
+  },
+  "Not_installed": {
+    "message": "Nu este instalat"
+  },
+  "Open": {
+    "message": "Deschide"
   }
 }

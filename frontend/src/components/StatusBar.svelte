@@ -23,6 +23,44 @@
   });
 
   let torrent = $derived(app.stats.torrent);
+
+  const ICON = 13;
+
+  function canopyAt(x: number): number | null {
+    const u = (x / ICON) * 24;
+    const d = u - 12;
+    if (Math.abs(d) >= 9) return null;
+    return ((12 - Math.sqrt(81 - d * d)) / 24) * ICON;
+  }
+
+  function rainLevel(active: number): number {
+    if (active <= 0) return 0;
+    if (active === 1) return 4;
+    if (active <= 3) return 7;
+    if (active <= 7) return 11;
+    return 15;
+  }
+
+  let rain = $derived.by(() => {
+    const count = rainLevel(app.stats.active);
+    const speedUp = Math.min(app.stats.active, 10) * 0.035;
+    const drops = [];
+    for (let i = 0; i < count; i++) {
+      const x = -4 + ((i * 7.31 + 1.7) % 19.5);
+      const canopy = canopyAt(x);
+      const start = -4 - ((i * 3.7) % 3);
+      const end = canopy === null ? ICON + 3 : canopy - 2.5;
+      drops.push({
+        x,
+        start,
+        fall: end - start,
+        dur: Math.max(0.42, 0.85 - speedUp + ((i * 0.13) % 0.25)),
+        delay: -((i * 0.377) % 1.2),
+        splash: canopy !== null
+      });
+    }
+    return drops;
+  });
 </script>
 
 <footer class="status-bar h-[26px] px-3 border-t border-line flex items-center justify-between text-[11px] text-muted flex-shrink-0 gap-4">
@@ -108,7 +146,20 @@
         title={t('Protected: Multron Cloud scans new downloads automatically')}
         onclick={() => { app.view = 'settings'; app.settingsSection = 'cloud'; }}
       >
-        <Icon name="shield" size={13} stroke={2.4} />
+        <span class="umbrella">
+          <Icon name="shield" size={ICON} stroke={2.4} />
+          {#if rain.length}
+            <span class="rain" aria-hidden="true">
+              {#each rain as d, i (i)}
+                <span
+                  class="drop"
+                  class:splash={d.splash}
+                  style="--x: {d.x}px; --start: {d.start}px; --fall: {d.fall}px; --dur: {d.dur}s; --delay: {d.delay}s"
+                ></span>
+              {/each}
+            </span>
+          {/if}
+        </span>
         <span class="text-[11px] font-medium">{t('Protected')}</span>
       </button>
     {/if}
@@ -117,3 +168,49 @@
     <span class="text-dim">v{app.version}</span>
   </div>
 </footer>
+
+<style>
+  .umbrella {
+    position: relative;
+    display: inline-flex;
+  }
+  .rain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .drop {
+    position: absolute;
+    left: var(--x);
+    top: var(--start);
+    width: 1px;
+    height: 3.5px;
+    border-radius: 1px;
+    background: currentColor;
+    opacity: 0;
+    animation: rain-fall var(--dur) linear var(--delay) infinite;
+  }
+  .drop.splash {
+    animation-name: rain-hit;
+  }
+  @keyframes rain-fall {
+    0% { transform: translateY(0); opacity: 0; }
+    15% { opacity: 0.75; }
+    85% { opacity: 0.6; }
+    100% { transform: translateY(var(--fall)); opacity: 0; }
+  }
+  @keyframes rain-hit {
+    0% { transform: translateY(0) scaleY(1); opacity: 0; }
+    15% { opacity: 0.8; }
+    88% { transform: translateY(var(--fall)) scaleY(1); opacity: 0.8; }
+    100% { transform: translateY(var(--fall)) scaleX(3) scaleY(0.3); opacity: 0; }
+  }
+  :global(.motion-off) .rain {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rain {
+      display: none;
+    }
+  }
+</style>

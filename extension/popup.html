@@ -14,10 +14,18 @@
         <p id="status"><span class="dot"></span><span id="status-text" data-i18n>Checking…</span></p>
       </div>
       <button id="connect" class="btn accent small" hidden data-i18n>Connect</button>
+      <button id="launch" class="btn accent small" hidden data-i18n>Open</button>
       <button id="open-settings" class="icon-btn" type="button" title="Settings" aria-label="Settings" data-i18n-title data-i18n-aria>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>
       </button>
     </header>
+
+    <section id="get-app" class="card hero get-app" hidden>
+      <img src="icons/icon128.png" alt="" />
+      <div class="get-app-title">Multron Download Manager</div>
+      <div class="get-app-state" data-i18n>Not installed</div>
+      <button id="get-app-btn" class="btn primary big" data-i18n>Download and install</button>
+    </section>
 
     <section id="perm-box" class="warn" hidden>
       <div data-i18n>Multron Download Manager needs access to websites to show the Download video button and take over downloads.</div>

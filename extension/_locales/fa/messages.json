@@ -373,5 +373,14 @@
   },
   "Settings": {
     "message": "تنظیمات"
+  },
+  "Download_and_install": {
+    "message": "دانلود و نصب"
+  },
+  "Not_installed": {
+    "message": "نصب نشده"
+  },
+  "Open": {
+    "message": "باز کردن"
   }
 }
