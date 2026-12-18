@@ -17,12 +17,12 @@ plugs:
   browser-native-messaging:
     interface: personal-files
     write:
-      - $HOME/.mozilla/native-messaging-hosts
-      - $HOME/.config/google-chrome/NativeMessagingHosts
-      - $HOME/.config/chromium/NativeMessagingHosts
-      - $HOME/.config/microsoft-edge/NativeMessagingHosts
-      - $HOME/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts
-      - $HOME/.config/vivaldi/NativeMessagingHosts
+      - $HOME/.mozilla/native-messaging-hosts/com.multron.downloadmanager.json
+      - $HOME/.config/google-chrome/NativeMessagingHosts/com.multron.downloadmanager.json
+      - $HOME/.config/chromium/NativeMessagingHosts/com.multron.downloadmanager.json
+      - $HOME/.config/microsoft-edge/NativeMessagingHosts/com.multron.downloadmanager.json
+      - $HOME/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.multron.downloadmanager.json
+      - $HOME/.config/vivaldi/NativeMessagingHosts/com.multron.downloadmanager.json
 
 apps:
   multron-download-manager:
