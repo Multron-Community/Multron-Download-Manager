@@ -23,6 +23,10 @@ pub struct Settings {
     pub state_glow: bool,
     pub motion: String,
     pub effects_off: Vec<String>,
+    pub draw_quality: String,
+    pub draw_custom_off: Vec<String>,
+    #[serde(flatten)]
+    pub display: crate::display::Choices,
     pub heading_color: String,
     pub light_brightness: i32,
     pub dark_brightness: i32,
@@ -295,6 +299,9 @@ impl Default for Settings {
             state_glow: false,
             motion: "on".into(),
             effects_off: QUIET_EFFECTS.iter().map(|e| e.to_string()).collect(),
+            draw_quality: "auto".into(),
+            draw_custom_off: Vec::new(),
+            display: crate::display::Choices::default(),
             heading_color: "accent".into(),
             light_brightness: 0,
             dark_brightness: 0,
@@ -633,6 +640,17 @@ impl Settings {
     }
 
     pub fn normalized(mut self) -> Self {
+        if !matches!(
+            self.draw_quality.as_str(),
+            "auto" | "full" | "balanced" | "light" | "custom"
+        ) {
+            self.draw_quality = "auto".into();
+        }
+        self.draw_custom_off
+            .retain(|p| matches!(p.as_str(), "blur" | "rows" | "controls" | "idle" | "glow"));
+        self.draw_custom_off.sort();
+        self.draw_custom_off.dedup();
+        self.display = self.display.normalized();
         if self.cloud_scan_accepted {
             self.cloud_agreement = crate::cloudscan::AGREEMENT;
         }

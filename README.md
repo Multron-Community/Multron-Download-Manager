@@ -608,6 +608,7 @@ The Options window is organised like a classic torrent client, with a searchable
 | Section | What you can set |
 | --- | --- |
 | Appearance | Theme (system / dark / light), accent color, transparency effects, material and strength, brightness for each theme — previewed live |
+| Display | Your system and drawing engine, drawing quality (Automatic, Full, Balanced, Lightweight or each effect on its own), a smoothness test, and the drawing engine options: DMABUF renderer, accelerated compositing, display server and NVIDIA flicker fix on Linux; hardware acceleration, GPU rasterization and smooth scrolling on Windows |
 | Startup & Shutdown | Start with the system (wording follows Windows / macOS / Linux), start minimized, keep running in the tray, resume on startup, update check, notifications |
 | Language | App language (37 languages or the system language), language files, reload |
 | Files | Default folder, sort into category folders |

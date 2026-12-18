@@ -1222,7 +1222,9 @@
 }
 
 :root.no-fx-aurora .app-root::before {
-  display: none;
+  background: none;
+  animation: none;
+  filter: none;
 }
 :root.no-fx-spotlight .app-root::after {
   display: none;
@@ -1742,4 +1744,41 @@ button.border.border-line.text-muted .border-line.rounded-full {
 }
 :root.motion-off .sec-thumb {
   transition: none;
+}
+
+:root.dq-no-blur .app-root::before,
+:root.dq-no-blur .app-root.busy::before {
+  filter: none;
+}
+:root.dq-no-blur .fixed.inset-0[class*='backdrop-blur'] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgb(0 0 0 / 0.55);
+}
+:root.dq-flat-rows .download-card,
+:root.dq-flat-rows.glass .download-card,
+:root.dq-flat-rows.glass .download-card:hover {
+  background-image: none;
+  box-shadow: none;
+}
+:root.dq-flat-controls.glass .sidebar-tile,
+:root.dq-flat-controls.glass .bg-menu,
+:root.dq-flat-controls.glass .btn,
+:root.dq-flat-controls.glass .field {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 -1px 0 rgb(0 0 0 / 0.18);
+}
+:root.dq-flat-controls.glass[data-theme='light'] .sidebar-tile,
+:root.dq-flat-controls.glass[data-theme='light'] .bg-menu,
+:root.dq-flat-controls.glass[data-theme='light'] .btn,
+:root.dq-flat-controls.glass[data-theme='light'] .field {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(0 0 0 / 0.06);
+}
+:root.dq-still *,
+:root.dq-still *::before,
+:root.dq-still *::after {
+  animation-iteration-count: 1 !important;
+}
+:root.dq-still .app-root::before {
+  animation: none !important;
+  will-change: auto;
 }

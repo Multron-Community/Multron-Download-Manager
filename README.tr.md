@@ -608,6 +608,7 @@ Seçenekler penceresi, sol tarafta aranabilir bir ağaç yapısıyla klasik bir 
 | Bölüm | Ayarlayabileceğleriniz |
 | --- | --- |
 | Görünüm | Tema (sistem / koyu / açık), vurgu rengi, saydamlık efektleri, malzeme ve yoğunluk, her tema için parlaklık — canlı önizlemeli |
+| Görüntü | Sisteminiz ve çizim motoru, çizim kalitesi (Otomatik, Tam, Dengeli, Hafif ya da her efekt ayrı ayrı), akıcılık testi ve çizim motoru seçenekleri: Linux'ta DMABUF çizici, hızlandırılmış birleştirme, görüntü sunucusu ve NVIDIA titreme düzeltmesi; Windows'ta donanım hızlandırma, GPU ile pikselleştirme ve yumuşak kaydırma |
 | Başlangıç ve Kapatma | Sistemle birlikte başlat (ifadeler Windows / macOS / Linux'u takip eder), simge durumunda başlat, tepside çalışmaya devam et, başlangıçta devam et, güncelleme kontrolü, bildirimler |
 | Dil | Uygulama dili (37 dil veya sistem dili), dil dosyaları, yeniden yükleme |
 | Dosyalar | Varsayılan klasör, kategori klasörlerine ayır |
