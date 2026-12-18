@@ -146,8 +146,16 @@
     let idleTimer = 0;
     let sweep = 0;
     const loops = () => document.getAnimations().filter((a) => a.effect?.getTiming().iterations === Infinity);
+    const isRain = (a: Animation) => {
+      const target = (a.effect as KeyframeEffect | null)?.target;
+      return target instanceof Element && target.closest('.rain') !== null;
+    };
     const pauseLoops = () => {
-      for (const a of loops()) if (a.playState === 'running') a.pause();
+      const keepRain = windowShown && document.visibilityState !== 'hidden';
+      for (const a of loops()) {
+        if (a.playState === 'running' && !(keepRain && isRain(a))) a.pause();
+        else if (a.playState === 'paused' && keepRain && isRain(a)) a.play();
+      }
     };
     const markHidden = () => {
       const paused = !windowShown || idle || document.visibilityState === 'hidden';
