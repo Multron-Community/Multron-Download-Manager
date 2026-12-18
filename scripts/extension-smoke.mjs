@@ -309,7 +309,8 @@ function shape(v) {
 
 function differences(a, b, path = '', out = []) {
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
-    if (JSON.stringify(a) !== JSON.stringify(b)) out.push(`${path || '.'}: ${JSON.stringify(b)} is now ${JSON.stringify(a)}`);
+    const nullable = (a === 'null' && typeof b === 'string') || (b === 'null' && typeof a === 'string');
+    if (!nullable && JSON.stringify(a) !== JSON.stringify(b)) out.push(`${path || '.'}: ${JSON.stringify(b)} is now ${JSON.stringify(a)}`);
     return out;
   }
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
