@@ -193,6 +193,11 @@
     setTimeout(() => el.remove(), 3500);
   }
 
+  chrome.runtime.onMessage.addListener((msg, sender) => {
+    if (msg?.type !== 'multron-toast' || sender.id !== chrome.runtime.id) return;
+    toast(msg.ok ? tr('Sent to Multron Download Manager') : tr('Multron Download Manager did not accept the download'), !!msg.ok);
+  });
+
   async function send(payload) {
     const ok = await chrome.runtime.sendMessage({ type: 'download', payload });
     toast(ok ? tr('Sent to Multron Download Manager') : tr('Multron Download Manager did not accept the download'), !!ok);
@@ -1288,6 +1293,33 @@
     }
   }
 
+  const MAGNET_TEXT = /magnet:\?[^\s"'<>]+/gi;
+  const isMagnet = (u) => /^magnet:\?/i.test(u || '') && /[?&]xt=urn:bt(ih|mh):[a-z0-9]{32,}/i.test(u);
+  function magnetName(u) {
+    try {
+      return new URLSearchParams(u.slice(u.indexOf('?') + 1)).get('dn') || null;
+    } catch {
+      return null;
+    }
+  }
+  function fullMagnet(a) {
+    const href = a.getAttribute('href') || '';
+    if (isMagnet(href)) return href;
+    let s = a.textContent || '';
+    for (let n = a.nextSibling; n && s.length < 16000; n = n.nextSibling) {
+      const t = n.textContent || '';
+      const cut = t.search(/[\s"'<>]/);
+      s += cut === -1 ? t : t.slice(0, cut);
+      if (cut !== -1) break;
+    }
+    const m = s.match(/^magnet:\?[^\s"'<>]+/i);
+    return m && isMagnet(m[0]) ? m[0] : null;
+  }
+  function textMagnets() {
+    const text = (document.body?.innerText || '').slice(0, 4000000);
+    return [...new Set((text.match(MAGNET_TEXT) || []).filter(isMagnet))];
+  }
+
   function genericItems(add) {
     if (mediaPage() && !on('reddit.com')) add({ url: location.href, kind: 'media', mediaType: 'video', name: meta('og:title') || document.title, thumbnail: meta('og:image') });
 
@@ -1303,15 +1335,17 @@
       const u = absolute(a.getAttribute('href'));
       if (!u) continue;
       const p = pathOf(u);
-      if (a.href.startsWith('magnet:')) continue;
+      if (/^magnet:/i.test(a.getAttribute('href') || '')) continue;
       if (IMAGE_EXT.test(p)) add({ url: u.href, kind: 'auto', mediaType: 'image', name: fileName(u.href), thumbnail: a.querySelector('img') ? bestImage(a.querySelector('img')) : u.href });
       else if (VIDEO_EXT.test(p)) add({ url: u.href, kind: 'auto', mediaType: 'video', name: fileName(u.href) });
       else if (AUDIO_EXT.test(p)) add({ url: u.href, kind: 'auto', mediaType: 'audio', name: fileName(u.href) });
       else if (FILE_EXT.test(p) || a.hasAttribute('download')) add({ url: u.href, kind: /\.torrent$/i.test(p) ? 'torrent' : 'auto', mediaType: 'file', name: a.getAttribute('download') || fileName(u.href) });
     }
-    for (const a of document.querySelectorAll('a[href^="magnet:"]')) {
-      add({ url: a.href, kind: 'torrent', mediaType: 'file', name: text(a) || 'Magnet link' });
+    for (const a of document.querySelectorAll('a[href^="magnet:" i]')) {
+      const u = fullMagnet(a);
+      if (u) add({ url: u, kind: 'torrent', mediaType: 'file', name: magnetName(u) || text(a) || 'Magnet link' });
     }
+    for (const u of textMagnets()) add({ url: u, kind: 'torrent', mediaType: 'file', name: magnetName(u) || 'Magnet link' });
     if (on('reddit.com', 'instagram.com', 'x.com', 'twitter.com', 'youtube.com', 'tiktok.com')) return;
     for (const img of document.querySelectorAll('img')) {
       if ((img.naturalWidth || img.width) < 300 || (img.naturalHeight || img.height) < 200) continue;
@@ -1406,7 +1440,7 @@
           chrome.runtime
             .sendMessage({
               type: 'link-download',
-              payload: { url: a.href, kind: 'auto', filename: a.getAttribute('download') || null, pageTitle: document.title }
+              payload: { url: a.href, kind: /\.torrent$/i.test(name) ? 'torrent' : 'auto', filename: a.getAttribute('download') || null, pageTitle: document.title }
             })
             .then((r) => {
               if (r === 'navigate') {
@@ -1422,17 +1456,17 @@
     }
 
     if (s?.interceptMagnets !== false) {
-      document.addEventListener(
-        'click',
-        (e) => {
-          const a = e.target instanceof Element ? e.target.closest('a[href^="magnet:"]') : null;
-          if (!a || e.button !== 0) return;
-          e.preventDefault();
-          e.stopPropagation();
-          send({ url: a.href, kind: 'torrent', pageTitle: a.textContent?.trim() || null });
-        },
-        true
-      );
+      const magnetClick = (e) => {
+        if ((e.type === 'click' && e.button !== 0) || (e.type === 'auxclick' && e.button !== 1)) return;
+        const a = e.composedPath().find((n) => n instanceof Element && n.matches('a[href^="magnet:" i], area[href^="magnet:" i]'));
+        const u = a ? fullMagnet(a) : null;
+        if (!u) return;
+        e.preventDefault();
+        e.stopPropagation();
+        send({ url: u, kind: 'torrent', pageTitle: magnetName(u) || a.textContent?.trim() || null });
+      };
+      document.addEventListener('click', magnetClick, true);
+      document.addEventListener('auxclick', magnetClick, true);
     }
   });
 })();

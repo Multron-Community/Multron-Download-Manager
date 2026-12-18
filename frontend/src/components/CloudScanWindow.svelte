@@ -107,7 +107,7 @@
   <div class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="presentation">
     <div class="w-full max-w-[600px] max-h-[86vh] bg-menu border border-line rounded-[16px] shadow-2xl flex flex-col overflow-hidden">
       <div class="flex items-center gap-2 px-5 pt-4">
-        <span class="text-[12px] font-semibold text-muted flex items-center gap-1.5"><Icon name="shield" size={13} />{t('Multron Cloud scan')}</span>
+        <span class="text-[12px] font-semibold text-muted flex items-center gap-1.5"><Icon name="cloud" size={13} />{t('Multron Cloud scan')}</span>
         <span class="px-1.5 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span>
         <div class="flex-1"></div>
         <button class="icon-btn" title={t('Close')} onclick={close}><Icon name="x" size={14} /></button>
@@ -126,7 +126,7 @@
               {#if report.running}
                 <span class="text-[16px] font-semibold text-white">{percent}%</span>
               {:else}
-                <Icon name={report.threats || report.suspicious ? 'alert' : notScanned || partly || report.state === 'error' || report.stopped ? 'shield' : 'check'} size={28} />
+                <Icon name={report.threats || report.suspicious ? 'alert' : notScanned || partly || report.state === 'error' || report.stopped ? 'cloud' : 'cloudCheck'} size={28} />
               {/if}
             </div>
           </div>
@@ -168,7 +168,7 @@
         {#if report.running}
           <div class="mx-5 mb-4 rounded-[10px] bg-accent/8 border border-accent/25 px-3 py-2">
             <div class="text-[11.5px] text-accent flex items-center gap-1.5">
-              <Icon name={report.stage === 'uploading' ? 'up' : report.stage === 'hashing' ? 'hash' : 'shield'} size={12} class="flex-shrink-0" />
+              <Icon name={report.stage === 'uploading' ? 'up' : report.stage === 'hashing' ? 'hash' : 'cloudScan'} size={12} class="flex-shrink-0" />
               <span class="truncate">
                 {#if report.stage === 'hashing'}
                   {t('Computing fingerprints (SHA-256)… {done} of {total}', { done: report.stageSent + 1, total: report.stageTotal })}

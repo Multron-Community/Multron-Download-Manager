@@ -257,6 +257,7 @@ Nothing needs to be installed by hand:
 <summary><b>🗂️ Managing the list</b></summary>
 
 - **No accidental duplicates** — adding a link or torrent that is already in the list opens a system warning first that asks whether it should be downloaded again, with *Show existing* to jump to it.
+- **Zoom like a web page** — Ctrl and the mouse wheel (⌘ on macOS), or Ctrl + and Ctrl −, make the interface larger or smaller between 50% and 200%; Ctrl 0 returns to 100%. The size is kept.
 - **Select several downloads** — Ctrl+click (⌘+click on macOS) picks single downloads, Shift+click picks a range and Ctrl+A picks everything in the current view. A bar above the list then offers *Pause*, *Resume* and *Remove* for all of them; **Delete** removes the selection and **Esc** clears it.
 - **Category folders in your language, and your own categories** — *Sort into category folders* names the folders in the app language (for example *Видео* in Russian) and asks whether to rename them when you change the language; downloads in them move along. Each category can have its own folder, and your own categories (for example *E-books* for `epub mobi`) get their own folder too.
 - **A sidebar that shows only what you use** — drag items between groups, make your own groups, and with the eye button at the bottom hide whole groups (Sources, Categories, Tools, Tags), single items in them or the status entries at the top. While editing, hidden ones stay faded so you can show them again; *All Downloads* always stays. Right-clicking an item, a group or a status entry opens a menu to open it, move it up or down or to another group, edit a category, collapse or reorder a group, add a category or group, or remove it from the sidebar; *Settings → Appearance* can turn this menu off.
@@ -399,7 +400,7 @@ The extension (any Chromium-based browser — Chrome, Edge, Brave, Opera, Vivald
 - **Updates with the app** — browsers do not reload an unpacked or temporary extension when its files change, so the extension checks the app's version whenever it connects and reloads itself from the updated folder when the app is newer (once per version). The AppImage and Flatpak browsers use a copy of the extension, which is refreshed every time Multron Download Manager starts.
 - **Never takes over the file types you list** — *Never take over these file types* in the popup (for example `pdf torrent`) leaves those downloads to the browser.
 - **37 languages** — the popup, menus, buttons and notifications use the app's language (the same 37 languages as the app).
-- Opens **magnet links** in Multron.
+- Opens **magnet links** in Multron, also when a page splits the link into a link and plain text, puts it in a frame, opens it from a script or you middle-click it. A download whose file name ends in `.torrent` is sent as a torrent even when taking over browser downloads is off. A page cannot send a magnet link without your click.
 - Context menu: *Download link*, *Download video/audio from link*, *Download this media*, *Download video on this page*, *Download all from this page*, *Download selected link*.
 - Popup: connection status, quick quality picker for the current page, *Download all…* with a scroll depth, paste-a-link box and options (minimum file size, domains to skip, port).
 

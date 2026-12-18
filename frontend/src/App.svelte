@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import { getCurrentWebview } from '@tauri-apps/api/webview';
   import { getCurrentWindow } from '@tauri-apps/api/window';
+  import { startZoom } from './lib/zoom';
   import { listen } from '@tauri-apps/api/event';
   import { app } from './lib/store.svelte';
   import { t } from './lib/i18n.svelte';
@@ -122,6 +123,7 @@
   onMount(() => {
     app.init().catch((e) => (initError = errorText(e)));
     reportReady();
+    const stopZoom = startZoom();
 
     let unlisten: (() => void) | undefined;
     getCurrentWebview()
@@ -222,6 +224,7 @@
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('paste', onPaste);
+      stopZoom();
     };
   });
 

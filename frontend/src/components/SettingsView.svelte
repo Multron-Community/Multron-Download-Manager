@@ -25,14 +25,14 @@
     { id: 'appearance', label: 'Appearance', icon: 'palette', keywords: 'theme dark light system windows mode color accent transparency transparent mica acrylic blur vibrancy sidebar right-click context menu' },
     { id: 'display', label: 'Display', icon: 'monitor', parent: 'appearance', keywords: 'display screen gpu graphics card renderer drawing engine webkit webkitgtk dmabuf compositing wayland x11 nvidia webview2 hardware acceleration rasterization smooth scrolling lag slow stutter fps frames performance blur glass shadow quality test' },
     { id: 'general', label: 'Startup & Shutdown', icon: 'bolt', keywords: 'start minimized tray close notifications resume' },
-    { id: 'language', label: 'Language', icon: 'globe', keywords: 'language translation locale dil sprache idioma langue lingua extension' },
+    { id: 'language', label: 'Language', icon: 'lips', keywords: 'language translation locale dil sprache idioma langue lingua extension' },
     { id: 'files', label: 'Files', icon: 'folder', keywords: 'download folder directory organize category' },
     { id: 'connection', label: 'Connection', icon: 'link', keywords: 'threads connections parallel concurrent retries user agent big large files fast start 16' },
     { id: 'network', label: 'Proxy & DNS', icon: 'route', parent: 'connection', keywords: 'proxy socks http https dns resolver name server cloudflare google quad9 adguard speed test bypass adapter interface vpn network card bind kill switch' },
-    { id: 'transfer', label: 'Transfer', icon: 'down', keywords: 'speed limit bandwidth queue away idle full speed battery laptop power unplugged' },
+    { id: 'transfer', label: 'Transfer', icon: 'van', keywords: 'speed limit bandwidth queue away idle full speed battery laptop power unplugged' },
     { id: 'integrity', label: 'Integrity (SHA-256)', icon: 'hash', keywords: 'sha256 hash checksum verify' },
-    { id: 'browser', label: 'Browser Integration', icon: 'globe', keywords: 'extension bridge port chrome firefox edge download window remember folder save to open file open folder close window finished' },
-    { id: 'remote', label: 'Remote control', icon: 'globe', keywords: 'remote control web phone mobile tablet browser lan wifi network access password qr code camera scan' },
+    { id: 'browser', label: 'Browser Integration', icon: 'seed', keywords: 'extension bridge port chrome firefox edge download window remember folder save to open file open folder close window finished' },
+    { id: 'remote', label: 'Remote control', icon: 'couchRemote', keywords: 'remote control web phone mobile tablet browser lan wifi network access password qr code camera scan' },
     { id: 'media', label: 'Media (yt-dlp)', icon: 'film', keywords: 'youtube reddit instagram yt-dlp ffmpeg quality cookies' },
     { id: 'torrent', label: 'Torrent', icon: 'magnet', keywords: 'port listen tcp udp utp upnp dht lsd peers watch memory ram cache' },
     { id: 'trackers', label: 'Trackers', icon: 'list', parent: 'torrent', keywords: 'tracker announce scrape public' },
@@ -42,7 +42,7 @@
     { id: 'queue', label: 'Queueing', icon: 'queue', parent: 'torrent', keywords: 'queue active downloads seeds limit order' },
     { id: 'watch', label: 'Watch Folder', icon: 'folderOpen', parent: 'torrent', keywords: 'watch folder auto add torrent files' },
     { id: 'rss', label: 'RSS Feeds', icon: 'rss', keywords: 'rss feed atom auto download rules filter subscribe' },
-    { id: 'scheduler', label: 'Scheduler', icon: 'clock', keywords: 'scheduler queue start stop later time days night alternative speed limit turtle schedule' },
+    { id: 'scheduler', label: 'Scheduler', icon: 'hourglass', keywords: 'scheduler queue start stop later time days night alternative speed limit turtle schedule' },
     { id: 'sitelimits', label: 'Per-site limits', icon: 'gauge', keywords: 'site host speed limit connections bandwidth priority' },
     { id: 'siterules', label: 'Site rules', icon: 'code', keywords: 'site rules plugins parser custom website link pattern regex hoster extract linkgrabber' },
     { id: 'rules', label: 'Rename & move rules', icon: 'edit', keywords: 'rules rename move sort organize pattern finished files automatic' },
@@ -52,7 +52,7 @@
     { id: 'cloud', label: 'Multron Cloud', icon: 'cloud', keywords: 'cloud scan malware virus real-time realtime quarantine history threat restore block rescan virustotal' },
     { id: 'anonymity', label: 'Privacy', icon: 'eyeOff', keywords: 'privacy tor onion anonymous proxy socks ip referrer cookies clear history forget' },
     { id: 'virustotal', label: 'VirusTotal', icon: 'virus', keywords: 'virustotal virus total api key antivirus engines hash upload' },
-    { id: 'captcha', label: 'CAPTCHAs', icon: 'puzzle', keywords: 'captcha recaptcha hcaptcha turnstile solve human check browser sound retry' },
+    { id: 'captcha', label: 'CAPTCHAs', icon: 'robot', keywords: 'captcha recaptcha hcaptcha turnstile solve human check browser sound retry' },
     { id: 'security', label: 'Security', icon: 'lock', keywords: 'tls certificate ssl pairing trusted extensions cookies' },
     { id: 'backup', label: 'Backup & restore', icon: 'archive', keywords: 'backup restore export import transfer move computer settings' },
     { id: 'about', label: 'Updates & About', icon: 'info', keywords: 'version update check about license' }
@@ -2746,7 +2746,7 @@
                     <div class="text-[11px] text-muted truncate" title={h.detail}>{h.detail}</div>
                   </div>
                   <span class="flex items-center gap-1 {stateTone[h.state] ?? 'text-muted'}">
-                    <Icon name={h.state === 'threat' || h.state === 'suspicious' ? 'alert' : 'shield'} size={11} />{t(stateLabel[h.state] ?? 'Not finished')}{h.quarantined ? ' · ' + t('Quarantined') : ''}
+                    <Icon name={h.state === 'threat' || h.state === 'suspicious' ? 'alert' : 'cloudCheck'} size={11} />{t(stateLabel[h.state] ?? 'Not finished')}{h.quarantined ? ' · ' + t('Quarantined') : ''}
                   </span>
                   <span class="text-[11px] text-dim text-end">{new Date(h.at).toLocaleString()}</span>
                 </div>
@@ -2804,7 +2804,7 @@
             {@render toggle('Show the VirusTotal button', 'On by default. Finished downloads get a VirusTotal button next to the scan button, with or without a key.', draft.virustotalButton, (v) => (draft!.virustotalButton = v))}
           {:else if current.id === 'captcha'}
             <div class="rounded-[12px] border border-line bg-raised/60 p-4 flex gap-3 items-start">
-              <div class="w-[38px] h-[38px] rounded-[10px] bg-accent/15 text-accent flex items-center justify-center flex-shrink-0"><Icon name="puzzle" size={18} /></div>
+              <div class="w-[38px] h-[38px] rounded-[10px] bg-accent/15 text-accent flex items-center justify-center flex-shrink-0"><Icon name="robot" size={18} /></div>
               <div class="space-y-1">
                 <div class="text-[13px] font-semibold">{t('You solve CAPTCHAs, everything else is automatic')}</div>
                 <p class="text-[11.5px] text-muted leading-relaxed">{t('Some sites show a CAPTCHA before they give the file. Multron Download Manager recognizes it, opens the page for you, lets you know and tries the download again by itself once you have solved it. It never solves CAPTCHAs by itself and never sends them to solving services.')}</p>

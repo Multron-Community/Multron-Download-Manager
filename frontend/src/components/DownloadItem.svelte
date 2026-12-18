@@ -12,6 +12,48 @@
     item: Download;
   }
   let { item }: Props = $props();
+  let landed = $state<'ok' | 'miss' | null>(null);
+  let landTimer: ReturnType<typeof setTimeout> | undefined;
+  let landStatus: string | undefined = undefined;
+  $effect(() => {
+    const status = item.status;
+    const was = landStatus;
+    landStatus = status;
+    if (item.kind === 'torrent' || was === undefined || was === status) return;
+    if (status !== 'completed' && status !== 'failed') return;
+    if (was !== 'active' && was !== 'queued') return;
+    landed = status === 'completed' ? 'ok' : 'miss';
+    clearTimeout(landTimer);
+    landTimer = setTimeout(() => (landed = null), 1900);
+  });
+  $effect(() => () => clearTimeout(landTimer));
+  let caught = $state<'ok' | 'drop' | null>(null);
+  let waiting = $derived(item.kind === 'torrent' && item.phase === 'metadata' && !item.error && item.status !== 'failed' && item.status !== 'paused');
+  let catchTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastPhase: string | null | undefined = undefined;
+  let lastFailed: boolean | undefined = undefined;
+  function playCatch(kind: 'ok' | 'drop') {
+    caught = kind;
+    clearTimeout(catchTimer);
+    catchTimer = setTimeout(() => (caught = null), 1900);
+  }
+  $effect(() => {
+    if (item.kind !== 'torrent') return;
+    const phase = item.phase;
+    const failed = item.status === 'failed' || !!item.error;
+    const was = lastPhase;
+    const wasFailed = lastFailed;
+    lastPhase = phase;
+    lastFailed = failed;
+    if (failed) {
+      if (wasFailed === false) playCatch('drop');
+      return;
+    }
+    if (phase === 'metadata') return;
+    const justAdded = was === undefined && Date.now() - item.createdAt < 8000;
+    if (was === 'metadata' || justAdded) playCatch('ok');
+  });
+  $effect(() => () => clearTimeout(catchTimer));
 
   let tool = $derived(item.status === 'active' && item.toolName ? item.toolName : null);
   let pct = $derived(tool ? percent(item.toolDownloaded, item.toolTotal) : percent(item.downloaded, item.total));
@@ -241,6 +283,12 @@
         {:else}
           {ext}
         {/if}
+        {#if landed}
+          <span class="dl-land absolute inset-0 rounded-[10px] {landed === 'miss' ? 'is-miss' : ''}" aria-hidden="true"><span class="dl-land-tray absolute left-1/2 bottom-[3px] -translate-x-1/2 flex text-fg-soft"><Icon name="tray" size={20} /></span><span class="dl-land-arrow absolute left-1/2 top-[1px] flex {landed === 'miss' ? 'text-red-400' : 'text-accent'}"><Icon name="dropArrow" size={14} /></span>{#if landed === 'ok'}<span class="dl-land-check absolute left-1/2 top-1/2 flex text-emerald-400"><Icon name="check" size={13} /></span>{/if}</span>
+        {/if}
+        {#if caught || waiting}
+          <span class="magnet-catch absolute inset-0 rounded-[10px] {caught === 'drop' ? 'is-drop' : caught ? '' : 'is-wait'}" aria-hidden="true"><span class="magnet-catch-magnet absolute left-[2px] bottom-[2px] flex"><Icon name="magnet" size={18} /></span><span class="magnet-catch-bucket absolute right-[3px] bottom-[5px] flex text-fg-soft"><Icon name="bucket" size={9} /></span></span>
+        {/if}
         {#if checked}
           <span class="status-pop absolute inset-0 bg-accent-strong/85 flex items-center justify-center text-white"><Icon name="check" size={18} stroke={3} /></span>
         {/if}
@@ -259,7 +307,7 @@
           {/if}
           <span class="w-[3px] h-[3px] rounded-full bg-dim"></span>
           {#if item.status === 'completed' && !item.seeding}
-            <span class="flex items-center gap-1 {statusColor}"><Icon name="check" size={11} stroke={2.4} />{statusText}</span>
+            <span class="flex items-center gap-1 {statusColor}"><Icon name="check" size={12.5} stroke={2.4} />{statusText}</span>
           {:else}
             <span class={statusColor}>{statusText}</span>
           {/if}
@@ -267,7 +315,7 @@
             <span class="text-accent" title={t('Place in the queue')}>#{item.queuePos}</span>
           {/if}
           {#if item.speedLimit > 0 && item.kind !== 'torrent'}
-            <span class="flex items-center gap-1 text-warn" title={t('Speed limit for this download')}><Icon name="gauge" size={11} />≤ {limitLabel(item.speedLimit)}</span>
+            <span class="flex items-center gap-1 text-warn" title={t('Speed limit for this download')}><Icon name="gauge" size={12.5} />≤ {limitLabel(item.speedLimit)}</span>
           {/if}
           {#if item.status === 'active' || item.status === 'paused'}
             <span class="w-[3px] h-[3px] rounded-full bg-dim"></span>
@@ -284,53 +332,53 @@
             </span>
           {/if}
           {#if item.scanState === 'threat'}
-            <button type="button" class="flex items-center gap-1 text-bad hover:underline cursor-pointer" title={t('Click to see why')} onclick={(e) => explain(e, 'error', t('Antivirus') + ': ' + (item.scanDetail || t('No details')))} ondblclick={(e) => e.stopPropagation()}><Icon name="alert" size={11} />{t('Blocked by your antivirus')}</button>
+            <button type="button" class="flex items-center gap-1 text-bad hover:underline cursor-pointer" title={t('Click to see why')} onclick={(e) => explain(e, 'error', t('Antivirus') + ': ' + (item.scanDetail || t('No details')))} ondblclick={(e) => e.stopPropagation()}><Icon name="alert" size={12.5} />{t('Blocked by your antivirus')}</button>
           {:else if item.scanState === 'marked'}
             {@const shield = app.platform === 'macos' ? 'Gatekeeper' : 'SmartScreen'}
-            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield })} onclick={(e) => explain(e, 'success', t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield }))} ondblclick={(e) => e.stopPropagation()}><Icon name={app.platform === 'macos' ? 'gate' : 'guard'} size={11} />{shield}</button>
+            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield })} onclick={(e) => explain(e, 'success', t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield }))} ondblclick={(e) => e.stopPropagation()}><Icon name={app.platform === 'macos' ? 'gate' : 'guard'} size={12.5} />{shield}</button>
           {/if}
           {#if item.cloudState === 'scanning'}
-            <span class="flex items-center gap-1 text-accent font-medium cursor-pointer hover:underline" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); app.showCloudReport(item); }} onkeydown={() => {}}><Icon name="shield" size={11} />{t('Multron Cloud: scanning…')}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></span>
+            <span class="flex items-center gap-1 text-accent font-medium cursor-pointer hover:underline" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); app.showCloudReport(item); }} onkeydown={() => {}}><Icon name="cloudScan" size={12.5} />{t('Multron Cloud: scanning…')}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></span>
           {:else if item.cloudState === 'locked'}
-            <button type="button" class="flex items-center gap-1 text-warn hover:underline cursor-pointer" title={cloud.reason} onclick={(e) => { e.stopPropagation(); app.cloudPasswordFor = item.id; }} ondblclick={(e) => e.stopPropagation()}><Icon name="lock" size={11} />{cloud.badge}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></button>
+            <button type="button" class="flex items-center gap-1 text-warn hover:underline cursor-pointer" title={cloud.reason} onclick={(e) => { e.stopPropagation(); app.cloudPasswordFor = item.id; }} ondblclick={(e) => e.stopPropagation()}><Icon name="lock" size={12.5} />{cloud.badge}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></button>
           {:else if item.cloudState}
-            <button type="button" class="flex items-center gap-1 {cloud.tone === 'bad' ? 'text-bad' : cloud.tone === 'ok' ? 'text-ok' : 'text-warn'} hover:underline cursor-pointer" title={cloud.reason || t('Click to see why')} onclick={(e) => explainCloud(e, cloud.tone === 'bad' ? 'error' : cloud.tone === 'ok' ? 'success' : 'warning', item.cloudState === 'clean' ? t('Scanned separately by Multron Cloud') : cloud.reason || t('No details'))} ondblclick={(e) => e.stopPropagation()}><Icon name={cloud.icon === 'shield' ? 'shield' : 'alert'} size={11} />{cloud.badge}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></button>
+            <button type="button" class="flex items-center gap-1 {cloud.tone === 'bad' ? 'text-bad' : cloud.tone === 'ok' ? 'text-ok' : 'text-warn'} hover:underline cursor-pointer" title={cloud.reason || t('Click to see why')} onclick={(e) => explainCloud(e, cloud.tone === 'bad' ? 'error' : cloud.tone === 'ok' ? 'success' : 'warning', item.cloudState === 'clean' ? t('Scanned separately by Multron Cloud') : cloud.reason || t('No details'))} ondblclick={(e) => e.stopPropagation()}><Icon name={cloud.icon === 'cloudCheck' ? 'cloudCheck' : 'alert'} size={12.5} />{cloud.badge}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></button>
           {:else if item.status === 'completed' && (app.settings?.cloudScanButton !== false || app.settings?.cloudScan)}
-            <button type="button" class="flex items-center gap-1 text-muted font-medium hover:underline cursor-pointer" title={t('Scan for malware with Multron Cloud')} onclick={scanInCloud} ondblclick={(e) => e.stopPropagation()}><Icon name="scan" size={11} />{t('Multron Cloud: not scanned')}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></button>
+            <button type="button" class="flex items-center gap-1 text-muted font-medium hover:underline cursor-pointer" title={t('Scan for malware with Multron Cloud')} onclick={scanInCloud} ondblclick={(e) => e.stopPropagation()}><Icon name="cloud" size={12.5} />{t('Multron Cloud: not scanned')}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></button>
           {/if}
           {#if item.hashState === 'ok'}
-            <span class="flex items-center gap-1 text-ok" title={item.sha256Actual ?? ''}><Icon name="hash" size={11} />SHA-256</span>
+            <span class="flex items-center gap-1 text-ok" title={item.sha256Actual ?? ''}><Icon name="hash" size={12.5} />SHA-256</span>
           {:else if item.hashState === 'mismatch'}
-            <span class="flex items-center gap-1 text-bad"><Icon name="alert" size={11} />SHA-256</span>
+            <span class="flex items-center gap-1 text-bad"><Icon name="alert" size={12.5} />SHA-256</span>
           {:else if item.hashState === 'pending'}
-            <span class="flex items-center gap-1 text-dim" title={item.sha256Expected ?? ''}><Icon name="hash" size={11} />SHA-256</span>
+            <span class="flex items-center gap-1 text-dim" title={item.sha256Expected ?? ''}><Icon name="hash" size={12.5} />SHA-256</span>
           {/if}
           {#each item.tags ?? [] as tag (tag)}
             <button type="button" class="h-[17px] px-1.5 rounded-full border text-[10.5px] leading-none cursor-pointer" style={tagStyle(tag)} onclick={(e) => { e.stopPropagation(); app.tagFilter = app.tagFilter === tag ? null : tag; }} ondblclick={(e) => e.stopPropagation()}>{tag}</button>
           {/each}
-          {#if item.note}<span class="text-dim flex items-center" title={item.note}><Icon name="doc" size={11} /></span>{/if}
+          {#if item.note}<span class="text-dim flex items-center" title={item.note}><Icon name="doc" size={12.5} /></span>{/if}
           {#if sigView && !sigView.valid}
-            <span class="flex items-center gap-1 {sigView.tone === 'bad' ? 'text-bad' : 'text-warn'}" title={t('Programs from known publishers are digitally signed. This one is not, or its signature is broken.')}><Icon name="alert" size={11} />{t(sigView.text)}</span>
+            <span class="flex items-center gap-1 {sigView.tone === 'bad' ? 'text-bad' : 'text-warn'}" title={t('Programs from known publishers are digitally signed. This one is not, or its signature is broken.')}><Icon name="alert" size={12.5} />{t(sigView.text)}</span>
           {:else if sigView}
-            <span class="flex items-center gap-1 text-ok" title={t('Signed by {name}', { name: sigView.text })}><Icon name="seal" size={11} /><bdi>{sigView.text}</bdi></span>
+            <span class="flex items-center gap-1 text-ok" title={t('Signed by {name}', { name: sigView.text })}><Icon name="seal" size={12.5} /><bdi>{sigView.text}</bdi></span>
           {/if}
           {#if item.later && item.status === 'paused'}
-            <span class="flex items-center gap-1 text-accent" title={t('Starts when the scheduler runs (Settings → Scheduler).')}><Icon name="clock" size={11} />{t('Waiting for the scheduler')}</span>
+            <span class="flex items-center gap-1 text-accent" title={t('Starts when the scheduler runs (Settings → Scheduler).')}><Icon name="clock" size={12.5} />{t('Waiting for the scheduler')}</span>
           {/if}
           {#if item.quarantined}
-            <button type="button" class="flex items-center gap-1 text-warn hover:underline cursor-pointer" title={t('This file is in quarantine. You can restore it in Settings → Multron Cloud.')} onclick={(e) => { e.stopPropagation(); app.settingsSection = 'cloud'; app.view = 'settings'; }} ondblclick={(e) => e.stopPropagation()}><Icon name="lock" size={11} />{t('In quarantine')}</button>
+            <button type="button" class="flex items-center gap-1 text-warn hover:underline cursor-pointer" title={t('This file is in quarantine. You can restore it in Settings → Multron Cloud.')} onclick={(e) => { e.stopPropagation(); app.settingsSection = 'cloud'; app.view = 'settings'; }} ondblclick={(e) => e.stopPropagation()}><Icon name="lock" size={12.5} />{t('In quarantine')}</button>
           {/if}
           {#if item.extractState === 'extracting'}
-            <span class="flex items-center gap-1 text-accent whitespace-nowrap"><Icon name="archive" size={11} />{item.extractTotal ? t('Extracting {percent}%', { percent: extractPct.toFixed(extractPct >= 10 ? 0 : 1) }) : t('Extracting…')}</span>
+            <span class="flex items-center gap-1 text-accent whitespace-nowrap"><Icon name="archive" size={12.5} />{item.extractTotal ? t('Extracting {percent}%', { percent: extractPct.toFixed(extractPct >= 10 ? 0 : 1) }) : t('Extracting…')}</span>
           {:else if item.extractState === 'waiting'}
-            <span class="flex items-center gap-1 text-dim" title={t('The archive is extracted when all of its parts have finished.')}><Icon name="archive" size={11} />{t('Waiting for the other parts')}</span>
+            <span class="flex items-center gap-1 text-dim" title={t('The archive is extracted when all of its parts have finished.')}><Icon name="archive" size={12.5} />{t('Waiting for the other parts')}</span>
           {:else if item.extractState === 'done'}
             {@const lines = (item.extractDetail ?? '').split('\n')}
-            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={lines.slice(1).join('\n')} onclick={(e) => { e.stopPropagation(); if (lines[1]) api.openPath(lines[1]).catch(() => {}); }} ondblclick={(e) => e.stopPropagation()}><Icon name="archive" size={11} />{Number(lines[0]) === 1 ? t('Extracted · 1 file') : t('Extracted · {count} files', { count: Number(lines[0]) || 0 })}</button>
+            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={lines.slice(1).join('\n')} onclick={(e) => { e.stopPropagation(); if (lines[1]) api.openPath(lines[1]).catch(() => {}); }} ondblclick={(e) => e.stopPropagation()}><Icon name="archive" size={12.5} />{Number(lines[0]) === 1 ? t('Extracted · 1 file') : t('Extracted · {count} files', { count: Number(lines[0]) || 0 })}</button>
           {:else if item.extractState === 'choose'}
-            <button type="button" class="flex items-center gap-1 text-warn hover:underline cursor-pointer" title={t('Several archive passwords are saved. Choose which one to use.')} onclick={(e) => { e.stopPropagation(); app.passwordFor = item; }} ondblclick={(e) => e.stopPropagation()}><Icon name="lock" size={11} />{t('Choose a password')}</button>
+            <button type="button" class="flex items-center gap-1 text-warn hover:underline cursor-pointer" title={t('Several archive passwords are saved. Choose which one to use.')} onclick={(e) => { e.stopPropagation(); app.passwordFor = item; }} ondblclick={(e) => e.stopPropagation()}><Icon name="lock" size={12.5} />{t('Choose a password')}</button>
           {:else if item.extractState === 'password' || item.extractState === 'failed'}
-            <button type="button" class="flex items-center gap-1 {item.extractState === 'password' ? 'text-warn' : 'text-bad'} hover:underline cursor-pointer" title={item.extractDetail ?? ''} onclick={(e) => { e.stopPropagation(); if (item.extractState === 'password') { app.settingsSection = 'files'; app.view = 'settings'; } else explain(e, 'error', item.extractDetail || t('No details')); }} ondblclick={(e) => e.stopPropagation()}><Icon name={item.extractState === 'password' ? 'lock' : 'alert'} size={11} />{item.extractState === 'password' ? t('Archive needs a password') : t('Could not extract')}</button>
+            <button type="button" class="flex items-center gap-1 {item.extractState === 'password' ? 'text-warn' : 'text-bad'} hover:underline cursor-pointer" title={item.extractDetail ?? ''} onclick={(e) => { e.stopPropagation(); if (item.extractState === 'password') { app.settingsSection = 'files'; app.view = 'settings'; } else explain(e, 'error', item.extractDetail || t('No details')); }} ondblclick={(e) => e.stopPropagation()}><Icon name={item.extractState === 'password' ? 'lock' : 'alert'} size={12.5} />{item.extractState === 'password' ? t('Archive needs a password') : t('Could not extract')}</button>
             <button type="button" class="text-accent hover:underline cursor-pointer" onclick={(e) => { e.stopPropagation(); api.extractDownload(item.id).catch((err) => app.toast('error', String(err))); }} ondblclick={(e) => e.stopPropagation()}>{t('Try again')}</button>
           {/if}
           {#if item.error && item.status === 'failed'}

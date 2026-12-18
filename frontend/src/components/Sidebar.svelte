@@ -16,7 +16,7 @@
     { id: 'queued', label: 'Queued', icon: 'clock' },
     { id: 'paused', label: 'Paused', icon: 'pause' },
     { id: 'completed', label: 'Completed', icon: 'check' },
-    { id: 'failed', label: 'Failed', icon: 'alert' }
+    { id: 'failed', label: 'Failed', icon: 'brokenArrow' }
   ];
   const kinds: { id: KindFilter; label: string; icon: string }[] = [
     { id: 'http', label: 'Direct links', icon: 'link' },
@@ -27,7 +27,7 @@
     { id: 'video', label: 'Video', icon: 'film' },
     { id: 'music', label: 'Music', icon: 'music' },
     { id: 'documents', label: 'Documents', icon: 'doc' },
-    { id: 'archives', label: 'Archives', icon: 'archive' },
+    { id: 'archives', label: 'Archives', icon: 'cabinet' },
     { id: 'programs', label: 'Programs', icon: 'app' },
     { id: 'images', label: 'Images', icon: 'image' },
     { id: 'other', label: 'Other', icon: 'file' }
@@ -85,7 +85,7 @@
     tool('search', 'Torrent search', 'Search', 'search', app.view === 'search', toggleView('search'));
     tool('rss', 'RSS Feeds', 'RSS', 'rss', app.view === 'rss', toggleView('rss'));
     if (app.settings?.showStats !== false) tool('stats', 'Statistics', 'Stats', 'gauge', app.view === 'stats', toggleView('stats'));
-    if (app.settings?.showHistory !== false && app.settings?.historyEnabled !== false) tool('history', 'Download history', 'History', 'clock', app.view === 'history', toggleView('history'));
+    if (app.settings?.showHistory !== false && app.settings?.historyEnabled !== false) tool('history', 'Download history', 'History', 'timeMachine', app.view === 'history', toggleView('history'));
     tool('create', 'Create torrent', 'Create', 'magnet', false, () => (app.createTorrentOpen = true));
     tool('extension', 'Browser extension', 'Extension', 'puzzle', false, () => (app.extensionSetupOpen = true), { dot: app.settings?.trustedExtensions.length ? 'ok' : 'warn' });
     return map;

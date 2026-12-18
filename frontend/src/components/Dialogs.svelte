@@ -180,7 +180,7 @@
 {#if app.cloudEulaFor}
   <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="presentation">
     <div class="w-full max-w-[480px] bg-menu border border-line rounded-[14px] shadow-2xl p-5 space-y-4">
-      <h2 class="text-[15px] font-semibold flex items-center gap-2"><Icon name="shield" size={16} />{t('Cloud Malware Scan License Agreement')}<span class="px-1.5 rounded bg-warn/15 text-warn text-[10px] font-semibold uppercase tracking-wide">{t('Testing')}</span></h2>
+      <h2 class="text-[15px] font-semibold flex items-center gap-2"><Icon name="cloud" size={16} />{t('Cloud Malware Scan License Agreement')}<span class="px-1.5 rounded bg-warn/15 text-warn text-[10px] font-semibold uppercase tracking-wide">{t('Testing')}</span></h2>
       <p class="text-[12.5px] text-muted leading-relaxed">{t('Multron Cloud scans each finished download separately from your antivirus, with the viruskov.com OPEN-EDR engine. The file hash is checked first; a file the cloud has not seen yet is uploaded for analysis and may be reviewed by viruskov.com analysts. When a download is found malicious or suspicious, the address it came from is sent too (you can turn this off in the settings). The cloud scan is a test version and may report false positives, so check a detection before you delete a file.')}</p>
       <p class="text-[12px] text-muted">{t('You are asked only once. Finished programs and scripts are then scanned automatically; you can change the file types or turn it off in Options › Security.')}</p>
       {#if app.cloudEulaFor === 'launch'}
@@ -296,7 +296,7 @@
       <div class="p-5 space-y-4">
         <div class="flex items-start gap-3">
           <div class="w-[44px] h-[44px] rounded-full flex items-center justify-center flex-shrink-0 {r.state !== 'found' ? 'bg-accent/15 text-accent' : bad ? 'bg-bad/15 text-bad' : warn ? 'bg-warn/15 text-warn' : 'bg-ok/15 text-ok'}">
-            <Icon name={bad || warn ? 'alert' : 'shield'} size={20} />
+            <Icon name={bad || warn ? 'alert' : 'guard'} size={20} />
           </div>
           <div class="min-w-0">
             <div class="text-[11px] text-muted">VirusTotal</div>
@@ -454,7 +454,7 @@
     {@const tone = view ? (view.tone === 'muted' ? 'warn' : view.tone) : n.kind === 'started' ? 'accent' : n.kind === 'finished' ? 'ok' : 'bad'}
     <div class="pointer-events-auto bg-raised border-s-4 border border-line {tone === 'accent' ? '!border-s-accent' : tone === 'ok' ? '!border-s-ok' : tone === 'warn' ? '!border-s-warn' : '!border-s-bad'} rounded-[10px] shadow-2xl p-3 flex gap-3 items-start">
       <div class="w-[34px] h-[34px] rounded-full flex items-center justify-center flex-shrink-0 {tone === 'accent' ? 'bg-accent/20 text-accent' : tone === 'ok' ? 'bg-ok/20 text-ok' : tone === 'warn' ? 'bg-warn/20 text-warn' : 'bg-bad/20 text-bad'}">
-        <Icon name={view ? (view.icon === 'shield' ? 'shield' : 'alert') : n.kind === 'started' ? 'down' : n.kind === 'finished' ? 'check' : 'alert'} size={17} />
+        <Icon name={view ? (view.icon === 'cloudCheck' ? 'cloudCheck' : 'alert') : n.kind === 'started' ? 'down' : n.kind === 'finished' ? 'check' : 'alert'} size={17} />
       </div>
       <div class="min-w-0 flex-1">
         <div class="text-[13px] font-semibold">{n.kind === 'scan' ? t('Multron Cloud scan finished') : n.kind === 'started' ? t('Download started') : n.kind === 'finished' ? t('Download finished') : t('Download failed')}</div>

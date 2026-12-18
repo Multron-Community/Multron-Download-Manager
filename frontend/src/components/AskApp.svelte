@@ -260,7 +260,7 @@
       {#if item && (item.cloudState === 'threat' || item.cloudState === 'suspicious')}
         <div class="rounded-[10px] overflow-hidden border border-bad/50 flex-shrink-0">
           <div class="px-3 py-2 flex items-center gap-2 text-[#fff] text-[12.5px] font-semibold" style="background: linear-gradient(135deg, #c62828, #ff5a4f)">
-            <Icon name="shield" size={15} />{item.cloudState === 'threat' ? t('Threat found in a download') : t('Suspicious file')}
+            <Icon name="virus" size={15} />{item.cloudState === 'threat' ? t('Threat found in a download') : t('Suspicious file')}
           </div>
           <div class="px-3 py-2 bg-bad/10 text-[12px] space-y-2">
             <div class="break-words">{item.cloudDetail || t('No details')}</div>

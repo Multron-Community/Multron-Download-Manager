@@ -853,10 +853,20 @@ async function watchTorrent(url, mode, page, title) {
     .catch(() => chrome.tabs.create({ url: chrome.runtime.getURL(`preview.html?id=${encodeURIComponent(r.data.id)}`) }));
 }
 
+function pathOfUrl(u) {
+  try {
+    return new URL(u).pathname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
 async function takeOver(item, url, giveBack) {
   if (isOwnStream(url)) return giveBack();
   const s = await settings();
-  if (!s.intercept) return giveBack();
+  const name = item.filename ? item.filename.split(/[\\/]/).pop() : '';
+  const torrent = name.toLowerCase().endsWith('.torrent') || pathOfUrl(item.finalUrl || url).endsWith('.torrent');
+  if (!s.intercept && !(torrent && s.interceptMagnets)) return giveBack();
   const host = hostOf(url);
   const skip = s.skipDomains
     .split(/[\s,]+/)
@@ -870,7 +880,7 @@ async function takeOver(item, url, giveBack) {
   const type = extensionOf(item.filename) || extensionOf(item.finalUrl || url);
   if (type && skipTypes.includes(type)) return giveBack();
   const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize;
-  if (s.minSizeKB > 0 && size > 0 && size < s.minSizeKB * 1024) return giveBack();
+  if (!torrent && s.minSizeKB > 0 && size > 0 && size < s.minSizeKB * 1024) return giveBack();
 
   const info = await ensureRunning();
   if (!info) return giveBack();
@@ -888,7 +898,7 @@ async function takeOver(item, url, giveBack) {
   const filename = item.filename ? item.filename.split(/[\\/]/).pop() : null;
   const ok = await send({
     url,
-    kind: url.toLowerCase().split('?')[0].endsWith('.torrent') ? 'torrent' : 'auto',
+    kind: torrent ? 'torrent' : 'auto',
     filename,
     referrer: item.referrer || null,
     total: item.totalBytes > 0 ? item.totalBytes : null,
@@ -1062,6 +1072,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       case 'download':
         reply(await send({ referrer: sender?.tab?.url ?? null, ...msg.payload }));
         break;
+      case 'frame-magnet': {
+        const payload = msg.payload || {};
+        if (!/^magnet:\?/i.test(String(payload.url || '')) || !isTorrentLink(payload.url)) {
+          reply(false);
+          break;
+        }
+        const ok = await send({ url: payload.url, kind: 'torrent', pageTitle: payload.pageTitle || null, referrer: sender?.tab?.url ?? null });
+        if (sender?.tab?.id != null) chrome.tabs.sendMessage(sender.tab.id, { type: 'multron-toast', ok: !!ok }, { frameId: 0 }).catch(() => {});
+        reply(!!ok);
+        break;
+      }
       case 'settings':
         ping().catch(() => {});
         reply(await settings());

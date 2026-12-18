@@ -10,7 +10,7 @@
   const TYPE_LABELS: Record<FileType, { label: string; icon: string }> = {
     video: { label: 'Video', icon: 'film' },
     audio: { label: 'Music', icon: 'music' },
-    archive: { label: 'Archives', icon: 'archive' },
+    archive: { label: 'Archives', icon: 'cabinet' },
     document: { label: 'Documents', icon: 'doc' },
     image: { label: 'Images', icon: 'image' },
     program: { label: 'Programs', icon: 'app' },
