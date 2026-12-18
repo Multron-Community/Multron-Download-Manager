@@ -364,5 +364,14 @@
   },
   "Your_browser_cannot_play_this_format_Open_it_in_the_system_player_instead": {
     "message": "Browserul dvs. nu poate reda acest format. Deschideți-l în playerul sistemului."
+  },
+  "Advanced": {
+    "message": "Avansat"
+  },
+  "Done": {
+    "message": "Gata"
+  },
+  "Settings": {
+    "message": "Setări"
   }
 }
