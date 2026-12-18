@@ -109,6 +109,7 @@ class AppState {
   captchaPanel = $state(false);
   private captchaTimer: ReturnType<typeof setInterval> | undefined;
   appearancePreview = $state<Appearance | null>(null);
+  drawPartsPreview = $state<string[] | null>(null);
   materials = $state<string[]>([]);
   removeTargets = $state<Download[]>([]);
   cloudEulaFor = $state<string | null>(null);
@@ -788,4 +789,4 @@ class AppState {
 
 export const app = new AppState();
 
-if (import.meta.env.DEV) (window as unknown as { __multronApp: AppState }).__multronApp = app;
+if (import.meta.env.DEV || import.meta.env.VITE_TEST_HOOKS === '1') (window as unknown as { __multronApp: AppState }).__multronApp = app;

@@ -1215,6 +1215,25 @@ pub fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
+#[tauri::command]
+pub fn display_info() -> crate::display::Info {
+    crate::display::info()
+}
+
+#[tauri::command]
+pub fn display_ready() {
+    crate::display::ready();
+}
+
+#[tauri::command]
+pub fn restart_app(app: AppHandle) -> R<()> {
+    if !crate::display::info().can_restart {
+        return Err("this package cannot restart itself; close and open it again".into());
+    }
+    crate::display::restart(&app);
+    Ok(())
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DnsPresetView {

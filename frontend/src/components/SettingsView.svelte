@@ -10,6 +10,7 @@
   import type { BackupFile, SiteLogin, DnsPreset, DnsTestResult, SiteRule, HistoryEntry, QuarantineItem, BridgeStatus, FilterStatus, Settings, ToolStatus, UpdateReport } from '../types';
   import Icon from './Icon.svelte';
   import { ACCENTS, MATERIALS, resolveTheme } from '../lib/theme';
+  import { CHOICE_KEYS, DRAW_PARTS, autoQuality, bestQuality, drawParts, graphicsInfo, smoothnessTest, type DisplayChoices, type DisplayInfo, type DrawPart, type DrawQuality, type SmoothnessResult } from '../lib/display';
   import { BUILTIN_BACKGROUNDS, builtinBackground } from '../lib/backgrounds';
 
   interface Section {
@@ -22,6 +23,7 @@
 
   const sections: Section[] = [
     { id: 'appearance', label: 'Appearance', icon: 'palette', keywords: 'theme dark light system windows mode color accent transparency transparent mica acrylic blur vibrancy sidebar right-click context menu' },
+    { id: 'display', label: 'Display', icon: 'monitor', parent: 'appearance', keywords: 'display screen gpu graphics card renderer drawing engine webkit webkitgtk dmabuf compositing wayland x11 nvidia webview2 hardware acceleration rasterization smooth scrolling lag slow stutter fps frames performance blur glass shadow quality test' },
     { id: 'general', label: 'Startup & Shutdown', icon: 'bolt', keywords: 'start minimized tray close notifications resume' },
     { id: 'language', label: 'Language', icon: 'globe', keywords: 'language translation locale dil sprache idioma langue lingua extension' },
     { id: 'files', label: 'Files', icon: 'folder', keywords: 'download folder directory organize category' },
@@ -35,7 +37,7 @@
     { id: 'torrent', label: 'Torrent', icon: 'magnet', keywords: 'port listen tcp udp utp upnp dht lsd peers watch memory ram cache' },
     { id: 'trackers', label: 'Trackers', icon: 'list', parent: 'torrent', keywords: 'tracker announce scrape public' },
     { id: 'seeding', label: 'Seeding & Limits', icon: 'up', parent: 'torrent', keywords: 'seed ratio upload download limit' },
-    { id: 'privacy', label: 'Privacy', icon: 'shield', parent: 'torrent', keywords: 'proxy socks5 vpn interface ipv4 client identity anonymous' },
+    { id: 'privacy', label: 'Privacy', icon: 'eyeOff', parent: 'torrent', keywords: 'proxy socks5 vpn interface ipv4 client identity anonymous' },
     { id: 'ipfilters', label: 'IP Filters', icon: 'filter', parent: 'torrent', keywords: 'ip filter blocklist allow deny dat p2p peerguardian emule' },
     { id: 'queue', label: 'Queueing', icon: 'queue', parent: 'torrent', keywords: 'queue active downloads seeds limit order' },
     { id: 'watch', label: 'Watch Folder', icon: 'folderOpen', parent: 'torrent', keywords: 'watch folder auto add torrent files' },
@@ -48,7 +50,7 @@
     { id: 'automation', label: 'When Downloads Finish', icon: 'power', keywords: 'shutdown sleep quit command run program finish complete' },
     { id: 'components', label: 'Components', icon: 'puzzle', keywords: 'plugins components engine modules load startup' },
     { id: 'cloud', label: 'Multron Cloud', icon: 'cloud', keywords: 'cloud scan malware virus real-time realtime quarantine history threat restore block rescan virustotal' },
-    { id: 'anonymity', label: 'Privacy', icon: 'eye', keywords: 'privacy tor onion anonymous proxy socks ip referrer cookies clear history forget' },
+    { id: 'anonymity', label: 'Privacy', icon: 'eyeOff', keywords: 'privacy tor onion anonymous proxy socks ip referrer cookies clear history forget' },
     { id: 'virustotal', label: 'VirusTotal', icon: 'plus', keywords: 'virustotal virus total api key antivirus engines hash upload' },
     { id: 'captcha', label: 'CAPTCHAs', icon: 'shield', keywords: 'captcha recaptcha hcaptcha turnstile solve human check browser sound retry' },
     { id: 'security', label: 'Security', icon: 'lock', keywords: 'tls certificate ssl pairing trusted extensions cookies' },
@@ -324,6 +326,8 @@
       stateGlow: draft.stateGlow,
       motion: draft.motion,
       effectsOff: draft.effectsOff,
+      drawQuality: draft.drawQuality,
+      drawCustomOff: draft.drawCustomOff,
       headingColor: draft.headingColor,
       lightBrightness: draft.lightBrightness,
       darkBrightness: draft.darkBrightness,
@@ -443,8 +447,79 @@
   const stateLabel: Record<string, string> = { threat: 'Threat', suspicious: 'Suspicious', clean: 'Clean', unknown: 'Clean' };
 
 
+  let displayInfo = $state<DisplayInfo | null>(null);
+  let gpu = $state<{ renderer: string; software: boolean } | null>(null);
+  let smoothness = $state<SmoothnessResult[] | null>(null);
+  let measuring = $state(false);
+
+  async function runSmoothness() {
+    if (measuring) return;
+    measuring = true;
+    smoothness = null;
+    try {
+      const area = content ?? document.body;
+      smoothness = await smoothnessTest((parts) => (app.drawPartsPreview = parts), area);
+    } finally {
+      app.drawPartsPreview = null;
+      measuring = false;
+    }
+  }
+
+  function setDrawPart(part: DrawPart, on: boolean) {
+    const off = new Set(draft!.drawCustomOff ?? []);
+    if (on) off.delete(part);
+    else off.add(part);
+    draft!.drawCustomOff = DRAW_PARTS.filter((p) => off.has(p));
+  }
+
+  function useQuality(q: DrawQuality) {
+    if (q === 'custom' && draft!.drawQuality !== 'custom') {
+      const current = drawParts(draft!.drawQuality, draft!.drawCustomOff, app.platform);
+      draft!.drawCustomOff = [...current];
+    }
+    draft!.drawQuality = q;
+  }
+
+  let engineChanged = $derived(!!draft && !!displayInfo && CHOICE_KEYS.some((k) => (draft as unknown as Record<string, string>)[k] !== displayInfo!.chosen[k]));
+
+  let engineRows = $derived.by((): { key: keyof DisplayChoices; label: string; desc: string; opts: [string, string][]; now: string }[] => {
+    const env = displayInfo?.environment;
+    if (app.platform === 'windows')
+      return [
+      { key: 'windowsGpu', label: 'Hardware acceleration', desc: 'The graphics card draws the window. Off draws everything with the processor; try it when the window flickers, stays black or the graphics driver crashes.', opts: [['auto', 'Automatic'], ['on', 'On'], ['off', 'Off']] as [string, string][], now: displayInfo?.plan.gpu ? 'On' : 'Off' },
+      { key: 'windowsGpuRaster', label: 'GPU rasterization', desc: 'Text and shapes are turned into pixels by the graphics card instead of the processor. Automatic lets WebView2 decide.', opts: [['auto', 'Automatic'], ['on', 'On'], ['off', 'Off']] as [string, string][], now: displayInfo?.plan.gpuRaster === 'on' ? 'On' : displayInfo?.plan.gpuRaster === 'off' ? 'Off' : 'WebView2 decides' },
+      { key: 'windowsSmoothScrolling', label: 'Smooth scrolling', desc: 'The mouse wheel scrolls with a short glide. Off jumps straight to the new place.', opts: [['auto', 'Automatic'], ['on', 'On'], ['off', 'Off']] as [string, string][], now: displayInfo?.plan.smoothScrolling ? 'On' : 'Off' }
+      ];
+    return [
+      { key: 'linuxDmabuf', label: 'DMABUF renderer', desc: 'Hands the drawn window straight to the graphics card. Faster on many systems, but with the NVIDIA driver and in some virtual machines the window stays empty, so Automatic keeps it off.', opts: [['auto', 'Automatic'], ['on', 'On'], ['off', 'Off']] as [string, string][], now: displayInfo?.plan.dmabuf ? 'On' : 'Off' },
+      { key: 'linuxCompositing', label: 'Accelerated compositing', desc: 'The layers of the page are put together by the graphics card. Off does it with the processor; try it when the window flickers or stays black.', opts: [['auto', 'Automatic'], ['on', 'On'], ['off', 'Off']] as [string, string][], now: displayInfo?.plan.compositing ? 'On' : 'Off' },
+      { key: 'linuxBackend', label: 'Display server', desc: 'Automatic uses X11 when the NVIDIA driver runs on Wayland, because the drawing engine works more reliably there.', opts: [['auto', 'Automatic'], ['x11', 'X11'], ['wayland', 'Wayland']] as [string, string][], now: displayInfo?.plan.backend === 'x11' ? 'X11' : displayInfo?.plan.backend === 'wayland' ? 'Wayland' : env?.session === 'wayland' ? 'Wayland' : 'X11' },
+      { key: 'linuxNvidiaSync', label: 'NVIDIA flicker fix', desc: 'Turns off explicit sync in the NVIDIA driver. Helps when the window flickers on Wayland. Automatic turns it on only for NVIDIA on Wayland.', opts: [['auto', 'Automatic'], ['on', 'On'], ['off', 'Off']] as [string, string][], now: displayInfo?.plan.nvidiaSync ? 'On' : 'Off' }
+    ];
+  });
+
+  async function saveAndRestart() {
+    await save();
+    try {
+      await api.restartApp();
+    } catch (e) {
+      app.toast('error', errorText(e));
+    }
+  }
+
+  function copyDisplayDetails() {
+    const lines = [
+      `Multron Download Manager ${app.version ?? ''}`.trim(),
+      `${displayInfo?.engine ?? ''} ${displayInfo?.engineVersion ?? ''}`.trim(),
+      JSON.stringify({ environment: displayInfo?.environment, plan: displayInfo?.plan, chosen: displayInfo?.chosen, external: displayInfo?.external, graphics: gpu, drawQuality: draft?.drawQuality, smoothness }, null, 2)
+    ];
+    navigator.clipboard.writeText(lines.join('\n')).then(() => app.toast('success', t('Copied')));
+  }
+
   onMount(() => {
     refreshTools();
+    api.displayInfo().then((i) => (displayInfo = i)).catch(() => {});
+    gpu = graphicsInfo();
     api.ipFilterStatus().then((s) => (filterStatus = s));
     api.bridgeStatus().then((s) => (bridge = s));
     api.smartscreenStatus().then((s) => (smartscreen = s)).catch(() => (smartscreen = 'unsupported'));
@@ -1463,6 +1538,96 @@
             <p class="text-[12px] text-muted leading-relaxed">{t('The browser extension uses the same language as the app. After you save, it switches the next time it connects, within a few seconds. Open its menu again to see the change.')}</p>
             {@render group('Category folders')}
             <p class="text-[12px] text-muted leading-relaxed">{t('The Video, Music, Documents and other category folders are named in the app language. When you change the language, Multron Download Manager offers to rename the folders it created.')}</p>
+          {:else if current.id === 'display'}
+            {@const autoPick = autoQuality(app.platform, gpu?.software ?? false)}
+            {@const env = displayInfo?.environment}
+            {#if displayInfo?.fellBack}
+              <div class="flex items-start gap-2 p-2.5 mb-3 rounded-[9px] border border-warn/40 bg-warn/10 text-[12px]">
+                <Icon name="alert" size={14} class="text-warn mt-[1px] flex-shrink-0" />
+                <span>{t('The window did not draw with the display options you chose, so the automatic options are used again.')}</span>
+              </div>
+            {/if}
+            {@render group('Your system')}
+            <div class="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-1.5 text-[12px] mb-1">
+              <span class="text-muted">{t('Operating system')}</span><span>{app.platform === 'windows' ? 'Windows' : app.platform === 'macos' ? 'macOS' : 'Linux'}</span>
+              {#if env?.desktop}<span class="text-muted">{t('Desktop environment')}</span><span>{env.desktop}</span>{/if}
+              {#if env?.session}<span class="text-muted">{t('Display server')}</span><span>{env.session === 'wayland' ? 'Wayland' : 'X11'}</span>{/if}
+              {#if env?.gpuVendor}<span class="text-muted">{t('Graphics card')}</span><span>{env.gpuVendor === 'nvidia' ? 'NVIDIA' : env.gpuVendor === 'amd' ? 'AMD' : env.gpuVendor === 'intel' ? 'Intel' : env.gpuVendor === 'virtual' ? t('Virtual graphics') : env.gpuVendor}{env.gpuDriver ? ` · ${env.gpuDriver}` : ''}</span>{/if}
+              <span class="text-muted">{t('Drawing with')}</span>
+              <span class="flex flex-wrap items-center gap-1.5"><bdi class="break-all">{gpu?.renderer || t('Unknown')}</bdi>{#if gpu?.software}{@render chip(['warn', 'Software'])}{:else if gpu?.renderer}{@render chip(['ok', 'Graphics card'])}{/if}</span>
+              {#if env?.virtualMachine}<span class="text-muted">{t('Virtual machine')}</span><span>{env.virtualMachine}</span>{/if}
+              {#if env?.sandbox}<span class="text-muted">{t('Package')}</span><span>{env.sandbox === 'flatpak' ? 'Flatpak' : env.sandbox === 'snap' ? 'Snap' : 'AppImage'}</span>{/if}
+              {#if displayInfo}<span class="text-muted">{t('Drawing engine')}</span><span>{displayInfo.engine}{displayInfo.engineVersion ? ` ${displayInfo.engineVersion}` : ''}</span>{/if}
+            </div>
+            <button type="button" class="btn !h-[28px] mt-1" onclick={copyDisplayDetails}><Icon name="copy" size={12} />{t('Copy details')}</button>
+
+            {@render group('Drawing quality')}
+            <p class="text-[11.5px] text-muted leading-snug mb-2">{t('How much of the glass look is drawn. Lighter keeps scrolling smooth on slow graphics and in virtual machines. It changes right away.')}</p>
+            <div class="flex flex-wrap gap-1.5 mb-1">
+              {#each [['auto', 'Automatic (recommended)'], ['full', 'Full'], ['balanced', 'Balanced'], ['light', 'Lightweight'], ['custom', 'Custom']] as [id, label] (id)}
+                <button type="button" class="h-[30px] px-3 rounded-[8px] border text-[12px] cursor-pointer {draft.drawQuality === id ? 'border-accent/60 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}" onclick={() => useQuality(id as DrawQuality)}>{t(label)}</button>
+              {/each}
+            </div>
+            <p class="text-[11px] text-dim mb-1">
+              {#if draft.drawQuality === 'auto'}{t('Here Automatic uses {name}.', { name: t(autoPick === 'full' ? 'Full' : autoPick === 'balanced' ? 'Balanced' : 'Lightweight') })} {app.platform === 'linux' ? t('On Linux the drawing engine draws shadows and blur with the processor, so Automatic leaves out the most costly parts.') : gpu?.software ? t('The graphics run in software here, so Automatic leaves out the most costly parts.') : t('The graphics card draws everything here, so nothing is left out.')}
+              {:else if draft.drawQuality === 'full'}{t('Everything you turned on under Appearance is drawn.')}
+              {:else if draft.drawQuality === 'balanced'}{t('No blur, and the download rows are drawn flat. Buttons and panels keep the glass look.')}
+              {:else if draft.drawQuality === 'light'}{t('No blur, no glass shadows, no glow under the mouse, and animations stop after one round.')}
+              {:else}{t('Pick each part yourself.')}{/if}
+            </p>
+            <div class="ps-[42px] {draft.drawQuality === 'custom' ? '' : 'opacity-45 pointer-events-none'}">
+              {@render toggle(t('Blur'), t('The moving light behind the window and the dimmed background of dialogs are blurred.'), !(drawParts(draft.drawQuality, draft.drawCustomOff, app.platform) as string[]).includes('blur'), (v) => setDrawPart('blur', v))}
+              {@render toggle(t('Glass on downloads'), t('Each download row gets the glass sheen and a soft shadow. Off helps most when you scroll a long list.'), !(drawParts(draft.drawQuality, draft.drawCustomOff, app.platform) as string[]).includes('rows'), (v) => setDrawPart('rows', v))}
+              {@render toggle(t('Shadows on buttons and fields'), t('Buttons, fields and sidebar tiles get a soft shadow under them.'), !(drawParts(draft.drawQuality, draft.drawCustomOff, app.platform) as string[]).includes('controls'), (v) => setDrawPart('controls', v))}
+              {@render toggle(t('Animations while nothing happens'), t('The moving light, the breathing selection and the shine on buttons keep running. Off stops them after one round.'), !(drawParts(draft.drawQuality, draft.drawCustomOff, app.platform) as string[]).includes('idle'), (v) => setDrawPart('idle', v))}
+              {@render toggle(t('Glow under the mouse'), t('On by default. Buttons, cards and fields light up softly where the mouse is. Works together with the glass effect.'), !(drawParts(draft.drawQuality, draft.drawCustomOff, app.platform) as string[]).includes('glow'), (v) => setDrawPart('glow', v))}
+            </div>
+
+            {@render group('Smoothness test')}
+            <p class="text-[11.5px] text-muted leading-snug mb-2">{t('Scrolls this page for about two seconds with each quality and counts the frames per second, on this computer and in this package.')}</p>
+            <button type="button" class="btn" disabled={measuring} onclick={runSmoothness}><Icon name="gauge" size={13} />{measuring ? t('Measuring…') : t('Run the test')}</button>
+            {#if smoothness}
+              {@const best = bestQuality(smoothness)}
+              <div class="grid grid-cols-[max-content_max-content_max-content] gap-x-6 gap-y-1 text-[12px] mt-3">
+                <span class="text-dim">{t('Quality')}</span><span class="text-dim">{t('Frames per second')}</span><span class="text-dim">{t('Slow frames')}</span>
+                {#each smoothness as r (r.quality)}
+                  <span class={r.quality === best ? 'text-accent font-semibold' : ''}>{t(r.quality === 'full' ? 'Full' : r.quality === 'balanced' ? 'Balanced' : 'Lightweight')}</span>
+                  <span class={r.fps >= 50 ? 'text-ok' : r.fps >= 30 ? 'text-warn' : 'text-bad'}>{r.fps}</span>
+                  <span>{r.slow}%</span>
+                {/each}
+              </div>
+              <div class="flex items-center gap-2 mt-2">
+                <span class="text-[12px]">{t('Smoothest with the most effects: {name}', { name: t(best === 'full' ? 'Full' : best === 'balanced' ? 'Balanced' : 'Lightweight') })}</span>
+                <button type="button" class="btn btn-accent !h-[28px]" onclick={() => (draft!.drawQuality = best)}><Icon name="check" size={12} />{t('Use it')}</button>
+              </div>
+            {/if}
+
+            {#if app.platform !== 'macos'}
+              {@render group(app.platform === 'windows' ? 'Drawing engine (WebView2)' : 'Drawing engine (WebKitGTK)')}
+              <p class="text-[11.5px] text-muted leading-snug mb-1">{t('These are used when the app starts. If the window does not draw within 45 seconds after a change, the app goes back to the automatic options by itself.')}</p>
+              {#if displayInfo?.external?.length}
+                <p class="text-[11.5px] text-warn mb-1">{t('{name} is set outside the app, so the app leaves it as it is.', { name: displayInfo.external.join(', ') })}</p>
+              {/if}
+              {#each engineRows as { key, label, desc, opts, now } (key)}
+                {@render row(label, desc)}
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5 mb-2">
+                  {#each opts as [id, optLabel] (id)}
+                    <button type="button" class="h-[28px] px-3 rounded-[8px] border text-[12px] cursor-pointer {(draft as unknown as Record<string, string>)[key] === id ? 'border-accent/60 bg-raised text-white' : 'border-line text-muted hover:bg-hover hover:text-white'}" onclick={() => ((draft as unknown as Record<string, string>)[key] = id)}>{t(optLabel)}</button>
+                  {/each}
+                  <span class="text-[11px] text-dim ms-1">{t('Now: {name}', { name: t(now) })}</span>
+                </div>
+              {/each}
+              {#if engineChanged}
+                <div class="flex flex-wrap items-center gap-2 p-2.5 mt-2 rounded-[9px] border border-accent/40 bg-accent/10 text-[12px]">
+                  <Icon name="refresh" size={14} class="text-accent" />
+                  <span class="flex-1">{displayInfo?.canRestart ? t('The drawing engine options are used after a restart.') : t('The drawing engine options are used after you close Multron Download Manager and open it again.')}</span>
+                  {#if displayInfo?.canRestart}<button type="button" class="btn btn-accent !h-[28px]" onclick={saveAndRestart}>{t('Save and restart')}</button>{/if}
+                </div>
+              {/if}
+            {:else}
+              {@render group('Drawing engine (WKWebView)')}
+              <p class="text-[11.5px] text-muted leading-snug">{t('macOS decides how WKWebView draws, so there are no engine options here. The drawing quality above still applies.')}</p>
+            {/if}
           {:else if current.id === 'general'}
             {@render toggle('Keyboard shortcuts and command palette', 'On by default. Ctrl+K opens a search for every action and setting. Ctrl+N new download, Ctrl+F search, Ctrl+L LinkGrabber, Ctrl+H history, Ctrl+, settings, Ctrl+Shift+P pause all, Ctrl+Shift+R resume all, Space pause or resume the selection, Delete remove it.', draft.shortcutsEnabled, (v) => (draft!.shortcutsEnabled = v))}
             {@render toggle('Keep the computer awake while downloading', 'On by default. The computer does not go to sleep while a download is running. The screen can still turn off.', draft.preventSleep, (v) => (draft!.preventSleep = v))}
@@ -2731,7 +2896,7 @@
                   <span>{app.platform === 'macos' ? t('Gatekeeper is turned off on this Mac, so these options are turned off.') : t('SmartScreen is turned off (Windows Security › App & browser control › Reputation-based protection, or a group policy), so these options are turned off.')}</span>
                 </div>
               {:else}
-                <p class="text-[12px] text-ok flex items-center gap-1.5 mb-1"><Icon name="shield" size={13} />{t('{name} is active.', { name: shield })}</p>
+                <p class="text-[12px] text-ok flex items-center gap-1.5 mb-1"><Icon name="guard" size={13} />{t('{name} is active.', { name: shield })}</p>
               {/if}
               <div class={smartscreen === 'on' ? '' : 'opacity-45 pointer-events-none'}>
                 {@render toggle(app.platform === 'macos' ? 'Mark downloaded files for Gatekeeper' : 'Mark downloaded files for SmartScreen', app.platform === 'macos' ? 'Adds the quarantine flag, so macOS checks apps and documents from the internet when they are opened.' : 'Adds the “downloaded from the internet” mark (Mark of the Web), so Windows SmartScreen and Office check the file when it is opened, like files downloaded with a browser.', smartscreen === 'on' && draft.markDownloads, (v) => (draft!.markDownloads = v))}
