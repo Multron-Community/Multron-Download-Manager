@@ -119,9 +119,12 @@ def build_frontend(target: Path):
     env = {**os.environ, "VITE_TEST_HOOKS": "1"}
     subprocess.run(["node", str(vite_js), "build", "--outDir", str(target), "--emptyOutDir"], cwd=ROOT / "frontend", env=env, check=True,
                    stdout=subprocess.DEVNULL)
+    if not (target / "index.html").is_file():
+        raise SystemExit(f"the frontend build did not write {target / 'index.html'}")
 
 
 def prepare(out: Path):
+    out = out.resolve()
     shots = load_screenshot_helpers()
     with tempfile.TemporaryDirectory() as work:
         dump_file = Path(work) / "ui-data.json"

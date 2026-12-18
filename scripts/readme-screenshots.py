@@ -202,7 +202,7 @@ def downloads(platform):
          "total": int(4.2 * MB), "downloaded": 0, "queuePos": 1},
     ]
     for i, d in enumerate(items):
-        d["createdAt"] = now - i * 60000
+        d["createdAt"] = now - 3600000 - i * 60000
         d["queueOrder"] = i
         if d.get("signature") is None:
             d.pop("signature", None)

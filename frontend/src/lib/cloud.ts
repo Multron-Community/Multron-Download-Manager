@@ -4,7 +4,7 @@ export type CloudTone = 'ok' | 'warn' | 'bad' | 'muted';
 
 export interface CloudView {
   tone: CloudTone;
-  icon: 'shield' | 'alert' | 'lock' | 'info';
+  icon: 'cloudCheck' | 'alert' | 'lock' | 'info';
   label: string;
   badge: string;
   reason: string;
@@ -50,9 +50,9 @@ export function cloudView(state: string, detail?: string | null): CloudView {
   const reason = state === 'clean' ? '' : cloudReason(detail);
   switch (state) {
     case 'clean':
-      return { tone: 'ok', icon: 'shield', label: t('Clean'), badge: t('Multron Cloud: clean'), reason };
+      return { tone: 'ok', icon: 'cloudCheck', label: t('Clean'), badge: t('Multron Cloud: clean'), reason };
     case 'unknown':
-      return { tone: 'ok', icon: 'shield', label: t('No threat found'), badge: t('Multron Cloud: no threat found'), reason };
+      return { tone: 'ok', icon: 'cloudCheck', label: t('No threat found'), badge: t('Multron Cloud: no threat found'), reason };
     case 'partial':
       return { tone: 'warn', icon: 'alert', label: t('Partly scanned'), badge: t('Multron Cloud: partly scanned'), reason };
     case 'threat':

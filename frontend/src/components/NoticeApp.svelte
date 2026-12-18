@@ -142,7 +142,7 @@
     dismiss(n.id);
   }
 
-  const icon: Record<string, string> = { started: 'down', done: 'check', failed: 'alert', threat: 'alert', hash_bad: 'alert', hash_ok: 'hash', scan_cloud: 'shield', captcha: 'lock' };
+  const icon: Record<string, string> = { started: 'down', done: 'check', failed: 'alert', threat: 'alert', hash_bad: 'alert', hash_ok: 'hash', scan_cloud: 'cloud', captcha: 'lock' };
 
   onMount(() => {
     document.documentElement.style.background = 'var(--color-raised)';
@@ -176,7 +176,7 @@
         onclick={() => show(n)}
       >
         <div class="threat-band px-4 py-2.5 flex items-center gap-2.5 text-[#fff]">
-          <span class="threat-pulse w-[30px] h-[30px] rounded-full bg-white/20 flex items-center justify-center flex-shrink-0"><Icon name="shield" size={17} stroke={2.4} /></span>
+          <span class="threat-pulse w-[30px] h-[30px] rounded-full bg-white/20 flex items-center justify-center flex-shrink-0"><Icon name="virus" size={17} stroke={2.4} /></span>
           <span class="flex-1 min-w-0">
             <span class="block text-[10.5px] font-semibold uppercase tracking-wider opacity-85">Multron Cloud · {t('Security alert')}</span>
             <span class="block text-[14px] font-bold leading-tight">{n.title}</span>

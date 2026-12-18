@@ -93,9 +93,22 @@ const site = await listen((req, res) => {
 <p><a id="zip" href="/files/sample.zip">sample.zip</a></p>
 <p><a id="iso" href="/files/disk.iso" download="renamed.iso">disk image</a></p>
 <p><a id="magnet" href="magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&amp;dn=test">magnet</a></p>
+<p>Pastebin style: <a id="split-magnet" href="magnet:?xt=urn" target="_blank" rel="nofollow noopener noreferrer">magnet:?xt=urn</a>:btih:d4a1b2c3e5f60718293a4b5c6d7e8f9012345678&amp;dn=split.iso&amp;tr=udp%3A%2F%2Ftracker.example.org%3A80 end</p>
+<p><a id="torrent-file" href="/get?id=7">get torrent</a></p>
+<iframe id="frame" src="/frame.html" width="300" height="60"></iframe>
 <p><a id="page" href="/other.html">another page</a></p>
 <video id="video" src="/files/movie.mp4" controls width="320" height="180"></video>
 </body></html>`);
+    return;
+  }
+  if (path === '/frame.html') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end('<!doctype html><title>frame</title><a id="frame-magnet" href="magnet:?xt=urn:btih:a1b2c3d4e5f60718293a4b5c6d7e8f9012345678&amp;dn=frame.iso">frame magnet</a>');
+    return;
+  }
+  if (path === '/get') {
+    res.writeHead(200, { 'content-type': 'application/x-bittorrent', 'content-length': 64, 'content-disposition': 'attachment; filename="linux.torrent"' });
+    res.end(Buffer.alloc(64, 3));
     return;
   }
   if (path === '/other.html') {
@@ -219,6 +232,54 @@ try {
     if (r.body.cookies?.length) throw new Error('cookies were sent with a magnet link');
   });
 
+  await step('a magnet link split by the page is sent whole', async () => {
+    const before = requestsTo('/api/download').length;
+    await driver.eval(page, `document.getElementById('split-magnet').click()`);
+    const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
+    const want = 'magnet:?xt=urn:btih:d4a1b2c3e5f60718293a4b5c6d7e8f9012345678&dn=split.iso&tr=udp%3A%2F%2Ftracker.example.org%3A80';
+    if (r.body.url !== want) throw new Error(`url is ${r.body.url}`);
+    if (r.body.kind !== 'torrent') throw new Error(`kind is ${r.body.kind}`);
+  });
+
+  await step('a magnet link inside a frame is caught', async () => {
+    const before = requestsTo('/api/download').length;
+    await driver.eval(page, `document.getElementById('frame').contentDocument.getElementById('frame-magnet').click()`);
+    const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
+    if (!r.body.url.includes('dn=frame.iso')) throw new Error(`url is ${r.body.url}`);
+    if (r.body.kind !== 'torrent') throw new Error(`kind is ${r.body.kind}`);
+  });
+
+  await step('a page script cannot send a magnet without a click', async () => {
+    const before = requestsTo('/api/download').length;
+    await driver.eval(page, `(() => { document.dispatchEvent(new CustomEvent('multron-magnet', { detail: 'magnet:?xt=urn:btih:d1b2c3d4e5f60718293a4b5c6d7e8f9012345678&dn=forged.iso', cancelable: true })); return true; })()`);
+    await sleep(1500);
+    if (requestsTo('/api/download').length !== before) throw new Error('a magnet was sent without a user gesture');
+  });
+
+  await step('a magnet opened by the page script is caught', async () => {
+    const before = requestsTo('/api/download').length;
+    await driver.eval(page, `(() => { const a = document.createElement('a'); a.href = 'magnet:?xt=urn:btih:b1b2c3d4e5f60718293a4b5c6d7e8f9012345678&dn=script.iso'; a.click(); return true; })()`, { gesture: true });
+    const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
+    if (!r.body.url.includes('dn=script.iso')) throw new Error(`url is ${r.body.url}`);
+    const mid = requestsTo('/api/download').length;
+    await driver.eval(page, `(() => { window.open('magnet:?xt=urn:btih:c1b2c3d4e5f60718293a4b5c6d7e8f9012345678&dn=open.iso'); return true; })()`, { gesture: true });
+    const o = await waitFor('the window.open request', async () => requestsTo('/api/download')[mid]);
+    if (!o.body.url.includes('dn=open.iso')) throw new Error(`url is ${o.body.url}`);
+    if (firefox) return;
+    const late = requestsTo('/api/download').length;
+    await driver.eval(page, `(() => { location.href = 'magnet:?xt=urn:btih:e1b2c3d4e5f60718293a4b5c6d7e8f9012345678&dn=location.iso'; return true; })()`, { gesture: true });
+    const l = await waitFor('the location request', async () => requestsTo('/api/download')[late]);
+    if (!l.body.url.includes('dn=location.iso')) throw new Error(`url is ${l.body.url}`);
+  });
+
+  await step('a torrent file from a download link is sent as a torrent', async () => {
+    const before = requestsTo('/api/download').length;
+    const tab = await driver.open(`${siteUrl}/get?id=7`, { download: true });
+    const r = await waitFor('the download request', async () => requestsTo('/api/download')[before], 15000);
+    if (r.body.kind !== 'torrent') throw new Error(`kind is ${r.body.kind}`);
+    if (r.body.filename !== 'linux.torrent') throw new Error(`filename is ${r.body.filename}`);
+  });
+
   await step('a normal link still opens', async () => {
     const before = requestsTo('/api/download').length;
     const tab = await driver.open(pageUrl);
@@ -251,6 +312,8 @@ try {
     scenarios['download all'] = r.body;
     const urls = r.body.items.map((i) => i.url);
     for (const want of [`${siteUrl}/files/sample.zip`, `${siteUrl}/files/disk.iso`]) if (!urls.includes(want)) throw new Error(`${want} is missing from ${urls.join(', ')}`);
+    if (!urls.some((u) => u.includes('dn=split.iso'))) throw new Error(`the split magnet is missing from ${urls.join(', ')}`);
+    if (urls.includes('magnet:?xt=urn')) throw new Error('the broken half of the split magnet was sent');
     if (r.body.pageUrl !== pageUrl) throw new Error(`pageUrl is ${r.body.pageUrl}`);
   });
 
