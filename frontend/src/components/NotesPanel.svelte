@@ -103,7 +103,7 @@
   {/if}
   {#if sig}
     <span class="text-muted">{t('Digital signature')}</span>
-    <span class="flex items-center gap-1.5 {sig.tone === 'ok' ? 'text-ok' : sig.tone === 'warn' ? 'text-warn' : 'text-bad'}"><Icon name={sig.valid ? 'shield' : 'alert'} size={12} />{sig.valid ? t('Signed by {name}', { name: sig.text }) : t(sig.text)}</span>
+    <span class="flex items-center gap-1.5 {sig.tone === 'ok' ? 'text-ok' : sig.tone === 'warn' ? 'text-warn' : 'text-bad'}"><Icon name={sig.valid ? 'seal' : 'alert'} size={12} />{sig.valid ? t('Signed by {name}', { name: sig.text }) : t(sig.text)}</span>
   {/if}
   <span></span>
   <div><button class="btn btn-primary !h-[28px]" disabled={!dirty && !tagInput.trim()} onclick={save}>{t('Save')}</button></div>

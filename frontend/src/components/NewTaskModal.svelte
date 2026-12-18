@@ -576,7 +576,7 @@
 
         {#if mode === 'link' && !browsing && (app.settings?.askSha256 || showAdvanced)}
           <div class="space-y-1.5">
-            <label for="sha" class="label flex items-center gap-1.5"><Icon name="shield" size={12} />{t('Expected SHA-256')}{app.settings?.askSha256 ? '' : ' (optional)'}</label>
+            <label for="sha" class="label flex items-center gap-1.5"><Icon name="hash" size={12} />{t('Expected SHA-256')}{app.settings?.askSha256 ? '' : ' (optional)'}</label>
             <input id="sha" class="field mono {shaInvalid ? '!border-bad' : ''}" bind:value={sha256} placeholder={t('64 hex characters — the file is verified automatically when it finishes')} />
             {#if shaSource}<p class="text-[11px] text-ok truncate">{t('Auto-detected from')} {shaSource}</p>{/if}
             {#if shaInvalid}<p class="text-[11px] text-bad">{t('SHA-256 must be 64 hexadecimal characters.')}</p>{/if}

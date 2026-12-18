@@ -32,7 +32,7 @@
     { id: 'category', label: t('New category'), icon: 'folder', run: () => (app.categoryDialog = { index: null }) },
     { id: 'theme', label: t('Switch between light and dark theme'), icon: 'moon', run: () => app.toggleTheme() },
     { id: 'turtle', label: t('Turn alternative speed limits on or off'), icon: 'turtle', run: () => app.toggleAltSpeed() },
-    { id: 'scanall', label: t('Scan all'), icon: 'shield', run: () => app.scanAllInCloud() },
+    { id: 'scanall', label: t('Scan all'), icon: 'scanAll', run: () => app.scanAllInCloud() },
     { id: 's-settings', label: t('Settings'), icon: 'settings', keys: 'Ctrl+,', run: go('general') },
     ...[
       ['appearance', 'Appearance', 'palette'],
@@ -52,7 +52,7 @@
       ['cloud', 'Multron Cloud', 'cloud'],
       ['anonymity', 'Privacy', 'eye'],
       ['virustotal', 'VirusTotal', 'plus'],
-      ['captcha', 'CAPTCHAs', 'shield'],
+      ['captcha', 'CAPTCHAs', 'puzzle'],
       ['security', 'Security', 'lock'],
       ['backup', 'Backup & restore', 'archive'],
       ['about', 'Updates & About', 'info']

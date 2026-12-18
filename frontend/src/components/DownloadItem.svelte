@@ -287,7 +287,7 @@
             <button type="button" class="flex items-center gap-1 text-bad hover:underline cursor-pointer" title={t('Click to see why')} onclick={(e) => explain(e, 'error', t('Antivirus') + ': ' + (item.scanDetail || t('No details')))} ondblclick={(e) => e.stopPropagation()}><Icon name="alert" size={11} />{t('Blocked by your antivirus')}</button>
           {:else if item.scanState === 'marked'}
             {@const shield = app.platform === 'macos' ? 'Gatekeeper' : 'SmartScreen'}
-            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield })} onclick={(e) => explain(e, 'success', t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield }))} ondblclick={(e) => e.stopPropagation()}><Icon name="guard" size={11} />{shield}</button>
+            <button type="button" class="flex items-center gap-1 text-ok hover:underline cursor-pointer" title={t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield })} onclick={(e) => explain(e, 'success', t('Marked as downloaded from the internet, so {name} checks the file when it is opened.', { name: shield }))} ondblclick={(e) => e.stopPropagation()}><Icon name={app.platform === 'macos' ? 'gate' : 'guard'} size={11} />{shield}</button>
           {/if}
           {#if item.cloudState === 'scanning'}
             <span class="flex items-center gap-1 text-accent font-medium cursor-pointer hover:underline" role="button" tabindex="-1" onclick={(e) => { e.stopPropagation(); app.showCloudReport(item); }} onkeydown={() => {}}><Icon name="shield" size={11} />{t('Multron Cloud: scanning…')}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></span>
@@ -296,10 +296,10 @@
           {:else if item.cloudState}
             <button type="button" class="flex items-center gap-1 {cloud.tone === 'bad' ? 'text-bad' : cloud.tone === 'ok' ? 'text-ok' : 'text-warn'} hover:underline cursor-pointer" title={cloud.reason || t('Click to see why')} onclick={(e) => explainCloud(e, cloud.tone === 'bad' ? 'error' : cloud.tone === 'ok' ? 'success' : 'warning', item.cloudState === 'clean' ? t('Scanned separately by Multron Cloud') : cloud.reason || t('No details'))} ondblclick={(e) => e.stopPropagation()}><Icon name={cloud.icon === 'shield' ? 'shield' : 'alert'} size={11} />{cloud.badge}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></button>
           {:else if item.status === 'completed' && (app.settings?.cloudScanButton !== false || app.settings?.cloudScan)}
-            <button type="button" class="flex items-center gap-1 text-muted font-medium hover:underline cursor-pointer" title={t('Scan for malware with Multron Cloud')} onclick={scanInCloud} ondblclick={(e) => e.stopPropagation()}><Icon name="shield" size={11} />{t('Multron Cloud: not scanned')}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></button>
+            <button type="button" class="flex items-center gap-1 text-muted font-medium hover:underline cursor-pointer" title={t('Scan for malware with Multron Cloud')} onclick={scanInCloud} ondblclick={(e) => e.stopPropagation()}><Icon name="scan" size={11} />{t('Multron Cloud: not scanned')}<span class="px-1 rounded bg-warn/15 text-warn text-[9.5px] font-semibold uppercase tracking-wide">{t('Testing')}</span></button>
           {/if}
           {#if item.hashState === 'ok'}
-            <span class="flex items-center gap-1 text-ok" title={item.sha256Actual ?? ''}><Icon name="shield" size={11} />SHA-256</span>
+            <span class="flex items-center gap-1 text-ok" title={item.sha256Actual ?? ''}><Icon name="hash" size={11} />SHA-256</span>
           {:else if item.hashState === 'mismatch'}
             <span class="flex items-center gap-1 text-bad"><Icon name="alert" size={11} />SHA-256</span>
           {:else if item.hashState === 'pending'}
@@ -312,7 +312,7 @@
           {#if sigView && !sigView.valid}
             <span class="flex items-center gap-1 {sigView.tone === 'bad' ? 'text-bad' : 'text-warn'}" title={t('Programs from known publishers are digitally signed. This one is not, or its signature is broken.')}><Icon name="alert" size={11} />{t(sigView.text)}</span>
           {:else if sigView}
-            <span class="flex items-center gap-1 text-ok" title={t('Signed by {name}', { name: sigView.text })}><Icon name="shield" size={11} /><bdi>{sigView.text}</bdi></span>
+            <span class="flex items-center gap-1 text-ok" title={t('Signed by {name}', { name: sigView.text })}><Icon name="seal" size={11} /><bdi>{sigView.text}</bdi></span>
           {/if}
           {#if item.later && item.status === 'paused'}
             <span class="flex items-center gap-1 text-accent" title={t('Starts when the scheduler runs (Settings → Scheduler).')}><Icon name="clock" size={11} />{t('Waiting for the scheduler')}</span>
@@ -411,7 +411,7 @@
           class="chip-btn chip-accent"
           title={t('Scan for malware with Multron Cloud')}
         >
-          <Icon name="shield" size={13} />{item.cloudState ? t('Scan again') : t('Scan for malware')}
+          <Icon name="scan" size={13} />{item.cloudState ? t('Scan again') : t('Scan for malware')}
         </button>
       {/if}
       {#if item.status === 'completed' && !item.quarantined && app.settings?.virustotalButton !== false}
@@ -423,7 +423,7 @@
           class="chip-btn"
           title={t('Check this file on VirusTotal')}
         >
-          {#if app.vtBusy === item.id}<Icon name="refresh" size={12} class="animate-spin" />{:else}<Icon name="globe" size={12} />{/if}VirusTotal
+          {#if app.vtBusy === item.id}<Icon name="refresh" size={12} class="animate-spin" />{:else}<Icon name="virus" size={12} />{/if}VirusTotal
         </button>
       {/if}
       <button
