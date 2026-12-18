@@ -88,8 +88,15 @@ jobs:
           tag="${{ steps.rel.outputs.tag }}"
           remote="frs.sourceforge.net:/home/frs/project/$PROJECT/$tag/"
           mkdir -p "out/$tag"
+          timeout 60 ssh-keyscan -T 20 -t ed25519 frs.sourceforge.net > keyscan.out 2> keyscan.err || true
+          if ! grep -q ssh-ed25519 keyscan.out; then
+            echo "::warning::SourceForge's SSH server (frs.sourceforge.net) closed the connection before the login ($(tr '\n' ' ' < keyscan.err | cut -c1-200)), so nothing was copied for $tag. This is on SourceForge's side; the next sync tries again, or run SourceForge sync by hand later."
+            echo "new=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if ! rsync --list-only "frs.sourceforge.net:/home/frs/project/$PROJECT/" > top.raw 2> list.err; then
-            echo "::error::SourceForge refused the SSH login: $(grep -v 'post-quantum' list.err | tr '\n' ' '). Check that the public key is added at sourceforge.net → Account Settings → SSH Settings and that SF_USERNAME is the SourceForge username."
+            detail=$(ssh -o LogLevel=INFO -o BatchMode=yes -o ConnectTimeout=20 frs.sourceforge.net true 2>&1 | grep -v 'post-quantum' | tail -n 3 | tr '\n' ' ')
+            echo "::error::SourceForge refused the SSH login: $(grep -v 'post-quantum' list.err | tr '\n' ' ') ssh: ${detail:0:300}. Check that the public key is added at sourceforge.net → Account Settings → SSH Settings and that SF_USERNAME is the SourceForge username."
             exit 1
           fi
           awk '{print $NF}' top.raw > top.txt

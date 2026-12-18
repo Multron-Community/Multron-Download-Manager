@@ -6,6 +6,7 @@ on:
     tags: ['v*']
     paths:
       - 'src-tauri/tauri.conf.json'
+      - 'release-notes/**'
   workflow_dispatch:
     inputs:
       draft:
@@ -127,6 +128,8 @@ jobs:
               '| openSUSE Leap 16 / Tumbleweed (zypper) | `*_opensuse_x86_64.rpm` / `*_opensuse_aarch64.rpm` → `sudo zypper install --allow-unsigned-rpm ./file.rpm` |',
               '| Ubuntu 22.04+ / Mint 21+ / any Linux with glibc 2.35+ | `*.AppImage` |',
               '| Any Linux with glibc 2.35+ (Arch, CachyOS, Manjaro, Gentoo, Void …), AppImage with menu entry | `install-appimage.py` → `python3 install-appimage.py` downloads and checks the AppImage, adds the `multron-download-manager` command, the menu entry and icon, and finds missing libraries (`--install-deps` installs them); `update` and `uninstall` as well. Or in one line: `curl -fsSL https://github.com/Multron-Community/Multron-Download-Manager/releases/latest/download/install-appimage.py \\| python3 -` |',
+              '| Any Linux with snapd | `*_amd64.snap` / `*_arm64.snap` → `sudo snap install --dangerous ./file.snap` (added a few minutes after the other files; it does not update itself, the Snap Store version does) |',
+              '| Any Linux with Flatpak | `*-x86_64.flatpak` / `*-aarch64.flatpak` → `flatpak install --user ./file.flatpak` (added a few minutes after the other files) |',
               '| Browser extension | `multron-browser-extension-chromium-*.zip` (Chrome, Edge, Brave, Opera, Vivaldi) / `multron-browser-extension-firefox-*.zip` / signed `multron-browser-extension-firefox-*.xpi` (Firefox, installs permanently) |',
               '',
               'Every file is listed with its SHA-256 in `update.json`, which is signed with the Multron Download Manager release key (`update.json.sig`). Verify a download with `node scripts/verify-update.mjs update.json update.json.sig <file>` from the repository, or check its build provenance with `gh attestation verify <file> --repo Multron-Community/Multron-Download-Manager`. `SHA256SUMS.txt` lists the same hashes without a signature.',
@@ -135,7 +138,7 @@ jobs:
             ].join('\n');
             try {
               if (release) {
-                await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, body });
+                await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, body, target_commitish: context.sha });
               } else {
                 release = (await github.rest.repos.createRelease({
                   owner, repo,
