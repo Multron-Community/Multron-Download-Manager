@@ -34,9 +34,9 @@ function Test-Launch([string]$exe, [string]$label) {
   foreach ($line in $log) {
     if ($line -match 'panicked at|STATUS_ACCESS_VIOLATION|stack overflow') {
       Write-Host "::error::crash in ${label}: $line"; $ok = $false
-    } elseif ($line -match ' ERROR ') {
+    } elseif ($line -cmatch '\sERROR\s') {
       Write-Host "::error::error logged by ${label}: $line"; $ok = $false
-    } elseif ($line -match ' WARN ') {
+    } elseif ($line -cmatch '\sWARN\s') {
       Write-Host "::warning::warning logged by ${label}: $line"
     }
   }
@@ -60,6 +60,15 @@ function Test-Cli([string]$cli, [string]$label) {
   }
   Write-Host "multron.exe in $label works (version $version)."
   return $true
+}
+
+function Test-HasCli([string]$exe) {
+  $text = (Get-Item $exe).VersionInfo.ProductVersion
+  $found = [regex]::Match("$text", '\d+\.\d+\.\d+')
+  if (-not $found.Success) { return $true }
+  if ([version]$found.Value -ge [version]'1.2.2') { return $true }
+  Write-Host "::notice::version $($found.Value) is older than the multron command (1.2.2), so it is not checked"
+  return $false
 }
 
 function Test-UserPath([string]$dir) {
@@ -87,8 +96,10 @@ if ($Installer) {
   $uninstallKey = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
     Where-Object { $_.PSChildName -like '*7E3C2B1A-4D5F-4B8E-9C1A-6F2D3E4B5A61*' }
   if (-not $uninstallKey) { Write-Host '::error::the installer did not register an uninstall entry'; $failed = $true }
-  if (-not (Test-Cli (Join-Path $dir 'multron.exe') 'the installation')) { $failed = $true }
-  if (Test-UserPath $dir) { Write-Host 'The installation folder was added to the user PATH.' } else { Write-Host '::error::the installer did not add its folder to the user PATH'; $failed = $true }
+  if (Test-HasCli $exe) {
+    if (-not (Test-Cli (Join-Path $dir 'multron.exe') 'the installation')) { $failed = $true }
+    if (Test-UserPath $dir) { Write-Host 'The installation folder was added to the user PATH.' } else { Write-Host '::error::the installer did not add its folder to the user PATH'; $failed = $true }
+  }
   if (-not (Test-Launch $exe 'the installed app')) { $failed = $true }
 
   $uninstaller = Get-ChildItem -Path $dir -Filter 'unins*.exe' | Select-Object -First 1
@@ -118,7 +129,7 @@ if ($Portable) {
   Expand-Archive -Path $zip -DestinationPath $dir
   $exe = Get-ChildItem -Path $dir -Recurse -Filter $exeName | Select-Object -First 1
   if (-not $exe) { Write-Host "::error::$exeName is not in the portable zip"; exit 1 }
-  if (-not (Test-Cli (Join-Path $exe.DirectoryName 'multron.exe') 'the portable zip')) { $failed = $true }
+  if ((Test-HasCli $exe.FullName) -and -not (Test-Cli (Join-Path $exe.DirectoryName 'multron.exe') 'the portable zip')) { $failed = $true }
   if (-not (Test-Launch $exe.FullName 'the portable app')) { $failed = $true }
   Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
 }

@@ -216,7 +216,7 @@
       {/if}
       <div class="flex justify-end gap-2 pt-1">
         <button class="btn" onclick={closePassword}>{t('Cancel')}</button>
-        <button class="btn btn-accent" disabled={!archivePassword || passwordBusy} onclick={scanWithPassword}>{passwordBusy ? t('Unpacking…') : t('Scan')}</button>
+        <button class="btn btn-accent" disabled={!archivePassword || passwordBusy} onclick={scanWithPassword}><Icon name="scan" size={13} />{passwordBusy ? t('Unpacking…') : t('Scan')}</button>
       </div>
     </div>
   </div>

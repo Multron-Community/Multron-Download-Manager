@@ -142,7 +142,7 @@
     dismiss(n.id);
   }
 
-  const icon: Record<string, string> = { started: 'down', done: 'check', failed: 'alert', threat: 'alert', hash_bad: 'alert', hash_ok: 'shield', scan_cloud: 'shield', captcha: 'lock' };
+  const icon: Record<string, string> = { started: 'down', done: 'check', failed: 'alert', threat: 'alert', hash_bad: 'alert', hash_ok: 'hash', scan_cloud: 'shield', captcha: 'lock' };
 
   onMount(() => {
     document.documentElement.style.background = 'var(--color-raised)';

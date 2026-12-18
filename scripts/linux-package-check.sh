@@ -30,17 +30,34 @@ distro=$(sed -n 's/^PRETTY_NAME="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/os-release
 [ -n "$distro" ] || distro=$(uname -sr)
 echo "System: $distro"
 
+with_retries() {
+  for retry_attempt in 1 2 3 4; do
+    "$@" && return 0
+    retry_status=$?
+    [ "$retry_attempt" = 4 ] && return "$retry_status"
+    echo "::warning::'$*' failed with exit code $retry_status (attempt $retry_attempt of 4); the package mirrors may be busy, trying again"
+    sleep $((retry_attempt * 20))
+    if command -v zypper >/dev/null 2>&1; then
+      zypper --non-interactive --gpg-auto-import-keys refresh --force || true
+    elif command -v apt-get >/dev/null 2>&1; then
+      apt-get update || true
+    elif command -v dnf >/dev/null 2>&1; then
+      dnf makecache --refresh || true
+    fi
+  done
+}
+
 install_tools() {
   if command -v zypper >/dev/null 2>&1; then
-    zypper --non-interactive install "$@"
+    with_retries zypper --non-interactive install "$@"
   elif command -v dnf >/dev/null 2>&1; then
-    dnf install -y "$@"
+    with_retries dnf install -y "$@"
   elif command -v pacman >/dev/null 2>&1; then
-    pacman -S --noconfirm --needed "$@"
+    with_retries pacman -S --noconfirm --needed "$@"
   elif command -v emerge >/dev/null 2>&1; then
     emerge --quiet-build --getbinpkg --noreplace "$@"
   else
-    apt-get install -y --no-install-recommends "$@"
+    with_retries apt-get install -y --no-install-recommends "$@"
   fi
 }
 
@@ -103,7 +120,7 @@ case "$pkg" in
       install_tools file findutils gtk3 mesa
     else
       install_tools file ca-certificates libgbm1 libegl1 libgl1
-      install_tools libgtk-3-0t64 2>/dev/null || install_tools libgtk-3-0
+      if apt-cache show libgtk-3-0t64 >/dev/null 2>&1; then install_tools libgtk-3-0t64; else install_tools libgtk-3-0; fi
     fi
     work=$(mktemp -d)
     cp "$pkg" "$work/app.AppImage"
@@ -116,7 +133,7 @@ case "$pkg" in
     ;;
   *.rpm)
     if command -v zypper >/dev/null 2>&1; then
-      zypper --non-interactive --gpg-auto-import-keys install --allow-unsigned-rpm "$pkg"
+      with_retries zypper --non-interactive --gpg-auto-import-keys install --allow-unsigned-rpm "$pkg"
     else
       dnf install -y "$pkg"
     fi
@@ -394,7 +411,10 @@ if [ -n "${appimage:-}" ]; then
 else
   cp "$log" "$log.warn"
 fi
-grep -E " WARN |^\(multron-download-manager:[0-9]+\): [A-Za-z-]+-(WARNING|CRITICAL) " "$log.warn" | while IFS= read -r line; do
+known="libayatana-appindicator is deprecated|gtk_widget_get_scale_factor: assertion 'GTK_IS_WIDGET \(widget\)' failed"
+known_count=$(grep -cE "$known" "$log.warn" || true)
+[ "${known_count:-0}" -gt 0 ] && echo "$known_count known library message(s) from the tray icon were left out of the warnings"
+grep -E " WARN |^\(multron-download-manager:[0-9]+\): [A-Za-z-]+-(WARNING|CRITICAL) " "$log.warn" | grep -vE "$known" | while IFS= read -r line; do
   echo "::warning::warning logged on $where: $line"
 done
 if [ -n "$installer" ]; then

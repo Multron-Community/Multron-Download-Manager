@@ -97,7 +97,7 @@
         aria-label={t('Scan all')}
         onclick={() => app.scanAllInCloud()}
       >
-        <Icon name="shield" size={14} /><span class="hidden lg:inline">{app.cloudReports.all?.running ? t('Scanning {done}/{total}', { done: app.cloudReports.all.done, total: app.cloudReports.all.total }) : t('Scan all')}</span>
+        <Icon name="scanAll" size={14} /><span class="hidden lg:inline">{app.cloudReports.all?.running ? t('Scanning {done}/{total}', { done: app.cloudReports.all.done, total: app.cloudReports.all.total }) : t('Scan all')}</span>
       </button>
     {/if}
     <div class="toolbar-group flex items-center gap-0.5 px-1 h-[32px] rounded-full">

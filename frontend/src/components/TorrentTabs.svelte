@@ -301,7 +301,7 @@
       <span class="text-muted">{t('IP filter')}</span><span>{s?.ipFilterEnabled ? (s.ipFilterAllowMode ? 'Allow-list active' : 'Block-list active') : 'Off'}</span>
       <span class="text-muted">{t('Client identity')}</span><span>{s?.torrentHideClient ? 'Hidden (generic name)' : 'Multron Download Manager ' + app.version}</span>
       <span></span>
-      <button class="btn w-fit" onclick={() => { app.view = 'settings'; app.settingsSection = 'privacy'; }}><Icon name="shield" size={13} />{t('Privacy settings')}</button>
+      <button class="btn w-fit" onclick={() => { app.view = 'settings'; app.settingsSection = 'privacy'; }}><Icon name="eyeOff" size={13} />{t('Privacy settings')}</button>
     </div>
   {:else if tab === 'notes'}
     <div class="p-4 overflow-auto"><NotesPanel {item} /></div>

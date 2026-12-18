@@ -283,6 +283,75 @@ def summarize(intervals):
             "worst": round(srt[-1], 1)}
 
 
+def measure(args, bundle, names):
+    rows, errors = [], []
+    for name in [n for n in names for _ in range(args.repeat)]:
+        if args.chromium:
+            outcome = chromium_child(bundle, name, args.seconds, args.size, args.browser)
+        else:
+            env = {k: v for k, v in os.environ.items() if k != "WEBKIT_DISABLE_DMABUF_RENDERER"}
+            env.update(VARIANTS[name]["env"])
+            cmd = [sys.executable, str(Path(__file__).resolve()), "--child", name, "--bundle", str(bundle), "--seconds", str(args.seconds),
+                   "--size", args.size] + (["--maximize"] if args.maximize else [])
+            try:
+                proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=args.seconds * 3 + 120)
+                line = next((l for l in reversed(proc.stdout.splitlines()) if l.startswith("{")), "")
+                outcome = json.loads(line)
+            except subprocess.TimeoutExpired:
+                outcome = {"error": "timed out"}
+            except json.JSONDecodeError:
+                outcome = {"error": (proc.stderr.strip().splitlines() or ["no output"])[-1]}
+        if "error" in outcome:
+            print(f"{name}: {outcome['error']}")
+            errors.append(f"{name}: {outcome['error']}")
+            continue
+        for scene, intervals in outcome["result"].items():
+            s = summarize(intervals)
+            if s:
+                rows.append((name, scene, s, outcome.get("size")))
+    return rows, errors
+
+
+def averages(rows):
+    by = {}
+    for name, scene, s, _ in rows:
+        by.setdefault((name, scene), []).append(s["fps"])
+    return {k: statistics.fmean(v) for k, v in by.items()}
+
+
+def check(rows, errors, min_fps):
+    failures = list(errors)
+    fps = averages(rows)
+    lighter = [n for n in ("quality-auto", "quality-balanced", "quality-light") if any(k[0] == n for k in fps)]
+    for (name, scene), value in sorted(fps.items()):
+        if name in lighter and value < min_fps:
+            failures.append(f"{name} {scene}: {value:.1f} fps, less than {min_fps}")
+        full = fps.get(("quality-full", scene))
+        if name in lighter and full and value < full * 0.85:
+            failures.append(f"{name} {scene}: {value:.1f} fps, slower than quality-full ({full:.1f} fps)")
+    if not rows and not failures:
+        failures.append("nothing was measured")
+    return failures
+
+
+def report(args, rows):
+    print(f"\n{'variant':<16} {'scene':<16} {'fps':>6} {'p95 ms':>7} {'>25ms':>6} {'worst':>7}")
+    for name, scene, s, size in rows:
+        print(f"{name:<16} {scene:<16} {s['fps']:>6} {s['p95']:>7} {s['slow']:>5}% {s['worst']:>7}")
+    if rows:
+        w, h, dpr = rows[0][3]
+        print(f"\nviewport {w}x{h} CSS px at {dpr}x; fps is the requestAnimationFrame rate, >25ms the share of frames slower than 40 fps")
+    if args.json:
+        Path(args.json).write_text(json.dumps([{"variant": n, "scene": sc, **s} for n, sc, s, _ in rows], indent=2), encoding="utf-8")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary and rows:
+        lines = [f"### Drawing smoothness: {args.label or ('Chromium' if args.chromium else 'WebKitGTK')}", "",
+                 "| Variant | Scene | fps | p95 ms | Slow frames | Worst ms |", "| --- | --- | ---: | ---: | ---: | ---: |"]
+        lines += [f"| {n} | {sc} | {s['fps']} | {s['p95']} | {s['slow']}% | {s['worst']} |" for n, sc, s, _ in rows]
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n\n")
+
+
 def run(args):
     bundle = Path(args.bundle).resolve()
     if not (bundle / "bundle.json").exists():
@@ -293,44 +362,24 @@ def run(args):
     unknown = [n for n in names if n not in known]
     if unknown:
         raise SystemExit(f"unknown variant(s): {', '.join(unknown)}; known: {', '.join(known)}")
-    rows = []
-    for name in [n for n in names for _ in range(args.repeat)]:
-        if args.chromium:
-            outcome = chromium_child(bundle, name, args.seconds, args.size, args.browser)
-            if "error" in outcome:
-                print(f"{name}: {outcome['error']}")
-                continue
-            for scene, intervals in outcome["result"].items():
-                s = summarize(intervals)
-                if s:
-                    rows.append((name, scene, s, outcome.get("size")))
-            continue
-        env = {k: v for k, v in os.environ.items() if k != "WEBKIT_DISABLE_DMABUF_RENDERER"}
-        env.update(VARIANTS[name]["env"])
-        cmd = [sys.executable, str(Path(__file__).resolve()), "--child", name, "--bundle", str(bundle), "--seconds", str(args.seconds),
-               "--size", args.size] + (["--maximize"] if args.maximize else [])
-        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=args.seconds * 3 + 120)
-        line = next((l for l in reversed(proc.stdout.splitlines()) if l.startswith("{")), "")
-        try:
-            outcome = json.loads(line)
-        except json.JSONDecodeError:
-            outcome = {"error": (proc.stderr.strip().splitlines() or ["no output"])[-1]}
-        if "error" in outcome:
-            print(f"{name}: {outcome['error']}")
-            continue
-        size = outcome.get("size")
-        for scene, intervals in outcome["result"].items():
-            s = summarize(intervals)
-            if s:
-                rows.append((name, scene, s, size))
-    print(f"\n{'variant':<12} {'scene':<16} {'fps':>6} {'p95 ms':>7} {'>25ms':>6} {'worst':>7}")
-    for name, scene, s, size in rows:
-        print(f"{name:<12} {scene:<16} {s['fps']:>6} {s['p95']:>7} {s['slow']:>5}% {s['worst']:>7}")
-    if rows:
-        w, h, dpr = rows[0][3]
-        print(f"\nviewport {w}x{h} CSS px at {dpr}x; fps is the requestAnimationFrame rate, >25ms the share of frames slower than 40 fps")
-    if args.json:
-        Path(args.json).write_text(json.dumps([{"variant": n, "scene": sc, **s} for n, sc, s, _ in rows], indent=2), encoding="utf-8")
+    rows, errors = measure(args, bundle, names)
+    failures = check(rows, errors, args.min_fps) if args.check else []
+    attempt = 1
+    while failures and attempt < args.attempts:
+        attempt += 1
+        print(f"\n{len(failures)} check(s) failed; measuring again (attempt {attempt} of {args.attempts}):")
+        for f in failures:
+            print(f"  {f}")
+        rows, errors = measure(args, bundle, names)
+        failures = check(rows, errors, args.min_fps)
+    report(args, rows)
+    if failures:
+        print("\nThe smoothness check failed:")
+        for f in failures:
+            print(f"  {f}")
+        raise SystemExit(1)
+    if args.check:
+        print("\nThe smoothness check passed")
 
 
 def main():
@@ -348,6 +397,11 @@ def main():
     ap.add_argument("--json", help="also write the results to this JSON file")
     ap.add_argument("--chromium", action="store_true", help="measure in a headless Chrome or Edge instead, the engine of WebView2 on Windows")
     ap.add_argument("--browser", help="path of Chrome, Chromium or Edge for --chromium")
+    ap.add_argument("--check", action="store_true", help="fail when a variant does not start, when quality-auto, quality-balanced or quality-light "
+                    "is slower than --min-fps, or more than 15%% slower than quality-full in the same scene")
+    ap.add_argument("--min-fps", type=float, default=24, help="lowest fps --check accepts for the lighter qualities (default 24)")
+    ap.add_argument("--attempts", type=int, default=2, help="with --check, measure again this many times in all before failing (default 2)")
+    ap.add_argument("--label", help="name of this run in the GitHub step summary")
     ap.add_argument("--child", help=argparse.SUPPRESS)
     args = ap.parse_args()
     if args.prepare:
