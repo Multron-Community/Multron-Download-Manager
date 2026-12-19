@@ -1,0 +1,149 @@
+{
+  "serial": 1797686676,
+  "generated": "2026-12-19T13:24:36.958Z",
+  "builds": {
+    "win64": [
+      {
+        "source": "2026-12-18-18-49",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-18-18-49/ffmpeg-N-130249-gb7fe65b00b-win64-gpl.zip",
+            "sha256": "79ccaf9c0b1761576dbf97a2feb174c6cbac9ac7a6a429a7a1c175ca2f531b2b"
+          }
+        ]
+      },
+      {
+        "source": "2026-12-17-19-04",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-17-19-04/ffmpeg-N-130113-g19ca7cf527-win64-gpl.zip",
+            "sha256": "f87064c6b571a9950dd8bd15495d69e200b69337c84de8b103fd7341d344afbe"
+          }
+        ]
+      },
+      {
+        "source": "2026-12-16-22-23",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-16-22-23/ffmpeg-N-130108-ga969c0ca8a-win64-gpl.zip",
+            "sha256": "876d6249dd527c5c6ba0104da97850da51a311e1bf1dae93d4e78f5dd5183fe5"
+          }
+        ]
+      },
+      {
+        "source": "2026-12-16-07-14",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-16-07-14/ffmpeg-N-130073-g2a475454f8-win64-gpl.zip",
+            "sha256": "6e4f9dbff5840b23c82efd52712e59628dfd45021b8b5e7955b3afd973a2f3f9"
+          }
+        ]
+      }
+    ],
+    "linux64": [
+      {
+        "source": "2026-12-18-18-49",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-18-18-49/ffmpeg-N-130249-gb7fe65b00b-linux64-gpl.tar.xz",
+            "sha256": "bddfbbcc08772d6430ad76f257ea3d962750b001ff1f8bc0edb53e4feef91c86"
+          }
+        ]
+      },
+      {
+        "source": "2026-12-17-19-04",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-17-19-04/ffmpeg-N-130113-g19ca7cf527-linux64-gpl.tar.xz",
+            "sha256": "6b87c43365648aa323e6a502624c5ed3327e8b46dddf294c18f8bb0fa23c1ff4"
+          }
+        ]
+      },
+      {
+        "source": "2026-12-16-22-23",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-16-22-23/ffmpeg-N-130108-ga969c0ca8a-linux64-gpl.tar.xz",
+            "sha256": "1088e395434c375e94f556fdacdeaa2aef69a846361da35deca22094965a4d2c"
+          }
+        ]
+      },
+      {
+        "source": "2026-12-16-07-14",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-16-07-14/ffmpeg-N-130073-g2a475454f8-linux64-gpl.tar.xz",
+            "sha256": "6a772be43a429dbff57a931b5892d52127a15a10c2fc2b500472d660795c171f"
+          }
+        ]
+      }
+    ],
+    "linuxarm64": [
+      {
+        "source": "2026-12-18-18-49",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-18-18-49/ffmpeg-N-130249-gb7fe65b00b-linuxarm64-gpl.tar.xz",
+            "sha256": "a6fc9f7fe3cb105a5e96f4d883e9987dd416cf529280469e9018df3e6f0477e6"
+          }
+        ]
+      },
+      {
+        "source": "2026-12-17-19-04",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-17-19-04/ffmpeg-N-130113-g19ca7cf527-linuxarm64-gpl.tar.xz",
+            "sha256": "f125763e44641dc7d4b05a71c9eb2224237a300ae8a3441acd0a4ab676bf422c"
+          }
+        ]
+      },
+      {
+        "source": "2026-12-16-22-23",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-16-22-23/ffmpeg-N-130108-ga969c0ca8a-linuxarm64-gpl.tar.xz",
+            "sha256": "93efecb6bcfbe13d84a4a9db61ce7f326237860a016e176765cdb8d1de8e2f4a"
+          }
+        ]
+      },
+      {
+        "source": "2026-12-16-07-14",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-12-16-07-14/ffmpeg-N-130073-g2a475454f8-linuxarm64-gpl.tar.xz",
+            "sha256": "e3dde256d1e7cdb906e788b790bf246b6f5bcc5926e12c3936503fd06b3a62f7"
+          }
+        ]
+      }
+    ],
+    "macos": [
+      {
+        "source": "9.1",
+        "files": [
+          {
+            "name": "ffmpeg",
+            "url": "https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip",
+            "sha256": "9962f7b3c01af9ac89673c91df9ef998343a280ac0857c295e2d2a301820598a"
+          },
+          {
+            "name": "ffprobe",
+            "url": "https://evermeet.cx/ffmpeg/ffprobe-9.1.zip",
+            "sha256": "fe81b028c213d6387a5c6b315692b3ceddcd31eb6dae55bbcae257a862573918"
+          }
+        ]
+      }
+    ]
+  }
+}
