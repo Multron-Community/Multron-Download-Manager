@@ -1,0 +1,86 @@
+[package]
+name = "librqbit"
+version = "9.1.0"
+edition = "2024"
+description = "The torrent library of rqbit, with encrypted peer connections"
+license = "Apache-2.0"
+repository = "https://github.com/ikatson/rqbit"
+publish = false
+
+[lib]
+doctest = false
+
+[features]
+default = ["http-api-client"]
+http-api-client = []
+rust-tls = ["reqwest/rustls", "sha1w/sha1-ring", "librqbit-core/sha1-ring"]
+
+[dependencies]
+anyhow = "1"
+arc-swap = "1.7"
+async-compression = { version = "0.4", features = ["tokio", "gzip"] }
+async-stream = "0.3"
+async-trait = "0.1"
+axum-extra = { version = "0.12", features = ["query"] }
+backon = "1.5"
+base64 = "0.23"
+bencode = { version = "9.1.0", default-features = false, package = "librqbit-bencode" }
+bitvec = "1"
+buffers = { version = "9.1.0", package = "librqbit-buffers" }
+byteorder = "1"
+bytes = "1"
+clone_to_owned = { version = "9.1.0", package = "librqbit-clone-to-owned" }
+dashmap = "6"
+dht = { version = "9.1.0", default-features = false, package = "librqbit-dht" }
+futures = "0.3"
+governor = "0.10"
+hex = "0.4"
+http = "1"
+intervaltree = "0.2"
+itertools = "0.15"
+librqbit-core = { version = "9.1.0", default-features = false }
+librqbit-dualstack-sockets = { version = "0.7", features = ["axum"] }
+librqbit-lsd = { version = "9.1.0", default-features = false }
+librqbit-upnp = "9.1.0"
+librqbit-utp = { version = "0.7", features = ["export-metrics"] }
+memmap2 = "0.9"
+mime_guess = { version = "2", default-features = false }
+nix = { version = "0.30", features = ["uio"] }
+num-bigint = "0.4"
+parking_lot = "0.12"
+peer_binary_protocol = { version = "9.1.0", default-features = false, package = "librqbit-peer-protocol" }
+rand = "0.10"
+regex = "1"
+reqwest = { version = "0.13", features = ["json", "socks", "stream"], default-features = false }
+rlimit = "0.11"
+serde = { version = "1", features = ["rc"] }
+serde_derive = "1"
+serde_json = "1"
+serde_urlencoded = "0.7"
+serde_with = "3"
+sha1w = { version = "9.1.0", default-features = false, package = "librqbit-sha1-wrapper" }
+size_format = "1"
+socket2 = "0.6"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "fs", "io-util"] }
+tokio-socks = "0.5"
+tokio-stream = "0.1"
+tokio-util = { version = "0.7", features = ["io"] }
+tracing = "0.1"
+tracker_comms = { version = "9.1.0", default-features = false, package = "librqbit-tracker-comms" }
+url = { version = "2", features = ["serde"], default-features = false }
+urlencoding = "2"
+uuid = { version = "1", features = ["v4"] }
+walkdir = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32", "Win32_System", "Win32_System_IO", "Win32_System_Ioctl"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+warnings = { level = "allow", priority = 1 }
+
+[lints.clippy]
+all = { level = "allow", priority = 1 }

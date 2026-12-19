@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type {
+import type { FastestTrackers,
   TrackerAccess,
   SiteLogin,
   DnsPreset,
@@ -103,8 +103,8 @@ export const api = {
   add: (request: AddRequest) => invoke<string>('add_download', { request }),
   pause: (id: string) => invoke<void>('pause_download', { id }),
   resume: (id: string) => invoke<void>('resume_download', { id }),
-  remove: (id: string, deleteFiles: boolean, shred?: boolean) => invoke<void>('remove_download', { id, deleteFiles, shred: shred ?? null }),
-  removeMany: (ids: string[], deleteFiles: boolean, shred?: boolean) => invoke<number>('remove_downloads', { ids, deleteFiles, shred: shred ?? null }),
+  remove: (id: string, deleteFiles: boolean, shred?: boolean, recycle?: boolean) => invoke<void>('remove_download', { id, deleteFiles, shred: shred ?? null, recycle: recycle ?? null }),
+  removeMany: (ids: string[], deleteFiles: boolean, shred?: boolean, recycle?: boolean) => invoke<number>('remove_downloads', { ids, deleteFiles, shred: shred ?? null, recycle: recycle ?? null }),
   shredDrive: (dir: string) => invoke<boolean | null>('shred_drive', { dir }),
   pauseAll: () => invoke<void>('pause_all'),
   resumeAll: () => invoke<void>('resume_all'),
@@ -121,6 +121,9 @@ export const api = {
   restartApp: () => invoke<void>('restart_app'),
   smartscreenStatus: () => invoke<'on' | 'off' | 'missing' | 'unsupported'>('smartscreen_status'),
   torrentRecheck: (id: string) => invoke<void>('torrent_recheck', { id }),
+  torrentAskAgain: (id: string) => invoke<void>('torrent_ask_again', { id }),
+  torrentAddPeers: (id: string, peers: string[]) => invoke<number>('torrent_add_peers', { id, peers }),
+  torrentAddTrackers: (id: string, trackers: string[]) => invoke<number>('torrent_add_trackers', { id, trackers }),
   cloudScan: (id: string) => invoke<void>('cloud_scan_download', { id }),
   cloudScanReport: (id: string) => invoke<CloudReport | null>('cloud_scan_report', { id }),
   cloudScanStop: (id: string) => invoke<void>('cloud_scan_stop', { id }),
@@ -163,7 +166,7 @@ export const api = {
   torrentSessionStatus: () =>
     invoke<{ status: SessionStatus; error: string | null }>('torrent_session_status'),
   startTorrentEngine: () => invoke<void>('start_torrent_engine'),
-  publicTrackers: () => invoke<string[]>('public_trackers'),
+  fastestTrackers: (parallel: number) => invoke<FastestTrackers>('fastest_trackers', { parallel }),
   getSettings: () => invoke<Settings>('get_settings'),
   saveSettings: (settings: Settings) => invoke<Settings>('save_settings', { settings }),
   applyCategoryLanguage: (rename: boolean) => invoke<number>('apply_category_language', { rename }),

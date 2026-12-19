@@ -121,7 +121,7 @@ async function askApp() {
   if (value?.version) reloadIfUpdated(value.version);
   if (value?.extensionBuild) reloadIfRebuilt(value.extensionBuild);
   if (typeof value?.fullscreenButton === 'boolean') syncFullscreenButton(value.fullscreenButton);
-  for (const key of ['availableQualities', 'siteOptions', 'preloadSizes']) {
+  for (const key of ['availableQualities', 'siteOptions', 'preloadSizes', 'canStart']) {
     if (typeof value?.[key] === 'boolean') {
       chrome.storage.local.get({ [key]: true }).then((s) => s[key] !== value[key] && chrome.storage.local.set({ [key]: value[key] })).catch(() => {});
     }
@@ -220,6 +220,8 @@ function downloadPageUrl() {
 
 async function appInstalled() {
   if (!chrome.runtime.sendNativeMessage) return null;
+  const { canStart } = await chrome.storage.local.get({ canStart: true }).catch(() => ({ canStart: true }));
+  if (canStart === false) return null;
   try {
     await chrome.runtime.sendNativeMessage(NATIVE_HOST, { action: 'status' });
     return true;

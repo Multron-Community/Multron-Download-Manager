@@ -1,9 +1,9 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, bail, Context, Result};
 use base64::Engine;
@@ -52,6 +52,7 @@ pub struct EngineConfig {
     pub hide_client: bool,
     pub scrape: bool,
     pub public_trackers: bool,
+    pub tracker_parallel: u32,
 }
 
 #[derive(Clone)]
@@ -424,6 +425,75 @@ pub struct TorrentEngine {
     sources: Mutex<HashMap<String, HashMap<String, SourceRow>>>,
     public: Arc<Mutex<Vec<String>>>,
     pending_pauses: Arc<Mutex<HashSet<String>>>,
+    rates: Mutex<HashMap<String, Rate>>,
+    asked: Mutex<HashMap<String, Asked>>,
+}
+
+#[derive(Default)]
+struct Asked {
+    run: usize,
+    trackers: HashSet<String>,
+    since: Option<Instant>,
+    retries: usize,
+}
+
+const LONELY_PEERS: u32 = 3;
+const LONELY_ASK_AFTER: [Duration; 3] = [
+    Duration::from_secs(4),
+    Duration::from_secs(12),
+    Duration::from_secs(30),
+];
+const LONELY_ASK_FOR: Duration = Duration::from_secs(25);
+const LIST_RETRY_AFTER: [Duration; 3] = [
+    Duration::from_secs(20),
+    Duration::from_secs(120),
+    Duration::from_secs(900),
+];
+const ASK_AGAIN_FOR: Duration = Duration::from_secs(60);
+const RATE_WINDOW: Duration = Duration::from_secs(5);
+const RATE_GAP: Duration = Duration::from_secs(30);
+const RATE_STEP: Duration = Duration::from_millis(200);
+
+#[derive(Default)]
+struct Rate {
+    samples: VecDeque<(Instant, u64, u64)>,
+}
+
+impl Rate {
+    fn add(&mut self, now: Instant, down: u64, up: u64) -> (u64, u64) {
+        if self
+            .samples
+            .back()
+            .is_some_and(|(at, d, u)| down < *d || up < *u || now.duration_since(*at) > RATE_GAP)
+        {
+            self.samples.clear();
+        }
+        if self
+            .samples
+            .back()
+            .is_none_or(|(at, ..)| now.duration_since(*at) >= RATE_STEP)
+        {
+            self.samples.push_back((now, down, up));
+        }
+        while self
+            .samples
+            .get(1)
+            .is_some_and(|(at, ..)| now.duration_since(*at) >= RATE_WINDOW)
+        {
+            self.samples.pop_front();
+        }
+        let Some((since, d, u)) = self.samples.front() else {
+            return (0, 0);
+        };
+        let secs = now.duration_since(*since).as_secs_f64();
+        if secs < RATE_STEP.as_secs_f64() {
+            return (0, 0);
+        }
+        (
+            (down.saturating_sub(*d) as f64 / secs) as u64,
+            (up.saturating_sub(*u) as f64 / secs) as u64,
+        )
+    }
 }
 
 fn is_checking(h: &ManagedTorrent) -> bool {
@@ -518,39 +588,73 @@ fn disk_threads() -> usize {
         .clamp(8, 32)
 }
 
-fn read_tracker_list(text: &str) -> Vec<String> {
-    let mut v: Vec<String> = text
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && l.contains("://"))
-        .map(str::to_string)
-        .collect();
-    trackers::dedup(&mut v);
-    v
+const FIRST_TRACKERS: [&str; 5] = [
+    "udp://tracker.opentrackr.org:1337/announce",
+    "udp://open.demonii.com:1337/announce",
+    "udp://open.stealth.si:80/announce",
+    "udp://exodus.desync.com:6969/announce",
+    "udp://tracker.torrent.eu.org:451/announce",
+];
+const ENOUGH_TRACKERS: usize = 5;
+
+async fn refresh_public_trackers(
+    client: &reqwest::Client,
+    measure: bool,
+    parallel: u32,
+) -> Result<Vec<String>> {
+    if measure {
+        match trackers::find_fastest(client, parallel).await {
+            Ok(found) if found.fastest.len() >= ENOUGH_TRACKERS => {
+                tracing::info!(
+                    "{} of {} public trackers answered",
+                    found.answered,
+                    found.checked
+                );
+                return Ok(found.fastest.into_iter().map(|t| t.url).collect());
+            }
+            Ok(_) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    trackers::fetch_public_trackers(client).await
 }
 
-fn load_public_trackers(state_dir: &Path, client: &reqwest::Client, into: Arc<Mutex<Vec<String>>>) {
-    let file = state_dir.join(PUBLIC_TRACKERS_FILE);
+fn load_public_trackers(
+    cfg: &EngineConfig,
+    client: &reqwest::Client,
+    into: Arc<Mutex<Vec<String>>>,
+) {
+    let file = cfg.state_dir.join(PUBLIC_TRACKERS_FILE);
     let fresh = std::fs::metadata(&file)
         .and_then(|m| m.modified())
         .ok()
         .and_then(|t| t.elapsed().ok())
         .is_some_and(|age| age < PUBLIC_TRACKERS_MAX_AGE);
     if let Ok(text) = std::fs::read_to_string(&file) {
-        *into.lock() = read_tracker_list(&text);
+        *into.lock() = trackers::parse_list(&text);
+    }
+    if into.lock().is_empty() {
+        *into.lock() = FIRST_TRACKERS.map(String::from).to_vec();
     }
     if fresh {
         return;
     }
     let client = client.clone();
+    let measure = cfg.proxy.trim().is_empty() && cfg.bind_interface.trim().is_empty();
+    let parallel = cfg.tracker_parallel;
     tokio::spawn(async move {
-        match trackers::fetch_public_trackers(&client).await {
-            Ok(list) if !list.is_empty() => {
-                let _ = std::fs::write(&file, list.join("\n"));
-                *into.lock() = list;
+        for wait in LIST_RETRY_AFTER.map(Some).into_iter().chain([None]) {
+            match refresh_public_trackers(&client, measure, parallel).await {
+                Ok(list) if !list.is_empty() => {
+                    let _ = std::fs::write(&file, list.join("\n"));
+                    *into.lock() = list;
+                    return;
+                }
+                Ok(_) => {}
+                Err(e) => tracing::warn!("could not refresh the public tracker list: {e:#}"),
             }
-            Ok(_) => {}
-            Err(e) => tracing::warn!("could not refresh the public tracker list: {e:#}"),
+            let Some(wait) = wait else { return };
+            tokio::time::sleep(wait).await;
         }
     });
 }
@@ -578,7 +682,7 @@ impl TorrentEngine {
         let api = Api::new(session.clone(), None);
         let public = Arc::new(Mutex::new(Vec::new()));
         if cfg.public_trackers && !cfg.disable_trackers {
-            load_public_trackers(&cfg.state_dir, &client, public.clone());
+            load_public_trackers(&cfg, &client, public.clone());
         }
         Ok(Self {
             session,
@@ -590,7 +694,31 @@ impl TorrentEngine {
             sources: Mutex::new(HashMap::new()),
             public,
             pending_pauses: Arc::new(Mutex::new(HashSet::new())),
+            rates: Mutex::new(HashMap::new()),
+            asked: Mutex::new(HashMap::new()),
         })
+    }
+
+    fn rate(&self, key: &str, down: u64, up: u64) -> (u64, u64) {
+        self.rates
+            .lock()
+            .entry(key.to_string())
+            .or_default()
+            .add(Instant::now(), down, up)
+    }
+
+    fn snapshot_with_rate(&self, hash: &str, stats: &TorrentStats) -> Snapshot {
+        let mut snap = snapshot_of(stats);
+        match stats.live.as_ref() {
+            Some(l) => {
+                (snap.download_speed, snap.upload_speed) =
+                    self.rate(hash, l.snapshot.fetched_bytes, l.snapshot.uploaded_bytes);
+            }
+            None => {
+                self.rates.lock().remove(hash);
+            }
+        }
+        snap
     }
 
     pub async fn stop(&self) {
@@ -920,6 +1048,7 @@ impl TorrentEngine {
     pub async fn remove(&self, hash: &str, delete_files: bool) -> Result<()> {
         let id = TorrentIdOrHash::parse(hash)?;
         self.sources.lock().remove(hash);
+        self.rates.lock().remove(hash);
         self.session.delete(id, delete_files).await
     }
 
@@ -1008,6 +1137,152 @@ impl TorrentEngine {
         self.session.ratelimits.set_upload_bps(kbps(upload_kbps));
     }
 
+    fn trackers_of(&self, meta: &trackers::TorrentMetaInfo, extra: &[String]) -> Vec<String> {
+        let mut tr = meta.trackers.clone();
+        tr.extend(extra.iter().cloned());
+        tr.extend(self.config.trackers.iter().cloned());
+        trackers::dedup(&mut tr);
+        tr
+    }
+
+    pub fn keep_up(&self, hash: &str, limit_kbps: u64, extra: &[String]) {
+        let Some((h, live)) = self.handle(hash).and_then(|h| h.live().map(|l| (h, l))) else {
+            self.asked.lock().remove(hash);
+            return;
+        };
+        let limit = kbps(limit_kbps);
+        if live.ratelimits().get_download_bps() != limit {
+            live.ratelimits().set_download_bps(limit);
+        }
+        let run = Arc::as_ptr(&live) as usize;
+        let lonely = !h.stats().finished && live.stats_snapshot().peer_stats.live < LONELY_PEERS;
+        let mut retry = false;
+        let new: Vec<url::Url> = {
+            let mut all = self.asked.lock();
+            let asked = all.entry(hash.to_string()).or_default();
+            if asked.run != run {
+                *asked = Asked {
+                    run,
+                    ..Default::default()
+                };
+            }
+            let since = *asked.since.get_or_insert_with(Instant::now);
+            if let Some(after) = LONELY_ASK_AFTER.get(asked.retries) {
+                if since.elapsed() >= *after {
+                    asked.retries += 1;
+                    retry = lonely;
+                }
+            }
+            extra
+                .iter()
+                .filter(|t| asked.trackers.insert(t.to_string()))
+                .filter_map(|t| url::Url::parse(t.trim()).ok())
+                .filter(|t| !h.shared().trackers.contains(t))
+                .collect()
+        };
+        if let Some(peers) = self.session.ask_trackers(h.info_hash(), new) {
+            live.add_peers_from(peers, None);
+        }
+        if retry {
+            let urls = self.lonely_trackers(&h, extra);
+            if let Some(peers) = self.session.ask_trackers(h.info_hash(), urls) {
+                tracing::debug!("{hash}: nearly nobody found, asking the trackers again");
+                live.add_peers_from(peers, Some(LONELY_ASK_FOR));
+            }
+        }
+    }
+
+    fn lonely_trackers(&self, h: &ManagedTorrent, extra: &[String]) -> Vec<url::Url> {
+        let Some(meta) = h
+            .metadata
+            .load_full()
+            .map(|m| trackers::read_metainfo(&m.torrent_bytes))
+            .filter(|m| !m.private)
+        else {
+            return Vec::new();
+        };
+        let mut all = self.trackers_of(&meta, extra);
+        all.extend(self.public_for(false));
+        trackers::dedup(&mut all);
+        all.iter()
+            .filter_map(|t| url::Url::parse(t.trim()).ok())
+            .collect()
+    }
+
+    pub fn ask_again(&self, hash: &str) -> Result<()> {
+        let h = self
+            .handle(hash)
+            .ok_or_else(|| anyhow!("torrent not found"))?;
+        let live = h
+            .live()
+            .ok_or_else(|| anyhow!("the torrent is not running"))?;
+        if let Some(peers) = self.session.make_peer_rx_managed_torrent(&h, true) {
+            live.add_peers_from(peers, Some(ASK_AGAIN_FOR));
+        }
+        self.asked.lock().remove(hash);
+        if let Some(rows) = self.sources.lock().get_mut(hash) {
+            for row in rows.values_mut() {
+                row.next_at = 0;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn add_peers(&self, hash: &str, peers: &[SocketAddr]) -> Result<usize> {
+        let live = self
+            .handle(hash)
+            .and_then(|h| h.live())
+            .ok_or_else(|| anyhow!("the torrent is not running"))?;
+        let mut added = 0;
+        for peer in peers {
+            added += live.add_peer(*peer)? as usize;
+        }
+        Ok(added)
+    }
+
+    pub fn slow_reason(
+        self: &Arc<Self>,
+        hash: &str,
+        extra: &[String],
+        snap: &Snapshot,
+    ) -> Option<SlowReason> {
+        let h = self.handle(hash)?;
+        let live = h.live()?;
+        let meta = h
+            .metadata
+            .load_full()
+            .map(|m| trackers::read_metainfo(&m.torrent_bytes))
+            .unwrap_or_default();
+        let urls = self.trackers_of(&meta, extra);
+        let rows = self.sources(hash, &urls, meta.private, snap.peers);
+        let tracker_rows: Vec<&SourceRow> = rows.iter().filter(|r| r.kind == "tracker").collect();
+        let limit = [
+            self.session.ratelimits.get_download_bps(),
+            live.ratelimits().get_download_bps(),
+        ]
+        .into_iter()
+        .flatten()
+        .map(|l| l.get() as u64)
+        .min();
+        Some(slow_reason(&SlowFacts {
+            speed: snap.download_speed,
+            peers: snap.peers,
+            limit,
+            upload_limit: self
+                .session
+                .ratelimits
+                .get_upload_bps()
+                .map(|l| l.get() as u64),
+            peer_limit: self.config.peer_limit,
+            trackers_off: self.config.disable_trackers,
+            no_trackers: urls.is_empty() && self.public_for(meta.private).is_empty(),
+            silent_trackers: !tracker_rows.is_empty()
+                && tracker_rows.iter().all(|r| r.error.is_some()),
+            dht_off: !self.config.dht && !meta.private,
+            seeds: tracker_rows.iter().filter_map(|r| r.seeds).max(),
+        }))
+    }
+
     pub fn files(&self, hash: &str) -> Vec<TorrentFile> {
         self.handle(hash)
             .map(|h| self.files_of(&h))
@@ -1017,22 +1292,23 @@ impl TorrentEngine {
     pub fn snapshot(&self, hash: &str) -> Option<Snapshot> {
         let h = self.handle(hash)?;
         let stats = h.stats();
-        Some(snapshot_of(&stats))
+        Some(self.snapshot_with_rate(hash, &stats))
     }
 
     pub fn status(&self) -> SessionStatus {
         let snap = serde_json::to_value(self.session.stats_snapshot()).unwrap_or(Value::Null);
-        let speed = |k: &str| {
-            snap.pointer(&format!("/{k}/mbps"))
-                .and_then(Value::as_f64)
-                .map(|m| (m * 1024.0 * 1024.0) as u64)
+        let count = |k: &str| {
+            snap.pointer(&format!("/counters/{k}"))
+                .and_then(Value::as_u64)
                 .unwrap_or(0)
         };
+        let (download_speed, upload_speed) =
+            self.rate("", count("fetched_bytes"), count("uploaded_bytes"));
         let dht = self.session.get_dht();
         SessionStatus {
             running: true,
-            download_speed: speed("download_speed"),
-            upload_speed: speed("upload_speed"),
+            download_speed,
+            upload_speed,
             peers: snap
                 .pointer("/peers/live")
                 .and_then(Value::as_u64)
@@ -1057,17 +1333,14 @@ impl TorrentEngine {
             .ok_or_else(|| anyhow!("torrent not found"))?;
         let id = TorrentIdOrHash::parse(hash)?;
         let stats = h.stats();
-        let snap = snapshot_of(&stats);
+        let snap = self.snapshot_with_rate(hash, &stats);
 
         let meta = h.metadata.load_full();
         let tmeta = meta
             .as_ref()
             .map(|m| trackers::read_metainfo(&m.torrent_bytes))
             .unwrap_or_default();
-        let mut tr = tmeta.trackers.clone();
-        tr.extend(extra_trackers.iter().cloned());
-        tr.extend(self.config.trackers.iter().cloned());
-        trackers::dedup(&mut tr);
+        let tr = self.trackers_of(&tmeta, extra_trackers);
 
         let only = h.only_files();
         let files: Vec<FileRow> = meta
@@ -1277,14 +1550,65 @@ impl TorrentEngine {
     }
 }
 
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum SlowReason {
+    Limit,
+    UploadLimit,
+    PeerLimit,
+    TrackersOff,
+    Trackers,
+    DhtOff,
+    NoSeeds,
+    Few,
+}
+
+pub struct SlowFacts {
+    pub speed: u64,
+    pub peers: u32,
+    pub limit: Option<u64>,
+    pub upload_limit: Option<u64>,
+    pub peer_limit: u32,
+    pub trackers_off: bool,
+    pub no_trackers: bool,
+    pub silent_trackers: bool,
+    pub dht_off: bool,
+    pub seeds: Option<u32>,
+}
+
+const FEW_PEERS: u32 = 5;
+const LOW_PEER_LIMIT: u32 = 30;
+const LOW_UPLOAD: u64 = 10 * 1024;
+
+pub fn slow_reason(f: &SlowFacts) -> SlowReason {
+    if f.limit.is_some_and(|l| f.speed * 10 >= l * 7) {
+        return SlowReason::Limit;
+    }
+    if f.peers < FEW_PEERS {
+        if f.trackers_off {
+            return SlowReason::TrackersOff;
+        }
+        if f.no_trackers || f.silent_trackers {
+            return SlowReason::Trackers;
+        }
+        if f.dht_off {
+            return SlowReason::DhtOff;
+        }
+        if f.seeds == Some(0) {
+            return SlowReason::NoSeeds;
+        }
+    }
+    if f.peer_limit <= LOW_PEER_LIMIT && f.peers + 2 >= f.peer_limit {
+        return SlowReason::PeerLimit;
+    }
+    if f.upload_limit.is_some_and(|l| l < LOW_UPLOAD) {
+        return SlowReason::UploadLimit;
+    }
+    SlowReason::Few
+}
+
 fn snapshot_of(stats: &TorrentStats) -> Snapshot {
     let v = serde_json::to_value(stats).unwrap_or(Value::Null);
-    let speed = |k: &str| {
-        v.pointer(&format!("/live/{k}/mbps"))
-            .and_then(Value::as_f64)
-            .map(|m| (m * 1024.0 * 1024.0) as u64)
-            .unwrap_or(0)
-    };
     Snapshot {
         state: v
             .get("state")
@@ -1296,8 +1620,8 @@ fn snapshot_of(stats: &TorrentStats) -> Snapshot {
         total: stats.total_bytes,
         uploaded: stats.uploaded_bytes,
         finished: stats.finished,
-        download_speed: speed("download_speed"),
-        upload_speed: speed("upload_speed"),
+        download_speed: 0,
+        upload_speed: 0,
         peers: v
             .pointer("/live/snapshot/peer_stats/live")
             .and_then(Value::as_u64)
@@ -1391,8 +1715,57 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_slow_torrent_names_what_to_change() {
+        fn facts() -> SlowFacts {
+            SlowFacts {
+                speed: 20_000,
+                peers: 1,
+                limit: None,
+                upload_limit: None,
+                peer_limit: 100,
+                trackers_off: false,
+                no_trackers: false,
+                silent_trackers: false,
+                dht_off: false,
+                seeds: Some(3),
+            }
+        }
+        let reason = |change: &dyn Fn(&mut SlowFacts)| {
+            let mut f = facts();
+            change(&mut f);
+            slow_reason(&f)
+        };
+        assert_eq!(reason(&|_| {}), SlowReason::Few);
+        assert_eq!(reason(&|f| f.limit = Some(25_000)), SlowReason::Limit);
+        assert_eq!(reason(&|f| f.limit = Some(900_000)), SlowReason::Few);
+        assert_eq!(reason(&|f| f.trackers_off = true), SlowReason::TrackersOff);
+        assert_eq!(reason(&|f| f.silent_trackers = true), SlowReason::Trackers);
+        assert_eq!(reason(&|f| f.no_trackers = true), SlowReason::Trackers);
+        assert_eq!(reason(&|f| f.dht_off = true), SlowReason::DhtOff);
+        assert_eq!(reason(&|f| f.seeds = Some(0)), SlowReason::NoSeeds);
+        assert_eq!(
+            reason(&|f| f.upload_limit = Some(1024)),
+            SlowReason::UploadLimit
+        );
+        assert_eq!(
+            reason(&|f| {
+                f.peers = 10;
+                f.peer_limit = 10;
+            }),
+            SlowReason::PeerLimit
+        );
+        assert_eq!(
+            reason(&|f| {
+                f.peers = 40;
+                f.silent_trackers = true;
+            }),
+            SlowReason::Few
+        );
+    }
+
+    #[test]
     fn reads_the_public_tracker_list() {
-        let list = read_tracker_list(
+        let list = trackers::parse_list(
             "udp://a.example:1337/announce
 
 not a tracker
@@ -1471,6 +1844,55 @@ https://b.example/announce
             })
     }
 
+    #[test]
+    fn the_shown_speed_is_the_average_of_the_last_seconds() {
+        let start = Instant::now();
+        let mut rate = Rate::default();
+        let mut total = 0;
+        let mut shown = Vec::new();
+        for step in 0..80u64 {
+            total += if step % 4 == 0 { 2_000_000 } else { 0 };
+            let now = start + Duration::from_millis(250 * step);
+            shown.push(rate.add(now, total, 0).0);
+        }
+        let steady = &shown[24..];
+        let (low, high) = (steady.iter().min().unwrap(), steady.iter().max().unwrap());
+        assert!(*low >= 1_500_000 && *high <= 2_500_000, "{low} {high}");
+        let end = start + Duration::from_millis(250 * 80);
+        assert_eq!(rate.add(end, 10, 0), (0, 0));
+        assert_eq!(
+            rate.add(end + Duration::from_secs(1), 1_000_010, 500_000),
+            (1_000_000, 500_000)
+        );
+        let idle = (2..9).map(|s| rate.add(end + Duration::from_secs(s), 1_000_010, 500_000).0);
+        assert_eq!(idle.last(), Some(0));
+    }
+
+    #[tokio::test]
+    async fn a_closed_peer_does_not_stop_the_udp_socket() {
+        use librqbit_dualstack_sockets::{BindOpts, UdpSocket};
+        let closed = std::net::UdpSocket::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap();
+        let sock =
+            UdpSocket::bind_udp("127.0.0.1:0".parse().unwrap(), BindOpts::default()).unwrap();
+        for _ in 0..3 {
+            sock.send_to(b"hello", closed).await.unwrap();
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let other = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        other
+            .send_to(b"still here", sock.bind_addr())
+            .await
+            .unwrap();
+        let mut buf = [0u8; 64];
+        let got = tokio::time::timeout(Duration::from_secs(5), sock.recv_from(&mut buf))
+            .await
+            .unwrap();
+        assert_eq!(got.unwrap().0, 10);
+    }
+
     fn quiet_config(base: &Path) -> EngineConfig {
         EngineConfig {
             default_dir: base.join("downloads"),
@@ -1493,6 +1915,7 @@ https://b.example/announce
             hide_client: false,
             scrape: false,
             public_trackers: false,
+            tracker_parallel: 0,
         }
     }
 
@@ -1849,6 +2272,54 @@ https://b.example/announce
         leecher.stop().await;
         seeder.stop().await;
         std::fs::remove_dir_all(&base).ok();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "needs MULTRON_TORRENT_FILE and MULTRON_TORRENT_PEER or MULTRON_TORRENT_PORT"]
+    async fn live_exchange_with_one_peer() {
+        let _ = tracing_subscriber::fmt()
+            .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+            .try_init();
+        let var = |k: &str| std::env::var(k).ok();
+        let file = PathBuf::from(var("MULTRON_TORRENT_FILE").expect("a .torrent file"));
+        let peer: Option<SocketAddr> = var("MULTRON_TORRENT_PEER").map(|v| v.parse().unwrap());
+        let base = std::env::temp_dir().join(format!("mdm-peer-{}", std::process::id()));
+        let mut cfg = quiet_config(&base);
+        cfg.utp = var("MULTRON_TORRENT_UTP").is_some();
+        if let Some(port) = var("MULTRON_TORRENT_PORT") {
+            cfg.port = port.parse().unwrap();
+        }
+        let engine = TorrentEngine::start(cfg, reqwest::Client::new())
+            .await
+            .unwrap();
+        let folder = base.join("out");
+        let handle = engine
+            .session
+            .add_torrent(
+                AddTorrent::from_bytes(std::fs::read(&file).unwrap()),
+                Some(AddTorrentOptions {
+                    output_folder: Some(folder.to_string_lossy().into_owned()),
+                    initial_peers: peer.map(|p| vec![p]),
+                    overwrite: true,
+                    ..Default::default()
+                }),
+            )
+            .await
+            .unwrap()
+            .into_handle()
+            .unwrap();
+        let begin = Instant::now();
+        let done =
+            tokio::time::timeout(Duration::from_secs(60), handle.wait_until_completed()).await;
+        println!(
+            "finished {} after {:.1} s, {} bytes",
+            matches!(done, Ok(Ok(()))),
+            begin.elapsed().as_secs_f64(),
+            handle.stats().progress_bytes
+        );
+        engine.stop().await;
+        std::fs::remove_dir_all(&base).ok();
+        assert!(matches!(done, Ok(Ok(()))));
     }
 
     async fn wait_until_done(
@@ -2248,5 +2719,65 @@ https://b.example/announce
         assert_eq!(meta.piece_length, Some(256 * 1024));
         assert!(meta.trackers.iter().any(|t| t.contains("opentrackr")));
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn live_speed_of_a_torrent_file() {
+        let file = PathBuf::from(std::env::var("MULTRON_TORRENT_FILE").expect("a .torrent file"));
+        let _ = tracing_subscriber::fmt()
+            .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+            .try_init();
+        let secs: u64 = std::env::var("MULTRON_TORRENT_SECS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(60);
+        let base = std::env::temp_dir().join(format!("mdm-speed-{}", std::process::id()));
+        std::fs::remove_dir_all(&base).ok();
+        let mut cfg = online_config(&base);
+        if std::env::var("MULTRON_TORRENT_APP").is_ok_and(|v| v == "1") {
+            cfg.utp = true;
+            cfg.lsd = true;
+            cfg.ipv4_only = false;
+            cfg.peer_limit = 500;
+        }
+        let engine = Arc::new(
+            TorrentEngine::start(cfg, reqwest::Client::new())
+                .await
+                .unwrap(),
+        );
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        let added = engine
+            .add(
+                &TorrentSource::File(file),
+                None,
+                &base.join("out"),
+                None,
+                false,
+                Vec::new(),
+            )
+            .await
+            .unwrap();
+        let mut last = 0;
+        for second in 1..=secs {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            engine.keep_up(&added.info_hash, 0, &[]);
+            let snap = engine.snapshot(&added.info_hash).unwrap();
+            let stats = engine.handle(&added.info_hash).unwrap().stats();
+            let peers = stats
+                .live
+                .as_ref()
+                .map(|l| serde_json::to_string(&l.snapshot.peer_stats).unwrap())
+                .unwrap_or_default();
+            println!(
+                "{second:>3}s  real {:>6} KB/s  shown {:>6} KB/s  total {:>5} MB  {peers}",
+                snap.progress.saturating_sub(last) / 1024,
+                snap.download_speed / 1024,
+                snap.progress / 1_048_576,
+            );
+            last = snap.progress;
+        }
+        engine.stop().await;
+        std::fs::remove_dir_all(&base).ok();
     }
 }

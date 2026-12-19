@@ -752,7 +752,10 @@ impl Manager {
         }
         self.app
             .opener()
-            .open_path(path.to_string_lossy(), None::<&str>)
+            .open_path(
+                crate::msix::visible_path(&path).to_string_lossy(),
+                None::<&str>,
+            )
             .map_err(|e| anyhow!("no app is set to open .m3u playlists: {e}"))
     }
 }

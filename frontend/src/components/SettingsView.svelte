@@ -7,7 +7,7 @@
   import { api, errorText } from '../lib/api';
   import { t, i18n, LANGUAGES, setLanguage, reloadLanguages, openLanguageFolder } from '../lib/i18n.svelte';
   import { bytes, date, duration, percent, speed } from '../lib/format';
-  import type { BackupFile, SiteLogin, DnsPreset, DnsTestResult, SiteRule, HistoryEntry, QuarantineItem, BridgeStatus, FilterStatus, Settings, ToolStatus, UpdateReport } from '../types';
+  import type { BackupFile, FastestTrackers, SiteLogin, DnsPreset, DnsTestResult, SiteRule, HistoryEntry, QuarantineItem, BridgeStatus, FilterStatus, Settings, ToolStatus, UpdateReport } from '../types';
   import Icon from './Icon.svelte';
   import { ACCENTS, MATERIALS, resolveTheme } from '../lib/theme';
   import { CHOICE_KEYS, DRAW_PARTS, autoQuality, bestQuality, drawParts, graphicsInfo, smoothnessTest, type DisplayChoices, type DisplayInfo, type DrawPart, type DrawQuality, type SmoothnessResult } from '../lib/display';
@@ -744,16 +744,21 @@
     }
   }
 
-  async function addPublicTrackers() {
+  let findingTrackers = $state(false);
+  let fastest = $state<FastestTrackers | null>(null);
+  async function findTrackers() {
+    findingTrackers = true;
     try {
-      const list = await api.publicTrackers();
+      const found = await api.fastestTrackers(Number(draft?.torrentTrackerParallel) || 0);
+      fastest = found;
       const set = new Set(trackersText.split('\n').map((s) => s.trim()).filter(Boolean));
-      list.forEach((x) => set.add(x));
+      found.fastest.forEach((x) => set.add(x.url));
       trackersText = [...set].join('\n');
-      app.toast('success', t('{count} public trackers added — press Save', { count: list.length }));
+      app.toast('success', t('{count} public trackers added — press Save', { count: found.fastest.length }));
     } catch (e) {
       app.toast('error', errorText(e));
     }
+    findingTrackers = false;
   }
 
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -2457,6 +2462,7 @@
             {@render toggle('uTP (µTP) transport', 'UDP-based peer connections in addition to TCP.', draft.torrentUtp, (v) => (draft!.torrentUtp = v))}
             {@render toggle('DHT (trackerless peers)', '', draft.torrentDht, (v) => (draft!.torrentDht = v))}
             {@render toggle('Local Service Discovery', 'Finds peers on your local network.', draft.torrentLsd, (v) => (draft!.torrentLsd = v))}
+            {@render toggle('Say why a torrent is slow', 'When a torrent stays slow, the app looks for the cause and tells you what to change.', draft.torrentAdvice, (v) => (draft!.torrentAdvice = v))}
             {@render row('Maximum peers per torrent', 'Default 500. More peers usually means faster downloads; lower it if your router struggles with many connections.')}
             <input type="number" min="10" max="2000" class="field !w-[120px] mt-1" bind:value={draft.torrentPeerLimit} />
             <p class="text-[11px] text-muted mt-3">{t('Changing these restarts the torrent engine; running torrents continue where they left off.')}</p>
@@ -2545,7 +2551,20 @@
           {:else if current.id === 'trackers'}
             {@render row('Extra trackers', 'Announced for every torrent, one URL per line.')}
             <textarea class="field mt-1" rows="10" bind:value={trackersText} placeholder="udp://tracker.opentrackr.org:1337/announce"></textarea>
-            <button class="btn mt-2" onclick={addPublicTrackers}><Icon name="plus" size={12} />{t('Add public tracker list')}</button>
+            <button class="btn mt-2" disabled={findingTrackers} onclick={findTrackers} data-find-trackers><Icon name="gauge" size={12} />{findingTrackers ? t('Measuring…') : t('Find the fastest trackers')}</button>
+            {#if fastest && fastest.answered > 0}
+              <p class="text-[11.5px] text-muted mt-2">{t('{answered} of {checked} public trackers answered.', { answered: fastest.answered, checked: fastest.checked })}</p>
+              <div class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-[2px] text-[11.5px] mt-1 max-h-[180px] overflow-auto">
+                {#each fastest.fastest as f (f.url)}
+                  <span class={f.ms < 150 ? 'text-ok' : f.ms < 500 ? 'text-warn' : 'text-bad'}>{f.ms} ms</span><span class="mono truncate" title={f.url}>{f.url}</span>
+                {/each}
+              </div>
+            {/if}
+            {@render row('Trackers asked at the same time', 'Automatic asks 16 at once and then tries the silent ones again. More is not always faster: too many questions at once make trackers miss them.')}
+            <select class="field !w-[160px] mt-1" bind:value={draft.torrentTrackerParallel}>
+              <option value={0}>{t('Automatic')}</option>
+              {#each [4, 8, 16, 32, 64, 128] as n}<option value={n}>{n}</option>{/each}
+            </select>
             {@render toggle('Add public trackers automatically', 'On by default. Torrents and magnet links that are not private also announce to a list of well-known public trackers (refreshed once a day), so they find more peers and download faster. Private torrents are never changed.', draft.torrentPublicTrackers, (v) => (draft!.torrentPublicTrackers = v))}
             {@render toggle('Scrape trackers for seeds / leechers', 'Shown in the Sources tab of each torrent.', draft.torrentScrape, (v) => (draft!.torrentScrape = v))}
             {@render toggle('Disable trackers (DHT/PEX only)', '', draft.torrentDisableTrackers, (v) => (draft!.torrentDisableTrackers = v))}

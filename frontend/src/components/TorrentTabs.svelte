@@ -4,6 +4,7 @@
   import { app } from '../lib/store.svelte';
   import { api, errorText } from '../lib/api';
   import { t, i18n } from '../lib/i18n.svelte';
+  import { ADVICE } from '../lib/advice';
   import { bytes, date, decodeBits, duration, percent, speed } from '../lib/format';
   import type { Download, TorrentDetails } from '../types';
   import Icon from './Icon.svelte';
@@ -133,6 +134,26 @@
     await app.run(() => api.torrentRecheck(item.id), 'Checking the downloaded data…');
   }
 
+  let newTrackers = $state('');
+  let newPeers = $state('');
+  const listed = (text: string) => text.split(/[\s,]+/).filter(Boolean);
+  let advice = $derived(item.advice ? ADVICE[item.advice] : null);
+
+  async function askAgain() {
+    if (await app.run(() => api.torrentAskAgain(item.id))) load();
+  }
+
+  async function addTrackers() {
+    if (await app.run(() => api.torrentAddTrackers(item.id, listed(newTrackers)))) {
+      newTrackers = '';
+      load();
+    }
+  }
+
+  async function addPeers() {
+    if (await app.run(() => api.torrentAddPeers(item.id, listed(newPeers)))) newPeers = '';
+  }
+
   async function exportTorrent() {
     const dest = await saveDialog({ defaultPath: `${item.name}.torrent`, filters: [{ name: 'Torrent', extensions: ['torrent'] }] });
     if (dest) await app.run(() => api.torrentExport(item.id, dest), 'Torrent file saved');
@@ -155,6 +176,15 @@
 </div>
 
 <div class="flex-1 overflow-auto min-h-0 text-[12px] {tab === 'files' || tab === 'sources' || tab === 'peers' ? '' : 'p-4'}">
+  {#if advice}
+    <div class="flex items-center gap-2 rounded-[8px] border border-line bg-raised px-3 py-2 {tab === 'files' || tab === 'sources' || tab === 'peers' ? 'm-2' : 'mb-3'}" data-advice={item.advice}>
+      <span class="text-warn flex-shrink-0"><Icon name="info" size={14} /></span>
+      <span class="flex-1">{t(advice.label)}</span>
+      {#if advice.section}
+        <button class="btn !h-[26px]" onclick={() => { app.view = 'settings'; app.settingsSection = advice!.section!; }}>{t('Settings')}</button>
+      {/if}
+    </div>
+  {/if}
   {#if loadError && !details && tab !== 'log' && tab !== 'options' && tab !== 'privacy'}
     <p class="text-muted p-4">{t(loadError)}</p>
   {:else if tab === 'speed'}
@@ -223,6 +253,11 @@
       </div>
     </div>
   {:else if tab === 'sources'}
+    <div class="flex items-center gap-2 p-2 border-b border-line">
+      <button class="btn !h-[26px]" onclick={askAgain}><Icon name="refresh" size={12} />{t('Ask the trackers again')}</button>
+      <input class="field !h-[26px] flex-1 min-w-0" bind:value={newTrackers} placeholder="udp://tracker.opentrackr.org:1337/announce" onkeydown={(e) => e.key === 'Enter' && newTrackers.trim() && addTrackers()} />
+      <button class="btn !h-[26px]" disabled={!newTrackers.trim()} onclick={addTrackers}><Icon name="plus" size={12} />{t('Add trackers to this torrent')}</button>
+    </div>
     <table class="grid-table">
       <thead>
         <tr><th>{t('Type')}</th><th>{t('Details')}</th><th>{t('Status')}</th><th>{t('Peers')}</th><th>{t('Seeds')}</th><th>{t('Leechers')}</th><th>{t('Completed')}</th><th>{t('Next')}</th><th>{t('Interval')}</th></tr>
@@ -244,6 +279,10 @@
       </tbody>
     </table>
   {:else if tab === 'peers'}
+    <div class="flex items-center gap-2 p-2 border-b border-line">
+      <input class="field !h-[26px] flex-1 min-w-0" bind:value={newPeers} placeholder="203.0.113.5:6881" onkeydown={(e) => e.key === 'Enter' && newPeers.trim() && addPeers()} />
+      <button class="btn !h-[26px]" disabled={!newPeers.trim()} onclick={addPeers}><Icon name="plus" size={12} />{t('Add peers')}</button>
+    </div>
     <table class="grid-table">
       <thead><tr><th>{t('Address')}</th><th>{t('Client')}</th><th>{t('State')}</th><th>{t('Connection')}</th><th>{t('Downloaded')}</th><th>{t('Uploaded')}</th><th>{t('Errors')}</th></tr></thead>
       <tbody>

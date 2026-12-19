@@ -269,9 +269,9 @@
 
   async function addPublicTrackers() {
     try {
-      const list = await api.publicTrackers();
+      const list = (await api.fastestTrackers(app.settings?.torrentTrackerParallel ?? 0)).fastest;
       const current = new Set(trackersText.split('\n').map((s) => s.trim()).filter(Boolean));
-      list.forEach((x) => current.add(x));
+      list.forEach((x) => current.add(x.url));
       trackersText = [...current].join('\n');
     } catch (e) {
       app.toast('error', errorText(e));

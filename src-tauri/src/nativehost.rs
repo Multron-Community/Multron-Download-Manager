@@ -76,7 +76,6 @@ fn host_path(data_dir: &Path) -> Option<PathBuf> {
             Some(script)
         }
         Some(crate::sandbox::Sandbox::Snap(name)) => Some(Path::new("/snap/bin").join(name)),
-        _ if crate::msix::packaged() => crate::msix::alias_path(),
         _ => app_path(),
     }
 }
@@ -162,7 +161,23 @@ fn write_if_changed(path: &Path, content: &str) -> bool {
     std::fs::write(path, content).is_ok()
 }
 
+pub fn can_start_app() -> bool {
+    #[cfg(unix)]
+    if matches!(
+        crate::sandbox::current(),
+        Some(crate::sandbox::Sandbox::Snap(_))
+    ) {
+        return unix_manifest_paths()
+            .iter()
+            .any(|p| std::fs::read(p).is_ok());
+    }
+    !crate::msix::packaged()
+}
+
 pub fn sync(data_dir: &Path, trusted: &[String]) {
+    if crate::msix::packaged() {
+        return;
+    }
     if trusted.is_empty() {
         unregister(data_dir);
     } else {
@@ -268,6 +283,9 @@ fn remove_if_ours(path: &Path, exe: &Path) {
 }
 
 pub fn unregister(data_dir: &Path) {
+    if crate::msix::packaged() {
+        return;
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

@@ -193,7 +193,7 @@ pub fn run() {
             if portable::dir().is_none() {
                 use tauri_plugin_autostart::ManagerExt;
                 let enabled = if msix::packaged() {
-                    Ok(msix::autostart_enabled())
+                    Ok(msix::autostart_enabled().unwrap_or(settings.launch_at_startup))
                 } else {
                     handle.autolaunch().is_enabled()
                 };
@@ -220,8 +220,9 @@ pub fn run() {
                 window_geometry::restore(&w, &mgr.paths.data);
             }
 
-            let minimized =
-                std::env::args().any(|a| a == "--minimized") || settings.start_minimized;
+            let minimized = std::env::args().any(|a| a == "--minimized")
+                || settings.start_minimized
+                || msix::started_by_windows();
             if minimized {
                 set_webview_active(&handle, false);
             } else {
@@ -332,7 +333,7 @@ pub fn run() {
             commands::torrent_set_files,
             commands::torrent_session_status,
             commands::start_torrent_engine,
-            commands::public_trackers,
+            commands::fastest_trackers,
             commands::get_settings,
             commands::save_settings,
             commands::apply_category_language,
@@ -411,6 +412,9 @@ pub fn run() {
             commands::reveal_downloaded_file,
             commands::cloud_scan_with_password,
             commands::torrent_export,
+            commands::torrent_ask_again,
+            commands::torrent_add_peers,
+            commands::torrent_add_trackers,
             commands::create_torrent,
             commands::torrent_stream_url,
             commands::rss_feeds,

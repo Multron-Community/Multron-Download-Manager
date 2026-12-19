@@ -1,0 +1,24 @@
+{
+  "downloaded": [
+    "guid-1"
+  ],
+  "feeds": {
+    "https://example.org/feed.xml": {
+      "error": "zaman aşımı",
+      "items": [
+        {
+          "download": "https://example.org/u.torrent",
+          "id": "guid-1",
+          "leechers": 3,
+          "page": "https://example.org/u",
+          "published": "Mon, 01 Dec 2026 10:00:00 GMT",
+          "seeders": 40,
+          "size": 6000000000,
+          "title": "Ubuntu 26.04"
+        }
+      ],
+      "title": "Linux ISO",
+      "updated": 1765000800000
+    }
+  }
+}

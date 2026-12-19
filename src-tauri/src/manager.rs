@@ -21,6 +21,16 @@ use crate::torrent::{EngineConfig, TorrentEngine, TorrentSource};
 use crate::util::{self, now_ms};
 
 const WEB_SEED_AFTER_SECS: u64 = 60;
+const SLOW_TORRENT: u64 = 100 * 1024;
+const SLOW_ASK_AFTER: Duration = Duration::from_secs(60);
+const SLOW_SAY_AFTER: Duration = Duration::from_secs(90);
+const SLOW_LOOK_EVERY: Duration = Duration::from_secs(30);
+
+struct SlowTorrent {
+    since: Instant,
+    looked: Option<Instant>,
+    advice: Option<crate::torrent::SlowReason>,
+}
 const SMALL_FILE: u64 = 10 * 1024 * 1024;
 const SMALL_FILE_SLOTS: usize = 4;
 
@@ -214,6 +224,7 @@ pub struct Manager {
     pub uninstall_requests: Mutex<std::collections::HashSet<String>>,
     pub pair_asked: Mutex<std::collections::HashSet<String>>,
     torrent_stalled: Mutex<std::collections::HashMap<String, Instant>>,
+    torrent_slow: Mutex<std::collections::HashMap<String, SlowTorrent>>,
     playback: Mutex<playback::PlaybackState>,
     pub broker: crate::browserjobs::Broker,
     tracker_access: Mutex<std::collections::HashMap<String, crate::providers::AccessView>>,
@@ -580,6 +591,7 @@ impl Manager {
             uninstall_requests: Mutex::new(std::collections::HashSet::new()),
             pair_asked: Mutex::new(std::collections::HashSet::new()),
             torrent_stalled: Mutex::new(std::collections::HashMap::new()),
+            torrent_slow: Mutex::new(std::collections::HashMap::new()),
             playback: Mutex::new(playback::PlaybackState::default()),
             broker: crate::browserjobs::Broker::default(),
             tracker_access: Mutex::new(std::collections::HashMap::new()),
@@ -3347,6 +3359,7 @@ impl Manager {
             hide_client: s.torrent_hide_client,
             scrape: s.torrent_scrape,
             public_trackers: s.torrent_public_trackers,
+            tracker_parallel: s.torrent_tracker_parallel,
         }
     }
 
@@ -3526,19 +3539,107 @@ impl Manager {
         Ok(())
     }
 
+    fn torrent_advice(
+        &self,
+        engine: &Arc<TorrentEngine>,
+        settings: &Settings,
+        id: &str,
+        hash: &str,
+        extra: &[String],
+        snap: &crate::torrent::Snapshot,
+    ) -> Option<crate::torrent::SlowReason> {
+        let mut all = self.torrent_slow.lock();
+        if !settings.torrent_advice
+            || snap.state != "live"
+            || snap.finished
+            || snap.download_speed >= SLOW_TORRENT
+        {
+            all.remove(id);
+            return None;
+        }
+        let now = Instant::now();
+        let slow = all.entry(id.to_string()).or_insert(SlowTorrent {
+            since: now,
+            looked: None,
+            advice: None,
+        });
+        let age = now.duration_since(slow.since);
+        let due = match slow.looked {
+            None => age >= SLOW_ASK_AFTER,
+            Some(at) => now.duration_since(at) >= SLOW_LOOK_EVERY,
+        };
+        if due {
+            slow.looked = Some(now);
+            let reason = engine.slow_reason(hash, extra, snap);
+            if age >= SLOW_SAY_AFTER {
+                slow.advice = reason;
+            }
+        }
+        slow.advice
+    }
+
+    fn running_torrent(&self, id: &str) -> Result<(Arc<TorrentEngine>, String)> {
+        let hash = self
+            .record(id)?
+            .torrent
+            .and_then(|t| t.info_hash)
+            .ok_or_else(|| anyhow!("metadata is still being fetched"))?;
+        let engine = self
+            .torrent_if_running()
+            .ok_or_else(|| anyhow!("the torrent is not running"))?;
+        Ok((engine, hash))
+    }
+
+    pub fn torrent_ask_again(&self, id: &str) -> Result<()> {
+        let (engine, hash) = self.running_torrent(id)?;
+        engine.ask_again(&hash)
+    }
+
+    pub fn torrent_add_peers(&self, id: &str, peers: &[String]) -> Result<usize> {
+        let peers = peers
+            .iter()
+            .map(|p| p.trim())
+            .filter(|p| !p.is_empty())
+            .map(|p| {
+                p.parse()
+                    .map_err(|_| anyhow!("{p} is not an address like 203.0.113.5:6881"))
+            })
+            .collect::<Result<Vec<std::net::SocketAddr>>>()?;
+        let (engine, hash) = self.running_torrent(id)?;
+        engine.add_peers(&hash, &peers)
+    }
+
+    pub fn torrent_add_trackers(&self, id: &str, list: &[String]) -> Result<usize> {
+        let new = crate::trackers::parse_list(&list.join("\n"));
+        let added = self
+            .with_entry(id, |e| {
+                let t = e.rec.torrent.as_mut()?;
+                let before = t.trackers.len();
+                t.trackers.extend(new);
+                crate::trackers::dedup(&mut t.trackers);
+                Some(t.trackers.len() - before)
+            })
+            .flatten()
+            .ok_or_else(|| anyhow!("download not found"))?;
+        self.mark_dirty();
+        Ok(added)
+    }
+
     fn torrent_tick(self: &Arc<Self>, engine: &Arc<TorrentEngine>) {
         let settings = self.settings();
-        let items: Vec<(String, String)> = self
+        let items: Vec<(String, String, u64, Vec<String>)> = self
             .entries
             .lock()
             .iter()
             .filter(|e| e.rec.kind == Kind::Torrent)
             .filter_map(|e| {
-                e.rec
-                    .torrent
-                    .as_ref()
-                    .and_then(|t| t.info_hash.clone())
-                    .map(|h| (e.rec.id.clone(), h))
+                let t = e.rec.torrent.as_ref()?;
+                Some((
+                    e.rec.id.clone(),
+                    t.info_hash.clone()?,
+                    e.rec.speed_limit,
+                    t.trackers.clone(),
+                ))
             })
             .collect();
         let mut to_pause = Vec::new();
@@ -3546,10 +3647,12 @@ impl Manager {
         let mut finished_now = Vec::new();
         let mut to_web_seed = Vec::new();
         let mut changed = false;
-        for (id, hash) in items {
+        for (id, hash, limit, extra) in items {
             let Some(snap) = engine.snapshot(&hash) else {
                 continue;
             };
+            engine.keep_up(&hash, limit, &extra);
+            let advice = self.torrent_advice(engine, &settings, &id, &hash, &extra, &snap);
             let stalled =
                 snap.state == "live" && !snap.finished && snap.progress == 0 && snap.peers == 0;
             {
@@ -3587,6 +3690,7 @@ impl Manager {
                 e.live.speed = snap.download_speed;
                 e.live.upload_speed = snap.upload_speed;
                 e.live.peers = snap.peers;
+                e.live.advice = advice;
                 e.live.connections = snap.peers;
                 e.live.eta = (snap.download_speed > 0 && !snap.finished)
                     .then(|| snap.total.saturating_sub(snap.progress) / snap.download_speed.max(1));
@@ -3889,7 +3993,7 @@ impl Manager {
     }
 
     pub async fn remove(self: &Arc<Self>, id: &str, delete_files: bool) -> Result<()> {
-        self.remove_with(id, delete_files, None).await
+        self.remove_with(id, delete_files, None, false).await
     }
 
     pub async fn remove_with(
@@ -3897,9 +4001,11 @@ impl Manager {
         id: &str,
         delete_files: bool,
         shred: Option<bool>,
+        recycle: bool,
     ) -> Result<()> {
         let settings = self.settings();
-        let shred = (delete_files && shred.unwrap_or(settings.shred_downloads))
+        let recycle = delete_files && recycle;
+        let shred = (delete_files && !recycle && shred.unwrap_or(settings.shred_downloads))
             .then_some(settings.shred_passes);
         let entry = {
             let mut entries = self.entries.lock();
@@ -3918,17 +4024,24 @@ impl Manager {
             if let Some(hash) = rec.torrent.as_ref().and_then(|t| t.info_hash.clone()) {
                 if let Ok(engine) = self.torrent_engine().await {
                     engine_deleted = engine
-                        .remove(&hash, delete_files && shred.is_none())
+                        .remove(&hash, delete_files && shred.is_none() && !recycle)
                         .await
                         .is_ok();
                 }
                 let _ = std::fs::remove_file(self.paths.torrents.join(format!("{hash}.torrent")));
             }
-            if delete_files && (shred.is_some() || !engine_deleted) && !rec.name.trim().is_empty() {
+            if delete_files
+                && (shred.is_some() || recycle || !engine_deleted)
+                && !rec.name.trim().is_empty()
+            {
                 let this = self.clone();
                 let path = rec.path();
                 tauri::async_runtime::spawn(async move {
-                    this.erase(vec![path], shred).await;
+                    if recycle {
+                        this.recycle(vec![path]).await;
+                    } else {
+                        this.erase(vec![path], shred).await;
+                    }
                 });
             }
         } else {
@@ -3944,6 +4057,7 @@ impl Manager {
                 }
                 let path = rec.path();
                 let mut targets = vec![util::part_path(&path)];
+                let mut finished = Vec::new();
                 if rec.archive.is_some() {
                     targets.push(inside::packed_path(&path));
                 }
@@ -3952,14 +4066,22 @@ impl Manager {
                         targets.extend(media_leftovers(Path::new(p)));
                     }
                     if delete_files {
-                        targets.extend(m.files.iter().map(PathBuf::from));
+                        finished.extend(m.files.iter().map(PathBuf::from));
                     }
                 }
                 if delete_files
                     && (rec.status == Status::Completed || rec.status == Status::Failed)
                     && !rec.name.trim().is_empty()
                 {
-                    targets.push(path);
+                    finished.push(path);
+                }
+                if recycle {
+                    finished.sort();
+                    finished.dedup();
+                    targets.retain(|p| !finished.contains(p));
+                    this.recycle(finished).await;
+                } else {
+                    targets.extend(finished);
                 }
                 targets.sort();
                 targets.dedup();
@@ -3971,6 +4093,11 @@ impl Manager {
         self.schedule();
         self.emit_now();
         Ok(())
+    }
+
+    async fn recycle(&self, targets: Vec<PathBuf>) {
+        let failed = recycle_paths(targets, crate::shred::to_recycle_bin).await;
+        self.report_undeleted(&failed);
     }
 
     async fn erase(&self, targets: Vec<PathBuf>, shred: Option<u32>) {
@@ -4713,6 +4840,36 @@ fn media_leftovers(dest: &Path) -> Vec<PathBuf> {
     out
 }
 
+async fn recycle_paths(
+    paths: Vec<PathBuf>,
+    recycle: fn(&Path) -> std::io::Result<()>,
+) -> Vec<PathBuf> {
+    let mut failed = Vec::new();
+    for path in paths {
+        let mut attempt = 0;
+        loop {
+            let target = path.clone();
+            let result = tokio::task::spawn_blocking(move || recycle(&target)).await;
+            match result {
+                Ok(Ok(())) => break,
+                result if attempt >= 6 => {
+                    tracing::warn!(
+                        "could not move {} to the Recycle Bin: {result:?}",
+                        path.display()
+                    );
+                    failed.push(path);
+                    break;
+                }
+                _ => {
+                    attempt += 1;
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                }
+            }
+        }
+    }
+    failed
+}
+
 async fn delete_paths(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     let mut failed = Vec::new();
     for path in paths {
@@ -4924,6 +5081,18 @@ pub async fn find_sha256(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn recycling_reports_only_the_files_that_stayed() {
+        fn fake(p: &Path) -> std::io::Result<()> {
+            if p.ends_with("stuck") {
+                return Err(std::io::Error::other("in use"));
+            }
+            Ok(())
+        }
+        let failed = recycle_paths(vec!["gone".into(), "stuck".into()], fake).await;
+        assert_eq!(failed, vec![PathBuf::from("stuck")]);
+    }
 
     #[test]
     fn small_files_start_beside_the_queue_limit() {

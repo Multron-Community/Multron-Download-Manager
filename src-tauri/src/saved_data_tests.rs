@@ -347,6 +347,7 @@ fn engine_config(base: &Path) -> EngineConfig {
         hide_client: false,
         scrape: false,
         public_trackers: false,
+        tracker_parallel: 0,
     }
 }
 

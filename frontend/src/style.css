@@ -1145,24 +1145,39 @@
 
 @property --gx {
   syntax: '<percentage>';
-  inherits: true;
+  inherits: false;
   initial-value: 50%;
 }
 @property --gy {
   syntax: '<percentage>';
-  inherits: true;
+  inherits: false;
   initial-value: 40%;
 }
-:root {
-  transition: --gx 1.2s cubic-bezier(0.2, 0.8, 0.3, 1), --gy 1.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+@property --sx {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 600px;
+}
+@property --sy {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 300px;
 }
 .app-root::after {
   content: '';
   position: absolute;
-  inset: 0;
+  top: -340px;
+  left: -340px;
+  width: 680px;
+  height: 680px;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(520px circle at var(--gx) var(--gy), color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 65%);
+  background: radial-gradient(340px circle at center, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent);
+  --sx: inherit;
+  --sy: inherit;
+  will-change: transform;
+  transform: translate3d(var(--sx), var(--sy), 0);
+  transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.3, 1);
   opacity: 0.9;
 }
 :root[data-theme='light'] .app-root::after {
@@ -1324,6 +1339,8 @@
 }
 
 .app-root::before {
+  --gx: inherit;
+  --gy: inherit;
   translate: calc((var(--gx) - 50%) * -0.06) calc((var(--gy) - 50%) * -0.06);
   transition: translate 1.4s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
@@ -1761,26 +1778,28 @@ button.border.border-line.text-muted .border-line.rounded-full {
   background-image: none;
   box-shadow: none;
 }
-:root.dq-flat-controls.glass .sidebar-tile,
-:root.dq-flat-controls.glass .bg-menu,
-:root.dq-flat-controls.glass .btn,
-:root.dq-flat-controls.glass .field {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 -1px 0 rgb(0 0 0 / 0.18);
-}
-:root.dq-flat-controls.glass[data-theme='light'] .sidebar-tile,
-:root.dq-flat-controls.glass[data-theme='light'] .bg-menu,
-:root.dq-flat-controls.glass[data-theme='light'] .btn,
-:root.dq-flat-controls.glass[data-theme='light'] .field {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(0 0 0 / 0.06);
+:root.dq-flat-controls *:not([class*='ring-']):not(:focus-visible),
+:root.dq-flat-controls *::before,
+:root.dq-flat-controls *::after {
+  box-shadow: none !important;
 }
 :root.dq-still *,
 :root.dq-still *::before,
 :root.dq-still *::after {
   animation-iteration-count: 1 !important;
 }
+:root.dq-flat-controls.dq-still *,
+:root.dq-flat-controls.dq-still *::before,
+:root.dq-flat-controls.dq-still *::after {
+  transition: none !important;
+}
 :root.dq-still .app-root::before {
   animation: none !important;
+  translate: none;
   will-change: auto;
+}
+:root.dq-still .app-root::after {
+  display: none;
 }
 
 .magnet-catch {

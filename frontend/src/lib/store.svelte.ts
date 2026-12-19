@@ -1,3 +1,4 @@
+import { ADVICE } from './advice';
 import { listen } from '@tauri-apps/api/event';
 import { api, errorText } from './api';
 import { setLanguage, t } from './i18n.svelte';
@@ -442,6 +443,16 @@ class AppState {
     }
   }
 
+  private told = new Set<string>();
+  private sayWhySlow(d: Download) {
+    const advice = ADVICE[d.advice!];
+    this.log(d.id, 'Slow: ' + advice.label);
+    const key = `${d.id}:${d.advice}`;
+    if (!advice.section || this.told.has(key)) return;
+    this.told.add(key);
+    this.toast('warning', `${d.name}: ${t(advice.label)}`);
+  }
+
   private trackChanges(prev: Download[], next: Download[], whole = false) {
     const old = new Map(prev.map((d) => [d.id, d]));
     const speeds: Record<string, { down: number[]; up: number[] }> = whole ? {} : { ...this.itemSpeeds };
@@ -487,6 +498,7 @@ class AppState {
       if (o.threads !== d.threads) this.log(d.id, 'Connections set to ' + d.threads);
       if (o.name !== d.name) this.log(d.id, 'File: ' + d.name);
       if (d.seeding && !o.seeding) this.log(d.id, 'Seeding started');
+      if (d.advice && o.advice !== d.advice) this.sayWhySlow(d);
       if (this.openAfterScan.has(d.id) && o.cloudState === 'scanning' && d.cloudState !== 'scanning') {
         this.openAfterScan.delete(d.id);
         if (d.cloudState !== 'threat' && d.cloudState !== 'suspicious' && !d.quarantined) {
