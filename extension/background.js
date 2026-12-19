@@ -49,9 +49,13 @@ function hostOf(url) {
   }
 }
 
-function isMediaUrl(url) {
+function isOn(url, domain) {
   const h = hostOf(url);
-  return MEDIA_HOSTS.some((d) => h === d || h.endsWith('.' + d));
+  return h === domain || h.endsWith('.' + domain);
+}
+
+function isMediaUrl(url) {
+  return MEDIA_HOSTS.some((d) => isOn(url, d));
 }
 
 async function call(path, body, timeoutMs = 4000) {
@@ -428,8 +432,8 @@ async function cookiesFor(urls) {
 
 async function send(req) {
   const cookieUrls = [req.url, req.referrer];
-  if (req.kind === 'media' && hostOf(req.url).includes('instagram.com')) cookieUrls.push('https://www.instagram.com/');
-  if (req.kind === 'media' && (hostOf(req.url).includes('youtube.com') || hostOf(req.url) === 'youtu.be')) cookieUrls.push('https://www.youtube.com/');
+  if (req.kind === 'media' && isOn(req.url, 'instagram.com')) cookieUrls.push('https://www.instagram.com/');
+  if (req.kind === 'media' && (isOn(req.url, 'youtube.com') || isOn(req.url, 'youtu.be'))) cookieUrls.push('https://www.youtube.com/');
   const body = {
     userAgent: navigator.userAgent,
     ...req,

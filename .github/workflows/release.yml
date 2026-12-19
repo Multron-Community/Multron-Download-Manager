@@ -129,6 +129,7 @@ jobs:
               '| --- | --- |',
               '| Windows 10/11 (x64) | `Multron-Download-Manager-*-x64-Setup.exe` |',
               '| Windows 10/11 (x64), portable | `Multron-Download-Manager-*-x64-portable.zip` → extract anywhere (for example a USB stick) and run `multron-download-manager.exe`; settings stay in its `data` folder |',
+              '| Microsoft Store package (for the Store submission only; it is unsigned, so Windows does not install it) | `Multron-Download-Manager-*-x64.msix` |',
               '| macOS Apple Silicon | `*_aarch64.dmg` |',
               '| macOS Intel | `*_x64.dmg` |',
               '| Ubuntu 22.04+ / Mint 21+ / Debian 13+ (apt) | `*_amd64.deb` / `*_arm64.deb` → `sudo apt install ./file.deb` |',
@@ -499,12 +500,23 @@ jobs:
       - name: Build installer
         run: node scripts/build-windows.mjs --webview2 MicrosoftEdgeWebview2Setup.exe
 
+      - name: Pack the same build for the Microsoft Store
+        shell: bash
+        run: |
+          for _ in 1 2; do
+            node scripts/build-msix.mjs --skip-build && exit 0
+            rm -f dist/*.msix
+            sleep 5
+          done
+          echo "::warning::The Microsoft Store package could not be built, so this release has none. The other files are not affected."
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: release-windows-x64
           path: |
             dist/*-Setup.exe
             dist/*-portable.zip
+            dist/*.msix
           if-no-files-found: error
           retention-days: 7
 
@@ -661,7 +673,7 @@ jobs:
               format: 'der',
               type: 'spki',
             });
-            const types = { '.exe': 'application/vnd.microsoft.portable-executable', '.dmg': 'application/x-apple-diskimage', '.deb': 'application/vnd.debian.binary-package', '.rpm': 'application/x-rpm', '.zip': 'application/zip', '.xpi': 'application/x-xpinstall', '.AppImage': 'application/octet-stream', '.xz': 'application/x-xz', '.py': 'text/x-python' };
+            const types = { '.exe': 'application/vnd.microsoft.portable-executable', '.dmg': 'application/x-apple-diskimage', '.deb': 'application/vnd.debian.binary-package', '.rpm': 'application/x-rpm', '.zip': 'application/zip', '.msix': 'application/msix', '.xpi': 'application/x-xpinstall', '.AppImage': 'application/octet-stream', '.xz': 'application/x-xz', '.py': 'text/x-python' };
             fs.mkdirSync('release', { recursive: true });
             const files = {};
             const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })

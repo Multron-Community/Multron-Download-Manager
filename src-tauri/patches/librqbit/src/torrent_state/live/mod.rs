@@ -1852,11 +1852,18 @@ impl PeerHandler {
                 None => return Ok(()),
             };
 
-            match state
+            let checked = state
                 .file_ops()
                 .check_piece(chunk_info.piece_index)
-                .with_context(|| format!("error checking piece={index}"))?
-            {
+                .with_context(|| format!("error checking piece={index}"));
+            if checked.is_err() {
+                state
+                    .lock_write("piece_not_checked")
+                    .get_pieces_mut()?
+                    .mark_piece_hash_failed(chunk_info.piece_index);
+                state.new_pieces_notify.notify_waiters();
+            }
+            match checked? {
                 true => {
                     {
                         let mut g = state.lock_write("mark_piece_downloaded");

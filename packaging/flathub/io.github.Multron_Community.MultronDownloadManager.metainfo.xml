@@ -49,6 +49,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.3.1" date="2026-12-19">
+      <description>
+        <p>Pausing a torrent at the wrong moment no longer leaves it stuck, and torrents can now also download from people whose torrent program only accepts uTP connections. On Linux, the sidebar no longer lags while the download list is empty or short.</p>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-19">
       <description>
         <p>Torrents find more people, stay steady on Windows and tell you why when they are slow. The app finds the fastest public trackers by itself, big downloads reach full speed sooner, and the window on Linux is many times smoother.</p>

@@ -18,7 +18,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+STILL = {"drawQuality": "light", "motion": "off", "glassEffect": False, "hoverGlow": False, "sidebarShortcuts": "list", "roundedCorners": False,
+         "effectsOff": ["aurora", "spotlight", "cards", "progress", "live", "accents", "transitions", "state", "fill"]}
+WALLPAPER = {"backgroundImage": "builtin:karem-adem-1", "backgroundBlurOn": False, "backgroundOpacity": 72}
+
 VARIANTS = {
+    "wallpaper": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"drawQuality": "auto", **WALLPAPER}},
+    "wallpaper-still": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {**STILL, **WALLPAPER}},
+    "wallpaper-empty": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"drawQuality": "auto", **WALLPAPER}, "downloads": 0},
+    "wallpaper-short": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"drawQuality": "auto", **WALLPAPER}, "downloads": 2},
+    "still": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": STILL},
     "as-shipped": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {}},
     "dmabuf-on": {"env": {}, "settings": {}},
     "no-aurora": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"effectsOff": ["aurora"]}},
@@ -55,6 +64,8 @@ VARIANTS = {
 HARNESS = r"""
 (() => {
   const SECONDS = __SECONDS__;
+  const SCENES = __SCENES__;
+  const wanted = (name) => !SCENES.length || SCENES.includes(name);
   const post = (m) => window.webkit.messageHandlers.lag.postMessage(JSON.stringify(m));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const frames = async (ms, step) => {
@@ -97,11 +108,41 @@ HARNESS = r"""
     app.toasts = []; app.notices = []; app.cloudEulaFor = null; app.extensionSetupOpen = false; app.appUpdate = null;
     await sleep(1500);
     const result = {};
-    result['list idle'] = await frames(SECONDS * 1000);
-    result['list scroll'] = await frames(SECONDS * 1000, swing(scroller()));
+    if (wanted('list idle')) result['list idle'] = await frames(SECONDS * 1000);
+    if (wanted('list scroll')) result['list scroll'] = await frames(SECONDS * 1000, swing(scroller()));
+    const respond = async (name) => {
+      if (!wanted(name)) return;
+      const side = document.querySelector('[data-item]')?.closest('aside');
+      const rows = [...(side?.querySelectorAll('button.glow-target') ?? [])].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 100 && r.top > 0 && r.bottom < innerHeight - 60;
+      }).slice(0, 12);
+      if (rows.length < 4) throw new Error(`only ${rows.length} sidebar rows to point at`);
+      const times = [];
+      let missed = 0;
+      for (let i = 0; i < 30; i++) {
+        const row = rows[(i * 5 + Math.floor(i / rows.length)) % rows.length];
+        if (row.matches(':hover')) continue;
+        const r = row.getBoundingClientRect();
+        const lit = new Promise((done) => {
+          const timer = setTimeout(() => done(null), 1500);
+          row.addEventListener('mouseover', () => requestAnimationFrame(() => requestAnimationFrame(() => {
+            clearTimeout(timer);
+            done(performance.now());
+          })), { once: true });
+        });
+        const start = performance.now();
+        post({ point: [r.left + r.width / 2, r.top + r.height / 2] });
+        const end = await lit;
+        if (end === null) missed++; else times.push(end - start);
+        await sleep(60);
+      }
+      if (missed > 5) throw new Error(`the pointer reached the sidebar only ${times.length} times`);
+      result[name] = times;
+    };
     const hover = async (name, find) => {
       const r = find()?.getBoundingClientRect();
-      if (!r || window.__noPointer) return;
+      if (!r || !wanted(name)) return;
       post({ move: [r.left + r.width / 2, r.top + 8, r.bottom - 8] });
       await sleep(300);
       result[name] = await frames(SECONDS * 1000);
@@ -109,17 +150,23 @@ HARNESS = r"""
       await sleep(200);
     };
     const sidebar = () => document.querySelector('[data-item]')?.closest('aside, nav');
+    await respond('sidebar response');
     await hover('sidebar hover', sidebar);
     await hover('list hover', scroller);
     app.view = 'settings'; app.settingsSection = 'appearance';
     await sleep(1200);
     await hover('settings menu', () => document.querySelector('aside nav'));
-    result['settings scroll'] = await frames(SECONDS * 1000, swing(scroller()));
+    if (wanted('settings scroll')) result['settings scroll'] = await frames(SECONDS * 1000, swing(scroller()));
     post({ result, size: [innerWidth, innerHeight, devicePixelRatio] });
   };
-  if (document.readyState === 'complete') run(); else addEventListener('load', run);
+  const start = () => run().catch((e) => post({ error: String(e?.message ?? e) }));
+  if (document.readyState === 'complete') start(); else addEventListener('load', start);
 })();
 """
+
+
+def harness(seconds, scenes):
+    return HARNESS.replace("__SECONDS__", str(seconds)).replace("__SCENES__", json.dumps([s for s in scenes.split(",") if s]))
 
 
 def load_screenshot_helpers():
@@ -180,23 +227,106 @@ def serve(directory: Path):
     return server
 
 
-def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool):
+def scene_data(bundle: Path, variant: str):
+    spec = json.loads((bundle / "bundle.json").read_text(encoding="utf-8"))
+    data = spec["data"]
+    chosen = VARIANTS.get(variant, {})
+    data["settings"] = {**data["settings"], **chosen.get("settings", {})}
+    if "downloads" in chosen:
+        data["downloads"] = data["downloads"][:chosen["downloads"]]
+        data["stats"] = {**data["stats"], "active": 0, "queued": 0, "downloadSpeed": 0, "uploadSpeed": 0}
+    return spec["stub"], data
+
+
+def pointer_path(move, step):
+    x, top, bottom = move
+    span = max(1, bottom - top)
+    at = (step * 9) % (2 * span)
+    return x + step % 7, top + (at if at < span else 2 * span - at)
+
+
+def mac_child(bundle: Path, variant: str, seconds: int, size: str, scenes: str):
+    import AppKit
+    import Foundation
+    import WebKit
+
+    stub, data = scene_data(bundle, variant)
+    server = serve(bundle / "dist")
+    w, h = (int(x) for x in size.split("x"))
+    outcome, pointer = {}, {"move": None, "step": 0}
+    app = AppKit.NSApplication.sharedApplication()
+    app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyRegular)
+
+    def finish():
+        app.stop_(None)
+        app.postEvent_atStart_(AppKit.NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_(
+            AppKit.NSEventTypeApplicationDefined, (0, 0), 0, 0, 0, None, 0, 0, 0), True)
+
+    def point(x, y):
+        view.mouseMoved_(AppKit.NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
+            AppKit.NSEventTypeMouseMoved, (x, view.frame().size.height - y), 0, Foundation.NSProcessInfo.processInfo().systemUptime(),
+            window.windowNumber(), None, 0, 0, 0))
+
+    class Receiver(AppKit.NSObject):
+        def userContentController_didReceiveScriptMessage_(self, _controller, message):
+            got = json.loads(message.body())
+            if "point" in got:
+                point(*got["point"])
+            elif "move" in got:
+                pointer["move"] = got["move"]
+            else:
+                outcome.update(got)
+                finish()
+
+        def tick_(self, _timer):
+            if pointer["move"]:
+                pointer["step"] += 1
+                point(*pointer_path(pointer["move"], pointer["step"]))
+
+        def late_(self, _timer):
+            outcome.setdefault("error", "timed out")
+            finish()
+
+    receiver = Receiver.alloc().init()
+    config = WebKit.WKWebViewConfiguration.alloc().init()
+    manager = config.userContentController()
+    manager.addScriptMessageHandler_name_(receiver, "lag")
+    for source, when in ((f"({stub})({json.dumps(data)});", 0), (harness(seconds, scenes), 1)):
+        manager.addUserScript_(WebKit.WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(source, when, True))
+    window = AppKit.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(((0, 0), (w, h)), AppKit.NSWindowStyleMaskTitled,
+                                                                                 AppKit.NSBackingStoreBuffered, False)
+    view = WebKit.WKWebView.alloc().initWithFrame_configuration_(((0, 0), (w, h)), config)
+    window.setContentView_(view)
+    window.setAcceptsMouseMovedEvents_(True)
+    window.setTitle_(f"Multron lag test: {variant}")
+    window.makeKeyAndOrderFront_(None)
+    window.makeFirstResponder_(view)
+    app.activateIgnoringOtherApps_(True)
+    timer = Foundation.NSTimer
+    timer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(0.008, receiver, "tick:", None, True)
+    timer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(seconds * 6 + 60, receiver, "late:", None, False)
+    url = Foundation.NSURL.URLWithString_(f"http://127.0.0.1:{server.server_address[1]}/index.html")
+    view.loadRequest_(Foundation.NSURLRequest.requestWithURL_(url))
+    app.run()
+    server.shutdown()
+    print(json.dumps(outcome))
+
+
+def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool, scenes: str):
     import gi
     gi.require_version("Gdk", "3.0")
     gi.require_version("Gtk", "3.0")
     gi.require_version("WebKit2", "4.1")
     from gi.repository import Gdk, GLib, Gtk, WebKit2
 
-    spec = json.loads((bundle / "bundle.json").read_text(encoding="utf-8"))
-    data = spec["data"]
-    data["settings"] = {**data["settings"], **VARIANTS[variant]["settings"]}
+    stub, data = scene_data(bundle, variant)
     server = serve(bundle / "dist")
     url = f"http://127.0.0.1:{server.server_address[1]}/index.html"
 
     manager = WebKit2.UserContentManager()
-    manager.add_script(WebKit2.UserScript(f"({spec['stub']})({json.dumps(data)});", WebKit2.UserContentInjectedFrames.TOP_FRAME,
+    manager.add_script(WebKit2.UserScript(f"({stub})({json.dumps(data)});", WebKit2.UserContentInjectedFrames.TOP_FRAME,
                                           WebKit2.UserScriptInjectionTime.START, None, None))
-    manager.add_script(WebKit2.UserScript(HARNESS.replace("__SECONDS__", str(seconds)), WebKit2.UserContentInjectedFrames.TOP_FRAME,
+    manager.add_script(WebKit2.UserScript(harness(seconds, scenes), WebKit2.UserContentInjectedFrames.TOP_FRAME,
                                           WebKit2.UserScriptInjectionTime.END, None, None))
     if VARIANTS[variant].get("classes"):
         manager.add_script(WebKit2.UserScript("document.documentElement.classList.add(" + ",".join(json.dumps(c) for c in VARIANTS[variant]["classes"]) + ");"
@@ -211,21 +341,20 @@ def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool):
 
     pointer = {"move": None, "step": 0}
 
-    def move_pointer():
-        if not pointer["move"]:
-            return True
-        x, top, bottom = pointer["move"]
-        span = max(1, bottom - top)
-        pointer["step"] += 1
-        at = (pointer["step"] * 9) % (2 * span)
+    def point(x, y):
         event = Gdk.Event.new(Gdk.EventType.MOTION_NOTIFY)
         event.motion.window = view.get_window()
         event.motion.send_event = True
         event.motion.time = int(time.monotonic() * 1000) & 0xFFFFFFFF
-        event.motion.x = x + pointer["step"] % 7
-        event.motion.y = top + (at if at < span else 2 * span - at)
+        event.motion.x = x
+        event.motion.y = y
         event.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
         view.event(event)
+
+    def move_pointer():
+        if pointer["move"]:
+            pointer["step"] += 1
+            point(*pointer_path(pointer["move"], pointer["step"]))
         return True
 
     GLib.timeout_add(8, move_pointer)
@@ -233,6 +362,9 @@ def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool):
     def received(_m, res):
         value = res.get_js_value() if hasattr(res, "get_js_value") else res
         message = json.loads(value.to_string())
+        if "point" in message:
+            point(*message["point"])
+            return
         if "move" in message:
             pointer["move"] = message["move"]
             return
@@ -262,12 +394,10 @@ def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool):
 CHROMIUM_FLAGS = {"gpu-off": ["--disable-gpu"]}
 
 
-def chromium_child(bundle: Path, variant: str, seconds: int, size: str, browser: str):
+def chromium_child(bundle: Path, variant: str, seconds: int, size: str, browser: str, scenes: str):
     import urllib.request
     shots = load_screenshot_helpers()
-    spec = json.loads((bundle / "bundle.json").read_text(encoding="utf-8"))
-    data = spec["data"]
-    data["settings"] = {**data["settings"], **VARIANTS.get(variant, {}).get("settings", {})}
+    stub, data = scene_data(bundle, variant)
     server = serve(bundle / "dist")
     url = f"http://127.0.0.1:{server.server_address[1]}/index.html"
     w, h = (int(x) for x in size.split("x"))
@@ -296,17 +426,27 @@ def chromium_child(bundle: Path, variant: str, seconds: int, size: str, browser:
         page.call("Page.enable")
         page.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=False)
         css = json.dumps(VARIANTS.get(variant, {}).get("css", ""))
-        shim = ("window.__noPointer = true; window.webkit = { messageHandlers: { lag: { postMessage: (m) => { window.__lagResult = m; } } } };"
+        shim = ("window.__lagQueue = []; window.webkit = { messageHandlers: { lag: { postMessage: (m) => { window.__lagQueue.push(JSON.parse(m)); } } } };"
                 f"if ({css}) document.addEventListener('DOMContentLoaded', () => {{ const s = document.createElement('style'); s.textContent = {css}; document.head.append(s); }});")
-        page.call("Page.addScriptToEvaluateOnNewDocument", source=f"({spec['stub']})({json.dumps(data)});" + shim)
-        page.call("Page.addScriptToEvaluateOnNewDocument", source=HARNESS.replace("__SECONDS__", str(seconds)))
+        page.call("Page.addScriptToEvaluateOnNewDocument", source=f"({stub})({json.dumps(data)});" + shim)
+        page.call("Page.addScriptToEvaluateOnNewDocument", source=harness(seconds, scenes))
         page.call("Page.navigate", url=url)
-        deadline = time.time() + seconds * 3 + 60
+        deadline = time.time() + seconds * 6 + 60
+        move, step = None, 0
         while time.time() < deadline:
-            time.sleep(0.5)
-            got = page.eval("window.__lagResult || null")
-            if got:
-                return json.loads(got)
+            for message in page.eval("(window.__lagQueue || []).splice(0)") or []:
+                if "point" in message:
+                    x, y = message["point"]
+                    page.call("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
+                elif "move" in message:
+                    move = message["move"]
+                else:
+                    return message
+            if move:
+                step += 1
+                x, y = pointer_path(move, step)
+                page.call("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
+            time.sleep(0.004)
         return {"error": "timed out"}
     finally:
         proc.terminate()
@@ -325,19 +465,19 @@ def summarize(intervals):
     mean = statistics.fmean(intervals)
     p95 = srt[min(len(srt) - 1, int(len(srt) * 0.95))]
     return {"fps": round(1000 / mean, 1), "p95": round(p95, 1), "slow": round(100 * sum(1 for x in intervals if x > 25) / len(intervals), 1),
-            "worst": round(srt[-1], 1)}
+            "worst": round(srt[-1], 1), "median": round(statistics.median(srt), 1)}
 
 
 def measure(args, bundle, names):
     rows, errors = [], []
     for name in [n for n in names for _ in range(args.repeat)]:
         if args.chromium:
-            outcome = chromium_child(bundle, name, args.seconds, args.size, args.browser)
+            outcome = chromium_child(bundle, name, args.seconds, args.size, args.browser, args.scenes)
         else:
             env = {k: v for k, v in os.environ.items() if k != "WEBKIT_DISABLE_DMABUF_RENDERER"}
             env.update(VARIANTS[name]["env"])
             cmd = [sys.executable, str(Path(__file__).resolve()), "--child", name, "--bundle", str(bundle), "--seconds", str(args.seconds),
-                   "--size", args.size] + (["--maximize"] if args.maximize else [])
+                   "--size", args.size, "--scenes", args.scenes] + (["--maximize"] if args.maximize else [])
             try:
                 proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=args.seconds * 6 + 120)
                 line = next((l for l in reversed(proc.stdout.splitlines()) if l.startswith("{")), "")
@@ -360,12 +500,38 @@ def measure(args, bundle, names):
 def averages(rows):
     by = {}
     for name, scene, s, _ in rows:
+        if scene == RESPONSE:
+            continue
         by.setdefault((name, scene), []).append(s["fps"])
     return {k: statistics.fmean(v) for k, v in by.items()}
 
 
-def check(rows, errors, min_fps):
+RESPONSE = "sidebar response"
+
+
+def response_failures(rows, ratio):
+    times = {}
+    for name, scene, s, _ in rows:
+        if scene == RESPONSE:
+            times.setdefault(name, []).append(s["median"])
+    times = {k: statistics.fmean(v) for k, v in times.items()}
+    if "wallpaper" not in times or len(times) < 2:
+        return ["--response-ratio needs the wallpaper variant and at least one of wallpaper-empty and wallpaper-short"]
+    limit = times["wallpaper"] * ratio + 20
+    fps = {k[0]: v for k, v in averages(rows).items() if k[1] == "sidebar hover"}
+    slow = [f"{name} sidebar hover: {value:.1f} fps, {ratio} times slower than with a long list ({fps['wallpaper']:.1f} fps)"
+            for name, value in sorted(fps.items()) if "wallpaper" in fps and value * ratio < fps["wallpaper"]]
+    return slow + [f"{name}: a sidebar row lights up after {ms:.0f} ms, more than {limit:.0f} ms (with a long list {times['wallpaper']:.0f} ms)"
+            for name, ms in sorted(times.items()) if ms > limit]
+
+
+HOVER_SCENES = ("sidebar hover", "list hover")
+
+
+def check(rows, errors, min_fps, hover_gain=0, response_ratio=0):
     failures = list(errors)
+    if response_ratio:
+        failures += response_failures(rows, response_ratio)
     fps = averages(rows)
     lighter = [n for n in ("quality-auto", "quality-balanced", "quality-light") if any(k[0] == n for k in fps)]
     for (name, scene), value in sorted(fps.items()):
@@ -374,6 +540,12 @@ def check(rows, errors, min_fps):
         full = fps.get(("quality-full", scene))
         if name in lighter and full and value < full * 0.85:
             failures.append(f"{name} {scene}: {value:.1f} fps, slower than quality-full ({full:.1f} fps)")
+    for scene in HOVER_SCENES if hover_gain else ():
+        auto, balanced = fps.get(("quality-auto", scene)), fps.get(("quality-balanced", scene))
+        if auto is None or balanced is None:
+            failures.append(f"{scene}: quality-auto and quality-balanced are both needed for --hover-gain")
+        elif auto < balanced * hover_gain:
+            failures.append(f"quality-auto {scene}: {auto:.1f} fps, less than {hover_gain} times quality-balanced ({balanced:.1f} fps)")
     if not rows and not failures:
         failures.append("nothing was measured")
     return failures
@@ -381,14 +553,25 @@ def check(rows, errors, min_fps):
 
 def report(args, rows):
     print(f"\n{'variant':<16} {'scene':<16} {'fps':>6} {'p95 ms':>7} {'>25ms':>6} {'worst':>7}")
+    lit = [(name, s) for name, scene, s, _ in rows if scene == RESPONSE]
+    rows = [r for r in rows if r[1] != RESPONSE]
     for name, scene, s, size in rows:
         print(f"{name:<16} {scene:<16} {s['fps']:>6} {s['p95']:>7} {s['slow']:>5}% {s['worst']:>7}")
+    if lit:
+        print("\ntime until a sidebar row under the pointer has lit up")
+        for name, s in lit:
+            print(f"{name:<16} median {s['median']:>6} ms  p95 {s['p95']:>6} ms  worst {s['worst']:>6} ms")
     if rows:
         w, h, dpr = rows[0][3]
         print(f"\nviewport {w}x{h} CSS px at {dpr}x; fps is the requestAnimationFrame rate, >25ms the share of frames slower than 40 fps")
     if args.json:
-        Path(args.json).write_text(json.dumps([{"variant": n, "scene": sc, **s} for n, sc, s, _ in rows], indent=2), encoding="utf-8")
+        Path(args.json).write_text(json.dumps([{"variant": n, "scene": sc, **s} for n, sc, s, _ in rows] + [{"variant": n, "scene": RESPONSE, **s} for n, s in lit], indent=2), encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary and lit:
+        lines = [f"### Sidebar response: {args.label or ''}", "", "| Variant | Median ms | p95 ms | Worst ms |", "| --- | ---: | ---: | ---: |"]
+        lines += [f"| {n} | {s['median']} | {s['p95']} | {s['worst']} |" for n, s in lit]
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n\n")
     if summary and rows:
         lines = [f"### Drawing smoothness: {args.label or ('Chromium' if args.chromium else 'WebKitGTK')}", "",
                  "| Variant | Scene | fps | p95 ms | Slow frames | Worst ms |", "| --- | --- | ---: | ---: | ---: | ---: |"]
@@ -408,7 +591,7 @@ def run(args):
     if unknown:
         raise SystemExit(f"unknown variant(s): {', '.join(unknown)}; known: {', '.join(known)}")
     rows, errors = measure(args, bundle, names)
-    failures = check(rows, errors, args.min_fps) if args.check else []
+    failures = check(rows, errors, args.min_fps, args.hover_gain, args.response_ratio) if args.check else []
     attempt = 1
     while failures and attempt < args.attempts:
         attempt += 1
@@ -416,7 +599,7 @@ def run(args):
         for f in failures:
             print(f"  {f}")
         rows, errors = measure(args, bundle, names)
-        failures = check(rows, errors, args.min_fps)
+        failures = check(rows, errors, args.min_fps, args.hover_gain, args.response_ratio)
     report(args, rows)
     if failures:
         print("\nThe smoothness check failed:")
@@ -436,7 +619,12 @@ def main():
     ap.add_argument("--bundle", default=".", help="bundle folder to run (default: the current folder)")
     ap.add_argument("--variants", help=f"comma separated, default all: {', '.join(VARIANTS)}")
     ap.add_argument("--seconds", type=int, default=5, help="seconds per scene (default 5)")
+    ap.add_argument("--scenes", default="", help="comma separated scenes to measure, such as 'sidebar hover' (default all)")
     ap.add_argument("--size", default="1180x760", help="window size in logical pixels (default 1180x760, the app's default)")
+    ap.add_argument("--hover-gain", type=float, default=0, help="with --check, how many times faster Automatic must be than Balanced while the "
+                                                                    "pointer moves over the sidebar and the list (for 4K screens on Linux)")
+    ap.add_argument("--response-ratio", type=float, default=0, help="with --check, how many times slower the sidebar may be with an empty "
+                                                                        "or short list than with a long one")
     ap.add_argument("--maximize", action="store_true", help="maximize the test window")
     ap.add_argument("--repeat", type=int, default=1, help="run each variant this many times (default 1)")
     ap.add_argument("--json", help="also write the results to this JSON file")
@@ -452,7 +640,9 @@ def main():
     if args.prepare:
         prepare(Path(args.prepare))
     elif args.child:
-        child(Path(args.bundle), args.child, args.seconds, args.size, args.maximize)
+        if sys.platform == "darwin":
+            return mac_child(Path(args.bundle), args.child, args.seconds, args.size, args.scenes)
+        child(Path(args.bundle), args.child, args.seconds, args.size, args.maximize, args.scenes)
     else:
         run(args)
 

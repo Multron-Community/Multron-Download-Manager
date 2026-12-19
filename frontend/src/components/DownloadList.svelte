@@ -36,7 +36,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<main class="flex-1 p-4 overflow-y-auto flex flex-col gap-[6px] bg-bg min-h-0">
+<main class="[contain:size_layout] flex-1 p-4 overflow-y-auto flex flex-col gap-[6px] bg-bg min-h-0">
   {#if app.checked.length}
     <div class="sticky top-0 z-10 -mt-1 mb-1 flex items-center gap-2 px-3 py-2 rounded-[10px] border border-accent/40 bg-menu shadow-lg text-[12.5px]">
       <span class="font-medium">{t('{count} selected', { count: app.checked.length })}</span>

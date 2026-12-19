@@ -71,6 +71,7 @@ impl PieceTracker {
         for piece in self.inflight.into_keys() {
             self.chunks.mark_piece_broken_if_not_have(piece);
         }
+        self.chunks.queue_unfinished_pieces();
         self.chunks
     }
 
@@ -306,6 +307,40 @@ mod tests {
         let mut expected = vec![2, 4];
         expected.extend(plain.into_iter().filter(|p| *p != 2 && *p != 4));
         assert_eq!(tracker_order(Some(vec![8, 8, 1, 8, 2, 8])), expected);
+    }
+
+    #[test]
+    fn a_piece_being_checked_is_queued_again_when_the_torrent_is_paused() {
+        let mut tracker = PieceTracker::new(make_test_chunk_tracker(3));
+        let file_infos = make_test_file_infos(3);
+        let file_priorities = make_default_file_priorities(&file_infos);
+        let mut next = |tracker: &mut PieceTracker| match tracker.acquire_piece(AcquireRequest {
+            peer: peer(1),
+            peer_avg_time: None,
+            priority_pieces: std::iter::empty(),
+            file_priorities: &file_priorities,
+            file_infos: &file_infos,
+            peer_has_piece: |_| true,
+            can_steal: |_| true,
+        }) {
+            AcquireResult::Reserved(piece) => Some(piece.get()),
+            _ => None,
+        };
+        let done = next(&mut tracker).unwrap();
+        let done = tracker.chunks.get_lengths().validate_piece_index(done).unwrap();
+        tracker.take_inflight(done);
+        tracker.mark_piece_hash_ok(done);
+        let checking = next(&mut tracker).unwrap();
+        let checking = tracker.chunks.get_lengths().validate_piece_index(checking).unwrap();
+        tracker.take_inflight(checking);
+
+        let mut resumed = PieceTracker::new(tracker.into_chunks());
+        let mut left = Vec::new();
+        while let Some(piece) = next(&mut resumed) {
+            left.push(piece);
+        }
+        left.sort_unstable();
+        assert_eq!(left, [1, 2]);
     }
 
     fn tracker_order(copies: Option<Vec<u8>>) -> Vec<u32> {

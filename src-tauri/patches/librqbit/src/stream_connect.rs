@@ -202,6 +202,26 @@ impl StreamConnector {
         &self.stats
     }
 
+    pub fn has_utp(&self) -> bool {
+        self.proxy_config.is_none() && self.utp_socket.is_some()
+    }
+
+    pub async fn connect_utp(
+        &self,
+        addr: SocketAddr,
+    ) -> Result<(ConnectionKind, BoxAsyncReadVectored, BoxAsyncWrite)> {
+        let Some(sock) = self.utp_socket.as_ref().filter(|_| self.has_utp()) else {
+            return Err(Error::ConnectDisabled);
+        };
+        let stream = self
+            .with_stat(ConnectionKind::Utp, addr.is_ipv6(), sock.connect(addr))
+            .await
+            .map_err(Error::UtpConnect)?;
+        debug!(?addr, "connected over uTP");
+        let (r, w) = stream.split();
+        Ok((ConnectionKind::Utp, Box::new(r), Box::new(w)))
+    }
+
     pub async fn connect(
         &self,
         addr: SocketAddr,

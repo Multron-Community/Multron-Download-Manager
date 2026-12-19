@@ -1,6 +1,9 @@
 use std::{
     net::SocketAddr,
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -32,6 +35,17 @@ use crate::{
     stream_connect::StreamConnector,
     type_aliases::{BoxAsyncReadVectored, BoxAsyncWrite},
 };
+
+const UTP_AFTER_TCP_CLOSED: Duration = Duration::from_secs(4);
+
+fn closed_in_handshake(e: &Error) -> bool {
+    matches!(
+        e,
+        Error::PeerDisconnectedReadingHandshake
+            | Error::ReadHandshake(_)
+            | Error::WriteHandshake(_)
+    )
+}
 
 pub trait PeerConnectionHandler {
     fn on_connected(&self, _connection_time: Duration) {}
@@ -220,14 +234,25 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
         let handshake = Handshake::new(self.info_hash, self.peer_id);
         let hsz = handshake.serialize_unchecked_len(&mut *write_buf);
 
-        let open = async |encrypted: bool| {
+        let was_tcp = AtomicBool::new(false);
+        let open = async |encrypted: bool, utp: bool| {
             let now = Instant::now();
-            let (ckind, mut read, mut write) = with_timeout(
-                "connecting",
-                connect_timeout,
-                self.connector.connect(self.addr),
-            )
-            .await?;
+            let (ckind, mut read, mut write) = if utp {
+                with_timeout(
+                    "connecting",
+                    connect_timeout.min(UTP_AFTER_TCP_CLOSED),
+                    self.connector.connect_utp(self.addr),
+                )
+                .await?
+            } else {
+                with_timeout(
+                    "connecting",
+                    connect_timeout,
+                    self.connector.connect(self.addr),
+                )
+                .await?
+            };
+            was_tcp.store(matches!(ckind, ConnectionKind::Tcp), Ordering::Relaxed);
             self.handler.on_connected(now.elapsed());
             if encrypted {
                 (read, write) = with_timeout(
@@ -252,15 +277,23 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
             Ok::<_, Error>((ckind, read, write, read_buf, h))
         };
 
-        let (ckind, read, write, read_buf, h) = match open(false).await {
-            Err(
-                Error::PeerDisconnectedReadingHandshake
-                | Error::ReadHandshake(_)
-                | Error::WriteHandshake(_),
-            ) => {
-                let opened = open(true).await?;
+        let open_either_way = async |utp: bool| match open(false, utp).await {
+            Err(e) if closed_in_handshake(&e) => {
+                let opened = open(true, utp).await?;
                 debug!(addr = %self.addr, "connected with encryption");
-                opened
+                Ok(opened)
+            }
+            other => other,
+        };
+
+        let (ckind, read, write, read_buf, h) = match open_either_way(false).await {
+            Err(e)
+                if closed_in_handshake(&e)
+                    && was_tcp.load(Ordering::Relaxed)
+                    && self.connector.has_utp() =>
+            {
+                debug!(addr = %self.addr, "closed over TCP, trying uTP");
+                open_either_way(true).await.map_err(|_| e)?
             }
             other => other?,
         };
@@ -532,5 +565,126 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
                 r
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::Ipv4Addr;
+
+    use librqbit_utp::UtpSocketUdp;
+    use parking_lot::Mutex;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    use super::*;
+    use crate::stream_connect::StreamConnectorArgs;
+
+    #[derive(Default)]
+    struct Shook(Mutex<Option<ConnectionKind>>);
+
+    impl PeerConnectionHandler for &Shook {
+        fn should_send_bitfield(&self) -> bool {
+            false
+        }
+        fn serialize_bitfield_message_to_buf(&self, _: &mut [u8]) -> anyhow::Result<usize> {
+            Ok(0)
+        }
+        fn on_handshake(&self, _: Handshake, kind: ConnectionKind) -> anyhow::Result<()> {
+            *self.0.lock() = Some(kind);
+            anyhow::bail!("seen")
+        }
+        fn on_extended_handshake(&self, _: &ExtendedHandshake<ByteBuf>) -> anyhow::Result<()> {
+            Ok(())
+        }
+        async fn on_received_message(&self, _: Message<'_>) -> anyhow::Result<()> {
+            Ok(())
+        }
+        fn should_transmit_have(&self, _: ValidPieceIndex) -> bool {
+            false
+        }
+        fn on_uploaded_bytes(&self, _: u32) {}
+        fn read_chunk(&self, _: &ChunkInfo, _: &mut [u8]) -> anyhow::Result<()> {
+            Ok(())
+        }
+    }
+
+    async fn utp_on_this_computer() -> Arc<UtpSocketUdp> {
+        UtpSocketUdp::new_udp((Ipv4Addr::LOCALHOST, 0).into())
+            .await
+            .unwrap()
+    }
+
+    async fn connection_to_a_peer_that_closes_tcp(
+        with_utp: bool,
+    ) -> (Option<ConnectionKind>, Error) {
+        let (peer, tcp) = loop {
+            let peer = utp_on_this_computer().await;
+            if let Ok(tcp) = tokio::net::TcpListener::bind(peer.bind_addr()).await {
+                break (peer, tcp);
+            }
+        };
+        let addr = peer.bind_addr();
+        let info_hash = Id20::new([7; 20]);
+        tokio::spawn(async move {
+            loop {
+                drop(tcp.accept().await);
+            }
+        });
+        tokio::spawn(async move {
+            let (mut r, mut w) = peer.accept().await.unwrap().split();
+            let mut buf = [0u8; 68];
+            r.read_exact(&mut buf).await.unwrap();
+            let len =
+                Handshake::new(info_hash, Id20::new([9; 20])).serialize_unchecked_len(&mut buf);
+            w.write_all(&buf[..len]).await.unwrap();
+            w.flush().await.unwrap();
+            r.read_exact(&mut buf).await.ok();
+        });
+
+        let connector = StreamConnector::new(StreamConnectorArgs {
+            enable_tcp: true,
+            utp_socket: if with_utp {
+                Some(utp_on_this_computer().await)
+            } else {
+                None
+            },
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+        let shook = Shook::default();
+        let connection = PeerConnection::new(
+            addr,
+            info_hash,
+            Id20::new([8; 20]),
+            &shook,
+            None,
+            BlockingSpawner::new(1),
+            Arc::new(connector),
+        );
+        let (_requests, outgoing) = tokio::sync::mpsc::unbounded_channel();
+        let (_have, have) = tokio::sync::broadcast::channel(1);
+        let error = tokio::time::timeout(
+            Duration::from_secs(20),
+            connection.manage_peer_outgoing(outgoing, have),
+        )
+        .await
+        .unwrap()
+        .unwrap_err();
+        let kind = *shook.0.lock();
+        (kind, error)
+    }
+
+    #[tokio::test]
+    async fn a_peer_that_closes_tcp_is_asked_over_utp() {
+        let (kind, _) = connection_to_a_peer_that_closes_tcp(true).await;
+        assert!(matches!(kind, Some(ConnectionKind::Utp)), "{kind:?}");
+    }
+
+    #[tokio::test]
+    async fn without_utp_the_first_error_stays() {
+        let (kind, error) = connection_to_a_peer_that_closes_tcp(false).await;
+        assert!(kind.is_none());
+        assert!(closed_in_handshake(&error), "{error:?}");
     }
 }

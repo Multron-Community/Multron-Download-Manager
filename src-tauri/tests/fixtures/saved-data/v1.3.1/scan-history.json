@@ -1,0 +1,13 @@
+[
+  {
+    "at": 1765000700000,
+    "detail": "Trojan:Win32/Sample",
+    "download": "rec-0",
+    "files": 3,
+    "id": 1,
+    "name": "kurulum.exe",
+    "quarantined": true,
+    "state": "threat",
+    "threats": 1
+  }
+]

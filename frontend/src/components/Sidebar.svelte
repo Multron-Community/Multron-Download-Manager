@@ -497,7 +497,7 @@
   </div>
 {/if}
 
-<aside class="w-[220px] bg-panel border-e border-line flex flex-col p-[14px_12px] flex-shrink-0 h-full">
+<aside class="[contain:size_layout] w-[220px] bg-panel border-e border-line flex flex-col p-[14px_12px] flex-shrink-0 h-full">
 
   <div class="flex-1 overflow-y-auto pe-1">
     <nav class="space-y-[2px] pb-4">

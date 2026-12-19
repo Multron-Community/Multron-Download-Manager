@@ -57,6 +57,7 @@ jobs:
             search::tests::live_search_on_built_in_sites
             torrent::tests::live_downloads_from_a_random_open_movie_torrent
             torrent::tests::live_downloads_a_random_internet_archive_torrent
+            trackers::tests::live_fastest_public_trackers
             updates::tests::live_reads_the_latest_release_from_the_release_page
             net::tests::net_resolves_through_public_dns"
           if [ "$RUNNER_OS" != macOS ]; then
@@ -97,13 +98,23 @@ jobs:
         shell: bash
         env:
           MULTRON_TORRENT_CASES: '200'
-        run: cargo test --manifest-path src-tauri/Cargo.toml --lib -- --exact --nocapture torrent::tests::random_torrents_download_correctly
+        run: |
+          set -o pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml --lib -- --exact --nocapture torrent::tests::random_torrents_download_correctly 2>&1 | tee torrents.txt || {
+            echo "::error title=Random torrents::$(grep -A 3 -E 'panicked at|^error' torrents.txt | tail -n 8 | tr '\r\n' '  ' | tail -c 3000) Last case: $(grep -E '^seed ' torrents.txt | tail -n 1)"
+            exit 1
+          }
       - name: 60 random torrents that are paused, resumed and get more files chosen
         shell: bash
         env:
           MULTRON_TORRENT_CASES: '60'
           MULTRON_TORRENT_HARD: '1'
-        run: cargo test --manifest-path src-tauri/Cargo.toml --lib -- --exact --nocapture torrent::tests::random_torrents_download_correctly
+        run: |
+          set -o pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml --lib -- --exact --nocapture torrent::tests::random_torrents_download_correctly 2>&1 | tee torrents.txt || {
+            echo "::error title=Random torrents::$(grep -A 3 -E 'panicked at|^error' torrents.txt | tail -n 8 | tr '\r\n' '  ' | tail -c 3000) Last case: $(grep -E '^seed ' torrents.txt | tail -n 1)"
+            exit 1
+          }
 
   report:
     name: Report

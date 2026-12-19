@@ -8,6 +8,8 @@ rules:
       - edge-sync.yml
       - gentoo-sync.yml
       - issue-triage.yml
+      - msstore-sync.yml
+      - release-retry.yml
       - sourceforge-sync.yml
   excessive-permissions:
     ignore:
