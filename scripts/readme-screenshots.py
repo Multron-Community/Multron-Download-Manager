@@ -190,11 +190,9 @@ def downloads(platform):
         {**base, "id": "t2", "kind": "torrent", "name": "debian-13.8.0-amd64-netinst.iso", "category": "programs", "status": "completed",
          "total": 758 * MB, "downloaded": 758 * MB, "completedAt": now - 900000, "seeding": True, "uploadSpeed": 96 * KB, "scanState": marked,
          "torrent": torrent("debian-13.8.0-amd64-netinst.iso", 758 * MB, "6a9759bffd5c0af65319979fb7832189f4f3c35d")},
-        {**base, "id": "h2", "kind": "http", "name": "Multron.Download.Manager_" + app_version() + "_x64-setup.exe" if platform != "macos"
-         else "Multron.Download.Manager_" + app_version() + "_aarch64.dmg", "category": "programs", "status": "completed",
-         "total": int(9.6 * MB) if platform != "macos" else int(18.3 * MB), "downloaded": int(9.6 * MB) if platform != "macos" else int(18.3 * MB),
-         "completedAt": now - 1500000, "scanState": marked, "cloudState": "clean",
-         "signature": "valid:Multron Community" if platform != "macos" else None},
+        {**base, "id": "h2", "kind": "http", "name": "LibreOffice_26.8.3_" + ("MacOS_aarch64.dmg" if platform == "macos" else "Win_x86-64.msi"),
+         "category": "programs", "status": "completed", "total": 356 * MB, "downloaded": 356 * MB, "completedAt": now - 1500000,
+         "scanState": marked, "cloudState": "clean", "signature": "valid:The Document Foundation" if platform != "macos" else None},
         {**base, "id": "h3", "kind": "http", "name": "big_buck_bunny_1080p_h264.mov.zip", "category": "archives", "status": "completed",
          "total": int(691.5 * MB), "downloaded": int(691.5 * MB), "completedAt": now - 2100000, "scanState": marked,
          "extractState": "done", "extractDetail": "1\n" + base["dir"]},
@@ -268,9 +266,39 @@ def scene_data(scene, dump):
             "platform": platform, "languages": [l for l in dump["languages"] if l["code"] in ("en", lang)], "responses": responses(dump["responses"], platform)}
 
 
-def shoot(page, url, scene, dump, out, version):
+STORES = {
+    "Microsoft Store": (1.5, ["downloads-dark", "background-dark", "torrent-dark", "security-dark", "settings-light", "downloads-light"]),
+    "Chrome Web Store": (1, ["downloads-dark", "extension-any-page", "background-dark", "torrent-dark", "settings-light"]),
+}
+
+
+def store_pictures(page, url, dump, out, version):
+    scenes = {s["name"]: s for s in SCENES}
+    for store, (scale, names) in STORES.items():
+        folder = out / store
+        folder.mkdir(parents=True, exist_ok=True)
+        for i, name in enumerate(names, 1):
+            path = folder / f"screenshot-{i}-{name}.png"
+            if name in scenes:
+                shoot(page, url, scenes[name], dump, folder, version, scale).replace(path)
+            else:
+                path.write_bytes(cropped(page, OUT / f"{name}.png", round(1280 * scale), round(800 * scale)))
+            yield path
+
+
+def cropped(page, picture, w, h):
+    page.call("Page.navigate", url="about:blank")
+    page.call("Emulation.setDefaultBackgroundColorOverride")
+    page.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=False)
+    data = base64.b64encode(picture.read_bytes()).decode()
+    page.eval(f"""(async () => {{ document.body.style.margin = 0; const i = new Image(); i.src = 'data:image/png;base64,{data}';
+        i.style.cssText = 'display:block;width:{w}px;height:{h}px;object-fit:cover;object-position:left'; document.body.append(i); await i.decode(); }})()""")
+    return base64.b64decode(page.call("Page.captureScreenshot", format="png")["data"])
+
+
+def shoot(page, url, scene, dump, out, version, zoom=1.5):
     hero = scene.get("hero")
-    w, h, scale = (1240, 724, 2) if hero else (1280, 800, 1.5)
+    w, h, scale = (1240, 724, 2) if hero else (1280, 800, zoom)
     page.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=scale, mobile=False)
     page.call("Emulation.setDefaultBackgroundColorOverride")
     stub = dump["stub"].replace("version: '0.0.0'", f"version: '{version}'")
@@ -327,6 +355,7 @@ def main():
     ap.add_argument("--only", help="comma separated screenshot names, for example downloads-dark,Downloads-en")
     ap.add_argument("--out", default=str(OUT), help="folder for the PNG files (default docs/screenshots)")
     ap.add_argument("--browser", help="path of Chrome, Chromium or Edge")
+    ap.add_argument("--stores", metavar="FOLDER", help="make the pictures of the Microsoft Store and the Chrome Web Store in this folder instead")
     ap.add_argument("--list", action="store_true", help="list the screenshot names and stop")
     args = ap.parse_args()
     if args.list:
@@ -343,7 +372,7 @@ def main():
     vite_js = FRONTEND / "node_modules" / "vite" / "bin" / "vite.js"
     if not vite_js.exists():
         raise SystemExit("frontend/node_modules is missing; run npm ci in frontend first")
-    out = Path(args.out)
+    out = Path(args.stores or args.out)
     out.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="multron-shots-"))
     procs = []
@@ -379,8 +408,8 @@ def main():
         page.call("Runtime.enable")
         version = app_version()
         url = f"http://127.0.0.1:{vite_port}/"
-        for scene in scenes:
-            path = shoot(page, url, scene, dump, out, version)
+        made = store_pictures(page, url, dump, out, version) if args.stores else (shoot(page, url, s, dump, out, version) for s in scenes)
+        for path in made:
             print(f"wrote {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}")
     finally:
         for p in reversed(procs):
