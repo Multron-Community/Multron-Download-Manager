@@ -270,7 +270,7 @@ async function judge(sitesFile, reportFile) {
     '',
     '| Result | File | Where it was found | Details |',
     '| --- | --- | --- | --- |',
-    ...rows.map((r) => `| ${{ ok: '✅ works', site: '🌐 site problem', multron: '❌ Multron problem' }[r.verdict]} | ${r.url} | ${r.source} | ${r.note.replace(/\|/g, '\\|')} |`),
+    ...rows.map((r) => `| ${{ ok: '✅ works', site: '🌐 site problem', multron: '❌ Multron problem' }[r.verdict]} | ${r.url} | ${r.source} | ${r.note.replace(/[\\|]/g, '\\$&')} |`),
     '',
     `${rows.filter((r) => r.verdict === 'ok').length} worked, ${rows.filter((r) => r.verdict === 'site').length} were problems of the site, ${rows.filter((r) => r.verdict === 'multron').length} were problems of Multron.`,
   ].join('\n');

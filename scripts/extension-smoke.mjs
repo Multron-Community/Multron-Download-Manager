@@ -274,7 +274,7 @@ try {
 
   await step('a torrent file from a download link is sent as a torrent', async () => {
     const before = requestsTo('/api/download').length;
-    const tab = await driver.open(`${siteUrl}/get?id=7`, { download: true });
+    await driver.open(`${siteUrl}/get?id=7`, { download: true });
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before], 15000);
     if (r.body.kind !== 'torrent') throw new Error(`kind is ${r.body.kind}`);
     if (r.body.filename !== 'linux.torrent') throw new Error(`filename is ${r.body.filename}`);

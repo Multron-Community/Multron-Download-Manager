@@ -1,0 +1,50 @@
+{
+  "torrents": [
+    {
+      "files": [
+        {
+          "included": true,
+          "length": 1640,
+          "name": "01 readme.txt"
+        },
+        {
+          "included": true,
+          "length": 70000,
+          "name": "Disc 1/02 ünïcode şğı.bin"
+        },
+        {
+          "included": true,
+          "length": 20000,
+          "name": "Disc 1/03 日本語.dat"
+        }
+      ],
+      "folder": "Multron test torrent",
+      "hash": "ed4cef9a959dd0a2a54bb5948c84e27d1b3ce15e",
+      "paused": false,
+      "seed": 0
+    },
+    {
+      "files": [
+        {
+          "included": true,
+          "length": 1640,
+          "name": "01 readme.txt"
+        },
+        {
+          "included": false,
+          "length": 70000,
+          "name": "Disc 1/02 ünïcode şğı.bin"
+        },
+        {
+          "included": true,
+          "length": 20000,
+          "name": "Disc 1/03 日本語.dat"
+        }
+      ],
+      "folder": "Multron paused torrent",
+      "hash": "e58a4ff3a3e9c4cfab4441e127d005bfd08ced54",
+      "paused": true,
+      "seed": 1
+    }
+  ]
+}

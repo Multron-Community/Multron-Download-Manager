@@ -1,0 +1,110 @@
+name: Microsoft Store sync
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: msstore-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+
+      - name: Compare the latest release with the Microsoft Store
+        id: store
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          version=${tag#v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected release tag $tag"; exit 1; }
+          read -r status store < <(node scripts/msstore-sync.mjs status "$version" 2> status.log)
+          { echo "tag=$tag"; echo "version=$version"; echo "status=$status"; } >> "$GITHUB_OUTPUT"
+          echo "::notice::Version $version on the Microsoft Store: $status (the Store has $store). $(tr '\n' ' ' < status.log)"
+          case "$status" in
+            no-keys) echo "::notice title=Microsoft Store::The Store still has $store. Upload Multron-Download-Manager-$version-x64.msix from the release in Partner Center. To have this workflow do it, set the MSSTORE_ secrets described in the README." ;;
+            error) echo "::warning::The Microsoft Store could not be checked; the next run tries again. $(tr '\n' ' ' < status.log)" ;;
+          esac
+
+      - name: Check whether this version was already sent
+        if: steps.store.outputs.status == 'missing'
+        id: sent
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: msstore-sent
+          key: msstore-sent-${{ steps.store.outputs.version }}
+          lookup-only: true
+
+      - name: Already sent
+        if: steps.sent.outputs.cache-hit == 'true' && github.event_name != 'workflow_dispatch'
+        env:
+          VERSION: ${{ steps.store.outputs.version }}
+        run: echo "::notice::Version $VERSION was already sent to the Microsoft Store and is not sent again automatically. See Partner Center for its state, or run this workflow by hand to send it again."
+
+      - name: Send the package of the release to the Microsoft Store
+        if: steps.store.outputs.status == 'missing' && (steps.sent.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
+        id: submit
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          TAG: ${{ steps.store.outputs.tag }}
+          VERSION: ${{ steps.store.outputs.version }}
+        run: |
+          package="Multron-Download-Manager-$VERSION-x64.msix"
+          names=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if ! grep -qxF "$package" <<< "$names"; then
+            echo "::warning::Release $TAG has no $package, so the Microsoft Store is not updated."
+            exit 0
+          fi
+          mkdir release
+          for i in 1 2 3; do
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir release --clobber --pattern "$package" --pattern SHA256SUMS.txt && break
+            [ "$i" = 3 ] && { echo "::warning::$package could not be downloaded; the next run tries again."; exit 0; }
+            sleep $((i * 10))
+          done
+          if ! (cd release && grep -F "  $package" SHA256SUMS.txt | sha256sum --check --strict); then
+            echo "::error::$package does not match SHA256SUMS.txt of $TAG, so it was not sent."
+            exit 1
+          fi
+          result=$(node scripts/msstore-sync.mjs submit "$VERSION" "release/$package" "release-notes/$TAG.md" 2> submit.log)
+          detail=$(tr '\n' ' ' < submit.log | cut -c1-900)
+          case "$result" in
+            submitted) echo "sent=true" >> "$GITHUB_OUTPUT"; echo "::notice::Version $VERSION was sent to the Microsoft Store and is published after Microsoft's review. $detail" ;;
+            published) echo "::notice::The Microsoft Store already has $VERSION." ;;
+            busy) echo "::notice::Another Microsoft Store submission is still in progress; $VERSION is sent by a later run. $detail" ;;
+            draft) echo "::warning::Version $VERSION was not sent. $detail Finish or delete that submission in Partner Center; the next run tries again." ;;
+            *) echo "::error title=Microsoft Store::Version $VERSION could not be sent ($result): $detail"; exit 1 ;;
+          esac
+
+      - name: Remember that this version was sent
+        if: steps.submit.outputs.sent == 'true' && steps.sent.outputs.cache-hit != 'true'
+        run: mkdir -p msstore-sent && date -u > msstore-sent/date
+
+      - if: steps.submit.outputs.sent == 'true' && steps.sent.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: msstore-sent
+          key: msstore-sent-${{ steps.store.outputs.version }}

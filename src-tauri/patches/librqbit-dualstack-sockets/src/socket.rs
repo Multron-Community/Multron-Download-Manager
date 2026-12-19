@@ -366,3 +366,32 @@ impl MaybeDualstackSocket<tokio::net::UdpSocket> {
         self.socket.poll_send_to(cx, buf, target)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::{net::Ipv4Addr, time::Duration};
+
+    use super::*;
+    use crate::UdpSocket;
+
+    #[tokio::test]
+    async fn a_closed_peer_does_not_end_receiving() {
+        let here = SocketAddr::from((Ipv4Addr::LOCALHOST, 0));
+        let ours = UdpSocket::bind_udp(here, BindOpts::default()).unwrap();
+        let friend = UdpSocket::bind_udp(here, BindOpts::default()).unwrap();
+        let gone = UdpSocket::bind_udp(here, BindOpts::default()).unwrap();
+        let closed = gone.bind_addr();
+        drop(gone);
+        for _ in 0..3 {
+            ours.send_to(b"anyone?", closed).await.unwrap();
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        friend.send_to(b"hello", ours.bind_addr()).await.unwrap();
+        let mut buf = [0u8; 16];
+        let (len, from) = tokio::time::timeout(Duration::from_secs(5), ours.recv_from(&mut buf))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!((&buf[..len], from), (&b"hello"[..], friend.bind_addr()));
+    }
+}

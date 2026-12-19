@@ -26,6 +26,7 @@ jobs:
       extension: ${{ steps.diff.outputs.extension }}
       installer: ${{ steps.diff.outputs.installer }}
       drawing: ${{ steps.diff.outputs.drawing }}
+      torrent: ${{ steps.diff.outputs.torrent }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -40,7 +41,7 @@ jobs:
         run: |
           everything() {
             echo "::notice::$1, so every test runs"
-            printf '%s\n' extension=true installer=true drawing=true >> "$GITHUB_OUTPUT"
+            printf '%s\n' extension=true installer=true drawing=true torrent=true >> "$GITHUB_OUTPUT"
             exit 0
           }
           if [ "$EVENT" = pull_request ]; then
@@ -56,9 +57,10 @@ jobs:
           match() { if grep -Eq "$1" <<< "$files"; then echo true; else echo false; fi; }
           extension=$(match '^(extension/|scripts/(extension-|browser-drivers\.mjs|package-extension\.mjs)|src-tauri/src/bridge|\.github/workflows/ci\.yml$)')
           installer=$(match '^(scripts/(install-appimage\.py|pull-image\.sh)|\.github/workflows/ci\.yml$)')
-          drawing=$(match '^(frontend/|scripts/(webkit-lag-test\.py|readme-screenshots\.py|ui-smoke\.mjs)|src-tauri/src/display\.rs$|flatpak/[^/]+\.yml$|snap/snapcraft\.yaml$|\.github/workflows/ci\.yml$)')
-          printf '%s\n' "extension=$extension" "installer=$installer" "drawing=$drawing" >> "$GITHUB_OUTPUT"
-          echo "Extension tests: $extension, AppImage installer test: $installer, drawing smoothness: $drawing"
+          drawing=$(match '^(frontend/|scripts/(webkit-lag-test\.py|desktop-lag-test\.sh|readme-screenshots\.py|ui-smoke\.mjs)|src-tauri/src/display\.rs$|flatpak/[^/]+\.yml$|snap/snapcraft\.yaml$|\.github/workflows/ci\.yml$)')
+          torrent=$(match '^(src-tauri/(patches/|src/(torrent|trackers)\.rs$|Cargo\.(toml|lock)$)|scripts/torrent-|\.github/workflows/ci\.yml$)')
+          printf '%s\n' "extension=$extension" "installer=$installer" "drawing=$drawing" "torrent=$torrent" >> "$GITHUB_OUTPUT"
+          echo "Extension tests: $extension, AppImage installer test: $installer, drawing smoothness: $drawing, torrent tests: $torrent"
 
   release-readiness:
     name: Release readiness
@@ -99,6 +101,8 @@ jobs:
         run: node scripts/command-check.mjs
       - name: Interface types match what the Rust commands send and expect
         run: node scripts/type-check.mjs
+      - name: Send an update to a pretend Microsoft Store
+        run: node scripts/msstore-sync-test.mjs
       - run: npm --prefix frontend run build
 
   ui-smoke:
@@ -169,6 +173,61 @@ jobs:
         if: startsWith(matrix.os, 'ubuntu')
         run: cargo test --manifest-path src-tauri/Cargo.toml net_resolves_through_public_dns -- --ignored --nocapture
 
+  torrent-library:
+    name: Torrent library (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.torrent == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - name: Tests of the changed torrent libraries
+        run: |
+          py=python3
+          [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" scripts/torrent-library-test.py
+
+  torrent-exchange:
+    name: Torrents with qBittorrent
+    needs: changes
+    if: needs.changes.outputs.torrent == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install qBittorrent and the Linux dependencies
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends qbittorrent-nox libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev && exit 0
+            echo "::warning::apt-get failed (attempt $i of 3)"
+            sleep $((i * 20))
+          done
+          exit 1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: src-tauri -> target
+          key: torrent-exchange
+          cache-on-failure: true
+      - name: Placeholder frontend build
+        run: mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
+      - name: Generate the Firefox extension build
+        run: node scripts/extension-builds.mjs
+      - name: Download from qBittorrent on the same computer
+        run: python3 scripts/torrent-exchange-test.py
+
   smoothness:
     name: Drawing smoothness (${{ matrix.name }})
     needs: changes
@@ -191,6 +250,9 @@ jobs:
           - name: Windows WebView2
             os: windows-latest
             engine: chromium
+          - name: macOS WKWebView
+            os: macos-latest
+            engine: wkwebview
     defaults:
       run:
         shell: bash
@@ -207,6 +269,16 @@ jobs:
           py=python3
           [ "$RUNNER_OS" = Windows ] && py=python
           "$py" scripts/webkit-lag-test.py --prepare lag-bundle
+      - name: Install the macOS bindings
+        if: matrix.engine == 'wkwebview'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lag-venv"
+          for i in 1 2 3; do
+            "$RUNNER_TEMP/lag-venv/bin/pip" install --quiet --only-binary :all: pyobjc-framework-WebKit==13.1 && exit 0
+            echo "::warning::pip failed (attempt $i of 3)"
+            sleep $((i * 10))
+          done
+          exit 1
       - name: Install WebKitGTK and a virtual display
         if: runner.os == 'Linux'
         run: |
@@ -251,25 +323,73 @@ jobs:
           bundle=$PWD/lag-bundle
           variants=quality-full,quality-auto,quality-balanced,quality-light
           args=(--bundle "$bundle" --seconds 4 --variants "$variants" --check --label "$LABEL")
-          if [ "$ENGINE" = chromium ]; then
-            python scripts/webkit-lag-test.py --chromium "${args[@]}"
-            exit
+          sidebar=(--bundle "$bundle" --seconds 2 --size 1900x1000 --scenes "sidebar response,sidebar hover"
+            --variants "wallpaper,wallpaper-empty,wallpaper-short" --check --min-fps 0 --response-ratio 1.3 --label "$LABEL, empty list")
+          failed=0
+          if [ "$ENGINE" = chromium ] || [ "$ENGINE" = wkwebview ]; then
+            run=(python scripts/webkit-lag-test.py --chromium)
+            [ "$ENGINE" = wkwebview ] && run=("$RUNNER_TEMP/lag-venv/bin/python" scripts/webkit-lag-test.py)
+            "${run[@]}" "${args[@]}" || failed=1
+            "${run[@]}" "${sidebar[@]}" || failed=1
+            exit "$failed"
           fi
-          Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp > /dev/null 2>&1 &
-          for _ in $(seq 50); do [ -e /tmp/.X11-unix/X99 ] && break; sleep 0.2; done
-          [ -e /tmp/.X11-unix/X99 ] || { echo "::error::Xvfb did not start"; exit 1; }
-          export DISPLAY=:99
-          case "$ENGINE" in
-            system)
-              python3 "$bundle/webkit-lag-test.py" "${args[@]}" ;;
-            snap)
-              lib=$SNAP_RUNTIME/usr/lib/x86_64-linux-gnu
-              LD_LIBRARY_PATH=$lib GI_TYPELIB_PATH=$lib/girepository-1.0 WEBKIT_EXEC_PATH=$lib/webkit2gtk-4.1 python3 "$bundle/webkit-lag-test.py" "${args[@]}" ;;
-            flatpak)
-              summary_dir=$(dirname "$GITHUB_STEP_SUMMARY")
-              dbus-run-session -- flatpak run --share=network --socket=x11 --filesystem="$bundle" --filesystem="$summary_dir" \
-                --env=GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" --command=python3 "$FLATPAK_RUNTIME" "$bundle/webkit-lag-test.py" "${args[@]}" ;;
-          esac
+          screen() {
+            Xvfb ":$1" -screen 0 "$2x24" -nolisten tcp > /dev/null 2>&1 &
+            for _ in $(seq 50); do [ -e "/tmp/.X11-unix/X$1" ] && break; sleep 0.2; done
+            [ -e "/tmp/.X11-unix/X$1" ] || { echo "::error::Xvfb did not start"; exit 1; }
+            export DISPLAY=":$1"
+          }
+          measure() {
+            case "$ENGINE" in
+              system)
+                python3 "$bundle/webkit-lag-test.py" "$@" ;;
+              snap)
+                lib=$SNAP_RUNTIME/usr/lib/x86_64-linux-gnu
+                LD_LIBRARY_PATH=$lib GI_TYPELIB_PATH=$lib/girepository-1.0 WEBKIT_EXEC_PATH=$lib/webkit2gtk-4.1 python3 "$bundle/webkit-lag-test.py" "$@" ;;
+              flatpak)
+                summary_dir=$(dirname "$GITHUB_STEP_SUMMARY")
+                dbus-run-session -- flatpak run --share=network --socket=x11 --filesystem="$bundle" --filesystem="$summary_dir" \
+                  --env=GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" --env=GDK_SCALE="$GDK_SCALE" \
+                  --command=python3 "$FLATPAK_RUNTIME" "$bundle/webkit-lag-test.py" "$@" ;;
+            esac
+          }
+          export GDK_SCALE=1
+          screen 99 1920x1080
+          measure "${args[@]}" || failed=1
+          export GDK_SCALE=2
+          screen 98 3840x2160
+          measure --bundle "$bundle" --seconds 3 --size 1900x1000 --variants quality-auto,quality-balanced \
+            --check --min-fps 0 --hover-gain 2 --label "$LABEL, 4K" || failed=1
+          measure "${sidebar[@]}" || failed=1
+          exit "$failed"
+
+  desktops:
+    name: Sidebar on ${{ matrix.desktop }}
+    needs: changes
+    if: needs.changes.outputs.drawing == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop: [gnome, kde, sway, labwc, xfce, cinnamon, mate]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - name: Build the test bundle
+        run: python3 scripts/webkit-lag-test.py --prepare lag-bundle
+      - name: Point at the sidebar with a full, a short and an empty list
+        env:
+          DESKTOP: ${{ matrix.desktop }}
+        run: |
+          summary_dir=$(dirname "$GITHUB_STEP_SUMMARY")
+          docker run --rm -e GDK_SCALE=2 -e GITHUB_STEP_SUMMARY -v "$PWD:/w:ro" -v "$summary_dir:$summary_dir" public.ecr.aws/docker/library/fedora:43 \
+            bash /w/scripts/desktop-lag-test.sh --install "$DESKTOP" /w/lag-bundle
 
   extension:
     name: Browser extension

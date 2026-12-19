@@ -241,6 +241,18 @@ impl ChunkTracker {
         }
     }
 
+    pub fn queue_unfinished_pieces(&mut self) {
+        let lost: Vec<ValidPieceIndex> = self
+            .selected
+            .iter_ones()
+            .filter(|id| !self.queue_pieces[*id] && !self.have.as_slice()[*id])
+            .filter_map(|id| self.lengths.validate_piece_index(id.try_into().ok()?))
+            .collect();
+        for piece in lost {
+            self.mark_piece_broken_if_not_have(piece);
+        }
+    }
+
     pub fn mark_piece_downloaded(&mut self, idx: ValidPieceIndex) {
         let id = idx.get() as usize;
         self.queue_pieces.set(id, false);
