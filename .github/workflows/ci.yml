@@ -373,6 +373,8 @@ jobs:
       fail-fast: false
       matrix:
         desktop: [gnome, kde, sway, labwc, xfce, cinnamon, mate]
+    env:
+      IMAGE: public.ecr.aws/docker/library/fedora:43
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -383,12 +385,14 @@ jobs:
       - run: npm ci --prefix frontend
       - name: Build the test bundle
         run: python3 scripts/webkit-lag-test.py --prepare lag-bundle
+      - name: Download the Fedora image
+        run: bash scripts/pull-image.sh "$IMAGE"
       - name: Point at the sidebar with a full, a short and an empty list
         env:
           DESKTOP: ${{ matrix.desktop }}
         run: |
           summary_dir=$(dirname "$GITHUB_STEP_SUMMARY")
-          docker run --rm -e GDK_SCALE=2 -e GITHUB_STEP_SUMMARY -v "$PWD:/w:ro" -v "$summary_dir:$summary_dir" public.ecr.aws/docker/library/fedora:43 \
+          docker run --rm -e GDK_SCALE=2 -e GITHUB_STEP_SUMMARY -v "$PWD:/w:ro" -v "$summary_dir:$summary_dir" "$IMAGE" \
             bash /w/scripts/desktop-lag-test.sh --install "$DESKTOP" /w/lag-bundle
 
   extension:
