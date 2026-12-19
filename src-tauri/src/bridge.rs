@@ -181,6 +181,7 @@ async fn ping(State(mgr): State<Arc<Manager>>, headers: HeaderMap) -> Json<Value
             "revision": format!("{}:{}", s.theme, s.accent_hex()),
         },
         "extensionBuild": crate::browsers::extension_build(&mgr.app),
+        "canStart": crate::nativehost::can_start_app(),
     }))
 }
 

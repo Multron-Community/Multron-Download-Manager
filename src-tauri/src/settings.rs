@@ -200,6 +200,8 @@ pub struct Settings {
     pub torrent_utp: bool,
     pub torrent_peer_limit: u32,
     pub torrent_public_trackers: bool,
+    pub torrent_tracker_parallel: u32,
+    pub torrent_advice: bool,
     pub torrent_download_limit: u64,
     pub torrent_upload_limit: u64,
     pub seed_after_complete: bool,
@@ -475,6 +477,8 @@ impl Default for Settings {
             torrent_utp: true,
             torrent_peer_limit: DEFAULT_PEER_LIMIT,
             torrent_public_trackers: true,
+            torrent_tracker_parallel: 0,
+            torrent_advice: true,
             torrent_download_limit: 0,
             torrent_upload_limit: 0,
             torrent_dir: String::new(),
@@ -1066,6 +1070,9 @@ impl Settings {
             .filter(|t| !t.is_empty())
             .collect();
         self.extra_trackers.dedup();
+        self.torrent_tracker_parallel = self
+            .torrent_tracker_parallel
+            .min(crate::trackers::MAX_PARALLEL);
         self
     }
 }

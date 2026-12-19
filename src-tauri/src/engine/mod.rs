@@ -36,12 +36,14 @@ const SLOW_AFTER: f64 = 6.0;
 const SLOW_SHARE: f64 = 0.3;
 const SLOW_MIN_LEFT: u64 = 4 * 1024 * 1024;
 const SLOW_CHECK_EVERY: Duration = Duration::from_secs(2);
-const GROW_WINDOW: Duration = Duration::from_millis(1500);
+const GROW_WINDOW: Duration = Duration::from_millis(1000);
 const GROW_SETTLE: Duration = Duration::from_millis(500);
 const GROW_WARMUP: u32 = 2;
 const GROW_SHARE: f64 = 0.5;
 const GROW_MIN_GAIN: f64 = 1.1;
-const GROW_DOUBLE_BELOW: u32 = 16;
+const GROW_DOUBLE_BELOW: u32 = 32;
+const GROW_REST: Duration = Duration::from_secs(12);
+const GROW_TRIES: u32 = 3;
 const KEEP_TRYING_AFTER: u64 = 4 * 1024 * 1024;
 const GROW_MIN_LEFT: u64 = 32 * 1024 * 1024;
 pub const GROW_CAP: u32 = 64;
@@ -860,6 +862,8 @@ struct Grower {
     windows: u32,
     step: Option<(f64, u32, u32, u32)>,
     settle: Option<Instant>,
+    rest: Option<Instant>,
+    misses: u32,
 }
 
 pub fn fast_start(threads: u32, left: Option<u64>, min_size: u64) -> u32 {
@@ -891,6 +895,8 @@ impl Grower {
             windows: 0,
             step: None,
             settle: None,
+            rest: None,
+            misses: 0,
         }
     }
 
@@ -924,10 +930,18 @@ impl Grower {
                 let _ =
                     p.target
                         .compare_exchange(raised, was, Ordering::Relaxed, Ordering::Relaxed);
-                p.ceiling.store(0, Ordering::Relaxed);
+                self.misses += 1;
+                if failures > failed || self.misses >= GROW_TRIES {
+                    p.ceiling.store(0, Ordering::Relaxed);
+                }
+                self.rest = Some(now + GROW_REST);
                 return;
             }
         }
+        if self.rest.is_some_and(|until| now < until) {
+            return;
+        }
+        self.rest = None;
         let target = p.target.load(Ordering::Relaxed);
         if self.windows < GROW_WARMUP
             || target >= p.ceiling.load(Ordering::Relaxed)
@@ -2455,6 +2469,13 @@ pub(crate) mod tests {
             8,
             "16 were not fast enough, so back to 8"
         );
+        assert_eq!(window(&mut g, 60 * mb), 8, "and it rests for a while");
+        for (from, to) in [(30, 8), (30, 8)] {
+            g.rest = None;
+            assert_eq!(window(&mut g, 24 * mb), 16, "then it tries once more");
+            assert_eq!(window(&mut g, from * mb), to, "still no faster");
+        }
+        g.rest = None;
         assert_eq!(window(&mut g, 60 * mb), 8, "and it stops trying");
 
         p.set_target(4);
@@ -2506,10 +2527,11 @@ pub(crate) mod tests {
     fn grows_in_big_steps_first_and_asks_for_a_fair_gain() {
         assert_eq!(grow_step(1), 2);
         assert_eq!(grow_step(8), 8);
-        assert_eq!(grow_step(16), 8);
+        assert_eq!(grow_step(16), 16);
+        assert_eq!(grow_step(32), 16);
         assert_eq!(grow_step(40), 20);
         assert!((grow_needed(8, 16) - 1.5).abs() < 1e-9);
-        assert!((grow_needed(16, 24) - 1.25).abs() < 1e-9);
+        assert!((grow_needed(32, 48) - 1.25).abs() < 1e-9);
         assert!((grow_needed(60, 64) - GROW_MIN_GAIN).abs() < 1e-9);
     }
 

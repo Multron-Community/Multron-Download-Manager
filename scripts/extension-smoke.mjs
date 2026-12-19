@@ -27,7 +27,7 @@ function listen(handler) {
   });
 }
 
-const bridge = { paired: false, requests: [] };
+const bridge = { paired: false, canStart: true, requests: [] };
 const bridgeServer = await listen((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c));
@@ -60,7 +60,7 @@ const bridgeServer = await listen((req, res) => {
           name: 'multron', version: '0.0.0', uninstall: false, paired: bridge.paired, askSha256: false, mediaEnabled: true,
           torrentEnabled: true, fullscreenButton: true, availableQualities: true, preloadSizes: false, siteOptions: true,
           language: 'en', theme: 'dark', browserJobs: false,
-          appearance: { theme: 'dark', accent: '#2f8cf0', revision: 'dark:#2f8cf0' }, extensionBuild: null
+          appearance: { theme: 'dark', accent: '#2f8cf0', revision: 'dark:#2f8cf0' }, extensionBuild: null, canStart: bridge.canStart
         });
       case '/api/pair':
         bridge.paired = true;
@@ -333,6 +333,17 @@ try {
     await driver.close(tab);
     if (!state || !('installed' in state) || ![true, false, null].includes(state.installed)) throw new Error(`app-state answered ${JSON.stringify(state)}`);
     scenarios['app installed'] = state.installed;
+  });
+
+  await step('an app that cannot be started from the browser is not called missing', async () => {
+    bridge.canStart = false;
+    const tab = await driver.open(`${base}/popup.html`);
+    await driver.eval(tab, `chrome.runtime.sendMessage({ type: 'ping', force: true })`);
+    await sleep(300);
+    const state = await driver.eval(tab, `chrome.runtime.sendMessage({ type: 'app-state' })`);
+    await driver.close(tab);
+    bridge.canStart = true;
+    if (!state || state.installed !== null) throw new Error(`app-state answered ${JSON.stringify(state)}`);
   });
 
   await sleep(800);

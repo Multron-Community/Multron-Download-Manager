@@ -86,7 +86,7 @@ export function graphicsInfo(): { renderer: string; software: boolean } {
 }
 
 export function autoQuality(platform: string, software: boolean): Exclude<DrawQuality, 'auto' | 'custom'> {
-  if (platform === 'linux') return software ? 'light' : 'balanced';
+  if (platform === 'linux') return 'light';
   return software ? 'balanced' : 'full';
 }
 

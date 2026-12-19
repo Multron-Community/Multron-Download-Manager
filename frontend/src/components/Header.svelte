@@ -9,6 +9,9 @@
 
   let clearMenu = $state(false);
 
+  let finished = $derived(app.filtered.filter((d) => d.status === 'completed' && !d.seeding));
+  let showRemoveFinished = $derived((app.statusFilter === 'all' || app.statusFilter === 'completed') && finished.length > 0);
+
   function clearFailed() {
     clearMenu = false;
     const ids = app.downloads.filter((d) => d.status === 'failed').map((d) => d.id);
@@ -104,6 +107,9 @@
     <button class="icon-btn" title={t('Pause all')} onclick={() => app.run(api.pauseAll)}><Icon name="pause" size={14} /></button>
     <button class="icon-btn hover:!text-bad" title={t('Stop all (also stops seeding torrents)')} onclick={() => app.run(api.stopAll)}><Icon name="stop" size={14} /></button>
     <button class="icon-btn" title={t('Resume all')} onclick={() => app.run(api.resumeAll)}><Icon name="play" size={14} /></button>
+    {#if showRemoveFinished}
+      <button class="icon-btn hover:!text-bad" title={t('Clear finished')} aria-label={t('Clear finished')} data-remove-finished onclick={() => app.askRemove(finished)}><Icon name="trash" size={14} /></button>
+    {/if}
     <div class="relative">
       <button class="icon-btn" title={t('Clear list')} onclick={(e) => { e.stopPropagation(); clearMenu = !clearMenu; }}><Icon name="check" size={14} /></button>
       {#if clearMenu}

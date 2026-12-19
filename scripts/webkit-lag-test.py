@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +44,9 @@ VARIANTS = {
     "quality-auto": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"drawQuality": "auto"}},
     "quality-balanced": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"drawQuality": "balanced"}},
     "quality-light": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"drawQuality": "light"}},
+    "quality-light-still": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"},
+                            "settings": {"drawQuality": "light", "motion": "off", "glassEffect": False, "hoverGlow": False, "sidebarShortcuts": "list",
+                                         "effectsOff": ["aurora", "spotlight", "cards", "progress", "live", "accents", "transitions", "state", "fill"]}},
     "full-no-aurora": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"drawQuality": "full", "effectsOff": ["aurora"]}},
     "no-blur-filters": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {},
                         "css": ".app-root::before{filter:none!important}"},
@@ -95,8 +99,21 @@ HARNESS = r"""
     const result = {};
     result['list idle'] = await frames(SECONDS * 1000);
     result['list scroll'] = await frames(SECONDS * 1000, swing(scroller()));
+    const hover = async (name, find) => {
+      const r = find()?.getBoundingClientRect();
+      if (!r || window.__noPointer) return;
+      post({ move: [r.left + r.width / 2, r.top + 8, r.bottom - 8] });
+      await sleep(300);
+      result[name] = await frames(SECONDS * 1000);
+      post({ move: null });
+      await sleep(200);
+    };
+    const sidebar = () => document.querySelector('[data-item]')?.closest('aside, nav');
+    await hover('sidebar hover', sidebar);
+    await hover('list hover', scroller);
     app.view = 'settings'; app.settingsSection = 'appearance';
     await sleep(1200);
+    await hover('settings menu', () => document.querySelector('aside nav'));
     result['settings scroll'] = await frames(SECONDS * 1000, swing(scroller()));
     post({ result, size: [innerWidth, innerHeight, devicePixelRatio] });
   };
@@ -165,9 +182,10 @@ def serve(directory: Path):
 
 def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool):
     import gi
+    gi.require_version("Gdk", "3.0")
     gi.require_version("Gtk", "3.0")
     gi.require_version("WebKit2", "4.1")
-    from gi.repository import GLib, Gtk, WebKit2
+    from gi.repository import Gdk, GLib, Gtk, WebKit2
 
     spec = json.loads((bundle / "bundle.json").read_text(encoding="utf-8"))
     data = spec["data"]
@@ -191,9 +209,34 @@ def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool):
     manager.register_script_message_handler("lag")
     outcome = {}
 
+    pointer = {"move": None, "step": 0}
+
+    def move_pointer():
+        if not pointer["move"]:
+            return True
+        x, top, bottom = pointer["move"]
+        span = max(1, bottom - top)
+        pointer["step"] += 1
+        at = (pointer["step"] * 9) % (2 * span)
+        event = Gdk.Event.new(Gdk.EventType.MOTION_NOTIFY)
+        event.motion.window = view.get_window()
+        event.motion.send_event = True
+        event.motion.time = int(time.monotonic() * 1000) & 0xFFFFFFFF
+        event.motion.x = x + pointer["step"] % 7
+        event.motion.y = top + (at if at < span else 2 * span - at)
+        event.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
+        view.event(event)
+        return True
+
+    GLib.timeout_add(8, move_pointer)
+
     def received(_m, res):
         value = res.get_js_value() if hasattr(res, "get_js_value") else res
-        outcome.update(json.loads(value.to_string()))
+        message = json.loads(value.to_string())
+        if "move" in message:
+            pointer["move"] = message["move"]
+            return
+        outcome.update(message)
         Gtk.main_quit()
 
     manager.connect("script-message-received::lag", received)
@@ -210,7 +253,7 @@ def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool):
     if maximize:
         win.maximize()
     view.load_uri(url)
-    GLib.timeout_add_seconds(seconds * 3 + 60, lambda: (outcome.setdefault("error", "timed out"), Gtk.main_quit()))
+    GLib.timeout_add_seconds(seconds * 6 + 60, lambda: (outcome.setdefault("error", "timed out"), Gtk.main_quit()))
     Gtk.main()
     server.shutdown()
     print(json.dumps(outcome))
@@ -220,7 +263,6 @@ CHROMIUM_FLAGS = {"gpu-off": ["--disable-gpu"]}
 
 
 def chromium_child(bundle: Path, variant: str, seconds: int, size: str, browser: str):
-    import time
     import urllib.request
     shots = load_screenshot_helpers()
     spec = json.loads((bundle / "bundle.json").read_text(encoding="utf-8"))
@@ -254,7 +296,7 @@ def chromium_child(bundle: Path, variant: str, seconds: int, size: str, browser:
         page.call("Page.enable")
         page.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=False)
         css = json.dumps(VARIANTS.get(variant, {}).get("css", ""))
-        shim = ("window.webkit = { messageHandlers: { lag: { postMessage: (m) => { window.__lagResult = m; } } } };"
+        shim = ("window.__noPointer = true; window.webkit = { messageHandlers: { lag: { postMessage: (m) => { window.__lagResult = m; } } } };"
                 f"if ({css}) document.addEventListener('DOMContentLoaded', () => {{ const s = document.createElement('style'); s.textContent = {css}; document.head.append(s); }});")
         page.call("Page.addScriptToEvaluateOnNewDocument", source=f"({spec['stub']})({json.dumps(data)});" + shim)
         page.call("Page.addScriptToEvaluateOnNewDocument", source=HARNESS.replace("__SECONDS__", str(seconds)))
@@ -297,7 +339,7 @@ def measure(args, bundle, names):
             cmd = [sys.executable, str(Path(__file__).resolve()), "--child", name, "--bundle", str(bundle), "--seconds", str(args.seconds),
                    "--size", args.size] + (["--maximize"] if args.maximize else [])
             try:
-                proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=args.seconds * 3 + 120)
+                proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=args.seconds * 6 + 120)
                 line = next((l for l in reversed(proc.stdout.splitlines()) if l.startswith("{")), "")
                 outcome = json.loads(line)
             except subprocess.TimeoutExpired:
