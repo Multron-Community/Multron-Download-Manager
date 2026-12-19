@@ -314,7 +314,7 @@
           {#if item.status === 'queued' && item.queuePos}
             <span class="text-accent" title={t('Place in the queue')}>#{item.queuePos}</span>
           {/if}
-          {#if item.speedLimit > 0 && item.kind !== 'torrent'}
+          {#if item.speedLimit > 0}
             <span class="flex items-center gap-1 text-warn" title={t('Speed limit for this download')}><Icon name="gauge" size={12.5} />≤ {limitLabel(item.speedLimit)}</span>
           {/if}
           {#if item.status === 'active' || item.status === 'paused'}
@@ -414,7 +414,7 @@
             <Icon name="chevronDown" size={14} />
           </button>
         {/if}
-        {#if item.kind !== 'torrent' && item.status !== 'completed'}
+        {#if item.status !== 'completed'}
           <div class="relative">
             <button class="icon-btn {item.speedLimit > 0 ? '!text-warn' : ''}" title={t('Speed limit for this download')} onclick={(e) => { e.stopPropagation(); speedMenu = !speedMenu; }}>
               <Icon name="gauge" size={14} />

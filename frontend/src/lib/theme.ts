@@ -183,10 +183,16 @@ function trackSpotlight() {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const root = document.documentElement;
-        if (root.classList.contains('motion-off')) return;
-        root.style.setProperty('--gx', `${Math.round((x / window.innerWidth) * 100)}%`);
-        root.style.setProperty('--gy', `${Math.round((y / window.innerHeight) * 100)}%`);
+        const classes = document.documentElement.classList;
+        if (classes.contains('motion-off') || classes.contains('dq-still') || classes.contains('no-fx-spotlight')) return;
+        const root = document.querySelector<HTMLElement>('.app-root');
+        if (!root) return;
+        const r = root.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        root.style.setProperty('--gx', `${Math.round(((x - r.left) / r.width) * 100)}%`);
+        root.style.setProperty('--gy', `${Math.round(((y - r.top) / r.height) * 100)}%`);
+        root.style.setProperty('--sx', `${Math.round(((x - r.left) * root.offsetWidth) / r.width)}px`);
+        root.style.setProperty('--sy', `${Math.round(((y - r.top) * root.offsetHeight) / r.height)}px`);
       });
     },
     { passive: true }

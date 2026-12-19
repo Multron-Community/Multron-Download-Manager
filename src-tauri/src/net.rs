@@ -179,13 +179,17 @@ pub fn set_bind(ip: Option<IpAddr>) {
     *BIND.write() = ip;
 }
 
+pub fn bound() -> Option<IpAddr> {
+    *BIND.read()
+}
+
 pub fn has_address(ip: IpAddr) -> bool {
     if_addrs::get_if_addrs()
         .map(|list| list.iter().any(|i| i.ip() == ip))
         .unwrap_or(true)
 }
 
-fn query_source(server: IpAddr, bound: Option<IpAddr>) -> Result<SocketAddr> {
+pub fn query_source(server: IpAddr, bound: Option<IpAddr>) -> Result<SocketAddr> {
     match bound {
         Some(ip) if ip.is_ipv4() == server.is_ipv4() => Ok(SocketAddr::new(ip, 0)),
         Some(_) => bail!("{server} cannot be reached through the chosen network adapter"),

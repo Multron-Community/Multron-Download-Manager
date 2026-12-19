@@ -1,0 +1,21 @@
+{
+  "torrents": {
+    "0": {
+      "info_hash": "ed4cef9a959dd0a2a54bb5948c84e27d1b3ce15e",
+      "is_paused": false,
+      "only_files": null,
+      "output_folder": "{{OUTPUT}}/Multron test torrent",
+      "trackers": []
+    },
+    "1": {
+      "info_hash": "e58a4ff3a3e9c4cfab4441e127d005bfd08ced54",
+      "is_paused": true,
+      "only_files": [
+        0,
+        2
+      ],
+      "output_folder": "{{OUTPUT}}/Multron paused torrent",
+      "trackers": []
+    }
+  }
+}

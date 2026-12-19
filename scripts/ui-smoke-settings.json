@@ -283,6 +283,8 @@
   "torrentPort": 22155,
   "torrentProxy": "",
   "torrentPublicTrackers": true,
+  "torrentTrackerParallel": 0,
+  "torrentAdvice": true,
   "torrentScrape": true,
   "torrentSkipEnabled": false,
   "torrentSkipPatterns": "sample, .nfo, .txt, .url, .lnk, .website, .jpg",

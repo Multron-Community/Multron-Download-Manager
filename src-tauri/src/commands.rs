@@ -46,7 +46,9 @@ pub fn get_bootstrap(mgr: Mgr<'_>) -> Bootstrap {
         version: env!("CARGO_PKG_VERSION").into(),
         platform: std::env::consts::OS.into(),
         arch: std::env::consts::ARCH.into(),
-        data_dir: mgr.paths.data.to_string_lossy().into_owned(),
+        data_dir: crate::msix::visible_path(&mgr.paths.data)
+            .to_string_lossy()
+            .into_owned(),
         tools_dir: mgr.paths.tools.to_string_lossy().into_owned(),
     }
 }
@@ -187,8 +189,9 @@ pub async fn remove_download(
     id: String,
     delete_files: bool,
     shred: Option<bool>,
+    recycle: Option<bool>,
 ) -> R<()> {
-    mgr.remove_with(&id, delete_files, shred)
+    mgr.remove_with(&id, delete_files, shred, recycle.unwrap_or(false))
         .await
         .map_err(anyhow_err)
 }
@@ -199,10 +202,16 @@ pub async fn remove_downloads(
     ids: Vec<String>,
     delete_files: bool,
     shred: Option<bool>,
+    recycle: Option<bool>,
 ) -> R<usize> {
+    let recycle = recycle.unwrap_or(false);
     let mut removed = 0;
     for id in ids {
-        if mgr.remove_with(&id, delete_files, shred).await.is_ok() {
+        if mgr
+            .remove_with(&id, delete_files, shred, recycle)
+            .await
+            .is_ok()
+        {
             removed += 1;
         }
     }
@@ -667,6 +676,21 @@ pub async fn torrent_recheck(mgr: Mgr<'_>, id: String) -> R<()> {
 }
 
 #[tauri::command]
+pub fn torrent_ask_again(mgr: Mgr<'_>, id: String) -> R<()> {
+    mgr.torrent_ask_again(&id).map_err(anyhow_err)
+}
+
+#[tauri::command]
+pub fn torrent_add_peers(mgr: Mgr<'_>, id: String, peers: Vec<String>) -> R<usize> {
+    mgr.torrent_add_peers(&id, &peers).map_err(anyhow_err)
+}
+
+#[tauri::command]
+pub fn torrent_add_trackers(mgr: Mgr<'_>, id: String, trackers: Vec<String>) -> R<usize> {
+    mgr.torrent_add_trackers(&id, &trackers).map_err(anyhow_err)
+}
+
+#[tauri::command]
 pub fn torrent_export(mgr: Mgr<'_>, id: String, dest: String) -> R<()> {
     let file = mgr.torrent_file_path(&id).map_err(anyhow_err)?;
     std::fs::copy(file, dest).map(|_| ()).map_err(err)
@@ -867,8 +891,15 @@ pub async fn start_torrent_engine(mgr: Mgr<'_>) -> R<()> {
 }
 
 #[tauri::command]
-pub async fn public_trackers(mgr: Mgr<'_>) -> R<Vec<String>> {
-    crate::trackers::fetch_public_trackers(&mgr.api_client)
+pub async fn fastest_trackers(mgr: Mgr<'_>, parallel: u32) -> R<crate::trackers::FastestTrackers> {
+    let s = mgr.settings_copy();
+    if !s.torrent_proxy.trim().is_empty() || !s.torrent_bind_interface.trim().is_empty() {
+        let list = crate::trackers::fetch_public_trackers(&mgr.api_client)
+            .await
+            .map_err(err)?;
+        return Ok(crate::trackers::FastestTrackers::unmeasured(list));
+    }
+    crate::trackers::find_fastest(&mgr.api_client, parallel)
         .await
         .map_err(err)
 }
@@ -1165,6 +1196,7 @@ pub async fn install_firefox_xpi(app: AppHandle, mgr: Mgr<'_>, browser: String) 
     let file = crate::browsers::download_signed_xpi(&mgr.api_client, &dir)
         .await
         .map_err(err)?;
+    let file = crate::msix::visible_path(&file);
     crate::browsers::open_xpi(&b, &file).map_err(err)?;
     Ok(file.to_string_lossy().into_owned())
 }

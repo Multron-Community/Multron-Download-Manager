@@ -34,9 +34,9 @@
 </Company_Info>
 <Program_Info>
 <Program_Name>Multron Download Manager</Program_Name>
-<Program_Version>1.2.2</Program_Version>
+<Program_Version>1.3.0</Program_Version>
 <Program_Release_Month>12</Program_Release_Month>
-<Program_Release_Day>18</Program_Release_Day>
+<Program_Release_Day>19</Program_Release_Day>
 <Program_Release_Year>2026</Program_Release_Year>
 <Program_Cost_Dollars>0</Program_Cost_Dollars>
 <Program_Cost_Other_Code>USD</Program_Cost_Other_Code>
@@ -46,14 +46,14 @@
 <Program_Install_Support>Install and Uninstall</Program_Install_Support>
 <Program_OS_Support>Windows 10,Windows 11,Mac OS X,Linux</Program_OS_Support>
 <Program_Language>English,Arabic,Bengali,Bulgarian,Catalan,ChineseSimplified,ChineseTraditional,Croatian,Czech,Danish,Dutch,Finnish,French,German,Greek,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Lithuanian,Malay,Norwegian,Persian,Polish,Portuguese,Romanian,Russian,Serbian,Slovak,Spanish,Swedish,Thai,Turkish,Ukrainian,Vietnamese</Program_Language>
-<Program_Change_Info>Linux distributions can now package Multron Download Manager by their own rules, and the browser extension from the Chrome Web Store can start the app. Changes: Builds for Linux distributions; RAR support can be left out; Source tarball for offline builds; Chrome Web Store extension.</Program_Change_Info>
+<Program_Change_Info>Torrents find more people, stay steady on Windows and tell you why when they are slow. The app finds the fastest public trackers by itself, big downloads reach full speed sooner, and the window on Linux is many times smoother. Changes: The app finds the fastest trackers; A slow torrent tells you why; Torrents no longer wait a minute at the start; Encrypted peers; Rare pieces first; More control over one torrent; Big downloads reach full speed sooner; A much smoother window on Linux; Torrents keep all their connections on Windows; The torrent speed display is steady; A button removes finished downloads; Removed files can go to the Recycle Bin; The Snap and Microsoft Store packages no longer ask for special permissions; The rain on the Protected badge runs again.</Program_Change_Info>
 <Program_Specific_Category>Download Managers</Program_Specific_Category>
 <Program_Category_Class>Internet::Download Managers</Program_Category_Class>
 <Program_System_Requirements>Windows 10 or 11 (x64), macOS 11 or later (Apple Silicon or Intel), or Linux with glibc 2.35 or newer, such as Ubuntu 22.04+ (x86_64 or arm64). WebView2 on Windows is installed automatically.</Program_System_Requirements>
 <File_Info>
-<File_Size_Bytes>14351154</File_Size_Bytes>
-<File_Size_K>14015</File_Size_K>
-<File_Size_MB>13.69</File_Size_MB>
+<File_Size_Bytes>15206384</File_Size_Bytes>
+<File_Size_K>14850</File_Size_K>
+<File_Size_MB>14.50</File_Size_MB>
 </File_Info>
 <Expire_Info>
 <Has_Expire_Info>N</Has_Expire_Info>
@@ -98,7 +98,7 @@ Also: queue control, bulk actions, categories, tray icon, taskbar progress, ligh
 <Application_XML_File_URL>https://raw.githubusercontent.com/Multron-Community/Multron-Download-Manager/main/multron-download-manager.xml</Application_XML_File_URL>
 </Application_URLs>
 <Download_URLs>
-<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.2.2/Multron-Download-Manager-1.2.2-x64-Setup.exe</Primary_Download_URL>
+<Primary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.3.0/Multron-Download-Manager-1.3.0-x64-Setup.exe</Primary_Download_URL>
 <Secondary_Download_URL>https://github.com/Multron-Community/Multron-Download-Manager/releases/latest</Secondary_Download_URL>
 <Additional_Download_URL_1></Additional_Download_URL_1>
 <Additional_Download_URL_2></Additional_Download_URL_2>

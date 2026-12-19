@@ -9,13 +9,20 @@
   import type { Download } from '../types';
 
   let deleteFiles = $state(false);
-  let shredFiles = $state(false);
+  type Disposal = 'recycle' | 'delete' | 'shred';
+  const DISPOSAL_KEY = 'mdm-remove-disposal';
+  let disposal = $state<Disposal>('recycle');
+  const disposals: { id: Disposal; label: string; hint: string }[] = [
+    { id: 'recycle', label: 'Move it to the Recycle Bin', hint: 'You can still get it back from the Recycle Bin.' },
+    { id: 'delete', label: 'Delete it', hint: 'Deleted for good, without the Recycle Bin.' },
+    { id: 'shred', label: 'Shred them so they cannot be recovered', hint: 'Overwrites the files before deleting them. Slower, and they do not go to the Recycle Bin.' }
+  ];
   let removeOpen = false;
   $effect(() => {
     const open = app.removeTargets.length > 0;
     if (open && !removeOpen) {
       deleteFiles = app.settings?.deleteFilesByDefault ?? false;
-      shredFiles = app.settings?.shredDownloads ?? false;
+      disposal = app.settings?.shredDownloads ? 'shred' : localStorage.getItem(DISPOSAL_KEY) === 'delete' ? 'delete' : 'recycle';
     }
     removeOpen = open;
   });
@@ -39,11 +46,12 @@
     if (app.selectedId && ids.includes(app.selectedId)) app.selectedId = null;
     app.checked = app.checked.filter((id) => !ids.includes(id));
     const files = deleteFiles;
-    const shred = files && shredFiles;
+    const shred = files && disposal === 'shred';
+    const recycle = files && disposal === 'recycle';
+    if (files && disposal !== 'shred') localStorage.setItem(DISPOSAL_KEY, disposal);
     deleteFiles = false;
-    shredFiles = false;
-    if (ids.length === 1) await app.run(() => api.remove(ids[0], files, shred));
-    else await app.run(() => api.removeMany(ids, files, shred));
+    if (ids.length === 1) await app.run(() => api.remove(ids[0], files, shred, recycle));
+    else await app.run(() => api.removeMany(ids, files, shred, recycle));
   }
 
   async function answerPair(origin: string, allow: boolean) {
@@ -377,16 +385,20 @@
       <label class="flex items-center gap-2 text-[12.5px]">
         <input type="checkbox" class="check" bind:checked={deleteFiles} />{t('Also delete the downloaded files')}
       </label>
-      <label class="flex items-start gap-2 text-[12.5px] ps-6 -mt-2 {deleteFiles ? '' : 'opacity-45 pointer-events-none'}">
-        <input type="checkbox" class="check mt-[2px]" disabled={!deleteFiles} bind:checked={shredFiles} />
-        <span class="flex flex-col gap-[1px]">
-          <span>{t('Shred them so they cannot be recovered')}</span>
-          <span class="text-[11px] text-muted leading-snug">{t('Overwrites the files before deleting them. Slower, and they do not go to the Recycle Bin.')}</span>
-        </span>
-      </label>
+      <div class="space-y-2 ps-6 -mt-2 {deleteFiles ? '' : 'opacity-45 pointer-events-none'}" role="radiogroup" aria-label={t('Also delete the downloaded files')}>
+        {#each disposals as o (o.id)}
+          <label class="flex items-start gap-2 text-[12.5px]">
+            <input type="radio" name="remove-disposal" class="check mt-[2px]" value={o.id} disabled={!deleteFiles} bind:group={disposal} />
+            <span class="flex flex-col gap-[1px]">
+              <span>{t(o.label)}</span>
+              <span class="text-[11px] text-muted leading-snug">{t(o.hint)}</span>
+            </span>
+          </label>
+        {/each}
+      </div>
       <div class="flex justify-end gap-2">
         <button class="btn" onclick={() => (app.removeTargets = [])}>{t('Cancel')}</button>
-        <button class="btn btn-danger" onclick={confirmRemove}>{deleteFiles && shredFiles ? t('Remove and shred') : t('Remove')}</button>
+        <button class="btn btn-danger" onclick={confirmRemove}>{deleteFiles && disposal === 'shred' ? t('Remove and shred') : t('Remove')}</button>
       </div>
     </div>
   </div>

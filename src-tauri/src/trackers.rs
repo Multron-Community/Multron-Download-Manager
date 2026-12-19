@@ -1,5 +1,5 @@
 use std::net::SocketAddr;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, bail, Context, Result};
 use percent_encoding::{percent_encode, NON_ALPHANUMERIC};
@@ -422,16 +422,30 @@ fn rand_u32() -> u32 {
 
 pub const PUBLIC_TRACKERS_URL: &str =
     "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt";
+pub const ALL_TRACKERS_URL: &str =
+    "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_all.txt";
 
-pub async fn fetch_public_trackers(client: &reqwest::Client) -> Result<Vec<String>> {
-    let text = client
-        .get(PUBLIC_TRACKERS_URL)
-        .timeout(Duration::from_secs(15))
-        .send()
-        .await?
-        .error_for_status()?
-        .text()
-        .await?;
+const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
+const LOOKUP_TIMEOUT: Duration = Duration::from_secs(6);
+const FASTEST_KEPT: usize = 25;
+pub const MAX_PARALLEL: u32 = 128;
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrackerSpeed {
+    pub url: String,
+    pub ms: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FastestTrackers {
+    pub checked: usize,
+    pub answered: usize,
+    pub fastest: Vec<TrackerSpeed>,
+}
+
+pub fn parse_list(text: &str) -> Vec<String> {
     let mut v: Vec<String> = text
         .lines()
         .map(str::trim)
@@ -439,7 +453,165 @@ pub async fn fetch_public_trackers(client: &reqwest::Client) -> Result<Vec<Strin
         .map(str::to_string)
         .collect();
     dedup(&mut v);
-    Ok(v)
+    v
+}
+
+async fn fetch_list(client: &reqwest::Client, url: &str) -> Result<Vec<String>> {
+    let text = client
+        .get(url)
+        .timeout(Duration::from_secs(15))
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await?;
+    Ok(parse_list(&text))
+}
+
+pub async fn fetch_public_trackers(client: &reqwest::Client) -> Result<Vec<String>> {
+    fetch_list(client, PUBLIC_TRACKERS_URL).await
+}
+
+pub const AUTOMATIC_PARALLEL: usize = 16;
+
+pub fn parallel_checks(chosen: u32) -> usize {
+    match chosen {
+        0 => AUTOMATIC_PARALLEL,
+        n => n.min(MAX_PARALLEL) as usize,
+    }
+}
+
+async fn answer_time(client: &reqwest::Client, tracker: &str) -> Option<Duration> {
+    let url = url::Url::parse(tracker).ok()?;
+    match url.scheme() {
+        "udp" => {
+            let addr = tokio::time::timeout(
+                LOOKUP_TIMEOUT,
+                tokio::net::lookup_host((url.host_str()?, url.port()?)),
+            )
+            .await
+            .ok()?
+            .ok()?
+            .min_by_key(|a| !a.is_ipv4())?;
+            udp_answer_time(addr).await
+        }
+        "http" | "https" => {
+            let started = Instant::now();
+            let answer = client
+                .get(url)
+                .timeout(PROBE_TIMEOUT)
+                .send()
+                .await
+                .ok()?
+                .bytes()
+                .await
+                .ok()?;
+            matches!(Bencode::parse(&answer), Some(Bencode::Dict(_))).then(|| started.elapsed())
+        }
+        _ => None,
+    }
+}
+
+async fn udp_answer_time(addr: SocketAddr) -> Option<Duration> {
+    let bind = crate::net::query_source(addr.ip(), crate::net::bound()).ok()?;
+    let sock = UdpSocket::bind(bind).await.ok()?;
+    sock.connect(addr).await.ok()?;
+    let mut buf = [0u8; 64];
+    for wait in [1000, 2000] {
+        let tid = rand_u32();
+        let mut req = [0u8; 16];
+        req[..8].copy_from_slice(&0x0417_2710_1980u64.to_be_bytes());
+        req[12..].copy_from_slice(&tid.to_be_bytes());
+        let started = Instant::now();
+        sock.send(&req).await.ok()?;
+        if let Ok(Ok(n)) =
+            tokio::time::timeout(Duration::from_millis(wait), sock.recv(&mut buf)).await
+        {
+            if n >= 16 && buf[..4] == [0; 4] && buf[4..8] == tid.to_be_bytes() {
+                return Some(started.elapsed());
+            }
+        }
+    }
+    None
+}
+
+async fn check(
+    client: &reqwest::Client,
+    trackers: Vec<String>,
+    parallel: usize,
+) -> (Vec<TrackerSpeed>, Vec<String>) {
+    use futures_util::StreamExt;
+    let results: Vec<(String, Option<Duration>)> = futures_util::stream::iter(trackers)
+        .map(|url| async move {
+            let took = answer_time(client, &url).await;
+            (url, took)
+        })
+        .buffer_unordered(parallel.max(1))
+        .collect()
+        .await;
+    let mut answered = Vec::new();
+    let mut silent = Vec::new();
+    for (url, took) in results {
+        match took {
+            Some(t) => answered.push(TrackerSpeed {
+                url,
+                ms: t.as_millis().min(u32::MAX as u128) as u32,
+            }),
+            None => silent.push(url),
+        }
+    }
+    (answered, silent)
+}
+
+pub async fn rank(
+    client: &reqwest::Client,
+    trackers: Vec<String>,
+    known: &[String],
+    parallel: usize,
+) -> FastestTrackers {
+    let checked = trackers.len();
+    let (mut fastest, silent) = check(client, trackers, parallel).await;
+    if !silent.is_empty() {
+        let (late, _) = check(client, silent, (parallel / 2).clamp(1, 12)).await;
+        fastest.extend(late);
+    }
+    let answered = fastest.len();
+    fastest.sort_by_key(|t| (!known.contains(&t.url), t.ms));
+    fastest.truncate(FASTEST_KEPT);
+    fastest.sort_by_key(|t| t.ms);
+    FastestTrackers {
+        checked,
+        answered,
+        fastest,
+    }
+}
+
+impl FastestTrackers {
+    pub fn unmeasured(list: Vec<String>) -> Self {
+        Self {
+            checked: list.len(),
+            answered: 0,
+            fastest: list
+                .into_iter()
+                .map(|url| TrackerSpeed { url, ms: 0 })
+                .collect(),
+        }
+    }
+}
+
+pub async fn find_fastest(client: &reqwest::Client, parallel: u32) -> Result<FastestTrackers> {
+    let (all, best) = tokio::join!(
+        fetch_list(client, ALL_TRACKERS_URL),
+        fetch_list(client, PUBLIC_TRACKERS_URL)
+    );
+    let (mut list, known) = match (all, best) {
+        (Ok(a), Ok(b)) => ([b.clone(), a].concat(), b),
+        (Ok(a), Err(_)) => (a, Vec::new()),
+        (Err(_), Ok(b)) => (b, Vec::new()),
+        (Err(e), Err(_)) => return Err(e),
+    };
+    dedup(&mut list);
+    Ok(rank(client, list, &known, parallel_checks(parallel)).await)
 }
 
 #[cfg(test)]
@@ -507,6 +679,64 @@ mod tests {
         );
         let no_seed = format!("d4:infod6:lengthi7e4:name{}ee", bstr("a.iso"));
         assert!(web_seed_files(no_seed.as_bytes()).is_empty());
+    }
+
+    #[tokio::test]
+    async fn the_fastest_tracker_comes_first_and_silent_ones_are_left_out() {
+        async fn tracker(wait: u64) -> String {
+            let sock = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("udp://{}/announce", sock.local_addr().unwrap());
+            tokio::spawn(async move {
+                let mut buf = [0u8; 64];
+                while let Ok((n, from)) = sock.recv_from(&mut buf).await {
+                    assert_eq!(n, 16);
+                    tokio::time::sleep(Duration::from_millis(wait)).await;
+                    let mut answer = vec![0u8; 4];
+                    answer.extend_from_slice(&buf[12..16]);
+                    answer.extend_from_slice(&[7; 8]);
+                    let _ = sock.send_to(&answer, from).await;
+                }
+            });
+            url
+        }
+        let silent = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let slow = tracker(300).await;
+        let fast = tracker(0).await;
+        let list = vec![
+            slow.clone(),
+            format!("udp://{}", silent.local_addr().unwrap()),
+            "wss://not.supported/announce".to_string(),
+            fast.clone(),
+        ];
+        let found = rank(&reqwest::Client::new(), list, &[], 4).await;
+        assert_eq!((found.checked, found.answered), (4, 2));
+        let order: Vec<&str> = found.fastest.iter().map(|t| t.url.as_str()).collect();
+        assert_eq!(order, [fast.as_str(), slow.as_str()]);
+    }
+
+    #[test]
+    fn the_number_of_parallel_checks_stays_sensible() {
+        assert_eq!(parallel_checks(0), AUTOMATIC_PARALLEL);
+        assert_eq!(parallel_checks(32), 32);
+        assert_eq!(parallel_checks(100_000), MAX_PARALLEL as usize);
+    }
+
+    #[tokio::test]
+    #[ignore = "needs network access"]
+    async fn live_fastest_public_trackers() {
+        let client = reqwest::Client::new();
+        let started = Instant::now();
+        let found = find_fastest(&client, 0).await.unwrap();
+        println!(
+            "{:.1} s, {}/{} answered",
+            started.elapsed().as_secs_f64(),
+            found.answered,
+            found.checked
+        );
+        for t in &found.fastest {
+            println!("{:>5} ms  {}", t.ms, t.url);
+        }
+        assert!(!found.fastest.is_empty());
     }
 
     #[test]

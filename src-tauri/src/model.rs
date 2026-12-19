@@ -219,6 +219,7 @@ pub struct Live {
     pub connections: u32,
     pub upload_speed: u64,
     pub peers: u32,
+    pub advice: Option<crate::torrent::SlowReason>,
     pub seeding: bool,
     pub phase: Option<String>,
     pub item_index: Option<u32>,

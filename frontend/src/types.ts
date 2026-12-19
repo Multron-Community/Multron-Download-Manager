@@ -19,6 +19,14 @@ export interface TorrentFile {
   included: boolean;
 }
 
+export type SlowReason = 'limit' | 'uploadLimit' | 'peerLimit' | 'trackersOff' | 'trackers' | 'dhtOff' | 'noSeeds' | 'few';
+
+export interface FastestTrackers {
+  checked: number;
+  answered: number;
+  fastest: { url: string; ms: number }[];
+}
+
 export interface Download {
   id: string;
   kind: Kind;
@@ -80,6 +88,7 @@ export interface Download {
   connections: number;
   uploadSpeed: number;
   peers: number;
+  advice?: SlowReason | null;
   seeding: boolean;
   phase: string | null;
   itemIndex: number | null;
@@ -297,6 +306,8 @@ export interface Settings {
   torrentUtp: boolean;
   torrentPeerLimit: number;
   torrentPublicTrackers: boolean;
+  torrentTrackerParallel: number;
+  torrentAdvice: boolean;
   torrentDownloadLimit: number;
   torrentUploadLimit: number;
   seedAfterComplete: boolean;

@@ -197,7 +197,7 @@ const base = {
 };
 const torrent = (name, length) => ({ infoHash: 'a'.repeat(40), source: 'magnet:?xt=urn:btih:' + 'a'.repeat(40), torrentFile: null, onlyFiles: null, files: [{ name, length, included: true }], uploaded: 0, trackers: ['udp://tracker.example.org:1337/announce'], userPaused: false });
 const downloads = [
-  { ...base, id: 'd1', kind: 'torrent', name: 'ubuntu-server.iso', category: 'programs', status: 'active', total: 3 * GB, downloaded: GB, torrent: torrent('ubuntu-server.iso', 3 * GB), speed: 4 * MB, eta: 500, peers: 20, connections: 20 },
+  { ...base, id: 'd1', kind: 'torrent', name: 'ubuntu-server.iso', category: 'programs', status: 'active', total: 3 * GB, downloaded: GB, torrent: torrent('ubuntu-server.iso', 3 * GB), speed: 4 * MB, eta: 500, peers: 20, connections: 20, advice: 'limit' },
   { ...base, id: 'd2', kind: 'http', name: 'archive.zip', category: 'archives', status: 'completed', total: 700 * MB, downloaded: 700 * MB, completedAt: Date.now(), scanState: 'marked', extractState: 'done', extractDetail: '1\n/home/user/Downloads/archive' },
   { ...base, id: 'd3', kind: 'http', name: 'disk.iso', category: 'programs', status: 'active', total: 6 * GB, downloaded: 5 * GB, speed: 300 * 1024, eta: 3600, connections: 32, threads: 32, sha256Expected: 'b'.repeat(64), hashState: 'pending', segments: [{ start: 0, end: 6 * GB, pos: 5 * GB }] },
   { ...base, id: 'd4', kind: 'media', name: 'Video title.mp4', category: 'video', status: 'paused', total: 200 * MB, downloaded: 50 * MB, media: { quality: '1080p', playlist: false, thumbnail: null, files: [] } },
@@ -403,12 +403,21 @@ async function run() {
         }
       };
       for (const d of downloads) await step(`details of ${d.id} (${d.kind}, ${d.status})`, `app.selectedId = '${d.id}'`, `app.selectedId = null`);
+      await step('slow torrent', `app.selectedId = 'd1'`);
+      if (!(await evaluate(`!!document.querySelector('[data-advice]')`))) report('slow torrent', 'the reason is not shown');
+      const tabs = await evaluate(`document.querySelectorAll('button.tab').length`);
+      for (let n = 0; n < tabs; n++) await step(`torrent tab ${n + 1}`, `document.querySelectorAll('button.tab')[${n}]?.click()`);
+      await step('slow torrent closed', `app.selectedId = null`);
       for (const f of ['active', 'completed', 'failed', 'paused', 'queued']) await step(`filter ${f}`, `app.statusFilter = '${f}'`, `app.statusFilter = 'all'`);
       await step('new download window', `app.addOpen = true`, `app.addOpen = false`);
       await step('command palette', `app.paletteOpen = true`, `app.paletteOpen = false`);
       await step('create torrent', `app.createTorrentOpen = true`, `app.createTorrentOpen = false`);
       await step('extension setup', `app.extensionSetupOpen = true`, `app.extensionSetupOpen = false`);
       await step('remove dialog', `app.removeTargets = [app.downloads[1]]`, `app.removeTargets = []`);
+      await step('remove finished button', `document.querySelector('[data-remove-finished]').click()`);
+      const choices = await evaluate(`JSON.stringify([window.__multronApp.removeTargets.every((d) => d.status === 'completed'), window.__multronApp.removeTargets.length > 0, document.querySelectorAll('input[name=remove-disposal]').length])`);
+      if (choices !== '[true,true,3]') report('remove finished', choices);
+      await step('remove finished closed', `app.removeTargets = []`);
       await step('start question', `app.startTarget = app.downloads[4]`, `app.startTarget = null`);
       for (const v of ['grabber', 'search', 'rss', 'stats', 'history']) await step(`view ${v}`, `app.view = '${v}'`, `app.view = 'downloads'`);
       await step('settings', `app.view = 'settings'`);

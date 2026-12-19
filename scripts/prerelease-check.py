@@ -43,6 +43,7 @@ SKIP_DIRS = (
     "release-notes/",
     "lang/",
 )
+CHANGED_LIBRARIES = ("src-tauri/patches/",)
 SLASH_COMMENTS = {".rs", ".ts", ".js", ".mjs", ".cjs", ".svelte", ".css", ".scss"}
 HASH_COMMENTS = {".yml", ".yaml", ".sh", ".py", ".toml", ".ebuild", ".eclass", ".ps1", ".conf", ".desktop"}
 HASH_NAMES = {"Dockerfile", "PKGBUILD", "Makefile"}
@@ -668,7 +669,7 @@ def check_hygiene(r, last_tag):
     changed = changed_lines(last_tag)
     found = {"fail": [], "warn": []}
     for f, lines in changed.items():
-        if any(f.startswith(d) for d in SKIP_DIRS):
+        if any(f.startswith(d) for d in SKIP_DIRS + CHANGED_LIBRARIES):
             continue
         ext = Path(f).suffix.lower()
         for n, line in lines:
