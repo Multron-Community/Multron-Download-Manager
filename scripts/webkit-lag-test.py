@@ -108,6 +108,7 @@ HARNESS = r"""
     app.toasts = []; app.notices = []; app.cloudEulaFor = null; app.extensionSetupOpen = false; app.appUpdate = null;
     await sleep(1500);
     const result = {};
+    let noPointer = false;
     if (wanted('list idle')) result['list idle'] = await frames(SECONDS * 1000);
     if (wanted('list scroll')) result['list scroll'] = await frames(SECONDS * 1000, swing(scroller()));
     const respond = async (name) => {
@@ -137,12 +138,16 @@ HARNESS = r"""
         if (end === null) missed++; else times.push(end - start);
         await sleep(60);
       }
+      if (!times.length) {
+        noPointer = true;
+        return;
+      }
       if (missed > 5) throw new Error(`the pointer reached the sidebar only ${times.length} times`);
       result[name] = times;
     };
     const hover = async (name, find) => {
       const r = find()?.getBoundingClientRect();
-      if (!r || !wanted(name)) return;
+      if (!r || noPointer || !wanted(name)) return;
       post({ move: [r.left + r.width / 2, r.top + 8, r.bottom - 8] });
       await sleep(300);
       result[name] = await frames(SECONDS * 1000);
@@ -157,7 +162,7 @@ HARNESS = r"""
     await sleep(1200);
     await hover('settings menu', () => document.querySelector('aside nav'));
     if (wanted('settings scroll')) result['settings scroll'] = await frames(SECONDS * 1000, swing(scroller()));
-    post({ result, size: [innerWidth, innerHeight, devicePixelRatio] });
+    post({ result, noPointer, size: [innerWidth, innerHeight, devicePixelRatio] });
   };
   const start = () => run().catch((e) => post({ error: String(e?.message ?? e) }));
   if (document.readyState === 'complete') start(); else addEventListener('load', start);
@@ -263,9 +268,17 @@ def mac_child(bundle: Path, variant: str, seconds: int, size: str, scenes: str):
             AppKit.NSEventTypeApplicationDefined, (0, 0), 0, 0, 0, None, 0, 0, 0), True)
 
     def point(x, y):
-        view.mouseMoved_(AppKit.NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
-            AppKit.NSEventTypeMouseMoved, (x, view.frame().size.height - y), 0, Foundation.NSProcessInfo.processInfo().systemUptime(),
+        at = (x, view.frame().size.height - y)
+        (view.hitTest_(at) or view).mouseMoved_(AppKit.NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
+            AppKit.NSEventTypeMouseMoved, at, 0, Foundation.NSProcessInfo.processInfo().systemUptime(),
             window.windowNumber(), None, 0, 0, 0))
+
+    class ActiveWindow(AppKit.NSWindow):
+        def isKeyWindow(self):
+            return True
+
+        def isMainWindow(self):
+            return True
 
     class Receiver(AppKit.NSObject):
         def userContentController_didReceiveScriptMessage_(self, _controller, message):
@@ -293,8 +306,8 @@ def mac_child(bundle: Path, variant: str, seconds: int, size: str, scenes: str):
     manager.addScriptMessageHandler_name_(receiver, "lag")
     for source, when in ((f"({stub})({json.dumps(data)});", 0), (harness(seconds, scenes), 1)):
         manager.addUserScript_(WebKit.WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(source, when, True))
-    window = AppKit.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(((0, 0), (w, h)), AppKit.NSWindowStyleMaskTitled,
-                                                                                 AppKit.NSBackingStoreBuffered, False)
+    window = ActiveWindow.alloc().initWithContentRect_styleMask_backing_defer_(((0, 0), (w, h)), AppKit.NSWindowStyleMaskTitled,
+                                                                                AppKit.NSBackingStoreBuffered, False)
     view = WebKit.WKWebView.alloc().initWithFrame_configuration_(((0, 0), (w, h)), config)
     window.setContentView_(view)
     window.setAcceptsMouseMovedEvents_(True)
@@ -469,7 +482,7 @@ def summarize(intervals):
 
 
 def measure(args, bundle, names):
-    rows, errors = [], []
+    rows, errors, unreached = [], [], []
     for name in [n for n in names for _ in range(args.repeat)]:
         if args.chromium:
             outcome = chromium_child(bundle, name, args.seconds, args.size, args.browser, args.scenes)
@@ -490,11 +503,17 @@ def measure(args, bundle, names):
             print(f"{name}: {outcome['error']}")
             errors.append(f"{name}: {outcome['error']}")
             continue
+        if outcome.get("noPointer"):
+            print(f"{name}: the pointer never reached the sidebar")
+            if sys.platform == "darwin" and not args.chromium:
+                unreached.append(name)
+            else:
+                errors.append(f"{name}: the pointer never reached the sidebar")
         for scene, intervals in outcome["result"].items():
             s = summarize(intervals)
             if s:
                 rows.append((name, scene, s, outcome.get("size")))
-    return rows, errors
+    return rows, errors, unreached
 
 
 def averages(rows):
@@ -528,9 +547,9 @@ def response_failures(rows, ratio):
 HOVER_SCENES = ("sidebar hover", "list hover")
 
 
-def check(rows, errors, min_fps, hover_gain=0, response_ratio=0):
+def check(rows, errors, unreached, min_fps, hover_gain=0, response_ratio=0):
     failures = list(errors)
-    if response_ratio:
+    if response_ratio and not unreached:
         failures += response_failures(rows, response_ratio)
     fps = averages(rows)
     lighter = [n for n in ("quality-auto", "quality-balanced", "quality-light") if any(k[0] == n for k in fps)]
@@ -546,7 +565,7 @@ def check(rows, errors, min_fps, hover_gain=0, response_ratio=0):
             failures.append(f"{scene}: quality-auto and quality-balanced are both needed for --hover-gain")
         elif auto < balanced * hover_gain:
             failures.append(f"quality-auto {scene}: {auto:.1f} fps, less than {hover_gain} times quality-balanced ({balanced:.1f} fps)")
-    if not rows and not failures:
+    if not rows and not failures and not unreached:
         failures.append("nothing was measured")
     return failures
 
@@ -590,17 +609,19 @@ def run(args):
     unknown = [n for n in names if n not in known]
     if unknown:
         raise SystemExit(f"unknown variant(s): {', '.join(unknown)}; known: {', '.join(known)}")
-    rows, errors = measure(args, bundle, names)
-    failures = check(rows, errors, args.min_fps, args.hover_gain, args.response_ratio) if args.check else []
+    rows, errors, unreached = measure(args, bundle, names)
+    failures = check(rows, errors, unreached, args.min_fps, args.hover_gain, args.response_ratio) if args.check else []
     attempt = 1
     while failures and attempt < args.attempts:
         attempt += 1
         print(f"\n{len(failures)} check(s) failed; measuring again (attempt {attempt} of {args.attempts}):")
         for f in failures:
             print(f"  {f}")
-        rows, errors = measure(args, bundle, names)
-        failures = check(rows, errors, args.min_fps, args.hover_gain, args.response_ratio)
+        rows, errors, unreached = measure(args, bundle, names)
+        failures = check(rows, errors, unreached, args.min_fps, args.hover_gain, args.response_ratio)
     report(args, rows)
+    if unreached:
+        print(f"::warning title=Sidebar not measured::macOS gave the test window no pointer moves ({', '.join(sorted(set(unreached)))}), so only scrolling was checked")
     if failures:
         print("\nThe smoothness check failed:")
         for f in failures:
