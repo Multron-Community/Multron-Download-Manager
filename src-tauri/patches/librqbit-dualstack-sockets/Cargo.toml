@@ -26,3 +26,6 @@ tracing = "0.1.41"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.60", features = ["Win32_Networking_WinSock", "Win32_System_IO"] }
+
+[dev-dependencies]
+tokio = { version = "1.45.1", features = ["macros", "rt", "time"] }

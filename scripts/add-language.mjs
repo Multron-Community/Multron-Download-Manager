@@ -502,7 +502,7 @@ function registerExtensionLocale(code, loc) {
   const m = /const LOCALE_DIRS = \{([^}]*)\};/.exec(text);
   if (!m) return console.log('extension: LOCALE_DIRS not found in background.js, add the language there by hand');
   const key = /^[a-z]+$/.test(code) ? code : `'${code}'`;
-  if (new RegExp(`(^|[\\s,{])${key.replace(/[-']/g, '\\$&')}:`).test(m[1])) return;
+  if (new RegExp(`(^|[\\s,{])${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:`).test(m[1])) return;
   const updated = text.replace(m[0], `const LOCALE_DIRS = {${m[1].replace(/\s*$/, '')}, ${key}: '${loc}' };`);
   fs.writeFileSync(bg, updated);
   console.log(`extension: added ${code} → ${loc} to LOCALE_DIRS in background.js`);

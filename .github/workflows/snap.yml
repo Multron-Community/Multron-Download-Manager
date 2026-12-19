@@ -101,7 +101,13 @@ jobs:
               echo "::error title=Snap Store review::The Snap Store holds this revision for a manual review, so it was not released. If snap/snapcraft.yaml has a new plug, ask for it in the store-requests category on forum.snapcraft.io. After the review, release the revision from the Snap Store dashboard or with snapcraft release."
               exit 1
             fi
-            echo "Upload timed out, retrying in 15s ($i/3)..."
+            if grep -qi "waiting for previous upload" "$RUNNER_TEMP/upload.log"; then
+              echo "::error title=Snap Store queue::An earlier upload still waits for a review in the Snap Store and blocks this one. Open it on dashboard.snapcraft.io, choose Reject and remove from review queue, then run this job again."
+              exit 1
+            fi
+            echo "The upload failed, retrying in 15s ($i/3)..."
             sleep 15
           done
+          reason=$(grep -v '^ *$' "$RUNNER_TEMP/upload.log" | tail -n 8 | tr '\r\n' '  ' | tail -c 1500)
+          echo "::error title=Snap Store upload::$reason"
           exit 1
