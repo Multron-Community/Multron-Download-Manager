@@ -29,6 +29,6 @@
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "~2.13.0"
+    "@tauri-apps/cli": "~2.13.1"
   }
 }
