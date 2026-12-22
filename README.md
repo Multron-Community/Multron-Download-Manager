@@ -31,6 +31,7 @@ a browser extension for Chrome, Edge, Brave, Opera, Vivaldi and Firefox · Windo
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/xXmQw3MUAR)
+[![Sponsors](https://img.shields.io/badge/sponsors-1-FF424D?style=flat-square&logo=patreon&logoColor=white)](#sponsors)
 
 <br>
 
