@@ -884,6 +884,32 @@ Report bugs and ideas in the [issues](https://github.com/Multron-Community/Multr
 
 Everyone is welcome to contribute: bug reports, ideas, translations and code. Fork the repository, work on a branch and open a pull request against `main`. The first time, you are asked to sign the [Contributor License Agreement](CLA.md), which lets the Multron Community keep publishing your work under other licenses too. See [CONTRIBUTING.md](CONTRIBUTING.md) before you start.
 
+## Sponsors
+
+**Multron Download Manager** is free, open-source, and ad-free — no subscriptions, no paywalls, no bundled software. Sponsorships directly cover hosting, keep **Multron Cloud** malware scanning online, and fund faster updates across Windows, macOS, and Linux.
+
+<div align="center">
+  <p>
+    <a href="https://github.com/Betonf">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/assets/sponsors/beto-dark.svg" />
+        <source media="(prefers-color-scheme: light)" srcset=".github/assets/sponsors/beto-light.svg" />
+        <img src=".github/assets/sponsors/beto-dark.svg" alt="Beto Mattos — Founding Sponsor" width="640" />
+      </picture>
+    </a>
+  </p>
+  <p>
+    <a href="https://www.patreon.com/cw/multron">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/assets/sponsors/cta-dark.svg" />
+        <source media="(prefers-color-scheme: light)" srcset=".github/assets/sponsors/cta-light.svg" />
+        <img src=".github/assets/sponsors/cta-dark.svg" alt="Become a sponsor on Patreon" width="640" />
+      </picture>
+    </a>
+  </p>
+  <sub>Every sponsor is listed here with permission — help keep Multron independent.</sub>
+</div>
+
 ## License
 
 Multron Download Manager is **free and open-source software** under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). Copyright © 2026 Multron Community.
