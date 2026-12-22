@@ -31,6 +31,7 @@ Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için tarayıcı eklentisi · Win
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Discord](https://img.shields.io/badge/Discord-kat%C4%B1l-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/xXmQw3MUAR)
+[![Sponsorlar](https://img.shields.io/badge/sponsorlar-1-FF424D?style=flat-square&logo=patreon&logoColor=white)](#sponsorlar)
 
 <br>
 
@@ -882,6 +883,32 @@ Hataları ve fikirleri [issues](https://github.com/Multron-Community/Multron-Dow
 ## Katkıda bulunma
 
 Herkes katkıda bulunabilir: hata bildirimleri, fikirler, çeviriler ve kod. Depoyu fork edin, bir dalda çalışın ve `main` dalına bir pull request açın. İlk seferde [Katkıda Bulunan Lisans Sözleşmesi](CLA.md)'ni imzalamanız istenir; bu sözleşme Multron Community'nin katkınızı başka lisanslarla da yayınlayabilmesini sağlar. Başlamadan önce [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bakın.
+
+## Sponsorlar
+
+**Multron Download Manager** ücretsiz, açık kaynaklı ve reklamsızdır — abonelik, kilitli özellik veya paket halinde gelen ek yazılımlar yoktur. Sponsorluklar doğrudan sunucu masraflarını karşılar, **Multron Cloud** zararlı yazılım taramasını ayakta tutar ve Windows, macOS ile Linux sürümlerindeki geliştirmeleri hızlandırır.
+
+<div align="center">
+  <p>
+    <a href="https://github.com/Betonf">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/assets/sponsors/beto-dark-tr.svg" />
+        <source media="(prefers-color-scheme: light)" srcset=".github/assets/sponsors/beto-light-tr.svg" />
+        <img src=".github/assets/sponsors/beto-dark-tr.svg" alt="Beto Mattos — Kurucu Sponsor" width="640" />
+      </picture>
+    </a>
+  </p>
+  <p>
+    <a href="https://www.patreon.com/cw/multron">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/assets/sponsors/cta-dark-tr.svg" />
+        <source media="(prefers-color-scheme: light)" srcset=".github/assets/sponsors/cta-light-tr.svg" />
+        <img src=".github/assets/sponsors/cta-dark-tr.svg" alt="Patreon üzerinden sponsor ol" width="640" />
+      </picture>
+    </a>
+  </p>
+  <sub>Her sponsor kendi izniyle burada listelenir — Multron'un bağımsız kalmasına destek ol.</sub>
+</div>
 
 ## Lisans
 
