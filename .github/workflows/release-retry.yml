@@ -7,6 +7,7 @@ on:
 
 permissions:
   actions: write
+  contents: read
 
 concurrency:
   group: release-retry-${{ github.event.workflow_run.id }}
@@ -36,13 +37,30 @@ jobs:
               const { data: list } = await github.rest.actions.listWorkflowRuns({ owner, repo, workflow_id: run.workflow_id, branch: run.head_branch, per_page: 10 });
               return list.workflow_runs.find((r) => r.id !== run_id && new Date(r.created_at) > new Date(run.created_at)) ?? null;
             };
+            const isLatestRelease = async () => {
+              const { data: run } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id });
+              const { data: file } = await github.rest.repos.getContent({ owner, repo, path: 'src-tauri/tauri.conf.json', ref: run.head_sha });
+              const { version } = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
+              const { data: latest } = await github.rest.repos.getLatestRelease({ owner, repo });
+              return latest.tag_name === `v${version}`;
+            };
+            const finished = async (id) => {
+              for (let i = 0; i < 40; i++) {
+                const { data: run } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: id });
+                if (run.status === 'completed') return true;
+                await new Promise((r) => setTimeout(r, 30 * 1000));
+              }
+              return false;
+            };
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, { owner, repo, run_id, attempt_number, per_page: 100 });
+            const published = jobs.some((j) => j.name === 'Sign, attest & publish' && j.conclusion === 'success');
             const newer = await supersededBy();
-            if (newer) {
+            if (newer && !(published && (await finished(newer.id)) && (await isLatestRelease()))) {
               core.notice(`Run ${run_id} is followed by the newer Release run ${newer.id}, so it is not re-run.`);
               return;
             }
-            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, { owner, repo, run_id, attempt_number, per_page: 100 });
             const runner = /not acquired by Runner|lost communication with the server|runner has received a shutdown signal|No runner|waiting for a runner/i;
+            const stopped = /higher priority waiting request/i;
             const byHand = /was canceled by @|was cancelled by @/i;
             const passing = /toomanyrequests|rate exceeded|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Time-?out|Connection reset by peer|TLS handshake timeout|net\/http: request canceled|i\/o timeout|Could not resolve host|Temporary failure in name resolution|ECONNRESET|ETIMEDOUT|EAI_AGAIN/i;
             const logTail = async (job) => {
@@ -66,6 +84,8 @@ jobs:
               }
               if (runner.test(text)) {
                 missing.push(`${job.name} (no runner)`);
+              } else if (published && stopped.test(text)) {
+                missing.push(`${job.name} (stopped by a later push)`);
               } else if (job.conclusion === 'failure' && job.steps?.some((s) => s.conclusion === 'failure')) {
                 const tail = await logTail(job);
                 const hit = tail.match(passing);
@@ -83,7 +103,7 @@ jobs:
             core.info(`Failed for a passing reason: ${missing.join(', ')}. Waiting 5 minutes before re-running.`);
             await new Promise((r) => setTimeout(r, 5 * 60 * 1000));
             const later = await supersededBy();
-            if (later) {
+            if (later && later.id !== newer?.id) {
               core.notice(`The newer Release run ${later.id} started while waiting, so run ${run_id} is not re-run.`);
               return;
             }
