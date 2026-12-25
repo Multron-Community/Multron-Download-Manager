@@ -5,6 +5,7 @@
   import { api, errorText } from '../lib/api';
   import { t } from '../lib/i18n.svelte';
   import type { BatchItem } from '../types';
+  import { defaultFocus } from '../lib/focus';
   import Icon from './Icon.svelte';
 
   type Filter = 'all' | 'video' | 'image' | 'audio' | 'file' | 'post';
@@ -237,7 +238,7 @@
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="check" bind:checked={paused} />{t('Add paused')}</label>
           <div class="flex-1"></div>
           <button class="btn" onclick={() => (app.batch = null)}>{t('Cancel')}</button>
-          <button class="btn btn-accent" disabled={busy || !chosen.length} onclick={start}>
+          <button class="btn btn-accent" use:defaultFocus disabled={busy || !chosen.length} onclick={start}>
             <Icon name="down" size={13} />
             {busy ? t('Adding {done}/{total}…', { done: progress, total: chosen.length }) : t('Download {count} selected', { count: chosen.length })}
           </button>

@@ -3,6 +3,7 @@
   import { app } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { CustomCategory } from '../types';
+  import { defaultFocus } from '../lib/focus';
   import Icon from './Icon.svelte';
 
   const ICONS = ['folder', 'film', 'music', 'image', 'doc', 'book', 'archive', 'app', 'code', 'game', 'cube', 'font', 'subtitle', 'disc', 'camera', 'palette', 'briefcase', 'star', 'heart', 'globe', 'magnet', 'shield', 'puzzle', 'file'];
@@ -139,7 +140,7 @@
 
         <div class="space-y-1.5">
           <label class="label" for="cat-name">{t('Name')}</label>
-          <input id="cat-name" class="field {nameTaken ? '!border-bad' : ''}" placeholder={t('Name, for example E-books')} bind:value={name} />
+          <input id="cat-name" class="field {nameTaken ? '!border-bad' : ''}" placeholder={t('Name, for example E-books')} bind:value={name} use:defaultFocus />
           {#if nameTaken}<p class="text-[11px] text-bad">{t('A category with this name already exists.')}</p>{/if}
         </div>
 

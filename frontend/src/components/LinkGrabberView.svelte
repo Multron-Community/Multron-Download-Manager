@@ -4,6 +4,7 @@
   import { t } from '../lib/i18n.svelte';
   import { bytes } from '../lib/format';
   import { linksFromText } from '../lib/links';
+  import { defaultFocus } from '../lib/focus';
   import { grabber, fileType, extOf, hostOf, DEFAULT_CHECK_TYPES, SPEED_DEFAULTS, type FileType, type GrabLink, type LinkOptions, type Priority } from '../lib/grabber.svelte';
   import Icon from './Icon.svelte';
 
@@ -427,7 +428,7 @@
         <button class="icon-btn" aria-label={t('Close')} onclick={closeAdd}><Icon name="x" size={14} /></button>
       </div>
       <div class="p-5 space-y-3 overflow-y-auto">
-        <textarea class="field !h-[150px] py-2 mono text-[11.5px] resize-y" placeholder={t('Enter links, web page addresses or any text that contains links…')} bind:value={pasteText}></textarea>
+        <textarea class="field !h-[150px] py-2 mono text-[11.5px] resize-y" placeholder={t('Enter links, web page addresses or any text that contains links…')} bind:value={pasteText} use:defaultFocus></textarea>
         <div class="flex items-center justify-between text-[11.5px] text-dim">
           <span>{pasted.length ? t('{count} links recognised', { count: pasted.length }) : t('A number range like file[01-20].zip adds every number.')}</span>
           <label class="flex items-center gap-1.5 cursor-pointer text-muted"><input type="checkbox" class="check" checked={prefs.scanPages} onchange={() => setPref('scanPages', !prefs.scanPages)} />{t('Scan web pages for links')}</label>

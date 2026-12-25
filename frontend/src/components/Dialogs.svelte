@@ -4,6 +4,7 @@
   import { LANGUAGES, t } from '../lib/i18n.svelte';
   import Icon from './Icon.svelte';
   import { cloudView } from '../lib/cloud';
+  import { defaultFocus } from '../lib/focus';
   import CloudScanWindow from './CloudScanWindow.svelte';
   import StartConfirm from './StartConfirm.svelte';
   import type { Download } from '../types';
@@ -142,10 +143,6 @@
   let loginPass = $state('');
   let loginRemember = $state(true);
 
-  function focusOnMount(node: HTMLElement) {
-    node.focus();
-  }
-
   let pwChoice = $state<number | 'all' | 'other'>(0);
   let pwOther = $state('');
   let pwShow = $state(false);
@@ -197,7 +194,7 @@
       <button class="btn" onclick={() => api.openUrl('https://github.com/Multron-Community/Multron-Download-Manager/blob/main/MULTRON_CLOUD_EULA.md')}><Icon name="globe" size={13} />{t('Read the agreement')}</button>
       <div class="flex justify-end gap-2 pt-1">
         <button class="btn" onclick={declineCloudEula}>{app.cloudEulaFor === 'launch' ? t('Not now') : t('Cancel')}</button>
-        <button class="btn btn-accent" onclick={acceptCloudEula}>{app.cloudEulaFor === 'launch' ? t('Accept') : t('Accept and scan')}</button>
+        <button class="btn btn-accent" use:defaultFocus onclick={acceptCloudEula}>{app.cloudEulaFor === 'launch' ? t('Accept') : t('Accept and scan')}</button>
       </div>
     </div>
   </div>
@@ -217,6 +214,7 @@
         placeholder={t('Archive password')}
         autocomplete="off"
         bind:value={archivePassword}
+        use:defaultFocus
         onkeydown={(e) => e.key === 'Enter' && scanWithPassword()}
       />
       {#if passwordError}
@@ -266,7 +264,7 @@
       <p class="text-[11px] text-dim">{t('A new password you type here is saved for next time.')}</p>
       <div class="flex justify-end gap-2 pt-1">
         <button type="button" class="btn" onclick={() => (app.passwordFor = null)}>{t('Cancel')}</button>
-        <button type="submit" class="btn btn-primary" disabled={pwChoice === 'other' && !pwOther.trim()}><Icon name="archive" size={12} />{t('Extract')}</button>
+        <button type="submit" class="btn btn-primary" use:defaultFocus disabled={pwChoice === 'other' && !pwOther.trim()}><Icon name="archive" size={12} />{t('Extract')}</button>
       </div>
     </form>
   </div>
@@ -283,7 +281,7 @@
           <p class="text-[12px] text-muted truncate" title={d.url}>{host(d.url)}</p>
         </div>
       </div>
-      <input class="field" placeholder={t('User name')} autocomplete="username" bind:value={loginUser} use:focusOnMount />
+      <input class="field" placeholder={t('User name')} autocomplete="username" bind:value={loginUser} use:defaultFocus />
       <input class="field" type="password" placeholder={t('Password')} autocomplete="current-password" bind:value={loginPass} />
       <label class="flex items-center gap-2 text-[12px] text-muted"><input type="checkbox" class="check" bind:checked={loginRemember} />{t('Remember for this site, so its other downloads log in by themselves')}</label>
       <p class="text-[11px] text-dim">{app.platform === 'windows' ? t('The login is only sent over HTTPS. Saved passwords are encrypted with your Windows account.') : t('The login is only sent over HTTPS. Saved passwords are kept in a file that only your user account can read.')}</p>
@@ -327,7 +325,7 @@
         <div class="text-[11px] text-dim mono break-all select-text">SHA-256 {r.sha256}</div>
         <div class="flex justify-end gap-2">
           <button class="btn" onclick={() => api.openUrl(r.link).catch(() => {})}><Icon name="globe" size={12} />{t('Open on VirusTotal')}</button>
-          <button class="btn btn-primary" onclick={() => (app.vtResult = null)}>{t('Close')}</button>
+          <button class="btn btn-primary" use:defaultFocus onclick={() => (app.vtResult = null)}>{t('Close')}</button>
         </div>
       </div>
     </div>
@@ -397,7 +395,7 @@
         {/each}
       </div>
       <div class="flex justify-end gap-2">
-        <button class="btn" onclick={() => (app.removeTargets = [])}>{t('Cancel')}</button>
+        <button class="btn" use:defaultFocus onclick={() => (app.removeTargets = [])}>{t('Cancel')}</button>
         <button class="btn btn-danger" onclick={confirmRemove}>{deleteFiles && disposal === 'shred' ? t('Remove and shred') : t('Remove')}</button>
       </div>
     </div>
@@ -430,7 +428,7 @@
       </ul>
       <div class="flex justify-end gap-2">
         <button class="btn" onclick={() => answerCategoryLanguage(false)}>{t('Keep current names')}</button>
-        <button class="btn btn-accent" onclick={() => answerCategoryLanguage(true)}>{t('Rename folders')}</button>
+        <button class="btn btn-accent" use:defaultFocus onclick={() => answerCategoryLanguage(true)}>{t('Rename folders')}</button>
       </div>
     </div>
   </div>
@@ -452,7 +450,7 @@
       </p>
       <p class="mono text-[11px] text-dim break-all">{origin}</p>
       <div class="flex justify-end gap-2">
-        <button class="btn" onclick={() => answerPair(origin, false)}>{t('Deny')}</button>
+        <button class="btn" use:defaultFocus onclick={() => answerPair(origin, false)}>{t('Deny')}</button>
         <button class="btn btn-accent" onclick={() => answerPair(origin, true)}>{t('Allow')}</button>
       </div>
     </div>

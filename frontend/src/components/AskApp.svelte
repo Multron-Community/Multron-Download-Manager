@@ -10,6 +10,7 @@
   import type { Download } from '../types';
   import { invoke } from '@tauri-apps/api/core';
   import { PROGRAM_FILE } from '../lib/files';
+  import { defaultFocus } from '../lib/focus';
   import NewTaskModal from './NewTaskModal.svelte';
   import Icon from './Icon.svelte';
   import SpeedGraph from './SpeedGraph.svelte';
@@ -433,7 +434,7 @@
           <button class="btn" onclick={() => act(() => api.showInFolder(item!.id))}><Icon name="folder" size={13} />{t('Show in folder')}</button>
           <div class="flex-1"></div>
           <button class="btn" onclick={close}>{t('Close')}</button>
-          <button class="btn btn-primary" onclick={openIt}>{t('Open')}</button>
+          <button class="btn btn-primary" use:defaultFocus onclick={openIt}>{t('Open')}</button>
         {:else if item}
           {#if item.status === 'paused' || failed}
             <button class="btn" onclick={() => act(() => api.resume(item!.id))}><Icon name="play" size={12} />{failed ? t('Retry') : t('Resume')}</button>
@@ -442,10 +443,10 @@
           {/if}
           <button class="btn hover:!text-bad" onclick={cancel}>{t('Cancel')}</button>
           <div class="flex-1"></div>
-          <button class="btn" onclick={close} title={t('The download goes on in the main window.')}>{t('Hide')}</button>
+          <button class="btn" use:defaultFocus onclick={close} title={t('The download goes on in the main window.')}>{t('Hide')}</button>
         {:else}
           <div class="flex-1"></div>
-          <button class="btn" onclick={close}>{t('Close')}</button>
+          <button class="btn" use:defaultFocus onclick={close}>{t('Close')}</button>
         {/if}
       </div>
     </div>
