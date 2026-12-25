@@ -42,7 +42,7 @@ fn windows_build() -> u32 {
     static BUILD: OnceLock<u32> = OnceLock::new();
     *BUILD.get_or_init(|| {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        std::process::Command::new("reg")
+        std::process::Command::new(crate::util::system_tool("reg.exe"))
             .args([
                 "query",
                 "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",

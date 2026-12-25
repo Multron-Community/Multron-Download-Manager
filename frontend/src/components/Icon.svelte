@@ -11,6 +11,7 @@
   const paths: Record<string, string> = {
     grip: 'M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01',
     list: 'M4 6h16M4 12h16M4 18h16',
+    keyboard: 'M4 6h16a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8',
     down: 'M12 4v12m0 0l-5-5m5 5l5-5M5 20h14',
     up: 'M12 20V8m0 0l-5 5m5-5l5 5M5 4h14',
     check: 'M5 13l4 4L19 7',
@@ -88,6 +89,7 @@
     chevronDown: 'M19 9l-7 7-7-7',
     chevronUp: 'M5 15l7-7 7 7',
     gauge: 'M12 14l4-4M5.6 18.4A9 9 0 1118.4 18.4M12 14a1 1 0 100-2 1 1 0 000 2z',
+    sort: 'M4 7h9M4 12h6M4 17h3M17 5v14m0 0l-3.5-3.5M17 19l3.5-3.5',
     queue: 'M4 6h11M4 12h11M4 18h7m9-3v6m0 0l-3-3m3 3l3-3',
     bolt: 'M13 10V3L4 14h7v7l9-11h-7z',
     users: 'M17 20h5v-2a3 3 0 00-5.4-1.8M17 20H7m10 0v-2c0-.7-.1-1.3-.4-1.8M7 20H2v-2a3 3 0 015.4-1.8M7 20v-2c0-.7.1-1.3.4-1.8m0 0a5 5 0 019.2 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
@@ -121,6 +123,34 @@
       <path d={paths.magnetFace} stroke-width={(stroke * 1.25) / (fit?.[2] ?? 1)} />
       <path d={paths.magnetMouth} stroke-width={(stroke * 0.7) / (fit?.[2] ?? 1)} />
     </g>
+  {:else if name === 'faceOpen' || name === 'faceHalf'}
+    <g stroke-width={stroke * 0.8}>
+      <path d="M12 2.6c-4.8 0-7.6 3.3-7.6 8 0 5.8 3.3 10.8 7.6 10.8s7.6-5 7.6-10.8c0-4.7-2.8-8-7.6-8z" />
+      <circle cx="8.8" cy="10" r="2.5" />
+      <circle cx="15.2" cy="10" r="2.5" />
+      <path d="M11.2 9.5q.8-.6 1.6 0M4.6 9.2l1.8.4M19.4 9.2l-1.8.4" />
+      {#if name === 'faceOpen'}
+        <path d="M9.2 16.2q2.8 2 5.6 0" />
+      {:else}
+        <path d="M5 14.4Q12 11.6 19 14.4C17.8 18.6 15.2 21.4 12 21.4S6.2 18.6 5 14.4z" fill="currentColor" fill-opacity="0.85" />
+      {/if}
+    </g>
+  {:else if name === 'faceMask'}
+    <g stroke-width={stroke * 0.75}>
+      <path d="M12 2.3C6.9 2.3 4 4.7 4 9c0 6.2 3.4 12.7 8 12.7S20 15.2 20 9c0-4.3-2.9-6.7-8-6.7z" />
+      <path d="M6.3 7.8q2.2-1.9 4.3-.2M17.7 7.8q-2.2-1.9-4.3-.2" />
+      <path d="M6.6 10.6q2-1.7 4 .2-2.1 1.3-4-.2zM17.4 10.6q-2-1.7-4 .2 2.1 1.3 4-.2z" fill="currentColor" stroke-width={stroke * 0.3} />
+      <path d="M12 11.6v1.9" />
+      <path d="M12 14.7c-1.2-.7-2.7-.5-4 .7-.6.5-1.4.5-2-.2.2 1.7 1.8 2.6 3.5 2 1-.3 1.7-.9 2.5-.9s1.5.6 2.5.9c1.7.6 3.3-.3 3.5-2-.6.7-1.4.7-2 .2-1.3-1.2-2.8-1.4-4-.7z" fill="currentColor" stroke-width={stroke * 0.3} />
+      <path d="M11.2 18h1.6l-.8 2.6z" fill="currentColor" stroke-width={stroke * 0.3} />
+    </g>
+  {:else if name === 'plan'}
+    <g fill="currentColor" stroke="none">
+      {#each [[3, 3, 1], [9.5, 3, 0.4], [16, 3, 1], [3, 9.5, 0.4], [9.5, 9.5, 1], [16, 9.5, 0.4], [3, 16, 1], [9.5, 16, 0.4], [16, 16, 1]] as [x, y, o] (`${x} ${y}`)}<rect {x} {y} width="5" height="5" rx="1.2" opacity={o} />{/each}
+    </g>
+  {:else if name === 'quarantine'}
+    <path d="M11.07 1.45A6.85 6.85 0 0 0 5.24 9.35A6.85 6.85 0 0 0 1.31 18.36A5.05 5.05 0 0 1 6.06 11.63A5.05 5.05 0 0 1 9.92 13.42A5.05 5.05 0 0 1 10.82 14.98A5.05 5.05 0 0 1 10.43 19.21A5.05 5.05 0 0 1 2.24 19.96A6.85 6.85 0 0 0 12 21.06A6.85 6.85 0 0 0 21.76 19.96A5.05 5.05 0 0 1 13.57 19.21A5.05 5.05 0 0 1 13.18 14.98A5.05 5.05 0 0 1 14.08 13.42A5.05 5.05 0 0 1 17.94 11.63A5.05 5.05 0 0 1 22.69 18.36A6.85 6.85 0 0 0 18.76 9.35A6.85 6.85 0 0 0 12.93 1.45A5.05 5.05 0 0 1 16.38 8.92A5.05 5.05 0 0 1 12.9 11.37A5.05 5.05 0 0 1 11.1 11.37A5.05 5.05 0 0 1 7.62 8.92A5.05 5.05 0 0 1 11.07 1.45ZM10.81 13.26A1.19 1.19 0 0 1 13.19 13.26A1.19 1.19 0 0 1 10.81 13.26Z" fill="currentColor" stroke="none" />
+    <path d="M15.23 8.97A5.36 5.36 0 0 0 8.77 8.97M6.68 12.6A5.36 5.36 0 0 0 9.9 18.19M14.1 18.19A5.36 5.36 0 0 0 17.32 12.6" stroke-width="1.6" stroke-linecap="butt" />
   {:else}
     <path d={paths[name] ?? paths.file} transform={fit ? `translate(${fit[0]} ${fit[1]}) scale(${fit[2]})` : undefined} stroke-width={fit ? stroke / fit[2] : undefined} />
   {/if}

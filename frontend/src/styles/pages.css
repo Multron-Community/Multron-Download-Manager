@@ -1,0 +1,249 @@
+.security-level {
+  --level: var(--color-accent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--level) 9%, var(--color-raised)), var(--color-raised) 60%);
+  border-color: color-mix(in srgb, var(--level) 28%, var(--color-line));
+}
+.security-level[data-level='basic'] {
+  --level: var(--color-warn);
+}
+.security-level[data-level='high'],
+.security-level[data-level='strict'] {
+  --level: var(--color-ok);
+}
+.security-level[data-level='custom'] {
+  --level: var(--color-muted);
+}
+
+.stat-grid {
+  background-image: linear-gradient(to top, color-mix(in srgb, var(--color-line) 70%, transparent) 1px, transparent 1px);
+  background-size: 100% 25%;
+  background-position: bottom;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.card-fill {
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--color-accent) 35%, transparent), 10px 0 22px -12px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+:root[data-theme='light'] .card-fill {
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--color-accent) 22%, transparent), 10px 0 20px -12px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  background-image:
+    repeating-linear-gradient(115deg, transparent 0 18px, color-mix(in srgb, var(--color-accent) 2.5%, transparent) 18px 36px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 2%, transparent) 0%, color-mix(in srgb, var(--color-accent) 6%, transparent) 88%, color-mix(in srgb, var(--color-accent) 10%, transparent) 100%);
+}
+:root:not([data-theme='light']) .stat-grid {
+  background-image: linear-gradient(to top, color-mix(in srgb, var(--color-fg-soft) 8%, transparent) 1px, transparent 1px);
+}
+
+.settings-row {
+  transition: background-color 0.15s ease;
+}
+.settings-row:hover {
+  background: color-mix(in srgb, var(--color-fg-soft) 4%, transparent);
+}
+:root[data-theme='light'] .settings-row:hover {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+.settings-group-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  flex-shrink: 0;
+}
+.settings-title-icon {
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.details-tabs .tab,
+.pill-tabs .tab {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border-bottom: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+.details-tabs .tab:hover,
+.pill-tabs .tab:hover {
+  background: color-mix(in srgb, var(--color-fg-soft) 6%, transparent);
+}
+.details-tabs .tab-active,
+.pill-tabs .tab-active {
+  color: var(--color-white);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+.details-grid > span {
+  padding: 6px 12px;
+  min-height: 31px;
+  display: flex;
+  align-items: center;
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
+}
+.details-grid > span:nth-child(-n + 2) {
+  border-top: 0;
+}
+.details-grid > span:nth-child(odd) {
+  color: var(--color-muted);
+  background: color-mix(in srgb, var(--color-fg-soft) 2.5%, transparent);
+  font-size: 11.5px;
+}
+.details-grid > span.whitespace-pre-wrap {
+  display: block;
+}
+.details-grid .mono {
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-fg-soft);
+}
+
+.file-badge[data-cat] {
+  --badge: var(--color-accent);
+  background: color-mix(in srgb, var(--badge) 14%, var(--color-raised));
+  color: color-mix(in srgb, var(--badge) 62%, var(--color-white));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badge) 24%, transparent);
+}
+:root[data-theme='light'] .file-badge[data-cat] {
+  background: color-mix(in srgb, var(--badge) 11%, var(--color-raised));
+  color: color-mix(in srgb, var(--badge) 52%, #000);
+}
+.file-badge[data-cat='video'] { --badge: #8b5cf6; }
+.file-badge[data-cat='music'] { --badge: #ec4899; }
+.file-badge[data-cat='documents'] { --badge: #3b82f6; }
+.file-badge[data-cat='archives'] { --badge: #f59e0b; }
+.file-badge[data-cat='programs'] { --badge: #ef4444; }
+.file-badge[data-cat='images'] { --badge: #14b8a6; }
+.file-badge[data-cat='other'] { --badge: var(--color-muted); }
+.file-badge[data-cat].is-active {
+  animation: badge-ring-cat 2s ease-out infinite var(--loops, running);
+}
+@keyframes badge-ring-cat {
+  0% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badge) 40%, transparent), 0 0 0 0 color-mix(in srgb, var(--badge) 45%, transparent); }
+  70% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badge) 40%, transparent), 0 0 0 7px transparent; }
+  100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badge) 40%, transparent), 0 0 0 0 transparent; }
+}
+:root.motion-off .file-badge[data-cat].is-active,
+:root.no-fx-live .file-badge[data-cat].is-active {
+  animation: none;
+}
+
+.table-head {
+  background: color-mix(in srgb, var(--color-fg-soft) 3%, var(--color-panel));
+  letter-spacing: 0.02em;
+}
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-fg-soft) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent);
+}
+.stat-pill.stat-ok {
+  color: var(--color-ok);
+  background: color-mix(in srgb, var(--color-ok) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-ok) 25%, transparent);
+}
+.stat-pill.stat-bad {
+  color: var(--color-bad);
+  background: color-mix(in srgb, var(--color-bad) 9%, transparent);
+  border-color: color-mix(in srgb, var(--color-bad) 22%, transparent);
+}
+.stat-pill.stat-warn {
+  color: var(--color-warn);
+  background: color-mix(in srgb, var(--color-warn) 9%, transparent);
+  border-color: color-mix(in srgb, var(--color-warn) 22%, transparent);
+}
+
+.tor-mark {
+  color: var(--color-tor, #b18cff);
+  background: rgb(125 76 219 / 0.12);
+}
+.tor-mark:hover {
+  background: rgb(125 76 219 / 0.2);
+}
+
+.site-avatar {
+  color: hsl(var(--hue) 70% 76%);
+  background: hsl(var(--hue) 60% 50% / 0.16);
+  box-shadow: inset 0 0 0 1px hsl(var(--hue) 60% 55% / 0.25);
+}
+:root[data-theme='light'] .site-avatar {
+  color: hsl(var(--hue) 60% 25%);
+  background: hsl(var(--hue) 65% 50% / 0.13);
+}
+.site-row:not(.is-on) .site-avatar {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.site-row.is-on {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+.site-row.is-on:hover {
+  background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+
+.modal-foot {
+  border-top: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-fg-soft) 3%, transparent);
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+}
+
+:root[data-theme='light'] .download-card.bg-bg {
+  background-color: var(--color-raised);
+  box-shadow: 0 1px 2px rgb(20 35 70 / 0.04), 0 4px 12px -8px rgb(25 45 90 / 0.12);
+}
+:root[data-theme='light'] .download-card.bg-bg:hover {
+  background-color: color-mix(in srgb, var(--color-accent) 3%, var(--color-raised));
+}
+:root:not([data-theme='light']) .download-card.bg-bg {
+  background-color: color-mix(in srgb, var(--color-raised) 55%, var(--color-bg));
+}
+:root:not([data-theme='light']) .download-card.bg-bg:hover {
+  background-color: color-mix(in srgb, var(--color-raised) 85%, var(--color-bg));
+}
+
+.builtin-bg {
+  border: 1px solid var(--color-line);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.builtin-bg:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-line));
+}
+.builtin-bg.is-on {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+.sec-track {
+  background: color-mix(in srgb, var(--color-fg-soft) 14%, transparent);
+}
+.sec-notch {
+  background: color-mix(in srgb, var(--color-fg-soft) 28%, transparent);
+  transition: background-color 0.2s ease;
+}
+.sec-notch.on {
+  background: var(--level);
+}
+.sec-thumb {
+  background: var(--level);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--level) 22%, transparent), 0 2px 6px rgb(0 0 0 / 0.3);
+  transition: top 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), background-color 0.2s ease;
+}
+.sec-slider:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+.sec-info {
+  background: color-mix(in srgb, var(--level) 5%, var(--color-panel));
+}
+:root.motion-off .sec-thumb {
+  transition: none;
+}

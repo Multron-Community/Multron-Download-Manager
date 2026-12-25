@@ -15,7 +15,14 @@ use serde_json::{json, Value};
 use crate::manager::Manager;
 use crate::model::{AddRequest, Kind, Status};
 
-static STATE_FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
+struct Shown {
+    path: PathBuf,
+    port: u16,
+    token: Arc<String>,
+    written: bool,
+}
+
+static SHOWN: Mutex<Option<Shown>> = Mutex::new(None);
 
 #[derive(Clone)]
 struct Ctx {
@@ -29,8 +36,35 @@ pub fn start(mgr: Arc<Manager>) {
 }
 
 pub fn stop() {
-    if let Some(path) = STATE_FILE.lock().take() {
-        let _ = std::fs::remove_file(path);
+    if let Some(shown) = SHOWN.lock().take() {
+        let _ = std::fs::remove_file(shown.path);
+    }
+}
+
+pub fn show_again() -> bool {
+    let mut shown = SHOWN.lock();
+    let Some(shown) = shown.as_mut() else {
+        return true;
+    };
+    if shown.written && shown.path.exists() {
+        return true;
+    }
+    let done = write_state(&shown.path, shown.port, &shown.token);
+    if let Err(e) = &done {
+        tracing::warn!(
+            "command line: could not write {}: {e}",
+            shown.path.display()
+        );
+    }
+    shown.written = done.is_ok();
+    shown.written
+}
+
+async fn show_until_written() {
+    let mut pause = Duration::from_secs(2);
+    while !show_again() {
+        tokio::time::sleep(pause).await;
+        pause = (pause * 2).min(Duration::from_secs(60));
     }
 }
 
@@ -54,18 +88,21 @@ pub fn write_state(path: &Path, port: u16, token: &str) -> std::io::Result<()> {
     })
     .to_string();
     let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
     {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let mut file = options.open(&tmp)?;
-        std::io::Write::write_all(&mut file, body.as_bytes())?;
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
     }
-    std::fs::rename(&tmp, path)
+    let written = options
+        .open(&tmp)
+        .and_then(|mut file| std::io::Write::write_all(&mut file, body.as_bytes()))
+        .and_then(|()| std::fs::rename(&tmp, path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    written
 }
 
 async fn serve(mgr: Arc<Manager>) {
@@ -89,16 +126,15 @@ async fn serve(mgr: Arc<Manager>) {
             mgr.paths.data.display()
         );
     }
-    if let Err(e) = write_state(&path, port, &token) {
-        tracing::warn!("command line: could not write {}: {e}", path.display());
-        return;
-    }
-    *STATE_FILE.lock() = Some(path);
-    let ctx = Ctx {
-        mgr,
-        token: Arc::new(token),
+    let token = Arc::new(token);
+    *SHOWN.lock() = Some(Shown {
+        path,
         port,
-    };
+        token: token.clone(),
+        written: false,
+    });
+    tauri::async_runtime::spawn(show_until_written());
+    let ctx = Ctx { mgr, token, port };
     let app = Router::new()
         .route("/cli/ping", get(ping))
         .route("/cli/state", get(state))
@@ -107,6 +143,7 @@ async fn serve(mgr: Arc<Manager>) {
         .route("/cli/all", post(all))
         .route("/cli/limit", post(limit))
         .route("/cli/open", post(open))
+        .route("/cli/start", post(start_again))
         .route("/cli/quit", post(quit))
         .layer(middleware::from_fn_with_state(ctx.clone(), guard))
         .with_state(ctx);
@@ -189,6 +226,9 @@ async fn state(State(ctx): State<Ctx>) -> Json<Value> {
                 "speed": v.live.speed,
                 "eta": v.live.eta,
                 "connections": v.live.connections,
+                "serverIp": v.live.server_ip,
+                "serverCountry": v.live.server_country,
+                "serverMs": v.live.server_ms,
                 "phase": v.live.phase,
                 "error": r.error,
                 "createdAt": r.created_at,
@@ -286,6 +326,7 @@ async fn add(State(ctx): State<Ctx>, Json(body): Json<AddBody>) -> Response {
         }
         let req = request_for(&item.url, item.torrent_file.as_deref(), &view);
         if let Some(dup) = ctx.mgr.find_duplicate(&req) {
+            ctx.mgr.merge_duplicate_trackers(&req);
             failed.push(json!({
                 "what": what,
                 "error": format!(
@@ -301,6 +342,9 @@ async fn add(State(ctx): State<Ctx>, Json(body): Json<AddBody>) -> Response {
             Err(e) => failed.push(json!({ "what": what, "error": format!("{e:#}") })),
         }
     }
+    if !added.is_empty() {
+        ctx.mgr.persisted().await;
+    }
     Json(json!({ "added": added, "failed": failed })).into_response()
 }
 
@@ -312,27 +356,25 @@ struct ActionBody {
 
 async fn action(State(ctx): State<Ctx>, Json(body): Json<ActionBody>) -> Response {
     let mgr = &ctx.mgr;
-    let mut done = 0;
-    let mut errors = Vec::new();
-    for id in body.ids.iter().take(5000) {
-        let result = match body.action.as_str() {
-            "pause" => mgr.pause(id).await,
-            "resume" => mgr.resume(id).await,
-            "remove" => mgr.remove(id, false).await,
-            "delete" => mgr.remove(id, true).await,
-            other => {
-                return (
-                    StatusCode::BAD_REQUEST,
-                    Json(json!({ "error": format!("unknown action {other}") })),
-                )
-                    .into_response()
-            }
-        };
-        match result {
-            Ok(()) => done += 1,
-            Err(e) => errors.push(format!("{}: {e:#}", crate::cli::short_id(id))),
+    let ids = &body.ids[..body.ids.len().min(5000)];
+    let (done, errors) = match body.action.as_str() {
+        "remove" | "delete" => {
+            mgr.remove_many(ids, body.action == "delete", None, false)
+                .await
         }
-    }
+        "pause" | "resume" => mgr.switch_many(ids, body.action == "resume").await,
+        other => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": format!("unknown action {other}") })),
+            )
+                .into_response()
+        }
+    };
+    let errors: Vec<String> = errors
+        .iter()
+        .map(|(id, e)| format!("{}: {e:#}", crate::cli::short_id(id)))
+        .collect();
     Json(json!({ "done": done, "errors": errors })).into_response()
 }
 
@@ -362,9 +404,12 @@ struct LimitBody {
 }
 
 async fn limit(State(ctx): State<Ctx>, Json(body): Json<LimitBody>) -> Response {
-    let mut s = (*ctx.mgr.settings()).clone();
-    s.speed_limit = body.kb.min(10_000_000);
-    match ctx.mgr.save_settings(s).await {
+    let wanted = body.kb.min(10_000_000);
+    match ctx
+        .mgr
+        .change_settings(move |s| s.speed_limit = wanted)
+        .await
+    {
         Ok(saved) => Json(json!({ "limitKb": saved.speed_limit })).into_response(),
         Err(e) => (
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -379,11 +424,23 @@ async fn open(State(ctx): State<Ctx>) -> Json<Value> {
     Json(json!({ "ok": true }))
 }
 
+#[derive(Deserialize)]
+struct StartBody {
+    #[serde(default)]
+    args: Vec<String>,
+}
+
+async fn start_again(State(ctx): State<Ctx>, Json(body): Json<StartBody>) -> Json<Value> {
+    crate::started_again(&ctx.mgr.app, body.args);
+    Json(json!({ "ok": true }))
+}
+
 async fn quit(State(ctx): State<Ctx>) -> Json<Value> {
     let app = ctx.mgr.app.clone();
+    crate::closing::announce();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_millis(200)).await;
-        app.exit(0);
+        crate::closing::ask(&app, 0);
     });
     Json(json!({ "ok": true }))
 }
@@ -455,6 +512,10 @@ mod tests {
             let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
             assert_eq!(mode, 0o600);
         }
+        let taken = dir.join("taken");
+        std::fs::create_dir_all(taken.join("x")).unwrap();
+        assert!(write_state(&taken, 6123, &token).is_err());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

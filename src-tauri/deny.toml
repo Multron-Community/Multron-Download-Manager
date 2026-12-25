@@ -7,6 +7,9 @@ ignore = [
     { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 only uses the affected AVX-512 backend when built with a nightly compiler; releases are built with stable" },
     { id = "RUSTSEC-2026-0293", reason = "ringbuf 0.4 comes in through librqbit-utp; the bug needs an element whose Drop panics, and the fixed 0.5.2 needs a librqbit update" },
     { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained but has no known vulnerability; librqbit-dht depends on it as well" },
+    { id = "RUSTSEC-2026-0370", reason = "zvariant is part of zbus 5, which comes in through Tauri's plugins on Linux; it moved into zbus 6 and has no known vulnerability" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names is part of zbus 5, which comes in through Tauri's plugins on Linux; it moved into zbus 6 and has no known vulnerability" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive is part of zbus 5, which comes in through Tauri's plugins on Linux; it moved into zbus 6 and has no known vulnerability" },
 ]
 
 [licenses]

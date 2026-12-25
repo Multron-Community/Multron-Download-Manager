@@ -71,6 +71,17 @@ function Test-HasCli([string]$exe) {
   return $false
 }
 
+function Test-Runtime([string]$dir) {
+  $found = [regex]::Match("$((Get-Item (Join-Path $dir $exeName)).VersionInfo.ProductVersion)", '\d+\.\d+\.\d+')
+  if ($found.Success -and [version]$found.Value -lt [version]'1.4.0') {
+    Write-Host "::notice::version $($found.Value) still needs the Visual C++ runtime, so its libraries are not checked"
+    return $true
+  }
+  $programs = @($exeName, 'multron-http-helper.exe', 'multron.exe') | ForEach-Object { Join-Path $dir $_ } | Where-Object { Test-Path $_ }
+  python (Join-Path $PSScriptRoot 'windows-imports.py') @programs | Out-Host
+  return $LASTEXITCODE -eq 0
+}
+
 function Test-UserPath([string]$dir) {
   $paths = [Environment]::GetEnvironmentVariable('Path', 'User')
   return (";$paths;").ToUpperInvariant().Contains(";$($dir.ToUpperInvariant());")
@@ -100,6 +111,7 @@ if ($Installer) {
     if (-not (Test-Cli (Join-Path $dir 'multron.exe') 'the installation')) { $failed = $true }
     if (Test-UserPath $dir) { Write-Host 'The installation folder was added to the user PATH.' } else { Write-Host '::error::the installer did not add its folder to the user PATH'; $failed = $true }
   }
+  if (-not (Test-Runtime $dir)) { $failed = $true }
   if (-not (Test-Launch $exe 'the installed app')) { $failed = $true }
 
   $uninstaller = Get-ChildItem -Path $dir -Filter 'unins*.exe' | Select-Object -First 1
@@ -130,6 +142,7 @@ if ($Portable) {
   $exe = Get-ChildItem -Path $dir -Recurse -Filter $exeName | Select-Object -First 1
   if (-not $exe) { Write-Host "::error::$exeName is not in the portable zip"; exit 1 }
   if ((Test-HasCli $exe.FullName) -and -not (Test-Cli (Join-Path $exe.DirectoryName 'multron.exe') 'the portable zip')) { $failed = $true }
+  if (-not (Test-Runtime $exe.DirectoryName)) { $failed = $true }
   if (-not (Test-Launch $exe.FullName 'the portable app')) { $failed = $true }
   Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
 }

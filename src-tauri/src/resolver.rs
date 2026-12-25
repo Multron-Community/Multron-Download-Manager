@@ -152,7 +152,9 @@ async fn resolve_google(client: &Client, url: &Url) -> Result<Resolved> {
         drop(resp);
         return Ok(Resolved::direct(direct, Some("Google Drive")));
     }
-    let html = resp.text().await.unwrap_or_default();
+    let html = crate::util::limited_text(resp, crate::util::MAX_PAGE)
+        .await
+        .unwrap_or_default();
     if let Some(form_url) = google_form_url(&html) {
         return Ok(Resolved::direct(form_url, Some("Google Drive")));
     }
@@ -329,7 +331,8 @@ fn html_unescape(s: &str) -> String {
 }
 
 async fn resolve_mediafire(client: &Client, url: &str) -> Result<Resolved> {
-    let html = client.get(url).send().await?.text().await?;
+    let page = client.get(url).send().await?;
+    let html = crate::util::limited_text(page, crate::util::MAX_PAGE).await?;
     if let Some(i) = html.find("data-scrambled-url=\"") {
         let start = i + "data-scrambled-url=\"".len();
         if let Some(end) = html[start..].find('"') {

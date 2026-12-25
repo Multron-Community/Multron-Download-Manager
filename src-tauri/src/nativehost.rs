@@ -56,13 +56,13 @@ fn app_path() -> Option<PathBuf> {
     if let Some(appimage) = std::env::var_os("APPIMAGE") {
         return Some(PathBuf::from(appimage));
     }
-    std::env::current_exe().ok()
+    crate::util::own_exe().ok()
 }
 
 fn host_path(data_dir: &Path) -> Option<PathBuf> {
     match crate::sandbox::current() {
         Some(crate::sandbox::Sandbox::Flatpak(id)) if !id.is_empty() => {
-            let binary = std::env::current_exe()
+            let binary = crate::util::own_exe()
                 .ok()
                 .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
                 .unwrap_or_else(|| "multron-download-manager".into());
@@ -295,7 +295,7 @@ pub fn unregister(data_dir: &Path) {
             if !reg_get(&key).is_some_and(|v| under(&v, &own)) {
                 continue;
             }
-            let _ = Command::new("reg")
+            let _ = Command::new(crate::util::system_tool("reg.exe"))
                 .args(["delete", &key, "/f"])
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
@@ -460,7 +460,7 @@ pub fn register(data_dir: &Path, trusted: &[String]) {
 #[cfg(windows)]
 fn reg_get(key: &str) -> Option<String> {
     use std::os::windows::process::CommandExt;
-    let out = Command::new("reg")
+    let out = Command::new(crate::util::system_tool("reg.exe"))
         .args(["query", key, "/ve"])
         .stdin(Stdio::null())
         .stderr(Stdio::null())
@@ -480,7 +480,7 @@ fn reg_get(key: &str) -> Option<String> {
 #[cfg(windows)]
 fn reg_set(key: &str, value: &Path) -> bool {
     use std::os::windows::process::CommandExt;
-    Command::new("reg")
+    Command::new(crate::util::system_tool("reg.exe"))
         .args(["add", key, "/ve", "/t", "REG_SZ", "/d"])
         .arg(value)
         .arg("/f")

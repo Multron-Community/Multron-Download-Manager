@@ -616,7 +616,7 @@ fn registered_browsers() -> Vec<Browser> {
     let mut out: Vec<Browser> = Vec::new();
     for hive in ["HKCU", "HKLM"] {
         let root = format!("{hive}\\SOFTWARE\\Clients\\StartMenuInternet");
-        let Ok(listing) = Command::new("reg")
+        let Ok(listing) = Command::new(crate::util::system_tool("reg.exe"))
             .args(["query", &root])
             .creation_flags(CREATE_NO_WINDOW)
             .output()
@@ -644,7 +644,7 @@ fn registered_browsers() -> Vec<Browser> {
                 } else {
                     format!("{key}\\{sub}")
                 };
-                let o = Command::new("reg")
+                let o = Command::new(crate::util::system_tool("reg.exe"))
                     .args(["query", &path, "/ve"])
                     .creation_flags(CREATE_NO_WINDOW)
                     .output()
@@ -791,7 +791,7 @@ fn app_path(exe: &str) -> Option<PathBuf> {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     for hive in ["HKCU", "HKLM"] {
         let key = format!("{hive}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\{exe}");
-        let Ok(out) = Command::new("reg")
+        let Ok(out) = Command::new(crate::util::system_tool("reg.exe"))
             .args(["query", &key, "/ve"])
             .creation_flags(CREATE_NO_WINDOW)
             .output()

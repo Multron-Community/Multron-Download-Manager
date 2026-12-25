@@ -1,0 +1,179 @@
+.ripple-clip {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9999;
+}
+.ripple-ink {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 30%, rgb(255 255 255 / 0.12)) 0%, color-mix(in srgb, var(--color-accent) 14%, transparent) 55%, transparent 72%);
+  animation: ripple-ink 0.6s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+}
+:root[data-theme='light'] .ripple-ink {
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 22%, transparent) 0%, color-mix(in srgb, var(--color-accent) 10%, transparent) 55%, transparent 72%);
+}
+@keyframes ripple-ink {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+.ripple-wave {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  animation: ripple-wave 0.65s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+}
+.ripple-wave::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  transform: scale(0.4);
+  opacity: 0;
+  animation: ripple-wave-inner 0.65s 0.08s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+}
+@keyframes ripple-wave {
+  from {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(5);
+    opacity: 0;
+  }
+}
+@keyframes ripple-wave-inner {
+  from {
+    transform: scale(0.3);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+
+@property --sg {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 9%;
+}
+:root.tint .download-card[data-state] {
+  --state: transparent;
+  --sweep-strength: 6%;
+  --sweep: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--state) var(--sweep-strength), transparent) 50%, transparent 65%);
+  background-image: var(--sweep), radial-gradient(90% 160% at 0% 50%, color-mix(in srgb, var(--state) var(--sg), transparent) 0%, transparent 60%);
+  background-size: 250% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation: state-breathe 3.6s ease-in-out infinite var(--loops, running), state-sweep 7s linear infinite var(--loops, running);
+}
+:root.tint.glass .download-card[data-state] {
+  background-image:
+    var(--sweep),
+    radial-gradient(90% 160% at 0% 50%, color-mix(in srgb, var(--state) var(--sg), transparent) 0%, transparent 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, rgb(255 255 255 / 0.012) 45%, rgb(255 255 255 / 0) 46%);
+  background-size: 250% 100%, 100% 100%, 100% 100%;
+}
+:root.tint .download-card[data-state='active'] {
+  --sweep-strength: 10%;
+  animation: state-breathe 3.6s ease-in-out infinite var(--loops, running), state-sweep 2.8s linear infinite var(--loops, running);
+}
+:root.tint .download-card[data-state='failed'],
+:root.tint .download-card[data-state='threat'] {
+  animation: state-breathe 2.4s ease-in-out infinite var(--loops, running), state-sweep 5s linear infinite var(--loops, running);
+}
+:root.tint .download-card[data-state]:nth-child(3n + 2) {
+  animation-delay: -1.2s, -2.3s;
+}
+:root.tint .download-card[data-state]:nth-child(3n) {
+  animation-delay: -2.4s, -4.6s;
+}
+@keyframes state-breathe {
+  0%, 100% { --sg: 5%; }
+  50% { --sg: 13%; }
+}
+@keyframes state-sweep {
+  from { background-position: 130% 0, 0 0, 0 0; }
+  to { background-position: -30% 0, 0 0, 0 0; }
+}
+:root.motion-off .download-card[data-state] { animation: none !important; }
+:root.tint .download-card[data-state='failed'],
+:root.tint .download-card[data-state='threat'] { --state: var(--color-bad); }
+:root.tint .download-card[data-state='completed'] { --state: var(--color-ok); }
+:root.tint .download-card[data-state='active'] { --state: var(--color-accent); }
+:root.tint .download-card[data-state='paused'] { --state: var(--color-warn); }
+:root.tint .download-card[data-state='queued'] { --state: var(--color-dim); }
+.glow-target.bg-line {
+  background-color: color-mix(in srgb, var(--color-accent) 13%, transparent);
+  background-image: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+.glow-target.bg-line svg {
+  color: color-mix(in srgb, var(--color-accent) 70%, #fff);
+}
+:root[data-theme='light'] .glow-target.bg-line svg {
+  color: color-mix(in srgb, var(--color-accent) 85%, #000);
+}
+:root.glass .glow-target.bg-line {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.04) 0%, rgb(255 255 255 / 0) 60%);
+}
+
+.section-tab[data-busy] {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 38%, transparent);
+}
+.section-tab[data-busy][aria-selected='true'] {
+  background: color-mix(in srgb, var(--color-accent) 30%, var(--color-line));
+}
+.section-busy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  animation: section-glow 1.8s ease-in-out infinite var(--loops, running);
+}
+@keyframes section-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+.section-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+.section-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 0.4s linear;
+}
+.section-bar.is-open > span {
+  opacity: 0.45;
+}

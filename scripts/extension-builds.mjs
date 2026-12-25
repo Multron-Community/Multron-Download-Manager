@@ -35,7 +35,9 @@ writeIfChanged(path.join(source, 'build.json'), JSON.stringify({ build: hash.dig
 
 const manifest = JSON.parse(fs.readFileSync(path.join(source, 'manifest.json'), 'utf8'));
 delete manifest.key;
-manifest.background = { scripts: [manifest.background?.service_worker ?? 'background.js'] };
+const worker = manifest.background?.service_worker ?? 'background.js';
+const loaded = [...fs.readFileSync(path.join(source, worker), 'utf8').matchAll(/importScripts\('([^']+)'\)/g)].map((m) => m[1]);
+manifest.background = { scripts: [...loaded, worker] };
 manifest.browser_specific_settings = {
   gecko: {
     id: 'multron-dm@multron.community',

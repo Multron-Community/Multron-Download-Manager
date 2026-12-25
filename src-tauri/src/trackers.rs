@@ -112,6 +112,7 @@ pub struct TorrentMetaInfo {
     pub comment: Option<String>,
     pub created_by: Option<String>,
     pub creation_date: Option<i64>,
+    pub info_hash_v2: Option<String>,
 }
 
 pub fn read_metainfo(torrent: &[u8]) -> TorrentMetaInfo {
@@ -146,14 +147,88 @@ pub fn read_metainfo(torrent: &[u8]) -> TorrentMetaInfo {
         comment: root.get("comment").and_then(Bencode::as_str),
         created_by: root.get("created by").and_then(Bencode::as_str),
         creation_date: root.get("creation date").and_then(Bencode::as_int),
+        info_hash_v2: info_hash_v2(torrent),
     }
+}
+
+pub fn info_bytes(torrent: &[u8]) -> Option<&[u8]> {
+    if torrent.first() != Some(&b'd') {
+        return None;
+    }
+    let mut i = 1;
+    while *torrent.get(i)? != b'e' {
+        let key = parse_at(torrent, &mut i, 1)?.as_bytes()?;
+        let start = i;
+        parse_at(torrent, &mut i, 1)?;
+        if key == b"info" {
+            return Some(&torrent[start..i]);
+        }
+    }
+    None
+}
+
+pub fn info_hash(torrent: &[u8]) -> Option<String> {
+    use sha1::Digest;
+    let hash = sha1::Sha1::digest(info_bytes(torrent)?);
+    Some(hash.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+pub fn info_hash_v2(torrent: &[u8]) -> Option<String> {
+    use sha2::Digest;
+    let info = info_bytes(torrent)?;
+    if Bencode::parse(info)?.get("meta version")?.as_int()? != 2 {
+        return None;
+    }
+    Some(
+        sha2::Sha256::digest(info)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect(),
+    )
+}
+
+pub fn magnet_v2_hash(magnet: &str) -> Option<String> {
+    magnet
+        .split(['?', '&'])
+        .filter_map(|p| p.strip_prefix("xt="))
+        .find_map(|v| {
+            let v = v.to_ascii_lowercase();
+            let hex = v.strip_prefix("urn:btmh:1220")?.to_string();
+            (hex.len() == 64 && hex.chars().all(|c| c.is_ascii_hexdigit())).then_some(hex)
+        })
+}
+
+pub fn main_file_name(torrent: &[u8]) -> Option<String> {
+    let root = Bencode::parse(torrent)?;
+    let info = root.get("info")?;
+    let name = info.get("name").and_then(Bencode::as_str);
+    let Some(files) = info.get("files").and_then(Bencode::as_list) else {
+        return name;
+    };
+    files
+        .iter()
+        .filter_map(|f| {
+            let length = f.get("length").and_then(Bencode::as_int).unwrap_or(0);
+            let last = f.get("path").and_then(Bencode::as_list)?.last()?.as_str()?;
+            Some((length, last))
+        })
+        .max_by_key(|(length, _)| *length)
+        .map(|(_, n)| n)
+        .or(name)
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct WebSeedFile {
     pub path: Vec<String>,
     pub length: u64,
-    pub urls: Vec<String>,
+    pub url: Option<String>,
+    pub pad: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WebSeedLayout {
+    pub piece_length: u64,
+    pub files: Vec<WebSeedFile>,
 }
 
 fn web_seed_url(seed: &str, parts: &[String]) -> Option<String> {
@@ -161,8 +236,8 @@ fn web_seed_url(seed: &str, parts: &[String]) -> Option<String> {
     if !matches!(url.scheme(), "http" | "https") {
         return None;
     }
-    if !seed.ends_with('/') {
-        return (parts.len() == 1).then(|| url.to_string());
+    if parts.len() == 1 && !seed.ends_with('/') {
+        return Some(url.to_string());
     }
     {
         let mut segs = url.path_segments_mut().ok()?;
@@ -174,64 +249,98 @@ fn web_seed_url(seed: &str, parts: &[String]) -> Option<String> {
     Some(url.to_string())
 }
 
-pub fn web_seed_files(torrent: &[u8]) -> Vec<WebSeedFile> {
-    let Some(root) = Bencode::parse(torrent) else {
-        return Vec::new();
-    };
+fn listed_seeds(root: &Bencode) -> Vec<String> {
     let mut seeds: Vec<String> = match root.get("url-list") {
         Some(Bencode::List(l)) => l.iter().filter_map(Bencode::as_str).collect(),
         Some(b) => b.as_str().into_iter().collect(),
         None => Vec::new(),
     };
     seeds.retain(|s| s.starts_with("http://") || s.starts_with("https://"));
-    seeds.sort_by_key(|s| !s.contains("archive.org/download/"));
     dedup(&mut seeds);
-    let Some(info) = root.get("info") else {
-        return Vec::new();
-    };
-    let Some(name) = info.get("name").and_then(Bencode::as_str) else {
-        return Vec::new();
-    };
-    let entries: Vec<(Vec<String>, u64)> = match info.get("files").and_then(Bencode::as_list) {
+    seeds
+}
+
+pub fn web_seeds(torrent: &[u8]) -> Vec<String> {
+    Bencode::parse(torrent)
+        .map(|root| listed_seeds(&root))
+        .unwrap_or_default()
+}
+
+pub fn parse_web_seeds(list: &[String]) -> Result<Vec<String>> {
+    let mut seeds = Vec::new();
+    for line in list.iter().flat_map(|l| l.lines()).map(str::trim) {
+        if line.is_empty() {
+            continue;
+        }
+        let ok = url::Url::parse(line)
+            .is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some());
+        if !ok {
+            anyhow::bail!("{line} is not a web address");
+        }
+        seeds.push(line.to_string());
+    }
+    dedup(&mut seeds);
+    if seeds.len() > 200 {
+        anyhow::bail!("too many web sources");
+    }
+    Ok(seeds)
+}
+
+pub fn web_seed_layout(torrent: &[u8], seed: &str) -> Option<WebSeedLayout> {
+    let root = Bencode::parse(torrent)?;
+    let info = root.get("info")?;
+    let name = info.get("name").and_then(Bencode::as_str)?;
+    let size = |b: &Bencode| b.get("length")?.as_int().map(|l| l.max(0) as u64);
+    let files = match info.get("files").and_then(Bencode::as_list) {
         Some(files) => files
             .iter()
-            .filter_map(|f| {
-                let parts: Vec<String> = f
-                    .get("path")?
-                    .as_list()?
-                    .iter()
-                    .filter_map(Bencode::as_str)
-                    .collect();
-                let len = f.get("length")?.as_int()?;
-                (!parts.is_empty()).then_some((parts, len.max(0) as u64))
+            .map(|f| {
+                let path: Vec<String> = f
+                    .get("path")
+                    .and_then(Bencode::as_list)
+                    .map(|l| l.iter().filter_map(Bencode::as_str).collect())
+                    .unwrap_or_default();
+                let mut full = vec![name.clone()];
+                full.extend(path.iter().cloned());
+                let pad = f
+                    .get("attr")
+                    .and_then(Bencode::as_str)
+                    .is_some_and(|a| a.contains('p'));
+                Some(WebSeedFile {
+                    url: (!path.is_empty() && !pad)
+                        .then(|| web_seed_url(seed, &full))
+                        .flatten(),
+                    length: size(f)?,
+                    path,
+                    pad,
+                })
             })
-            .collect(),
-        None => match info.get("length").and_then(Bencode::as_int) {
-            Some(len) => vec![(Vec::new(), len.max(0) as u64)],
-            None => return Vec::new(),
-        },
+            .collect::<Option<Vec<_>>>()?,
+        None => vec![WebSeedFile {
+            url: web_seed_url(seed, std::slice::from_ref(&name)),
+            length: size(info)?,
+            path: vec![name],
+            pad: false,
+        }],
     };
-    entries
-        .into_iter()
-        .map(|(path, length)| {
-            let mut full = vec![name.clone()];
-            full.extend(path.iter().cloned());
-            let urls = seeds
-                .iter()
-                .filter_map(|s| web_seed_url(s, &full))
-                .collect();
-            WebSeedFile {
-                path: if path.is_empty() {
-                    vec![name.clone()]
-                } else {
-                    path
-                },
-                length,
-                urls,
-            }
-        })
-        .filter(|f| !f.urls.is_empty())
-        .collect()
+    Some(WebSeedLayout {
+        piece_length: info.get("piece length")?.as_int()?.max(0) as u64,
+        files,
+    })
+}
+
+pub fn magnet_web_sources(magnet: &str) -> Vec<String> {
+    let Ok(url) = url::Url::parse(magnet) else {
+        return Vec::new();
+    };
+    let mut v: Vec<String> = url
+        .query_pairs()
+        .filter(|(k, _)| k == "ws" || k == "as")
+        .map(|(_, v)| v.into_owned())
+        .filter(|v| v.starts_with("http://") || v.starts_with("https://"))
+        .collect();
+    dedup(&mut v);
+    v
 }
 
 pub fn magnet_trackers(magnet: &str) -> Vec<String> {
@@ -270,15 +379,29 @@ pub struct ScrapeStats {
     pub completed: u32,
 }
 
+pub fn is_web(tracker: &str) -> bool {
+    url::Url::parse(tracker.trim()).is_ok_and(|u| librqbit::is_webtorrent_url(&u))
+}
+
+pub fn is_i2p(tracker: &str) -> bool {
+    url::Url::parse(tracker.trim()).is_ok_and(|u| librqbit::is_i2p_url(&u))
+}
+
 pub async fn scrape(
     client: &reqwest::Client,
     tracker: &str,
     info_hash: &[u8; 20],
 ) -> Result<ScrapeStats> {
+    if is_i2p(tracker) {
+        bail!("I2P trackers are not asked for statistics");
+    }
     let lower = tracker.to_ascii_lowercase();
     if lower.starts_with("http://") || lower.starts_with("https://") {
         scrape_http(client, tracker, info_hash).await
     } else if lower.starts_with("udp://") {
+        if crate::net::through_tor() {
+            bail!("UDP trackers cannot be asked through Tor");
+        }
         scrape_udp(tracker, info_hash).await
     } else {
         bail!("unsupported tracker protocol")
@@ -349,11 +472,7 @@ async fn scrape_udp(tracker: &str, info_hash: &[u8; 20]) -> Result<ScrapeStats> 
         .await?
         .next()
         .ok_or_else(|| anyhow!("could not resolve {host}"))?;
-    let bind: SocketAddr = if addr.is_ipv4() {
-        "0.0.0.0:0".parse()?
-    } else {
-        "[::]:0".parse()?
-    };
+    let bind = crate::net::query_source(addr.ip(), crate::net::bound())?;
     let sock = UdpSocket::bind(bind).await?;
     sock.connect(addr).await?;
 
@@ -456,7 +575,7 @@ pub fn parse_list(text: &str) -> Vec<String> {
     v
 }
 
-async fn fetch_list(client: &reqwest::Client, url: &str) -> Result<Vec<String>> {
+pub async fn fetch_list(client: &reqwest::Client, url: &str) -> Result<Vec<String>> {
     let text = client
         .get(url)
         .timeout(Duration::from_secs(15))
@@ -484,6 +603,7 @@ pub fn parallel_checks(chosen: u32) -> usize {
 async fn answer_time(client: &reqwest::Client, tracker: &str) -> Option<Duration> {
     let url = url::Url::parse(tracker).ok()?;
     match url.scheme() {
+        "udp" if crate::net::through_tor() => None,
         "udp" => {
             let addr = tokio::time::timeout(
                 LOOKUP_TIMEOUT,
@@ -510,6 +630,26 @@ async fn answer_time(client: &reqwest::Client, tracker: &str) -> Option<Duration
         }
         _ => None,
     }
+}
+
+pub async fn locate(tracker: &str) -> Option<(std::net::IpAddr, Option<u32>)> {
+    if crate::net::through_tor() {
+        return None;
+    }
+    let url = url::Url::parse(tracker).ok()?;
+    let port = url.port_or_known_default()?;
+    let host = url.host_str()?.trim_matches(['[', ']']).to_string();
+    let addr = tokio::time::timeout(LOOKUP_TIMEOUT, tokio::net::lookup_host((host, port)))
+        .await
+        .ok()?
+        .ok()?
+        .min_by_key(|a| !a.is_ipv4())?;
+    let ms = if url.scheme() == "udp" {
+        udp_answer_time(addr).await.map(crate::geoip::whole_ms)
+    } else {
+        crate::geoip::connect_time(addr).await
+    };
+    Some((addr.ip(), ms))
 }
 
 async fn udp_answer_time(addr: SocketAddr) -> Option<Duration> {
@@ -615,154 +755,4 @@ pub async fn find_fastest(client: &reqwest::Client, parallel: u32) -> Result<Fas
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn bstr(s: &str) -> String {
-        format!("{}:{s}", s.len())
-    }
-
-    #[test]
-    fn web_seed_files_of_a_multi_file_archive_org_torrent() {
-        let t = format!(
-            "d8:url-listl{}{}{}e4:infod5:filesld6:lengthi10e4:pathl{}{}eed6:lengthi5e4:pathl{}eee4:name{}12:piece lengthi16384eee",
-            bstr("https://archive.org/download/"),
-            bstr("http://ia601803.us.archive.org/12/items/"),
-            bstr("ftp://example.com/"),
-            bstr("disk 1"),
-            bstr("setup.exe"),
-            bstr("readme.txt"),
-            bstr("windows-95-starter-pack")
-        );
-        let files = web_seed_files(t.as_bytes());
-        assert_eq!(files.len(), 2);
-        assert_eq!(
-            files[0].path,
-            vec!["disk 1".to_string(), "setup.exe".to_string()]
-        );
-        assert_eq!(files[0].length, 10);
-        assert_eq!(
-            files[0].urls,
-            vec![
-                "https://archive.org/download/windows-95-starter-pack/disk%201/setup.exe".to_string(),
-                "http://ia601803.us.archive.org/12/items/windows-95-starter-pack/disk%201/setup.exe".to_string()
-            ]
-        );
-        assert_eq!(
-            files[1].urls[0],
-            "https://archive.org/download/windows-95-starter-pack/readme.txt"
-        );
-    }
-
-    #[test]
-    fn web_seed_files_of_a_single_file_torrent() {
-        let file_seed = format!(
-            "d8:url-list{}4:infod6:lengthi7e4:name{}ee",
-            bstr("https://example.com/files/a.iso"),
-            bstr("a.iso")
-        );
-        let files = web_seed_files(file_seed.as_bytes());
-        assert_eq!(files.len(), 1);
-        assert_eq!(files[0].path, vec!["a.iso".to_string()]);
-        assert_eq!(
-            files[0].urls,
-            vec!["https://example.com/files/a.iso".to_string()]
-        );
-        let folder_seed = format!(
-            "d8:url-list{}4:infod6:lengthi7e4:name{}ee",
-            bstr("https://example.com/files/"),
-            bstr("a b.iso")
-        );
-        assert_eq!(
-            web_seed_files(folder_seed.as_bytes())[0].urls[0],
-            "https://example.com/files/a%20b.iso"
-        );
-        let no_seed = format!("d4:infod6:lengthi7e4:name{}ee", bstr("a.iso"));
-        assert!(web_seed_files(no_seed.as_bytes()).is_empty());
-    }
-
-    #[tokio::test]
-    async fn the_fastest_tracker_comes_first_and_silent_ones_are_left_out() {
-        async fn tracker(wait: u64) -> String {
-            let sock = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-            let url = format!("udp://{}/announce", sock.local_addr().unwrap());
-            tokio::spawn(async move {
-                let mut buf = [0u8; 64];
-                while let Ok((n, from)) = sock.recv_from(&mut buf).await {
-                    assert_eq!(n, 16);
-                    tokio::time::sleep(Duration::from_millis(wait)).await;
-                    let mut answer = vec![0u8; 4];
-                    answer.extend_from_slice(&buf[12..16]);
-                    answer.extend_from_slice(&[7; 8]);
-                    let _ = sock.send_to(&answer, from).await;
-                }
-            });
-            url
-        }
-        let silent = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-        let slow = tracker(300).await;
-        let fast = tracker(0).await;
-        let list = vec![
-            slow.clone(),
-            format!("udp://{}", silent.local_addr().unwrap()),
-            "wss://not.supported/announce".to_string(),
-            fast.clone(),
-        ];
-        let found = rank(&reqwest::Client::new(), list, &[], 4).await;
-        assert_eq!((found.checked, found.answered), (4, 2));
-        let order: Vec<&str> = found.fastest.iter().map(|t| t.url.as_str()).collect();
-        assert_eq!(order, [fast.as_str(), slow.as_str()]);
-    }
-
-    #[test]
-    fn the_number_of_parallel_checks_stays_sensible() {
-        assert_eq!(parallel_checks(0), AUTOMATIC_PARALLEL);
-        assert_eq!(parallel_checks(32), 32);
-        assert_eq!(parallel_checks(100_000), MAX_PARALLEL as usize);
-    }
-
-    #[tokio::test]
-    #[ignore = "needs network access"]
-    async fn live_fastest_public_trackers() {
-        let client = reqwest::Client::new();
-        let started = Instant::now();
-        let found = find_fastest(&client, 0).await.unwrap();
-        println!(
-            "{:.1} s, {}/{} answered",
-            started.elapsed().as_secs_f64(),
-            found.answered,
-            found.checked
-        );
-        for t in &found.fastest {
-            println!("{:>5} ms  {}", t.ms, t.url);
-        }
-        assert!(!found.fastest.is_empty());
-    }
-
-    #[test]
-    fn bencode_roundtrip() {
-        let data = b"d8:announce14:http://t/annou4:infod12:piece lengthi16384e7:privatei1eee";
-        let root = Bencode::parse(data).unwrap();
-        assert_eq!(
-            root.get("announce").unwrap().as_str().unwrap(),
-            "http://t/annou"
-        );
-        let m = read_metainfo(data);
-        assert_eq!(m.piece_length, Some(16384));
-        assert!(m.private);
-        assert_eq!(m.trackers, vec!["http://t/annou".to_string()]);
-    }
-
-    #[test]
-    fn magnets() {
-        let m = "magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&tr=udp%3A%2F%2Ft1%3A80&tr=http%3A%2F%2Ft2%2Fannounce";
-        assert_eq!(
-            magnet_trackers(m),
-            vec!["udp://t1:80", "http://t2/announce"]
-        );
-        assert_eq!(
-            magnet_info_hash(m).as_deref(),
-            Some("abcdef0123456789abcdef0123456789abcdef01")
-        );
-    }
-}
+mod tests;

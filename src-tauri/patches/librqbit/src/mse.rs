@@ -22,6 +22,20 @@ const RC4: u32 = 2;
 const PLAIN_START: &[u8] = b"\x13BitTorrent protocol";
 const WRITE_CHUNK: usize = 32 * 1024;
 
+pub const ALLOW: u8 = 0;
+pub const REQUIRE: u8 = 1;
+pub const OFF: u8 = 2;
+
+static MODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(ALLOW);
+
+pub fn set_mode(mode: u8) {
+    MODE.store(mode.min(OFF), std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn mode() -> u8 {
+    MODE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 static PRIME: LazyLock<BigUint> = LazyLock::new(|| {
     BigUint::parse_bytes(
         b"FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A63A36210000000000090563",
@@ -189,6 +203,16 @@ impl Incoming {
 
 pub(crate) async fn connect(
     reader: BoxAsyncReadVectored,
+    writer: BoxAsyncWrite,
+    info_hash: &[u8; 20],
+    handshake: &[u8],
+) -> Result<(BoxAsyncReadVectored, BoxAsyncWrite)> {
+    connect_as(mode(), reader, writer, info_hash, handshake).await
+}
+
+async fn connect_as(
+    mode: u8,
+    reader: BoxAsyncReadVectored,
     mut writer: BoxAsyncWrite,
     info_hash: &[u8; 20],
     handshake: &[u8],
@@ -209,7 +233,8 @@ pub(crate) async fn connect(
     let mask = hash(&[b"req3", &secret]);
     out.extend(who.iter().zip(mask).map(|(a, b)| a ^ b));
     let mut body = VC.to_vec();
-    body.extend((PLAIN | RC4).to_be_bytes());
+    let offer = if mode == REQUIRE { RC4 } else { PLAIN | RC4 };
+    body.extend(offer.to_be_bytes());
     body.extend(0u16.to_be_bytes());
     let len = u16::try_from(handshake.len()).map_err(|_| bad("the first message is too long"))?;
     body.extend(len.to_be_bytes());
@@ -227,6 +252,9 @@ pub(crate) async fn connect(
     if method != PLAIN && method != RC4 {
         return Err(bad("the peer chose an unknown encryption"));
     }
+    if method == PLAIN && mode == REQUIRE {
+        return Err(bad("the peer does not encrypt"));
+    }
     let pad = u16::from_be_bytes([head[4], head[5]]) as usize;
     if pad > MAX_PAD {
         return Err(bad("the peer sent too much padding"));
@@ -237,6 +265,15 @@ pub(crate) async fn connect(
 
 pub(crate) async fn accept(
     reader: BoxAsyncReadVectored,
+    writer: BoxAsyncWrite,
+    known: impl Fn() -> Vec<[u8; 20]>,
+) -> Result<(BoxAsyncReadVectored, BoxAsyncWrite)> {
+    accept_as(mode(), reader, writer, known).await
+}
+
+pub(crate) async fn accept_as(
+    mode: u8,
+    reader: BoxAsyncReadVectored,
     mut writer: BoxAsyncWrite,
     known: impl Fn() -> Vec<[u8; 20]>,
 ) -> Result<(BoxAsyncReadVectored, BoxAsyncWrite)> {
@@ -245,7 +282,13 @@ pub(crate) async fn accept(
         data: Vec::new(),
     };
     input.fill(PLAIN_START.len()).await?;
-    if input.data.starts_with(PLAIN_START) {
+    let plain = input.data.starts_with(PLAIN_START);
+    match (plain, mode) {
+        (true, REQUIRE) => return Err(bad("plain connections are turned off")),
+        (false, OFF) => return Err(bad("encrypted connections are turned off")),
+        _ => {}
+    }
+    if plain {
         return Ok((
             Box::new(Reader::new(input.reader, input.data, None)),
             writer,
@@ -280,7 +323,7 @@ pub(crate) async fn accept(
     let offered = u32::from_be_bytes([head[8], head[9], head[10], head[11]]);
     let method = if offered & RC4 != 0 {
         RC4
-    } else if offered & PLAIN != 0 {
+    } else if offered & PLAIN != 0 && mode != REQUIRE {
         PLAIN
     } else {
         return Err(bad("the peer offers an unknown encryption"));
@@ -493,6 +536,36 @@ mod tests {
         let mut got = [0u8; 29];
         r.read_exact(&mut got).await.unwrap();
         assert_eq!(&got, b"\x13BitTorrent protocol and more");
+    }
+
+    #[tokio::test]
+    async fn require_refuses_plain_peers_and_off_refuses_encrypted_ones() {
+        let ((_ar, mut aw), (br, bw)) = pair();
+        aw.write_all(b"\x13BitTorrent protocol and more")
+            .await
+            .unwrap();
+        assert!(accept_as(REQUIRE, br, bw, Vec::new).await.is_err());
+
+        let ((ar, aw), (br, bw)) = pair();
+        let (a, b) = tokio::join!(
+            connect_as(ALLOW, ar, aw, &[7; 20], b"hi"),
+            accept_as(OFF, br, bw, || vec![[7; 20]])
+        );
+        assert!(
+            b.is_err(),
+            "an encrypted peer is refused when encryption is off"
+        );
+        drop(a);
+
+        let ((ar, aw), (br, bw)) = pair();
+        let (a, b) = tokio::join!(
+            connect_as(REQUIRE, ar, aw, &[7; 20], b"hi"),
+            accept_as(REQUIRE, br, bw, || vec![[7; 20]])
+        );
+        assert!(
+            a.is_ok() && b.is_ok(),
+            "two peers that both require encryption connect"
+        );
     }
 
     #[tokio::test]

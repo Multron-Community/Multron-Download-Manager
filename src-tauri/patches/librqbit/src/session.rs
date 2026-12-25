@@ -3,12 +3,13 @@ use std::{
     collections::{HashMap, HashSet},
     io::Read,
     net::SocketAddr,
+    num::NonZeroU32,
     path::{Component, Path, PathBuf},
     sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
+        Arc, Weak,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use crate::{
@@ -21,6 +22,7 @@ use crate::{
     dht_utils::{ReadMetainfoResult, read_metainfo_from_peer_receiver},
     ip_ranges::IpRanges,
     limits::{Limits, LimitsConfig},
+    line_guard::{LineGuard, SentReader, count_utp},
     listen::{Accept, ListenerOptions},
     merge_streams::merge_streams,
     peer_connection::PeerConnectionOptions,
@@ -102,6 +104,13 @@ impl SessionDatabase {
     fn add_torrent(&mut self, torrent: ManagedTorrentHandle, id: TorrentId) {
         self.torrents.insert(id, torrent);
     }
+
+    fn free_id(&self, wanted: TorrentId) -> TorrentId {
+        if !self.torrents.contains_key(&wanted) {
+            return wanted;
+        }
+        self.torrents.keys().max().map_or(0, |id| id + 1)
+    }
 }
 
 pub struct Session {
@@ -111,13 +120,16 @@ pub struct Session {
     spawner: BlockingSpawner,
 
     peer_id: Id20,
+    i2p_peer_id: Id20,
     announce_port: Option<u16>,
     listen_addr: Option<SocketAddr>,
     dht: Option<Dht>,
     pub(crate) connector: Arc<StreamConnector>,
     reqwest_client: reqwest::Client,
+    tracker_client: reqwest::Client,
     udp_tracker_client: UdpTrackerClient,
     disable_trackers: bool,
+    disable_udp_trackers: bool,
 
     cancellation_token: CancellationToken,
     _cancellation_token_drop_guard: DropGuard,
@@ -132,9 +144,15 @@ pub struct Session {
 
     pub(crate) concurrent_initialize_semaphore: Arc<tokio::sync::Semaphore>,
     pub ratelimits: Limits,
+    pub(crate) line_limit: Limits,
+    spare_line: AtomicBool,
+    pub(crate) pex_off: AtomicBool,
 
     pub blocklist: IpRanges,
     pub allowlist: Option<IpRanges>,
+    banned: parking_lot::RwLock<HashSet<std::net::IpAddr>>,
+    ssl_listener: parking_lot::Mutex<Option<CancellationToken>>,
+    ssl_bind_device: Option<BindDevice>,
 
     pub(crate) stats: Arc<SessionStats>,
     root_span: Option<tracing::Span>,
@@ -309,6 +327,9 @@ pub fn read_local_file_including_stdin(filename: &str) -> anyhow::Result<Vec<u8>
     Ok(buf)
 }
 
+const SAVE_FINISHED_EVERY: Duration = Duration::from_secs(5);
+const SAVE_UNFINISHED_EVERY: Duration = Duration::from_secs(60);
+
 pub enum AddTorrent<'a> {
     Url(Cow<'a, str>),
     TorrentFileBytes(Bytes),
@@ -350,9 +371,13 @@ impl<'a> AddTorrent<'a> {
 }
 
 pub enum SessionPersistenceConfig {
-    Json { folder: Option<PathBuf> },
+    Json {
+        folder: Option<PathBuf>,
+    },
     #[cfg(feature = "postgres")]
-    Postgres { connection_string: String },
+    Postgres {
+        connection_string: String,
+    },
 }
 
 impl SessionPersistenceConfig {
@@ -421,6 +446,12 @@ pub struct SessionOptions {
     pub ipv4_only: bool,
 
     pub client_name_and_version: Option<String>,
+
+    pub accept_any_tracker_certificate: bool,
+
+    pub filter_trackers: bool,
+
+    pub disable_udp_trackers: bool,
 }
 
 impl Default for SessionOptions {
@@ -449,8 +480,27 @@ impl Default for SessionOptions {
             disable_local_service_discovery: false,
             ipv4_only: false,
             client_name_and_version: None,
+            accept_any_tracker_certificate: false,
+            filter_trackers: false,
+            disable_udp_trackers: false,
         }
     }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Via {
+    Usual,
+    Ssl([u8; 20]),
+    I2p,
+    WebRtc,
+    Web,
+}
+
+fn another_peer_id(peer_id: Id20) -> Id20 {
+    let mut other = peer_id;
+    let random: [u8; 12] = rand::random();
+    other.0[8..].copy_from_slice(&random);
+    other
 }
 
 fn torrent_file_from_info_bytes(info_bytes: &[u8], trackers: &[url::Url]) -> anyhow::Result<Bytes> {
@@ -526,6 +576,7 @@ impl Session {
                 None => None,
             };
 
+            count_utp();
             let listen_result = if let Some(listen_opts) = opts.listen.take() {
                 Some(
                     listen_opts
@@ -632,7 +683,7 @@ impl Session {
             let proxy_config = match proxy_url {
                 Some(pu) => Some(
                     SocksProxyConfig::parse(pu)
-                        .with_context(|| format!("error parsing proxy url {pu}"))?,
+                        .context("the SOCKS5 proxy address for torrents is not valid, see Settings, Torrent, Privacy")?,
                 ),
                 None => None,
             };
@@ -641,10 +692,11 @@ impl Session {
                 .client_name_and_version
                 .unwrap_or_else(|| crate::client_name_and_version().to_owned());
 
-            let reqwest_client = {
+            let http_client = |any_certificate: bool| {
                 let builder = if let Some(proxy_url) = proxy_url {
-                    let proxy = reqwest::Proxy::all(proxy_url)
-                        .context("error creating socks5 proxy for HTTP")?;
+                    let proxy =
+                        reqwest::Proxy::all(proxy_url.replacen("socks5://", "socks5h://", 1))
+                            .context("error creating socks5 proxy for HTTP")?;
                     reqwest::Client::builder().proxy(proxy)
                 } else {
                     #[allow(unused_mut)]
@@ -657,9 +709,16 @@ impl Session {
                 };
 
                 builder
+                    .danger_accept_invalid_certs(any_certificate)
                     .user_agent(&client_name_and_version)
                     .build()
-                    .context("error building HTTP(S) client")?
+                    .context("error building HTTP(S) client")
+            };
+            let reqwest_client = http_client(false)?;
+            let tracker_client = if opts.accept_any_tracker_certificate {
+                http_client(true)?
+            } else {
+                reqwest_client.clone()
             };
 
             let stream_connector = Arc::new(
@@ -731,6 +790,7 @@ impl Session {
                 listen_addr: listen_result.as_ref().map(|l| l.addr),
                 default_storage_factory: opts.default_storage_factory,
                 reqwest_client,
+                tracker_client,
                 connector: stream_connector,
                 root_span: opts.root_span,
                 stats: Arc::new(SessionStats::new()),
@@ -739,9 +799,13 @@ impl Session {
                 )),
                 udp_tracker_client,
                 ratelimits: Limits::new(opts.ratelimits),
+                line_limit: Limits::new(LimitsConfig::default()),
+                spare_line: AtomicBool::new(false),
+                pex_off: AtomicBool::new(false),
                 ipv4_only: opts.ipv4_only,
                 trackers: opts.trackers,
                 disable_trackers: opts.disable_trackers,
+                disable_udp_trackers: opts.disable_udp_trackers,
                 peer_limit: opts.peer_limit,
                 client_name_and_version,
 
@@ -749,8 +813,21 @@ impl Session {
                 _disable_upload: opts.disable_upload,
                 blocklist,
                 allowlist,
+                banned: Default::default(),
+                ssl_listener: Default::default(),
+                i2p_peer_id: another_peer_id(peer_id),
+                ssl_bind_device: bind_device.clone(),
                 lsd,
             });
+
+            if opts.filter_trackers {
+                let weak = Arc::downgrade(&session);
+                tracker_comms::set_tracker_filter(Arc::new(move |ip| {
+                    weak.upgrade().is_some_and(|s| {
+                        s.blocklist.has(ip) || s.allowlist.as_ref().is_some_and(|l| !l.has(ip))
+                    })
+                }));
+            }
 
             if let Some(mut listen) = listen_result {
                 if let Some(tcp) = listen.tcp_socket.take() {
@@ -832,10 +909,94 @@ impl Session {
             }
 
             session.start_speed_estimator_updater();
+            session.spawn(
+                debug_span!(parent: session.rs(), "line_guard"),
+                "line_guard",
+                Self::task_line_guard(Arc::downgrade(&session)),
+            );
+            session.spawn(
+                debug_span!(parent: session.rs(), "save_unfinished_parts"),
+                "save_unfinished_parts",
+                Self::task_save_unfinished_parts(Arc::downgrade(&session)),
+            );
 
             Ok(session)
         }
         .boxed()
+    }
+
+    pub fn set_pex(&self, on: bool) {
+        self.pex_off.store(!on, Ordering::Relaxed);
+    }
+
+    pub fn set_spare_line(&self, on: bool) {
+        self.spare_line.store(on, Ordering::Relaxed);
+    }
+
+    pub fn line_upload_bps(&self) -> Option<NonZeroU32> {
+        self.line_limit.get_upload_bps()
+    }
+
+    async fn save_parts_of(&self, torrent: &ManagedTorrentHandle) {
+        let Ok(parts) = torrent.with_chunk_tracker(|c| c.unfinished_parts()) else {
+            return;
+        };
+        let id = torrent.info_hash().into();
+        if let Err(e) = self.bitv_factory.store_parts(id, parts).await {
+            warn!("error saving unfinished pieces: {e:#}");
+        }
+    }
+
+    fn all_torrents(&self) -> Vec<ManagedTorrentHandle> {
+        self.db.read().torrents.values().cloned().collect()
+    }
+
+    async fn save_unfinished_parts(&self) {
+        for torrent in self.all_torrents() {
+            self.save_parts_of(&torrent).await;
+        }
+    }
+
+    fn save_finished_pieces(&self) {
+        for live in self.all_torrents().iter().filter_map(|t| t.live()) {
+            live.save_finished_pieces();
+        }
+    }
+
+    async fn task_save_unfinished_parts(session: Weak<Self>) -> anyhow::Result<()> {
+        let mut saved = Instant::now();
+        loop {
+            tokio::time::sleep(SAVE_FINISHED_EVERY).await;
+            let Some(session) = session.upgrade() else {
+                return Ok(());
+            };
+            session.save_finished_pieces();
+            if saved.elapsed() >= SAVE_UNFINISHED_EVERY {
+                session.save_unfinished_parts().await;
+                saved = Instant::now();
+            }
+        }
+    }
+
+    async fn task_line_guard(session: Weak<Self>) -> anyhow::Result<()> {
+        let mut reader = SentReader::new();
+        let mut guard = LineGuard::default();
+        let mut last = Instant::now();
+        loop {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            let Some(session) = session.upgrade() else {
+                return Ok(());
+            };
+            let secs = last.elapsed().as_secs_f64();
+            last = Instant::now();
+            let sent = reader.since_last();
+            if session.spare_line.load(Ordering::Relaxed) {
+                guard.tick(secs, sent);
+            } else {
+                guard = LineGuard::default();
+            }
+            session.line_limit.set_steady_upload(guard.cap_bps());
+        }
     }
 
     async fn check_incoming_connection(
@@ -845,20 +1006,33 @@ impl Session {
         reader: BoxAsyncReadVectored,
         writer: BoxAsyncWrite,
     ) -> anyhow::Result<(Arc<TorrentStateLive>, CheckedIncomingConnection)> {
+        self.check_incoming(addr, kind, reader, writer, Via::Usual)
+            .await
+    }
+
+    pub(crate) async fn check_incoming(
+        self: Arc<Self>,
+        addr: SocketAddr,
+        kind: ConnectionKind,
+        reader: BoxAsyncReadVectored,
+        writer: BoxAsyncWrite,
+        via: Via,
+    ) -> anyhow::Result<(Arc<TorrentStateLive>, CheckedIncomingConnection)> {
         let rwtimeout = self
             .peer_opts
             .read_write_timeout
             .unwrap_or_else(|| Duration::from_secs(10));
 
         let incoming_ip = addr.ip();
-        if self.blocklist.has(incoming_ip) {
+        let filtered = via != Via::Web;
+        if filtered && (self.blocklist.has(incoming_ip) || self.is_banned(incoming_ip)) {
             self.stats
                 .counters
                 .blocked_incoming
                 .fetch_add(1, Ordering::Relaxed);
             bail!("Incoming ip {incoming_ip} is in blocklist");
         }
-        if self.allowlist.as_ref().is_some_and(|l| !l.has(incoming_ip)) {
+        if filtered && self.allowlist.as_ref().is_some_and(|l| !l.has(incoming_ip)) {
             self.stats
                 .counters
                 .blocked_incoming
@@ -874,11 +1048,27 @@ impl Session {
                 .map(|t| t.info_hash().0)
                 .collect()
         };
-        let (mut reader, writer) =
-            tokio::time::timeout(rwtimeout, crate::mse::accept(reader, writer, known))
-                .await
-                .context("timeout reading the first bytes")?
-                .context("error in the first bytes")?;
+        let rwtimeout = if via == Via::I2p {
+            rwtimeout.max(crate::i2p::READ_WRITE_TIMEOUT)
+        } else {
+            rwtimeout
+        };
+        let mode = if matches!(via, Via::I2p | Via::WebRtc | Via::Web) {
+            crate::mse::ALLOW
+        } else {
+            crate::mse::mode()
+        };
+        let (mut reader, writer) = if matches!(via, Via::Ssl(_)) {
+            (reader, writer)
+        } else {
+            tokio::time::timeout(
+                rwtimeout,
+                crate::mse::accept_as(mode, reader, writer, known),
+            )
+            .await
+            .context("timeout reading the first bytes")?
+            .context("error in the first bytes")?
+        };
 
         let mut read_buf = ReadBuf::new();
         let h = read_buf
@@ -887,8 +1077,22 @@ impl Session {
             .context("error reading handshake")?;
         trace!("received handshake from {addr}: {:?}", h);
 
-        if h.peer_id == self.peer_id {
+        if h.peer_id == self.peer_id_for(&h.info_hash) {
             bail!("seems like we are connecting to ourselves, ignoring");
+        }
+        if !crate::i2p::allows_peer(&h.info_hash.0, &addr) {
+            bail!("this torrent does not take connections from {addr}");
+        }
+        match via {
+            Via::Ssl(hash) if hash != h.info_hash.0 => {
+                bail!("the peer asked for one SSL torrent and then for another")
+            }
+            Via::Usual | Via::I2p | Via::WebRtc | Via::Web
+                if crate::ssl::is_ssl_torrent(&h.info_hash.0) =>
+            {
+                bail!("an SSL torrent only takes SSL connections")
+            }
+            _ => {}
         }
 
         let (id, torrent) = self
@@ -962,6 +1166,184 @@ impl Session {
         }
     }
 
+    pub fn peer_id(&self) -> Id20 {
+        self.peer_id
+    }
+
+    fn peer_id_for(&self, info_hash: &Id20) -> Id20 {
+        if crate::i2p::i2p_only(&info_hash.0) {
+            self.i2p_peer_id
+        } else {
+            self.peer_id
+        }
+    }
+
+    pub fn start_webtorrent(self: &Arc<Self>) {
+        let weak = Arc::downgrade(self);
+        let allowed = move |ip: std::net::IpAddr| {
+            weak.upgrade().is_some_and(|s| {
+                !s.blocklist.has(ip)
+                    && !s.is_banned(ip)
+                    && s.allowlist.as_ref().is_none_or(|l| l.has(ip))
+            })
+        };
+        let weak = Arc::downgrade(self);
+        let on_peer = move |addr: SocketAddr, stream: tokio::io::DuplexStream| {
+            let Some(session) = weak.upgrade() else {
+                return;
+            };
+            tokio::spawn(async move {
+                let (r, w) = tokio::io::split(stream);
+                let r: BoxAsyncReadVectored = Box::new(
+                    crate::vectored_traits::AsyncReadVectoredIntoCompat::into_vectored_compat(r),
+                );
+                let checked = session
+                    .check_incoming(addr, ConnectionKind::WebRtc, r, Box::new(w), Via::WebRtc)
+                    .await;
+                if let Err(e) = checked.and_then(|(live, peer)| live.add_incoming_peer(peer)) {
+                    debug!(?addr, "WebRTC connection refused: {e:#}");
+                }
+            });
+        };
+        self.connector
+            .web()
+            .set_handlers(Arc::new(allowed), Arc::new(on_peer));
+    }
+
+    pub fn start_i2p(self: &Arc<Self>, options: crate::i2p::I2pOptions) {
+        let session = Arc::downgrade(self);
+        let run = crate::i2p::run(
+            self.connector.i2p().clone(),
+            options,
+            self.cancellation_token.child_token(),
+            move |addr, stream| {
+                let Some(session) = session.upgrade() else {
+                    return;
+                };
+                tokio::spawn(async move {
+                    let (r, w) = stream.into_split();
+                    let r: BoxAsyncReadVectored = Box::new(
+                        crate::vectored_traits::AsyncReadVectoredIntoCompat::into_vectored_compat(
+                            r,
+                        ),
+                    );
+                    let checked = session
+                        .check_incoming(addr, ConnectionKind::I2p, r, Box::new(w), Via::I2p)
+                        .await;
+                    if let Err(e) = checked.and_then(|(live, peer)| live.add_incoming_peer(peer)) {
+                        debug!(?addr, "I2P connection refused: {e:#}");
+                    }
+                });
+            },
+        );
+        self.spawn(debug_span!(parent: self.rs(), "i2p"), "i2p", async move {
+            run.await;
+            Ok(())
+        });
+    }
+
+    pub async fn start_ssl_listener(self: &Arc<Self>, port: u16) -> anyhow::Result<u16> {
+        let before = crate::ssl::ssl_port();
+        if let Some(c) = self.ssl_listener.lock().take() {
+            c.cancel();
+        }
+        let address: std::net::IpAddr = if self.ipv4_only {
+            std::net::Ipv4Addr::UNSPECIFIED.into()
+        } else {
+            std::net::Ipv6Addr::UNSPECIFIED.into()
+        };
+        let listener = librqbit_dualstack_sockets::TcpListener::bind_tcp(
+            SocketAddr::new(address, port),
+            librqbit_dualstack_sockets::BindOpts {
+                request_dualstack: !self.ipv4_only,
+                reuseport: false,
+                device: self.ssl_bind_device.as_ref(),
+            },
+        )
+        .context("error starting the SSL listener")?;
+        let bound = listener.bind_addr().port();
+        let cancel = self.cancellation_token.child_token();
+        *self.ssl_listener.lock() = Some(cancel.clone());
+        crate::ssl::set_port(bound);
+        let session = Arc::downgrade(self);
+        self.spawn(
+            debug_span!(parent: self.rs(), "ssl_listener", port = bound),
+            "ssl_listener",
+            async move {
+                loop {
+                    let (stream, addr) = tokio::select! {
+                        _ = cancel.cancelled() => return Ok(()),
+                        r = listener.accept() => match r {
+                            Ok(v) => v,
+                            Err(e) => {
+                                warn!("error accepting an SSL connection: {e:#}");
+                                tokio::time::sleep(Duration::from_secs(1)).await;
+                                continue;
+                            }
+                        },
+                    };
+                    let Some(session) = session.upgrade() else {
+                        return Ok(());
+                    };
+                    let cancel = cancel.clone();
+                    tokio::spawn(async move {
+                        let work = async {
+                            let ip = addr.ip().to_canonical();
+                            if session.blocklist.has(ip) || session.is_banned(ip) {
+                                bail!("{ip} is blocked");
+                            }
+                            let (hash, r, w) = tokio::time::timeout(
+                                Duration::from_secs(10),
+                                crate::ssl::accept(stream),
+                            )
+                            .await
+                            .context("the SSL handshake took too long")??;
+                            let (live, checked) = session
+                                .clone()
+                                .check_incoming(
+                                    SocketAddr::new(ip, addr.port()),
+                                    ConnectionKind::Tcp,
+                                    r,
+                                    w,
+                                    Via::Ssl(hash),
+                                )
+                                .await?;
+                            live.add_incoming_peer(checked)
+                        };
+                        tokio::select! {
+                            _ = cancel.cancelled() => {}
+                            r = work => if let Err(e) = r {
+                                debug!(?addr, "SSL connection refused: {e:#}");
+                            }
+                        }
+                    });
+                }
+            },
+        );
+        if before != Some(bound) {
+            let running: Vec<_> = self
+                .db
+                .read()
+                .torrents
+                .values()
+                .filter(|t| crate::ssl::is_ssl_torrent(&t.info_hash().0) && t.live().is_some())
+                .cloned()
+                .collect();
+            for torrent in running {
+                self.pause(&torrent).await?;
+                self.unpause(&torrent).await?;
+            }
+        }
+        Ok(bound)
+    }
+
+    pub fn stop_ssl_listener(&self) {
+        if let Some(c) = self.ssl_listener.lock().take() {
+            c.cancel();
+        }
+        crate::ssl::set_port(0);
+    }
+
     async fn task_upnp_port_forwarder(
         port: u16,
         bind_device: Option<BindDevice>,
@@ -1020,6 +1402,7 @@ impl Session {
                 debug!("error pausing torrent: {e:#}");
             }
         }
+        self.save_unfinished_parts().await;
         self.cancellation_token.cancel();
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
@@ -1048,6 +1431,7 @@ impl Session {
                     let info_hash = magnet
                         .as_id20()
                         .context("magnet link didn't contain a BTv1 infohash")?;
+                    crate::i2p::classify(info_hash.0, magnet.trackers.iter().map(String::as_str));
                     if let Some(so) = magnet.get_select_only() {
                         if opts.only_files.is_none() {
                             opts.only_files = Some(so);
@@ -1095,10 +1479,15 @@ impl Session {
                             }
                         })
                         .collect::<Vec<_>>();
+                    crate::i2p::classify(
+                        torrent.meta.info_hash.0,
+                        trackers.iter().map(String::as_str),
+                    );
                     if let Some(custom_trackers) = opts.trackers.clone() {
                         trackers.extend(custom_trackers);
                     }
 
+                    crate::ssl::register(torrent.meta.info_hash.0, &torrent.meta.info.raw_bytes.0);
                     InternalAddResult {
                         info_hash: torrent.meta.info_hash,
                         metadata: Some(TorrentMetadata::new(
@@ -1269,17 +1658,17 @@ impl Session {
 
         let _permit = self.spawner.semaphore().acquire_owned().await?;
 
-        let (managed_torrent, metadata) = {
+        let (id, managed_torrent, metadata) = {
             let mut g = self.db.write();
-            if let Some((id, handle)) = g.torrents.iter().find_map(|(eid, t)| {
-                if t.info_hash() == info_hash || *eid == id {
-                    Some((*eid, t.clone()))
-                } else {
-                    None
-                }
-            }) {
+            if let Some((id, handle)) = g
+                .torrents
+                .iter()
+                .find(|(_, t)| t.info_hash() == info_hash)
+                .map(|(id, t)| (*id, t.clone()))
+            {
                 return Ok(AddTorrentResponse::AlreadyManaged(id, handle));
             }
+            let id = g.free_id(id);
 
             let span = debug_span!(parent: self.rs(), "torrent", id);
             let peer_opts = self.merge_peer_opts(opts.peer_opts);
@@ -1290,7 +1679,7 @@ impl Session {
                 info_hash,
                 trackers: trackers.into_iter().collect(),
                 spawner: self.spawner.clone(),
-                peer_id: self.peer_id,
+                peer_id: self.peer_id_for(&info_hash),
                 storage_factory,
                 options: ManagedTorrentOptions {
                     force_tracker_interval: opts.force_tracker_interval,
@@ -1298,7 +1687,7 @@ impl Session {
                     peer_read_write_timeout: peer_opts.read_write_timeout,
                     peer_max_request_window: peer_opts.max_request_window,
                     allow_overwrite: opts.overwrite,
-                    output_folder,
+                    output_folder: crate::torrent_state::OutputFolder::new(output_folder),
                     ratelimits: opts.ratelimits,
                     initial_peers: opts.initial_peers.clone().unwrap_or_default(),
                     peer_limit: opts.peer_limit.or(self.peer_limit),
@@ -1309,6 +1698,12 @@ impl Session {
                 session: Arc::downgrade(self),
                 magnet_name: name,
                 client_name_and_version: self.client_name_and_version.clone(),
+                piece_order: Default::default(),
+                piece_ranks: Default::default(),
+                file_ranks: Default::default(),
+                upload_slots: Default::default(),
+                super_seed: Default::default(),
+                skipped_trackers: Default::default(),
             });
 
             let initializing = Arc::new(TorrentStateInitializing::new(
@@ -1331,7 +1726,7 @@ impl Session {
             });
 
             g.add_torrent(handle.clone(), id);
-            (handle, metadata)
+            (id, handle, metadata)
         };
 
         if let Some(p) = self.persistence.as_ref()
@@ -1390,6 +1785,8 @@ impl Session {
             .torrents
             .remove(&id)
             .with_context(|| format!("torrent with id {id} did not exist"))?;
+        crate::ssl::unregister(&removed.info_hash().0);
+        crate::i2p::forget(&removed.info_hash().0);
 
         if let Err(e) = removed.pause() {
             debug!("error pausing torrent before deletion: {e:#}")
@@ -1416,7 +1813,7 @@ impl Session {
                 removed
                     .shared
                     .storage_factory
-                    .create(removed.shared(), &metadata)
+                    .create_and_init(removed.shared(), &metadata)
             });
 
         if let Some(p) = self.persistence.as_ref() {
@@ -1435,13 +1832,13 @@ impl Session {
             (Ok(storage), true) => {
                 debug!("will delete files");
                 remove_files_and_dirs(&metadata.file_infos, &storage);
-                if removed.shared().options.output_folder != self.output_folder
+                if removed.shared().options.output_folder.get() != self.output_folder
                     && let Err(e) = storage.remove_directory_if_empty(Path::new(""))
                 {
                     warn!(
                         ?id,
                         "error removing {:?}: {e:#}",
-                        removed.shared().options.output_folder
+                        removed.shared().options.output_folder.get()
                     )
                 }
             }
@@ -1462,12 +1859,36 @@ impl Session {
         let is_private = t.with_metadata(|m| m.info.info().private).unwrap_or(false);
         self.make_peer_rx(
             t.info_hash(),
-            t.shared().trackers.iter().cloned().collect(),
+            t.announced_trackers(),
             announce,
             t.shared().options.force_tracker_interval,
             t.shared().options.initial_peers.clone(),
             is_private,
         )
+    }
+
+    pub fn is_banned(&self, ip: std::net::IpAddr) -> bool {
+        let banned = self.banned.read();
+        !banned.is_empty() && banned.contains(&ip)
+    }
+
+    pub fn set_banned_ips(&self, ips: impl IntoIterator<Item = std::net::IpAddr>) {
+        let next: HashSet<std::net::IpAddr> = ips.into_iter().collect();
+        if *self.banned.read() == next {
+            return;
+        }
+        *self.banned.write() = next.clone();
+        if next.is_empty() {
+            return;
+        }
+        let mut gone = next.clone();
+        gone.extend(crate::webtorrent::addresses_of(&next));
+        let torrents: Vec<_> = self.db.read().torrents.values().cloned().collect();
+        for t in torrents {
+            if let Some(live) = t.live() {
+                live.drop_peers_at(&gone);
+            }
+        }
     }
 
     pub fn ask_trackers(
@@ -1480,16 +1901,27 @@ impl Session {
         }
         TrackerComms::start(
             info_hash,
-            self.peer_id,
-            trackers.into_iter().collect(),
+            self.peer_id_for(&info_hash),
+            trackers
+                .into_iter()
+                .filter(|t| crate::i2p::i2p_allows_tracker(&info_hash.0, t))
+                .filter(|t| !self.disable_udp_trackers || t.scheme() != "udp")
+                .collect(),
             Box::new(PeerRxTorrentInfo {
                 info_hash,
                 session: self.clone(),
             }),
             None,
-            self.announce_port().unwrap_or(4240),
-            self.reqwest_client.clone(),
+            crate::ssl::announce_port(&info_hash.0)
+                .or(crate::tuning::announced_port())
+                .or(self.announce_port())
+                .unwrap_or(4240),
+            self.tracker_client.clone(),
             self.udp_tracker_client.clone(),
+            Some(self.connector.i2p().announcer()),
+            (!crate::ssl::is_ssl_torrent(&info_hash.0))
+                .then(|| self.connector.web().tracker())
+                .flatten(),
         )
     }
 
@@ -1502,19 +1934,35 @@ impl Session {
         initial_peers: Vec<SocketAddr>,
         is_private: bool,
     ) -> Option<PeerStream> {
-        let dht_rx = if is_private {
+        let hidden = is_private || crate::i2p::i2p_only(&info_hash.0);
+        let off = crate::peer_sources::sources_off(&info_hash.0);
+        let dht_rx = if hidden || off.dht {
             None
         } else {
             self.dht.as_ref().map(|dht| {
-                dht.get_peers(info_hash, if announce { self.announce_port } else { None })
+                dht.get_peers(
+                    info_hash,
+                    if announce {
+                        crate::ssl::announce_port(&info_hash.0).or(self.announce_port)
+                    } else {
+                        None
+                    },
+                )
             })
         };
 
-        let lsd_rx = if is_private {
+        let lsd_rx = if hidden || off.lsd {
             None
         } else {
             self.lsd.as_ref().map(|lsd| {
-                lsd.announce(info_hash, if announce { self.announce_port } else { None })
+                lsd.announce(
+                    info_hash,
+                    if announce {
+                        crate::ssl::announce_port(&info_hash.0).or(self.announce_port)
+                    } else {
+                        None
+                    },
+                )
             })
         };
 
@@ -1538,13 +1986,24 @@ impl Session {
         };
         let tracker_rx = TrackerComms::start(
             info_hash,
-            self.peer_id,
-            trackers.into_iter().collect(),
+            self.peer_id_for(&info_hash),
+            trackers
+                .into_iter()
+                .filter(|t| crate::i2p::i2p_allows_tracker(&info_hash.0, t))
+                .filter(|t| !self.disable_udp_trackers || t.scheme() != "udp")
+                .collect(),
             Box::new(tracker_rx_stats),
             force_tracker_interval,
-            self.announce_port().unwrap_or(4240),
-            self.reqwest_client.clone(),
+            crate::ssl::announce_port(&info_hash.0)
+                .or(crate::tuning::announced_port())
+                .or(self.announce_port())
+                .unwrap_or(4240),
+            self.tracker_client.clone(),
             self.udp_tracker_client.clone(),
+            Some(self.connector.i2p().announcer()),
+            (!crate::ssl::is_ssl_torrent(&info_hash.0))
+                .then(|| self.connector.web().tracker())
+                .flatten(),
         );
 
         let initial_peers_rx = if initial_peers.is_empty() {
@@ -1571,6 +2030,7 @@ impl Session {
 
     pub async fn pause(&self, handle: &ManagedTorrentHandle) -> anyhow::Result<()> {
         handle.pause()?;
+        self.save_parts_of(handle).await;
         self.try_update_persistence_metadata(handle).await;
         Ok(())
     }
@@ -1580,6 +2040,15 @@ impl Session {
         handle.start(peer_rx, false)?;
         self.try_update_persistence_metadata(handle).await;
         Ok(())
+    }
+
+    pub async fn set_output_folder(
+        self: &Arc<Self>,
+        handle: &ManagedTorrentHandle,
+        folder: PathBuf,
+    ) {
+        handle.shared().options.output_folder.set(folder);
+        self.try_update_persistence_metadata(handle).await;
     }
 
     pub async fn update_only_files(
@@ -1608,7 +2077,7 @@ impl Session {
         peer_opts: Option<PeerConnectionOptions>,
     ) -> anyhow::Result<ResolveMagnetResult> {
         match read_metainfo_from_peer_receiver(
-            self.peer_id,
+            self.peer_id_for(&info_hash),
             info_hash,
             Default::default(),
             peer_rx,
@@ -1626,6 +2095,7 @@ impl Session {
             } => {
                 trace!(?info, "received result from DHT");
                 let info = info.validate()?;
+                crate::ssl::register(info_hash.0, info_bytes.as_ref());
                 Ok(ResolveMagnetResult {
                     metadata: TorrentMetadata::new(
                         info,

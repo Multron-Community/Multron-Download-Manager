@@ -1,0 +1,215 @@
+.splash {
+  --suit: #77777c;
+  --dim: #434348;
+  --light: #ffffff;
+  --back: #161617;
+  --zoom: 1.15;
+  --hill: #1a1a1c;
+  --stone: #212124;
+  --hill-far: #18181a;
+  --hill-middle: #19191b;
+  --stone-far: #1f1f22;
+  --hill-horizon: #171718;
+  --hill-distant: #171719;
+  --row-1: #1a1a1c;
+  --row-2: #1b1b1d;
+  --row-3: #1c1c1e;
+  --row-4: #1e1e20;
+  --marks: #2d2d32;
+  --carve: #55555b;
+  --text: #ffffff;
+}
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--back);
+  color: var(--text);
+  font: 500 12.5px/1 system-ui, 'Segoe UI', sans-serif;
+  letter-spacing: 0.02em;
+  user-select: none;
+  cursor: default;
+  transition: opacity 0.22s ease;
+}
+.splash.light {
+  --suit: #2c2c2e;
+  --dim: #b4b4ba;
+  --light: #8e8e93;
+  --back: #f5f5f7;
+  --sun: #c6c6cf;
+  --cloud: #e6e6ec;
+  --cloud-back: #ededf1;
+  --back-range: #ebebf0;
+  --range: #e3e3e9;
+  --water: #e6e6ec;
+  --ripple: #d2d2da;
+  --text: #1d1d1f;
+}
+#splash.gone { opacity: 0; pointer-events: none; }
+#splash:not(.gone) ~ #app { visibility: hidden; }
+#splash > * { flex: none; }
+@media (max-width: 1000px), (max-height: 640px) { .splash { --zoom: 0.92; } }
+@media (max-width: 720px), (max-height: 480px) { .splash { --zoom: 0.6; } }
+@media (min-width: 1500px) and (min-height: 860px) { .splash { --zoom: 1.45; } }
+.splash .stage { position: relative; width: calc(760px * var(--zoom)); height: calc(190px * var(--zoom)); overflow: hidden; }
+.splash .scene { position: absolute; left: 0; top: 0; width: 760px; height: 190px; transform: scale(var(--zoom)); transform-origin: 0 0; }
+.splash .scene::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -46px;
+  width: 460px;
+  height: 92px;
+  margin-left: -230px;
+  background: radial-gradient(closest-side, var(--light), transparent);
+  opacity: 0.12;
+}
+.splash.light .scene::before { display: none; }
+#splash .bar { width: calc(760px * var(--zoom)); height: 4px; border-radius: 2px; overflow: hidden; position: relative; }
+#splash .bar::before { content: ''; position: absolute; inset: 0; background: var(--light); opacity: 0.16; }
+#splash .bar i { position: absolute; inset: 0; background: var(--light); transform-origin: 0 0; transform: scaleX(0.06); transition: transform 0.35s ease-out; border-radius: 2px; }
+#splash .name { margin-top: 18px; opacity: 0.62; }
+.splash .place { position: absolute; top: 0; transform-origin: 380px 190px; }
+.splash .grave { position: absolute; }
+.splash .spot, .splash .j { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.splash .spot { left: 380px; top: 190px; }
+.splash svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+.splash .crew { --suit: var(--dim); }
+.splash .crew .glove { fill: var(--suit); }
+.splash .crew.spot { transform: translate(0, 200px); }
+.splash.moves .spot, .splash.moves .j { animation: INTRO linear forwards, LOOP linear INTRO infinite; will-change: transform; }
+.splash.still .crew { display: none; }
+.splash .s { fill: var(--suit); }
+.splash .yard { position: absolute; inset: 0; }
+.splash .hill { fill: var(--hill); }
+.splash .yard::after { content: ''; position: absolute; inset: -1px -2px; background: linear-gradient(90deg, var(--back) 4px, transparent 9%, transparent 91%, var(--back) calc(100% - 4px)); }
+.splash .layer { position: absolute; left: 0; top: 0; }
+.splash .row { fill: var(--row); }
+.splash .marks { fill: none; stroke: var(--marks); }
+.splash .r1 { --row: var(--row-1); }
+.splash .r2 { --row: var(--row-2); }
+.splash .r3 { --row: var(--row-3); }
+.splash .r4 { --row: var(--row-4); }
+.splash .horizon { --hill: var(--hill-horizon); }
+.splash .distant { --hill: var(--hill-distant); }
+.splash .far { --hill: var(--hill-far); --stone: var(--stone-far); }
+.splash .middle { --hill: var(--hill-middle); }
+.splash .stone { fill: var(--stone); }
+.splash .stars { position: absolute; left: 0; top: 0; }
+.splash .stars path, .splash .glow path { fill: #ffffff; }
+.splash .stars { opacity: 0.24; }
+.splash .stars.twinkle { opacity: 0.4; }
+.splash .glow { opacity: 0.5; }
+.splash .moon path { fill: #66666d; }
+.splash .halo { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; background: radial-gradient(closest-side, var(--light), transparent); opacity: 0.05; }
+.splash .shooting { opacity: 0; }
+.splash .shooting path { fill: none; stroke: #ffffff; stroke-width: 1; stroke-linecap: round; }
+@keyframes twinkle { from { opacity: 0.12; } to { opacity: 0.55; } }
+@keyframes shoot { 0%, 1% { opacity: 0; transform: translate(-40px, -14px); } 3% { opacity: 0.5; } 7%, 100% { opacity: 0; transform: translate(90px, 32px); } }
+.splash.moves .twinkle { animation: twinkle 1.7s ease-in-out infinite alternate; }
+.splash.moves .twinkle.late { animation-direction: alternate-reverse; }
+.splash.moves .glow { animation: twinkle 2.3s ease-in-out var(--late) infinite alternate; }
+.splash.moves .shooting { animation: shoot 9s linear var(--late) infinite; }
+.splash .yard text { fill: var(--carve); font: 700 8px Georgia, 'Times New Roman', serif; letter-spacing: 0.03em; font-variant-numeric: lining-nums; text-anchor: middle; }
+.splash .awake { opacity: 0; }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vanish { from { opacity: 1; } to { opacity: 0; } }
+.splash.moves .dance .asleep { animation: vanish 0.3s 2.6s forwards; }
+.splash.moves .dance .awake { animation: appear 0.3s 2.6s forwards; }
+.splash.moves .enters { animation: appear 0.5s ease-out; }
+.splash .fog { position: absolute; left: 40px; top: 98px; width: 420px; height: 44px; background: radial-gradient(closest-side, var(--light), transparent); opacity: 0.05; }
+.splash .fog.late { left: 330px; top: 116px; width: 380px; }
+.splash .water { fill: var(--water); }
+.splash .range { fill: var(--range); }
+.splash .range.back { fill: var(--back-range); }
+.splash .shade { fill: #1d1d1f; opacity: 0.025; }
+.splash .snow { fill: #fcfcfd; }
+.splash .float, .splash .wave, .splash .rays { position: absolute; }
+.splash .wave { left: 0; top: 0; }
+.splash .wave path { fill: none; stroke: var(--ripple); stroke-linecap: round; }
+.splash .glitter path { fill: none; stroke: #ffffff; stroke-width: 1.6; stroke-linecap: round; }
+.splash .sun circle { fill: #ffffff; stroke: var(--sun); stroke-width: 1.6; }
+.splash .rays path { fill: none; stroke: var(--sun); stroke-width: 2; stroke-linecap: round; }
+.splash .cloud path { fill: var(--cloud); }
+.splash .cloud.back path { fill: var(--cloud-back); }
+.splash .mist { position: absolute; left: 20px; top: 84px; width: 440px; height: 38px; background: radial-gradient(closest-side, #ffffff, transparent); opacity: 0.75; }
+.splash .mist.late { left: 340px; top: 90px; width: 400px; opacity: 0.6; }
+.splash .foam { fill: #ffffff; }
+.splash .wet { fill: #ececf0; }
+.splash .sand { fill: #f3f3f5; }
+.splash .grain { stroke: #dcdce1; stroke-width: 0.9; }
+@keyframes drift { from { transform: translate(-22px, 0); } to { transform: translate(22px, 1px); } }
+@keyframes sail { from { transform: translate(0, 0); } to { transform: translate(900px, 0); } }
+@keyframes tide { from { transform: translate(0, 5px); } to { transform: translate(0, -7px); } }
+@keyframes glint { from { opacity: 0.25; } to { opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.splash .swell { width: 0; height: 0; }
+.splash .swell .body { stroke: none; }
+.splash .a .body { fill: #e4e4ea; }
+.splash .b .body { fill: #e0e0e7; }
+.splash .c .body { fill: #dcdce4; }
+.splash .d .body { fill: #d8d8e1; }
+.splash .swell .crest { stroke: #f7f7fa; }
+.splash .roll { position: absolute; width: 0; height: 0; transform-origin: 0 0; }
+@keyframes roll { to { transform: translate(var(--length), 0); } }
+@keyframes heave { from { transform: translate(0, -1.4px); } to { transform: translate(0, 1.4px); } }
+.splash.moves .wave { animation: drift 9s ease-in-out var(--late) infinite alternate; }
+.splash.moves .wave:nth-child(2n) { animation-duration: 8s; animation-direction: alternate-reverse; }
+.splash.moves .swell { animation: heave 4.6s ease-in-out var(--late) infinite alternate; }
+.splash.moves .roll { animation: roll 19s linear infinite; }
+.splash.moves .b .roll { animation-duration: 16s; }
+.splash.moves .c .roll { animation-duration: 13.5s; }
+.splash.moves .d .roll { animation-duration: 11.5s; }
+.splash .cloud { transform: translate(calc(var(--at) * 900px), 0); }
+.splash.moves .cloud { animation: sail 64s linear calc(var(--at) * -64s) infinite; }
+.splash.moves .cloud.back { animation-duration: 110s; animation-delay: calc(var(--at) * -110s); }
+.splash.moves .tide { animation: tide 5.2s ease-in-out infinite alternate; }
+.splash.moves .tide.late { animation-delay: 0.5s; }
+.splash.moves .glitter { animation: glint 2.6s ease-in-out infinite alternate; }
+.splash.moves .glitter.late { animation-direction: alternate-reverse; }
+@keyframes drift { 0%, 100% { transform: translate(-60px, 0); } 50% { transform: translate(90px, 0); } }
+.splash.moves .mist { animation: drift 24s ease-in-out infinite; }
+.splash.moves .mist.late { animation-direction: reverse; }
+.splash.moves .rays { animation: spin 50s linear infinite; }
+.splash.sheet { background: var(--back); }
+.splash .track { background: color-mix(in srgb, var(--light) 16%, transparent); }
+.splash .fill { background-color: var(--light); }
+.splash .under { width: calc(760px * var(--zoom)); max-width: 100%; }
+.splash .coat, .splash .skin { fill: #505056; }
+.splash .hair { fill: #37373b; }
+.splash .limb { fill: none; stroke: #505056; stroke-linecap: round; stroke-linejoin: round; }
+.splash .limb.back { stroke: #7c7c84; }
+.splash .skin.back { fill: #7c7c84; }
+.splash .sleeve, .splash .gap { fill: none; stroke: #45454a; stroke-width: 5.6; stroke-linecap: round; stroke-linejoin: round; }
+.splash .gap { stroke: #9c9ca5; stroke-width: 7; }
+.splash .shoe { fill: #64646b; }
+.splash .fold { fill: none; stroke: #63636a; stroke-width: 0.9; stroke-linecap: round; }
+.splash .hand { fill: #45454a; stroke: #45454a; stroke-width: 1.4; stroke-linejoin: round; }
+.splash .under-him { fill: #1d1d1f; opacity: 0.09; }
+.splash .steps { fill: none; stroke: #dadae0; stroke-width: 1.7; stroke-linecap: round; }
+.splash .breath { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+@keyframes breath { from { transform: scale(1, 1); } to { transform: scale(1.004, 1.022); } }
+.splash.moves .breath { animation: breath 2.9s ease-in-out infinite alternate; }
+.splash .hole { fill: var(--back); }
+.splash .afro { fill: #45454b; }
+.splash .curl { fill: none; stroke: #6d6d74; stroke-width: 1.1; stroke-linecap: round; }
+.splash .face { fill: #9b9ba1; }
+.splash .w { fill: var(--light); }
+.splash .crew .w { opacity: 0.55; }
+.splash .below-arm { top: 25px; }
+.splash .below-leg { top: 37px; }
+.splash .below-shin { top: 37px; }
+.splash .over { top: -47px; }
+.splash.moves .crew .j { animation-delay: var(--late), calc(INTRO + var(--late)); }
+#splash .name { font-size: 13px; }
+#splash ul { list-style: none; margin: 16px 0 0; padding: 0; height: 100px; width: 260px; }
+#splash li { display: flex; align-items: center; gap: 9px; height: 20px; font-size: 12px; font-weight: 400; opacity: 0.45; transition: opacity 0.2s ease; white-space: nowrap; }
+#splash li[hidden] { display: none; }
+#splash li::before { content: ''; flex: none; width: 5px; height: 5px; margin: 2px 3px 0; border-radius: 50%; background: currentColor; }
+#splash li.now { opacity: 1; }
+#splash li.done { opacity: 0.7; }
+#splash li.done::before { width: 8px; height: 4px; margin: -3px 1px 0 2px; border-radius: 0; background: none; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }

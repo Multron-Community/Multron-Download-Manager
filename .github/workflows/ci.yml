@@ -57,8 +57,8 @@ jobs:
           match() { if grep -Eq "$1" <<< "$files"; then echo true; else echo false; fi; }
           extension=$(match '^(extension/|scripts/(extension-|browser-drivers\.mjs|package-extension\.mjs)|src-tauri/src/bridge|\.github/workflows/ci\.yml$)')
           installer=$(match '^(scripts/(install-appimage\.py|pull-image\.sh)|\.github/workflows/ci\.yml$)')
-          drawing=$(match '^(frontend/|scripts/(webkit-lag-test\.py|desktop-lag-test\.sh|readme-screenshots\.py|ui-smoke\.mjs)|src-tauri/src/display\.rs$|flatpak/[^/]+\.yml$|snap/snapcraft\.yaml$|\.github/workflows/ci\.yml$)')
-          torrent=$(match '^(src-tauri/(patches/|src/(torrent|trackers)\.rs$|Cargo\.(toml|lock)$)|scripts/torrent-|\.github/workflows/ci\.yml$)')
+          drawing=$(match '^(frontend/|scripts/(webkit-(lag|look)-test\.py|desktop-lag-test\.sh|readme-screenshots\.py|ui-smoke\.mjs|ui/)|src-tauri/src/display\.rs$|flatpak/[^/]+\.yml$|snap/snapcraft\.yaml$|\.github/workflows/ci\.yml$)')
+          torrent=$(match '^(src-tauri/(patches/|src/(torrent[a-z0-9_]*|trackers|tracker_server)(\.rs$|/)|Cargo\.(toml|lock)$)|scripts/torrent-|\.github/workflows/ci\.yml$)')
           printf '%s\n' "extension=$extension" "installer=$installer" "drawing=$drawing" "torrent=$torrent" >> "$GITHUB_OUTPUT"
           echo "Extension tests: $extension, AppImage installer test: $installer, drawing smoothness: $drawing, torrent tests: $torrent"
 
@@ -101,15 +101,21 @@ jobs:
         run: node scripts/command-check.mjs
       - name: Interface types match what the Rust commands send and expect
         run: node scripts/type-check.mjs
+      - name: Every connection follows the proxy and Tor settings
+        run: node scripts/route-check.mjs
+      - name: The loading screen matches its script
+        run: node scripts/splash-dance.mjs --check
       - name: Send an update to a pretend Microsoft Store
         run: node scripts/msstore-sync-test.mjs
       - run: npm --prefix frontend run build
+      - name: Unused files, leftovers, file length and interface size
+        run: node scripts/quality-check.mjs --bundle
 
   ui-smoke:
     name: Interface and extension tests
     needs: changes
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -118,14 +124,35 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefix frontend
+      - name: Interface unit tests
+        run: node --test frontend/tests/
+      - name: The unit tests notice when the torrent list code breaks
+        run: node scripts/mutation-check.mjs --file frontend/src/lib/torrents.ts --min 95
+      - name: The unit tests notice when the lazy list code breaks
+        run: node scripts/mutation-check.mjs --file frontend/src/lib/windowed.ts --test "node --test frontend/tests/windowed.test.ts" --min 90
+      - name: The unit tests notice when the schedule code breaks
+        run: node scripts/mutation-check.mjs --file frontend/src/lib/schedule.ts --test "node --test frontend/tests/schedule.test.ts" --min 90
       - name: Every view, dialog and settings section in all languages
         run: node scripts/ui-smoke.mjs
+      - name: Readable colours, named controls, keyboard use, cut texts and speed
+        run: node scripts/ui-quality.mjs
+      - name: Thousands of random clicks and keys on every page
+        env:
+          SEED: ${{ github.run_number }}
+        run: node scripts/ui-monkey.mjs --seed "$SEED" --rounds 120
       - name: Browser extension against a stand-in app
         if: needs.changes.outputs.extension == 'true'
         run: node scripts/extension-smoke.mjs
       - name: Firefox extension against a stand-in app
         if: needs.changes.outputs.extension == 'true'
         run: node scripts/extension-smoke.mjs --firefox
+      - name: Thousands of random links in the browser extension
+        if: needs.changes.outputs.extension == 'true'
+        env:
+          SEED: ${{ github.run_number }}
+        run: |
+          node scripts/extension-smoke.mjs --dice 6000 --seed "$SEED"
+          node scripts/extension-smoke.mjs --firefox --dice 1500 --seed "$SEED"
 
   rust:
     name: Rust (${{ matrix.os }})
@@ -169,6 +196,13 @@ jobs:
         run: |
           rustup target add x86_64-apple-darwin
           cargo check --manifest-path src-tauri/Cargo.toml --workspace --target x86_64-apple-darwin
+      - name: Windows programs need no extra library
+        if: runner.os == 'Windows'
+        shell: bash
+        working-directory: src-tauri
+        run: |
+          cargo build -p multron-cli -p multron-http-helper --target-dir target/runtime-check
+          python ../scripts/windows-imports.py target/runtime-check/debug/multron.exe target/runtime-check/debug/multron-http-helper.exe
       - name: Custom DNS test (Linux)
         if: startsWith(matrix.os, 'ubuntu')
         run: cargo test --manifest-path src-tauri/Cargo.toml net_resolves_through_public_dns -- --ignored --nocapture
@@ -225,8 +259,18 @@ jobs:
         run: mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
       - name: Generate the Firefox extension build
         run: node scripts/extension-builds.mjs
-      - name: Download from qBittorrent on the same computer
+      - name: Swap files with qBittorrent on the same computer
         run: python3 scripts/torrent-exchange-test.py
+      - name: Let a real browser download over WebTorrent
+        run: MULTRON_BROWSER="$(command -v google-chrome)" cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored --nocapture a_real_browser_downloads
+      - name: Swap files with qBittorrent over a lossy, slow line
+        run: |
+          sudo tc qdisc add dev lo root netem delay 25ms 10ms loss 1% reorder 2% duplicate 0.5%
+          status=0
+          python3 scripts/torrent-exchange-test.py --size 32 --seconds 120 --attempts 3 --only "TCP, encryption required" || status=$?
+          python3 scripts/torrent-exchange-test.py --size 32 --seconds 120 --attempts 3 --only "uTP, encryption off" || status=$?
+          sudo tc qdisc del dev lo root
+          exit $status
 
   smoothness:
     name: Drawing smoothness (${{ matrix.name }})
@@ -362,6 +406,15 @@ jobs:
             --check --min-fps 0 --hover-gain 2 --label "$LABEL, 4K" || failed=1
           measure "${sidebar[@]}" || failed=1
           exit "$failed"
+      - name: Look for cut, hidden or badly drawn parts on every page
+        if: matrix.engine == 'system'
+        run: |
+          bundle=$PWD/look-bundle
+          python3 scripts/webkit-look-test.py --prepare "$bundle" --lang en,de,ar --theme dark,light
+          Xvfb :97 -screen 0 1920x1200x24 -nolisten tcp > /dev/null 2>&1 &
+          for _ in $(seq 50); do [ -e /tmp/.X11-unix/X97 ] && break; sleep 0.2; done
+          export DISPLAY=:97 LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
+          timeout 1200 dbus-run-session python3 "$bundle/webkit-look-test.py" --bundle "$bundle"
 
   desktops:
     name: Sidebar on ${{ matrix.desktop }}

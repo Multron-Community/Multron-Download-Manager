@@ -707,7 +707,7 @@ impl Manager {
 
     async fn fetch_torrent(&self, req: &PlaybackRequest) -> Result<PathBuf> {
         let bytes = fetch_torrent_bytes(
-            &self.api_client,
+            &self.api_client(),
             req.source.trim(),
             &req.cookies,
             req.referrer.as_deref(),

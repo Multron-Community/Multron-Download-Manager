@@ -1,11 +1,15 @@
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use percent_encoding::percent_decode_str;
 
 use crate::model::Category;
+
+mod moves;
+pub use moves::{drop_half_moved, held_by_another, is_taken, move_file, move_to_free, rename_new};
 
 pub fn now_ms() -> i64 {
     SystemTime::now()
@@ -91,6 +95,30 @@ fn collapse_spaces(s: &str) -> String {
     out
 }
 
+pub const LARGEST_TORRENT_FILE: u64 = 256 * 1024 * 1024;
+pub const LARGEST_BACKUP: u64 = 1024 * 1024 * 1024;
+
+pub fn read_chosen(path: impl AsRef<Path>, most: u64) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let path = path.as_ref();
+    let about = std::fs::metadata(path)?;
+    if !about.is_file() {
+        return Err(std::io::Error::other("this is not a file"));
+    }
+    let too_big = || std::io::Error::other("this file is too big");
+    if about.len() > most {
+        return Err(too_big());
+    }
+    let mut bytes = Vec::with_capacity(about.len() as usize);
+    std::fs::File::open(path)?
+        .take(most + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > most {
+        return Err(too_big());
+    }
+    Ok(bytes)
+}
+
 pub fn split_ext(name: &str) -> (String, String) {
     match name.rfind('.') {
         Some(idx) if idx > 0 && idx < name.len() - 1 => {
@@ -113,28 +141,7 @@ pub fn part_path(path: &Path) -> PathBuf {
     PathBuf::from(s)
 }
 
-pub fn holds_no_data(path: &Path) -> bool {
-    use std::io::Read;
-    let Ok(meta) = std::fs::metadata(path) else {
-        return false;
-    };
-    if !meta.is_file() {
-        return false;
-    }
-    let Ok(mut file) = std::fs::File::open(path) else {
-        return false;
-    };
-    let mut buf = vec![0u8; 1 << 20];
-    loop {
-        match file.read(&mut buf) {
-            Ok(0) => return true,
-            Ok(n) if buf[..n].iter().all(|b| *b == 0) => {}
-            _ => return false,
-        }
-    }
-}
-
-pub fn unique_path(dir: &Path, name: &str) -> PathBuf {
+pub fn free_path(dir: &Path, name: &str, taken: impl Fn(&str) -> bool) -> PathBuf {
     let (stem, ext) = split_ext(name);
     for i in 0..10_000 {
         let candidate = if i == 0 {
@@ -143,7 +150,7 @@ pub fn unique_path(dir: &Path, name: &str) -> PathBuf {
             format!("{stem} ({i}){ext}")
         };
         let p = dir.join(&candidate);
-        if !p.exists() && !part_path(&p).exists() {
+        if !taken(&candidate) && !is_taken(&p) && !part_path(&p).exists() {
             return p;
         }
     }
@@ -169,6 +176,11 @@ pub fn category_for(name: &str) -> Category {
     }
 }
 
+pub fn visible_name(name: String) -> Option<String> {
+    let shown = name.trim().trim_start_matches(['.', ' ']);
+    (!shown.is_empty()).then(|| shown.to_string())
+}
+
 pub fn filename_from_disposition(value: &str) -> Option<String> {
     let parts: Vec<&str> = value.split(';').map(str::trim).collect();
     for part in &parts {
@@ -176,46 +188,181 @@ pub fn filename_from_disposition(value: &str) -> Option<String> {
             let rest = rest.trim_matches('"');
             let encoded = rest.splitn(3, '\'').nth(2).unwrap_or(rest);
             let decoded = percent_decode_str(encoded).decode_utf8_lossy().into_owned();
-            if !decoded.is_empty() {
-                return Some(decoded);
+            if let Some(name) = visible_name(decoded) {
+                return Some(name);
             }
         }
     }
     for part in &parts {
         if let Some(rest) = strip_prefix_ci(part, "filename=") {
             let name = rest.trim_matches('"').trim();
-            if !name.is_empty() {
-                return Some(percent_decode_str(name).decode_utf8_lossy().into_owned());
+            let decoded = percent_decode_str(name).decode_utf8_lossy().into_owned();
+            if let Some(name) = visible_name(decoded) {
+                return Some(name);
             }
         }
     }
     None
 }
 
-pub fn read_json_or_keep<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
-    let bytes = std::fs::read(path).ok()?;
-    match serde_json::from_slice::<T>(&bytes) {
-        Ok(v) => Some(v),
-        Err(e) => {
-            let stamp = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(0);
-            let mut keep = path.as_os_str().to_owned();
-            keep.push(format!(".broken-{stamp}"));
-            let kept = std::fs::copy(path, &keep).is_ok();
-            tracing::warn!(
-                "could not read {} ({e}); {}",
-                path.display(),
-                if kept {
-                    format!("a copy was kept as {}", Path::new(&keep).display())
-                } else {
-                    "no copy could be kept".to_string()
-                }
-            );
-            None
+fn beside(path: &Path, ending: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(ending);
+    PathBuf::from(name)
+}
+
+type Turns = std::sync::Mutex<std::collections::HashMap<PathBuf, Arc<std::sync::Mutex<()>>>>;
+
+fn turn_to_write(path: &Path) -> Arc<std::sync::Mutex<()>> {
+    static TURNS: std::sync::LazyLock<Turns> = std::sync::LazyLock::new(Default::default);
+    let mut turns = TURNS.lock().unwrap_or_else(|e| e.into_inner());
+    turns.entry(path.to_path_buf()).or_default().clone()
+}
+
+pub fn write_safely(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let turn = turn_to_write(path);
+    let _turn = turn.lock().unwrap_or_else(|e| e.into_inner());
+    let tmp = beside(path, ".tmp");
+    {
+        let mut file = match std::fs::File::create(&tmp) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                std::fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
+                std::fs::File::create(&tmp)?
+            }
+            other => other?,
+        };
+        crate::secret::restrict_file(&tmp);
+        file.write_all(bytes)?;
+        file.sync_data()?;
+    }
+    std::fs::rename(&tmp, path)
+}
+
+fn keep_good_copy(path: &Path, bytes: &[u8]) {
+    let copy = beside(path, ".bak");
+    if std::fs::read(&copy).is_ok_and(|old| old == bytes) {
+        return;
+    }
+    if let Err(e) = write_safely(&copy, bytes) {
+        tracing::warn!("could not keep a copy of {}: {e}", path.display());
+    }
+}
+
+fn keep_broken(path: &Path, why: &str) {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let keep = beside(path, &format!(".broken-{stamp}"));
+    let kept = std::fs::copy(path, &keep).is_ok();
+    tracing::warn!(
+        "could not read {} ({why}); {}",
+        path.display(),
+        if kept {
+            format!("a copy was kept as {}", keep.display())
+        } else {
+            "no copy could be kept".to_string()
+        }
+    );
+}
+
+pub fn forget_copies(path: &Path) {
+    let _ = std::fs::remove_file(beside(path, ".bak"));
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
+        return;
+    };
+    let broken = format!("{}.broken-", name.to_string_lossy());
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if entry.file_name().to_string_lossy().starts_with(&broken) {
+            let _ = std::fs::remove_file(entry.path());
         }
     }
+}
+
+pub fn read_json_or_keep<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
+    read_or_repair(path, |_| None)
+}
+
+pub fn read_list_or_keep<T: serde::de::DeserializeOwned>(path: &Path) -> Option<Vec<T>> {
+    read_or_repair(path, |bytes| {
+        let found: Vec<T> = readable_items(bytes)
+            .into_iter()
+            .filter_map(|v| serde_json::from_value(v).ok())
+            .collect();
+        (!found.is_empty()).then_some(found)
+    })
+}
+
+pub fn read_fields_or_keep<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
+    read_or_repair(path, |bytes| {
+        let serde_json::Value::Object(all) = serde_json::from_slice(bytes).ok()? else {
+            return None;
+        };
+        let mut good = serde_json::Map::new();
+        for (key, value) in all {
+            let alone = serde_json::Map::from_iter([(key.clone(), value.clone())]);
+            if serde_json::from_value::<T>(alone.into()).is_ok() {
+                good.insert(key, value);
+            }
+        }
+        serde_json::from_value(good.into()).ok()
+    })
+}
+
+fn read_or_repair<T: serde::de::DeserializeOwned>(
+    path: &Path,
+    repair: impl Fn(&[u8]) -> Option<T>,
+) -> Option<T> {
+    let copy = beside(path, ".bak");
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(e) => {
+            tracing::warn!("could not open {}: {e}", path.display());
+            let bytes = std::fs::read(&copy).ok()?;
+            return serde_json::from_slice(&bytes).ok();
+        }
+    };
+    let why = match serde_json::from_slice::<T>(&bytes) {
+        Ok(v) => {
+            keep_good_copy(path, &bytes);
+            return Some(v);
+        }
+        Err(e) => e.to_string(),
+    };
+    keep_broken(path, &why);
+    let whole = serde_json::from_slice::<serde::de::IgnoredAny>(&bytes).is_ok();
+    let saved = || {
+        let v = serde_json::from_slice(&std::fs::read(&copy).ok()?).ok()?;
+        tracing::warn!("{} was read from its last good copy", path.display());
+        Some(v)
+    };
+    if whole {
+        repair(&bytes).or_else(saved)
+    } else {
+        saved().or_else(|| repair(&bytes))
+    }
+}
+
+fn readable_items(bytes: &[u8]) -> Vec<serde_json::Value> {
+    struct Items<'a>(&'a mut Vec<serde_json::Value>);
+    impl<'de> serde::de::Visitor<'de> for Items<'_> {
+        type Value = ();
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("a list")
+        }
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+            while let Some(v) = seq.next_element()? {
+                self.0.push(v);
+            }
+            Ok(())
+        }
+    }
+    let mut items = Vec::new();
+    let mut reader = serde_json::Deserializer::from_slice(bytes);
+    let _ = serde::Deserializer::deserialize_seq(&mut reader, Items(&mut items));
+    items
 }
 
 fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
@@ -228,12 +375,7 @@ fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
 pub fn filename_from_url(url: &str) -> Option<String> {
     let parsed = url::Url::parse(url).ok()?;
     let segment = parsed.path_segments()?.rev().find(|s| !s.is_empty())?;
-    let decoded = percent_decode_str(segment).decode_utf8_lossy().into_owned();
-    if decoded.is_empty() {
-        None
-    } else {
-        Some(decoded)
-    }
+    visible_name(percent_decode_str(segment).decode_utf8_lossy().into_owned())
 }
 
 #[cfg(unix)]
@@ -353,6 +495,178 @@ pub fn media_title(title: Option<&str>, url: &str) -> Option<String> {
     Some(t)
 }
 
+pub const MAX_PAGE: usize = 8 * 1024 * 1024;
+
+pub use crate::own_exe::own_exe;
+
+const TRACKING: &[&str] = &[
+    "fbclid",
+    "gclid",
+    "dclid",
+    "gbraid",
+    "wbraid",
+    "msclkid",
+    "yclid",
+    "twclid",
+    "ttclid",
+    "igshid",
+    "igsh",
+    "mc_cid",
+    "mc_eid",
+    "mkt_tok",
+    "vero_id",
+    "li_fat_id",
+    "oly_enc_id",
+    "oly_anon_id",
+    "_hsenc",
+    "_hsmi",
+    "_openstat",
+];
+
+const SIGNED: &[&str] = &["sig", "hmac", "policy", "token", "expires", "hash", "auth"];
+
+pub fn strip_tracking(url: &str) -> String {
+    let (rest, fragment) = match url.split_once('#') {
+        Some((a, b)) => (a, Some(b)),
+        None => (url, None),
+    };
+    let Some((page, query)) = rest.split_once('?') else {
+        return url.to_string();
+    };
+    if !page.starts_with("http://") && !page.starts_with("https://") {
+        return url.to_string();
+    }
+    let name = |part: &str| {
+        part.split('=')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    };
+    let signed = query.split('&').map(name).any(|n| {
+        n.starts_with("x-amz-") || n.starts_with("x-goog-") || SIGNED.iter().any(|s| n.contains(s))
+    });
+    if signed {
+        return url.to_string();
+    }
+    let host = page
+        .split("//")
+        .nth(1)
+        .and_then(|h| h.split('/').next())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let video = ["youtube.com", "youtu.be", "spotify.com"]
+        .iter()
+        .any(|h| host == *h || host.ends_with(&format!(".{h}")));
+    let kept: Vec<&str> = query
+        .split('&')
+        .filter(|part| {
+            let n = name(part);
+            !(n.starts_with("utm_") || TRACKING.contains(&n.as_str()) || (video && n == "si"))
+        })
+        .collect();
+    let mut out = page.to_string();
+    if !kept.is_empty() {
+        out.push('?');
+        out.push_str(&kept.join("&"));
+    }
+    if let Some(f) = fragment {
+        out.push('#');
+        out.push_str(f);
+    }
+    out
+}
+
+pub fn site_of(url: &str) -> Option<String> {
+    let u = url::Url::parse(url).ok()?;
+    matches!(u.scheme(), "http" | "https").then(|| format!("{}/", u.origin().ascii_serialization()))
+}
+
+#[cfg(any(windows, test))]
+pub fn without_login(url: &str) -> String {
+    let Ok(mut u) = url::Url::parse(url) else {
+        return url.to_string();
+    };
+    if u.username().is_empty() && u.password().is_none() {
+        return url.to_string();
+    }
+    let _ = u.set_username("");
+    let _ = u.set_password(None);
+    u.to_string()
+}
+
+pub fn write_private(path: &std::path::Path, data: &[u8]) -> anyhow::Result<()> {
+    write_own(path, data, true)
+}
+
+pub fn write_note(path: &std::path::Path, data: &[u8]) -> anyhow::Result<()> {
+    write_own(path, data, false)
+}
+
+fn write_own(path: &std::path::Path, data: &[u8], sync: bool) -> anyhow::Result<()> {
+    use std::io::Write;
+    let part = path.with_extension("tmp");
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options.open(&part)?;
+    crate::secret::restrict_file(&part);
+    file.write_all(data)?;
+    if sync {
+        file.sync_all()?;
+    }
+    drop(file);
+    std::fs::rename(&part, path)?;
+    Ok(())
+}
+
+#[cfg(windows)]
+pub fn system_tool(name: &str) -> std::path::PathBuf {
+    let root = std::env::var_os("SystemRoot")
+        .map(std::path::PathBuf::from)
+        .filter(|r| r.is_absolute())
+        .unwrap_or_else(|| "C:\\Windows".into());
+    let folder = root.join("System32");
+    if name.eq_ignore_ascii_case("powershell.exe") {
+        return folder.join("WindowsPowerShell").join("v1.0").join(name);
+    }
+    first_there(folder.join(name), root.join("SysWOW64").join(name))
+}
+
+#[cfg(windows)]
+fn first_there(usual: std::path::PathBuf, other: std::path::PathBuf) -> std::path::PathBuf {
+    if !usual.is_file() && other.is_file() {
+        return other;
+    }
+    usual
+}
+
+pub async fn bytes_up_to(mut resp: reqwest::Response, max: usize) -> anyhow::Result<Vec<u8>> {
+    let mut body = Vec::new();
+    while let Some(chunk) = resp.chunk().await? {
+        if body.len() + chunk.len() > max {
+            anyhow::bail!("the page is larger than {} MB", max / 1024 / 1024);
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
+}
+
+pub async fn limited_text(resp: reqwest::Response, max: usize) -> anyhow::Result<String> {
+    let kind = resp.headers().get(reqwest::header::CONTENT_TYPE).cloned();
+    let body = bytes_up_to(resp, max).await?;
+    let mut whole = axum::http::Response::new(body);
+    if let Some(kind) = kind {
+        whole
+            .headers_mut()
+            .insert(reqwest::header::CONTENT_TYPE, kind);
+    }
+    Ok(reqwest::Response::from(whole).text().await?)
+}
+
 pub fn is_sha256_hex(s: &str) -> bool {
     s.len() == 64 && s.chars().all(|c| c.is_ascii_hexdigit())
 }
@@ -371,24 +685,63 @@ pub fn web_link(url: &str) -> bool {
     url::Url::parse(url.trim()).is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
 }
 
+pub fn private_v4(ip: std::net::Ipv4Addr) -> bool {
+    let [a, b, ..] = ip.octets();
+    a == 0
+        || ip.is_private()
+        || ip.is_loopback()
+        || ip.is_link_local()
+        || (a == 100 && (64..128).contains(&b))
+}
+
+pub fn private_v6(ip: std::net::Ipv6Addr) -> bool {
+    let seg = ip.segments();
+    ip.is_loopback()
+        || ip.is_unspecified()
+        || (seg[0] & 0xfe00) == 0xfc00
+        || (seg[0] & 0xffc0) == 0xfe80
+        || ip.to_ipv4_mapped().is_some_and(private_v4)
+        || (seg[..6] == [0x64, 0xff9b, 0, 0, 0, 0]
+            && private_v4(std::net::Ipv4Addr::from(
+                (u32::from(seg[6]) << 16) | u32::from(seg[7]),
+            )))
+}
+
+pub async fn leads_to_private_network(url: &str) -> bool {
+    if private_network_link(url) {
+        return true;
+    }
+    let Ok(u) = url::Url::parse(url.trim()) else {
+        return false;
+    };
+    let Some(url::Host::Domain(host)) = u.host() else {
+        return false;
+    };
+    if crate::net::proxy().is_some() {
+        return false;
+    }
+    let port = u.port_or_known_default().unwrap_or(443);
+    let found = tokio::time::timeout(
+        std::time::Duration::from_secs(4),
+        tokio::net::lookup_host((host, port)),
+    )
+    .await;
+    let Ok(Ok(mut list)) = found else {
+        return false;
+    };
+    list.any(|a| match a.ip() {
+        std::net::IpAddr::V4(ip) => private_v4(ip),
+        std::net::IpAddr::V6(ip) => private_v6(ip),
+    })
+}
+
 pub fn private_network_link(url: &str) -> bool {
     let Ok(u) = url::Url::parse(url.trim()) else {
         return false;
     };
     match u.host() {
-        Some(url::Host::Ipv4(ip)) => {
-            ip.is_private() || ip.is_loopback() || ip.is_link_local() || ip.is_unspecified()
-        }
-        Some(url::Host::Ipv6(ip)) => {
-            let seg = ip.segments()[0];
-            ip.is_loopback()
-                || ip.is_unspecified()
-                || (seg & 0xfe00) == 0xfc00
-                || (seg & 0xffc0) == 0xfe80
-                || ip
-                    .to_ipv4_mapped()
-                    .is_some_and(|v4| v4.is_private() || v4.is_loopback() || v4.is_link_local())
-        }
+        Some(url::Host::Ipv4(ip)) => private_v4(ip),
+        Some(url::Host::Ipv6(ip)) => private_v6(ip),
         Some(url::Host::Domain(d)) => {
             let d = d.trim_end_matches('.').to_ascii_lowercase();
             d == "localhost"
@@ -410,205 +763,4 @@ pub fn insecure_link(url: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_empty_or_zero_filled_files_hold_no_data() {
-        let dir = std::env::temp_dir().join(format!("mdm-nodata-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let empty = dir.join("empty.bin");
-        std::fs::write(&empty, b"").unwrap();
-        let zeros = dir.join("zeros.bin");
-        std::fs::write(&zeros, vec![0u8; 3 << 20]).unwrap();
-        let data = dir.join("data.bin");
-        let mut bytes = vec![0u8; 3 << 20];
-        bytes[(3 << 20) - 1] = 1;
-        std::fs::write(&data, bytes).unwrap();
-        assert!(holds_no_data(&empty));
-        assert!(holds_no_data(&zeros));
-        assert!(!holds_no_data(&data), "one real byte keeps the file");
-        assert!(!holds_no_data(&dir), "a folder is never removed");
-        assert!(!holds_no_data(&dir.join("missing.bin")));
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn keeps_a_copy_of_files_it_cannot_read() {
-        let dir = std::env::temp_dir().join(format!("mdm-keep-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let good = dir.join("good.json");
-        std::fs::write(&good, b"[1, 2]").unwrap();
-        assert_eq!(read_json_or_keep::<Vec<u8>>(&good), Some(vec![1, 2]));
-        let bad = dir.join("bad.json");
-        std::fs::write(&bad, b"{ not json").unwrap();
-        assert_eq!(read_json_or_keep::<Vec<u8>>(&bad), None);
-        let kept: Vec<_> = std::fs::read_dir(&dir)
-            .unwrap()
-            .flatten()
-            .filter(|e| {
-                e.file_name()
-                    .to_string_lossy()
-                    .starts_with("bad.json.broken-")
-            })
-            .collect();
-        assert_eq!(kept.len(), 1);
-        assert_eq!(std::fs::read(kept[0].path()).unwrap(), b"{ not json");
-        assert_eq!(
-            read_json_or_keep::<Vec<u8>>(&dir.join("missing.json")),
-            None
-        );
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn reads_file_names_from_headers_with_any_characters() {
-        assert_eq!(
-            strip_prefix_ci("FILENAME=a.zip", "filename="),
-            Some("a.zip")
-        );
-        assert_eq!(strip_prefix_ci("ğğğğğğğğğğ", "filename="), None);
-        assert_eq!(strip_prefix_ci("fileğ", "filename="), None);
-        assert_eq!(strip_prefix_ci("", "filename="), None);
-    }
-
-    #[test]
-    fn spots_links_to_the_local_network() {
-        for url in [
-            "http://192.168.1.1/admin",
-            "http://10.0.0.5/file.zip",
-            "http://172.20.1.1/",
-            "http://127.0.0.1:8080/x",
-            "http://localhost/x",
-            "http://router/",
-            "http://nas.local/share/a.iso",
-            "http://[::1]/x",
-            "http://[fd00::1]/x",
-            "http://169.254.1.1/",
-        ] {
-            assert!(private_network_link(url), "{url}");
-        }
-        for url in [
-            "https://example.com/file.zip",
-            "http://8.8.8.8/x",
-            "https://172.32.0.1/",
-            "https://[2001:db8::1]/",
-            "magnet:?xt=urn:btih:abc",
-        ] {
-            assert!(!private_network_link(url), "{url}");
-        }
-    }
-
-    #[test]
-    fn compares_folders_loosely() {
-        assert!(same_dir(
-            "C:\\Users\\a\\Downloads\\",
-            "c:/users/a/downloads"
-        ));
-        assert!(!same_dir(
-            "C:\\Users\\a\\Downloads",
-            "C:\\Users\\a\\Torrents"
-        ));
-    }
-
-    #[test]
-    fn only_web_links_count() {
-        assert!(web_link("https://a.example/x"));
-        assert!(web_link("http://a.example"));
-        assert!(!web_link("file:///C:/Windows/system32/calc.exe"));
-        assert!(!web_link("javascript:alert(1)"));
-        assert!(!web_link("ms-settings:"));
-    }
-
-    #[test]
-    fn spots_unencrypted_links() {
-        assert!(insecure_link("http://example.com/a.zip"));
-        assert!(insecure_link(" HTTP://example.com"));
-        assert!(!insecure_link("https://example.com/a.zip"));
-        assert!(!insecure_link("magnet:?xt=urn:btih:abc"));
-        assert!(!insecure_link("ftp"));
-    }
-
-    #[test]
-    fn disposition_parsing() {
-        assert_eq!(
-            filename_from_disposition("attachment; filename=\"a b.zip\"").as_deref(),
-            Some("a b.zip")
-        );
-        assert_eq!(
-            filename_from_disposition("attachment; filename=x.bin; filename*=UTF-8''%C3%A7.zip")
-                .as_deref(),
-            Some("ç.zip")
-        );
-    }
-
-    #[test]
-    fn sanitizing() {
-        assert_eq!(sanitize_filename("a/b:c?.txt"), "a_b_c_.txt");
-        assert_eq!(sanitize_filename("CON.txt"), "_CON.txt");
-        assert_eq!(sanitize_filename("  "), "download");
-        assert_eq!(
-            sanitize_filename("invoice\u{202E}fdp.exe"),
-            "invoicefdp.exe"
-        );
-        assert_eq!(
-            sanitize_filename("report.pdf                    .exe"),
-            "report.pdf .exe"
-        );
-        assert_eq!(sanitize_filename("a\u{200B}b.zip"), "ab.zip");
-        let cjk = sanitize_filename(&format!("{}.mp4", "動画".repeat(150)));
-        assert!(cjk.len() <= 240 && cjk.ends_with(".mp4"), "{}", cjk.len());
-        let long_ext = sanitize_filename(&format!("a.{}", "x".repeat(400)));
-        assert!(long_ext.len() <= 240 && long_ext.chars().count() <= 200);
-        let latin = sanitize_filename(&format!("{}.zip", "a".repeat(300)));
-        assert_eq!(latin.chars().count(), 200);
-        assert!(latin.ends_with(".zip"));
-    }
-
-    #[test]
-    fn reddit_links_become_playlists() {
-        assert_eq!(
-            reddit_video_url("https://v.redd.it/2kmciqy1xxuh1"),
-            "https://v.redd.it/2kmciqy1xxuh1/HLSPlaylist.m3u8"
-        );
-        assert_eq!(
-            reddit_video_url("https://v.redd.it/abc/HLSPlaylist.m3u8?a=1"),
-            "https://v.redd.it/abc/HLSPlaylist.m3u8?a=1"
-        );
-        assert_eq!(
-            reddit_video_url("https://www.youtube.com/watch?v=1"),
-            "https://www.youtube.com/watch?v=1"
-        );
-    }
-
-    #[test]
-    fn media_titles() {
-        let yt = "https://www.youtube.com/watch?v=abc";
-        assert_eq!(media_title(Some("YouTube"), yt), None);
-        assert_eq!(media_title(Some("(3) YouTube"), yt), None);
-        assert_eq!(
-            media_title(Some("(12) Big Buck Bunny 4K - YouTube"), yt).as_deref(),
-            Some("Big Buck Bunny 4K")
-        );
-        assert_eq!(
-            media_title(Some("Song | Instagram"), "https://www.instagram.com/p/x/").as_deref(),
-            Some("Song")
-        );
-        assert_eq!(
-            media_title(Some("Live - Twitch"), "https://m.youtube.com/watch?v=1").as_deref(),
-            Some("Live - Twitch")
-        );
-        assert_eq!(media_title(Some("  "), yt), None);
-        assert_eq!(media_title(None, yt), None);
-    }
-
-    #[test]
-    fn url_names() {
-        assert_eq!(
-            filename_from_url("https://x.org/dir/file%20name.iso?x=1").as_deref(),
-            Some("file name.iso")
-        );
-        assert_eq!(filename_from_url("https://x.org/"), None);
-    }
-}
+mod tests;

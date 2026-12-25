@@ -33,6 +33,8 @@ export function chromeDriver({ work, fail, site = '', profileReady = () => {} })
   const sessions = new Map();
   const contexts = new Map();
   let extensionId = '';
+  const expected = [];
+  const workers = new Map();
 
   function cdp(method, params = {}, sessionId, timeout = 20000) {
     const id = ++nextId;
@@ -64,6 +66,8 @@ export function chromeDriver({ work, fail, site = '', profileReady = () => {} })
       })();
     } else if (msg.method === 'Target.targetInfoChanged' || msg.method === 'Target.targetCreated') {
       for (const s2 of sessions.values()) if (s2.targetId === msg.params.targetInfo.targetId) s2.url = msg.params.targetInfo.url;
+    } else if (msg.method === 'ServiceWorker.workerVersionUpdated') {
+      for (const v of msg.params.versions) workers.set(v.versionId, v);
     } else if (msg.method === 'Runtime.executionContextCreated') {
       const list = contexts.get(msg.sessionId) ?? [];
       list.push(msg.params.context);
@@ -75,7 +79,7 @@ export function chromeDriver({ work, fail, site = '', profileReady = () => {} })
       fail(where, `console.${msg.params.type}: ${msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300)}`);
     } else if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
       const e = msg.params.entry;
-      if (/favicon\.ico/.test(e.url ?? '')) return;
+      if (/favicon\.ico/.test(e.url ?? '') || expected.some((x) => x.test(e.text))) return;
       fail(where, `log error: ${e.text}${e.url ? ` (${e.url})` : ''}`);
     }
   }
@@ -86,11 +90,18 @@ export function chromeDriver({ work, fail, site = '', profileReady = () => {} })
     name: path.split(/[\\/]/).pop(),
     key: '',
     log: () => browserLog,
+    expect: (pattern) => expected.push(pattern),
     async start() {
+      const settings = join(work, 'profile', 'Default');
+      const downloads = join(work, 'downloads');
+      mkdirSync(settings, { recursive: true });
+      mkdirSync(downloads, { recursive: true });
+      writeFileSync(join(settings, 'Preferences'), JSON.stringify({ download: { default_directory: downloads, prompt_for_download: false } }));
       await profileReady(join(work, 'profile'));
       proc = spawn(path, [
         '--headless=new', '--remote-debugging-pipe', '--enable-unsafe-extension-debugging', `--user-data-dir=${join(work, 'profile')}`,
         '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--disable-sync', '--disable-background-networking',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
         ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
         'about:blank'
       ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
@@ -143,6 +154,25 @@ export function chromeDriver({ work, fail, site = '', profileReady = () => {} })
     async close(tab) {
       await cdp('Target.closeTarget', { targetId: tab.targetId }).catch(() => {});
     },
+    async stopWorker() {
+      const popup = await this.open(`chrome-extension://${extensionId}/popup.html`);
+      workers.clear();
+      await cdp('ServiceWorker.enable', {}, popup.sessionId);
+      await cdp('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+      for (const [id, s] of [...sessions]) {
+        if (s.type !== 'service_worker' || !s.url.startsWith(`chrome-extension://${extensionId}/`)) continue;
+        await cdp('Target.detachFromTarget', { sessionId: id }).catch(() => {});
+        sessions.delete(id);
+      }
+      const running = await waitFor('the running worker', async () => [...workers.values()].find((w) => w.runningStatus === 'running' && w.scriptURL.includes(extensionId)));
+      await cdp('ServiceWorker.stopWorker', { versionId: running.versionId }, popup.sessionId);
+      await waitFor('the worker to stop', async () => workers.get(running.versionId)?.runningStatus === 'stopped');
+      await this.close(popup);
+    },
+    async reload() {
+      const popup = await this.open(`chrome-extension://${extensionId}/popup.html`);
+      await this.eval(popup, '(setTimeout(() => chrome.runtime.reload(), 50), true)');
+    },
     async stop() {
       proc?.kill();
     }
@@ -162,6 +192,7 @@ export function firefoxDriver({ work, extDir, fail, site = '', uuid = randomUUID
   let socket;
   let nextId = 0;
   const pending = new Map();
+  const expected = [];
 
   function bidi(method, params = {}, timeout = 20000) {
     const id = ++nextId;
@@ -185,6 +216,7 @@ export function firefoxDriver({ work, extDir, fail, site = '', uuid = randomUUID
       if (e.level !== 'error') return;
       const where = (e.source?.context ? 'page' : 'browser') + (e.stackTrace?.callFrames?.[0]?.url ? ` ${(site ? e.stackTrace.callFrames[0].url.replace(site, '') : e.stackTrace.callFrames[0].url).replace(/moz-extension:\/\/[\w-]+/, 'extension')}` : '');
       if (/favicon\.ico/.test(e.text ?? '')) return;
+      if (expected.some((x) => x.test(e.text ?? ''))) return;
       fail(where, `${e.type === 'javascript' ? 'exception' : 'console.error'}: ${(e.text ?? '').slice(0, 300)}`);
     }
   }
@@ -193,6 +225,7 @@ export function firefoxDriver({ work, extDir, fail, site = '', uuid = randomUUID
     name: 'firefox',
     key: 'firefox ',
     log: () => browserLog,
+    expect: (pattern) => expected.push(pattern),
     async start() {
       const profile = join(work, 'profile');
       mkdirSync(join(work, 'downloads'), { recursive: true });

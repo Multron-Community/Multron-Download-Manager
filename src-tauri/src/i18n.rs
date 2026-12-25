@@ -34,7 +34,7 @@ pub fn set_dir(dir: PathBuf) {
 
 pub fn dir() -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = DIR.get().cloned().into_iter().collect();
-    if let Some(exe) = std::env::current_exe()
+    if let Some(exe) = crate::util::own_exe()
         .ok()
         .and_then(|p| p.parent().map(Path::to_path_buf))
     {

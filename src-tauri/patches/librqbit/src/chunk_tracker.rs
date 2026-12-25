@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Context;
 use buffers::ByteBuf;
@@ -26,6 +26,8 @@ pub struct ChunkTracker {
     lengths: Lengths,
 
     hns: HaveNeededSelected,
+
+    partial: HashMap<ValidPieceIndex, u64>,
 }
 
 #[derive(Default, Debug, PartialEq, Eq, Clone, Copy)]
@@ -140,7 +142,6 @@ impl ChunkTracker {
         let needed_pieces = compute_queued_pieces(have_pieces.as_slice(), &selected_pieces)
             .context("error computing needed pieces")?;
 
-
         let mut ct = Self {
             chunk_status: compute_chunk_have_status(&lengths, have_pieces.as_slice())
                 .context("error computing chunk status")?,
@@ -150,6 +151,7 @@ impl ChunkTracker {
             have: have_pieces,
             hns: HaveNeededSelected::default(),
             per_file_bytes: vec![0; file_infos.len()],
+            partial: HashMap::new(),
         };
         ct.recalculate_per_file_bytes(file_infos);
         ct.hns = ct.calc_hns();
@@ -239,6 +241,99 @@ impl ChunkTracker {
         if let Some(s) = self.chunk_status.get_mut(self.lengths.chunk_range(index)) {
             s.fill(false);
         }
+        self.partial.remove(&index);
+    }
+
+    pub fn queue_piece_again(&mut self, index: ValidPieceIndex) {
+        let unfinished = self
+            .chunk_status
+            .get(self.lengths.chunk_range(index))
+            .is_some_and(|s| !s.all());
+        if unfinished {
+            self.queue_pieces.set(index.get() as usize, true);
+        } else {
+            self.mark_piece_broken_if_not_have(index);
+        }
+    }
+
+    pub fn has_chunk(&self, chunk: &ChunkInfo) -> bool {
+        self.chunk_status
+            .get(self.lengths.chunk_range(chunk.piece_index))
+            .and_then(|s| s.get(chunk.chunk_index as usize).map(|b| *b))
+            .unwrap_or(false)
+    }
+
+    pub fn partial_bytes(&self) -> u64 {
+        self.partial
+            .iter()
+            .filter(|(id, _)| self.selected[id.get() as usize])
+            .map(|(_, bytes)| *bytes)
+            .sum()
+    }
+
+    pub fn unfinished_parts(&self) -> Vec<u8> {
+        let mut pieces: Vec<ValidPieceIndex> = self.partial.keys().copied().collect();
+        pieces.sort_unstable_by_key(|id| id.get());
+        let mut out = Vec::new();
+        for piece in pieces {
+            let Some(chunks) = self.chunk_status.get(self.lengths.chunk_range(piece)) else {
+                continue;
+            };
+            if self.is_piece_have(piece) || chunks.not_any() || chunks.all() {
+                continue;
+            }
+            let mut bits = vec![0u8; chunks.len().div_ceil(8)];
+            for id in chunks.iter_ones() {
+                bits[id / 8] |= 1 << (id % 8);
+            }
+            out.extend(piece.get().to_be_bytes());
+            out.extend(bits);
+        }
+        out
+    }
+
+    pub fn add_unfinished_parts(&mut self, mut saved: &[u8]) {
+        while let Some((id, rest)) = saved.split_first_chunk::<4>() {
+            let Some(piece) = self
+                .lengths
+                .validate_piece_index(u32::from_be_bytes(*id).into())
+            else {
+                return;
+            };
+            let range = self.lengths.chunk_range(piece);
+            let count = range.len();
+            let Some((bits, rest)) = rest.split_at_checked(count.div_ceil(8)) else {
+                return;
+            };
+            saved = rest;
+            let there = |id: usize| bits[id / 8] & (1 << (id % 8)) != 0;
+            if self.is_piece_have(piece)
+                || self.partial.contains_key(&piece)
+                || (0..count).all(there)
+            {
+                continue;
+            }
+            let bytes: u64 = self
+                .lengths
+                .iter_chunk_infos(piece)
+                .filter(|c| there(c.chunk_index as usize))
+                .map(|c| c.size as u64)
+                .sum();
+            if bytes == 0 {
+                continue;
+            }
+            for id in (0..count).filter(|id| there(*id)) {
+                self.chunk_status.set(range.start + id, true);
+            }
+            self.partial.insert(piece, bytes);
+        }
+    }
+
+    pub(crate) fn iter_started_pieces(&self) -> impl Iterator<Item = (ValidPieceIndex, u64)> + '_ {
+        self.partial
+            .iter()
+            .filter(|(id, _)| self.queue_pieces[id.get() as usize])
+            .map(|(id, bytes)| (*id, *bytes))
     }
 
     pub fn queue_unfinished_pieces(&mut self) {
@@ -249,13 +344,14 @@ impl ChunkTracker {
             .filter_map(|id| self.lengths.validate_piece_index(id.try_into().ok()?))
             .collect();
         for piece in lost {
-            self.mark_piece_broken_if_not_have(piece);
+            self.queue_piece_again(piece);
         }
     }
 
     pub fn mark_piece_downloaded(&mut self, idx: ValidPieceIndex) {
         let id = idx.get() as usize;
         self.queue_pieces.set(id, false);
+        self.partial.remove(&idx);
         if !self.have.as_slice()[id] {
             self.have.as_slice_mut().set(id, true);
             let len = self.lengths.piece_length(idx) as u64;
@@ -292,7 +388,9 @@ impl ChunkTracker {
         if chunk_range.all() {
             return Some(ChunkMarkingResult::PreviouslyCompleted);
         }
-        chunk_range.set(chunk_info.chunk_index as usize, true);
+        if !chunk_range.replace(chunk_info.chunk_index as usize, true) {
+            *self.partial.entry(chunk_info.piece_index).or_default() += chunk_info.size as u64;
+        }
         trace!(
             "piece={}, chunk_info={:?}, bits={:?}",
             piece.index, chunk_info, chunk_range,
@@ -486,6 +584,61 @@ mod tests {
                 assert!(chunks[3]);
                 assert!(!chunks[4]);
             }
+        }
+    }
+
+    #[test]
+    fn unfinished_parts_survive_a_restart() {
+        let piece_len = CHUNK_SIZE * 10;
+        let l = Lengths::new(piece_len as u64 * 3 + 5, piece_len).unwrap();
+        let files = vec![FileInfo {
+            relative_filename: "0".into(),
+            offset_in_torrent: 0,
+            piece_range: 0..4,
+            len: l.total_length(),
+            attrs: Default::default(),
+        }];
+        let new = |have: &[usize]| {
+            let mut bf =
+                BF::from_boxed_slice(vec![0u8; l.piece_bitfield_bytes()].into_boxed_slice());
+            for id in have {
+                bf.set(*id, true);
+            }
+            let selected = super::compute_selected_pieces(&l, |_| true, &files);
+            ChunkTracker::new(bf.into_dyn(), selected, l, &files).unwrap()
+        };
+        let piece = |id| l.validate_piece_index(id).unwrap();
+        let mut before = new(&[0]);
+        for id in [1, 3, 9] {
+            before
+                .chunk_status
+                .set(l.chunk_range(piece(1)).start + id, true);
+        }
+        before.chunk_status[l.chunk_range(piece(2))].fill(true);
+        before.partial.insert(piece(1), CHUNK_SIZE as u64 * 3);
+        before.partial.insert(piece(2), piece_len as u64);
+        let saved = before.unfinished_parts();
+        assert_eq!(saved.len(), 4 + 2);
+
+        let mut after = new(&[0]);
+        after.add_unfinished_parts(&saved);
+        assert_eq!(after.partial_bytes(), CHUNK_SIZE as u64 * 3);
+        let there: Vec<usize> = after.chunk_status[l.chunk_range(piece(1))]
+            .iter_ones()
+            .collect();
+        assert_eq!(there, [1, 3, 9]);
+        assert!(after.chunk_status[l.chunk_range(piece(2))].not_any());
+        assert!(after.queue_pieces[1] && after.queue_pieces[2]);
+        assert_eq!(after.unfinished_parts(), saved);
+
+        let mut finished = new(&[0, 1]);
+        finished.add_unfinished_parts(&saved);
+        assert_eq!(finished.partial_bytes(), 0);
+
+        for broken in [&saved[..5], &[255; 64][..], b"x", &[]] {
+            let mut tracker = new(&[0]);
+            tracker.add_unfinished_parts(broken);
+            assert_eq!(tracker.partial_bytes(), 0);
         }
     }
 

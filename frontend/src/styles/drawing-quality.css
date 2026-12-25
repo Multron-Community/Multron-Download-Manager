@@ -1,0 +1,57 @@
+:root.dq-no-blur .app-root::before,
+:root.dq-no-blur .app-root.busy::before {
+  filter: none;
+}
+:root.dq-no-blur .fixed.inset-0[class*='backdrop-blur'] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgb(0 0 0 / 0.55);
+}
+:root.dq-flat-rows .download-card,
+:root.dq-flat-rows.glass .download-card,
+:root.dq-flat-rows.glass .download-card:hover {
+  background-image: none;
+  box-shadow: none;
+}
+:root.dq-flat-controls *:not([class*='ring-']):not(:focus-visible),
+:root.dq-flat-controls *::before,
+:root.dq-flat-controls *::after {
+  box-shadow: none !important;
+}
+:root.dq-still *:where(:not(.splash *)),
+:root.dq-still *:where(:not(.splash *))::before,
+:root.dq-still *:where(:not(.splash *))::after {
+  animation-iteration-count: 1 !important;
+}
+.app-root.covered {
+  visibility: hidden;
+}
+:root.dq-flat-controls.dq-still *,
+:root.dq-flat-controls.dq-still *::before,
+:root.dq-flat-controls.dq-still *::after {
+  transition: none !important;
+}
+:root.dq-still .app-root::before {
+  animation: none !important;
+  translate: none;
+  will-change: auto;
+}
+:root.dq-still .app-root::after {
+  display: none;
+}
+:root.dq-still .cloud-pulse,
+:root.dq-still .cloud-hero .cloud-umbrella-sway {
+  animation: none !important;
+  filter: none;
+}
+:root.dq-still .view-enter,
+:root.dq-still .card-enter:not([class*='flash-']),
+:root.dq-still .details-in,
+:root.dq-still .fixed.inset-0[class*='backdrop-blur'] {
+  animation: none !important;
+}
+
+.magnet-catch {
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  animation: magnet-catch-fade 1.9s ease forwards;
+}

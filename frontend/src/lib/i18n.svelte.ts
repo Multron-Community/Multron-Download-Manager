@@ -100,3 +100,5 @@ function fill(s: string, vars?: Record<string, string | number>): string {
   }
   return s;
 }
+
+if (import.meta.env.DEV || import.meta.env.VITE_TEST_HOOKS === '1') (window as unknown as { __multronT: typeof t }).__multronT = t;

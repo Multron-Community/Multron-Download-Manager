@@ -1,9 +1,12 @@
+import { copyText } from './copy';
+import { merge } from './patch';
 import { ADVICE } from './advice';
 import { listen } from '@tauri-apps/api/event';
 import { api, errorText } from './api';
-import { setLanguage, t } from './i18n.svelte';
-import { ask, message } from '@tauri-apps/plugin-dialog';
+import { i18n, setLanguage, t } from './i18n.svelte';
+import { ask, message, open as openDialog } from '@tauri-apps/plugin-dialog';
 import { applyAppearance, resolveTheme, type Appearance } from './theme';
+import { splashDone } from './splash';
 import type { PlaybackRequest, PlaybackView, VtResult, CaptchaRequest, Duplicate, CloudReport, AddRequest, AppUpdate, CategoryFilter, Download, GlobalStats, PageBatch, ReadyUpdate, MandatoryUpdate, KindFilter, Settings, StatusFilter, ToolProgress, CategoryLanguage } from '../types';
 
 export interface Notice {
@@ -17,8 +20,13 @@ export interface Notice {
 }
 
 import { DISGUISED_NAME, PROGRAM_FILE } from './files';
+import { date } from './format';
 import { grabber } from './grabber.svelte';
 import { linkBatch } from './links';
+import { asked, type Asked } from './new-links';
+import { play } from './sounds';
+import { groupDownloads, readOrder, rowsOf, sortDownloads, type Order, type Row } from './downloads';
+import { hasNewTracker, magnetTrackers, matchesFilter, trackerHosts, type TorrentFilter } from './torrents';
 export { DISGUISED_NAME, PROGRAM_FILE };
 
 export interface Toast {
@@ -27,49 +35,22 @@ export interface Toast {
   message: string;
 }
 
-export function doneSound(failed = false) {
+const SECTION_KEY = 'multron.section';
+const ORDER_KEY = 'multron.order';
+
+function savedOrder(): Order {
   try {
-    const ctx = new AudioContext();
-    const notes = failed ? [523.25, 392] : [659.25, 783.99, 1046.5];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = failed ? 'triangle' : 'sine';
-      osc.frequency.value = freq;
-      const at = ctx.currentTime + i * 0.13;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.16, at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + (i === notes.length - 1 ? 0.6 : 0.25));
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(at);
-      osc.stop(at + 0.65);
-    });
-    setTimeout(() => ctx.close().catch(() => {}), 1500);
+    return readOrder(localStorage.getItem(ORDER_KEY));
   } catch {
-    return;
+    return readOrder(null);
   }
 }
 
-function chime() {
+function readSection(): 'downloads' | 'torrents' {
   try {
-    const ctx = new AudioContext();
-    const notes = [880, 1320];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      const at = ctx.currentTime + i * 0.16;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.18, at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.28);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(at);
-      osc.stop(at + 0.3);
-    });
-    setTimeout(() => ctx.close().catch(() => {}), 900);
+    return localStorage.getItem(SECTION_KEY) === 'torrents' ? 'torrents' : 'downloads';
   } catch {
-    return;
+    return 'downloads';
   }
 }
 
@@ -79,6 +60,12 @@ class AppState {
   platform = $state('');
   dataDir = $state('');
   downloads = $state<Download[]>([]);
+  order = $state<Order>(savedOrder());
+  closedGroups = $state<string[]>([]);
+  downloadMenu = $state<{ x: number; y: number; ids: string[] } | null>(null);
+  wantedTab = $state<string | null>(null);
+  startTimeFor = $state<string[] | null>(null);
+  newLinks = $state<Asked>({ waiting: [], quietUntil: 0 });
   settings = $state<Settings | null>(null);
   stats = $state<GlobalStats>({ downloadSpeed: 0, uploadSpeed: 0, active: 0, queued: 0, torrent: null, altSpeed: false });
   speedHistory = $state.raw<number[]>([]);
@@ -91,6 +78,75 @@ class AppState {
   selectedId = $state<string | null>(null);
 
   view = $state<'downloads' | 'settings' | 'rss' | 'search' | 'grabber' | 'stats' | 'history'>('downloads');
+  section = $state<'downloads' | 'torrents'>(readSection());
+  torrentFilter = $state<TorrentFilter>('all');
+  trackerFilter = $state<string | null>(null);
+  torrentTab = $state<string | null>(null);
+
+  separate = $derived(this.settings?.torrentsSeparate !== false);
+  inTorrents = $derived(this.separate && this.section === 'torrents');
+
+  sectionShown(section: 'downloads' | 'torrents') {
+    if (!this.separate) return section === 'downloads';
+    const downloadsOn = this.settings?.showDownloadsSection !== false;
+    const torrentsOn = this.settings?.showTorrentsSection !== false;
+    const on = section === 'downloads' ? downloadsOn || !torrentsOn : torrentsOn;
+    if (on) return true;
+    return section === 'downloads' ? this.downloads.some((d) => d.kind !== 'torrent') : this.downloads.some((d) => d.kind === 'torrent');
+  }
+
+  openSection(section: 'downloads' | 'torrents') {
+    if (this.section !== section) {
+      this.section = section;
+      this.selectedId = null;
+      this.checked = [];
+      this.search = '';
+      try {
+        localStorage.setItem(SECTION_KEY, section);
+      } catch {
+        return;
+      }
+    }
+    this.view = 'downloads';
+  }
+
+  showsKind(d: Download) {
+    if (!this.separate) return true;
+    return this.section === 'torrents' ? d.kind === 'torrent' : d.kind !== 'torrent';
+  }
+
+  torrentList = $derived(this.downloads.filter((d) => d.kind === 'torrent'));
+
+  torrentsFiltered = $derived.by(() => {
+    const q = this.search.trim().toLowerCase();
+    const tracker = this.trackerFilter;
+    return this.torrentList.filter((d) => {
+      if (!matchesFilter(d, this.torrentFilter)) return false;
+      if (this.categoryFilter !== 'all' && this.categoryOf(d) !== this.categoryFilter) return false;
+      if (this.tagFilter && !(d.tags ?? []).includes(this.tagFilter)) return false;
+      if (tracker !== null) {
+        const hosts = trackerHosts(d);
+        if (tracker === '' ? hosts.length > 0 : !hosts.includes(tracker)) return false;
+      }
+      if (q && !d.name.toLowerCase().includes(q) && !(d.torrent?.infoHash ?? '').includes(q)) return false;
+      return true;
+    });
+  });
+
+  torrentCounts = $derived.by(() => {
+    const c: Record<string, number> = {};
+    const trackers = new Map<string, number>();
+    let trackerless = 0;
+    for (const d of this.torrentList) {
+      const cat = 'cat:' + this.categoryOf(d);
+      c[cat] = (c[cat] ?? 0) + 1;
+      for (const x of d.tags ?? []) c['tag:' + x] = (c['tag:' + x] ?? 0) + 1;
+      const hosts = trackerHosts(d);
+      if (!hosts.length) trackerless++;
+      for (const h of hosts) trackers.set(h, (trackers.get(h) ?? 0) + 1);
+    }
+    return { c, trackers: [...trackers.entries()].sort((a, b) => a[0].localeCompare(b[0])), trackerless };
+  });
   tagFilter = $state<string | null>(null);
   paletteOpen = $state(false);
   createTorrentOpen = $state(false);
@@ -113,6 +169,7 @@ class AppState {
   drawPartsPreview = $state<string[] | null>(null);
   materials = $state<string[]>([]);
   removeTargets = $state<Download[]>([]);
+  renaming = $state<{ id: string; index: number | null; value: string } | null>(null);
   cloudEulaFor = $state<string | null>(null);
   cloudPasswordFor = $state<string | null>(null);
   startTarget = $state<Download | null>(null);
@@ -169,12 +226,14 @@ class AppState {
   categoryDialog = $state<{ index: number | null } | null>(null);
   vtResult = $state<VtResult | null>(null);
   vtBusy = $state<string | null>(null);
+  vtFilesFor = $state<string | null>(null);
   private openAfterScan = new Set<string>();
   get confirmingOpen() {
     return this.startTarget !== null;
   }
   cloudReports = $state<Record<string, CloudReport>>({});
   cloudReportFor = $state<string | null>(null);
+  cloudWrong = $state<{ sha256: string; name: string; missed: boolean } | null>(null);
   checked = $state<string[]>([]);
   checkAnchor: string | null = null;
   toasts = $state<Toast[]>([]);
@@ -261,6 +320,7 @@ class AppState {
   filtered = $derived.by(() => {
     const q = this.search.trim().toLowerCase();
     const list = this.downloads.filter((d) => {
+      if (!this.showsKind(d)) return false;
       if (this.statusFilter !== 'all' && d.status !== this.statusFilter) return false;
       if (this.kindFilter !== 'all' && d.kind !== this.kindFilter) return false;
       if (this.categoryFilter !== 'all' && this.categoryOf(d) !== this.categoryFilter) return false;
@@ -268,13 +328,54 @@ class AppState {
       if (q && !d.name.toLowerCase().includes(q) && !d.url.toLowerCase().includes(q)) return false;
       return true;
     });
-    if (this.statusFilter === 'queued') list.sort((a, b) => (a.queuePos ?? 0) - (b.queuePos ?? 0));
-    return list;
+    const { sort, reverse, group } = this.order;
+    if (sort === 'added' && this.statusFilter === 'queued') {
+      list.sort((a, b) => (a.queuePos ?? 0) - (b.queuePos ?? 0));
+      if (reverse) list.reverse();
+      return list;
+    }
+    const sorted = sort === 'added' && !reverse ? list : sortDownloads(list, sort, reverse);
+    return group === 'none' ? sorted : this.groupsOf(sorted).flatMap((g) => g.items);
   });
 
+  groupsOf(sorted: Download[]) {
+    return groupDownloads(sorted, this.order.group, Date.now(), (d) => this.categoryOf(d));
+  }
+
+  rows = $derived.by((): Row[] => {
+    if (this.order.group === 'none' || (this.order.sort === 'added' && this.statusFilter === 'queued')) {
+      return this.filtered.map((item) => ({ id: item.id, group: null, item }));
+    }
+    return rowsOf(this.groupsOf(this.filtered), this.closedGroups);
+  });
+
+  setOrder(change: Partial<Order>) {
+    this.order = { ...this.order, ...change };
+    try {
+      localStorage.setItem(ORDER_KEY, JSON.stringify(this.order));
+    } catch {
+      return;
+    }
+  }
+
+  toggleGroup(id: string) {
+    this.closedGroups = this.closedGroups.includes(id) ? this.closedGroups.filter((x) => x !== id) : [...this.closedGroups, id];
+  }
+
+  openDownloadMenu(id: string | null, x: number, y: number) {
+    if (id !== null && !this.checked.includes(id)) {
+      this.checked = [];
+      this.checkAnchor = id;
+      if (this.selectedId) this.selectedId = id;
+    }
+    const ids = this.checked.length ? [...this.checked] : id !== null ? [id] : this.selectedId ? [this.selectedId] : [];
+    this.downloadMenu = { x, y, ids };
+  }
+
   counts = $derived.by(() => {
-    const c: Record<string, number> = { all: this.downloads.length };
-    for (const d of this.downloads) {
+    const shown = this.separate ? this.downloads.filter((d) => d.kind !== 'torrent') : this.downloads;
+    const c: Record<string, number> = { all: shown.length };
+    for (const d of shown) {
       c[d.status] = (c[d.status] ?? 0) + 1;
       c['kind:' + d.kind] = (c['kind:' + d.kind] ?? 0) + 1;
       const cat = 'cat:' + this.categoryOf(d);
@@ -287,9 +388,12 @@ class AppState {
 
   checkedItems = $derived(this.downloads.filter((d) => this.checked.includes(d.id)));
 
+  visibleOrder: string[] = [];
+  reveal: ((id: string) => void) | null = null;
+
   pick(id: string, e: MouseEvent | KeyboardEvent) {
     if (e.shiftKey && this.checkAnchor) {
-      const ids = this.filtered.map((d) => d.id);
+      const ids = this.visibleOrder.length ? this.visibleOrder : this.filtered.map((d) => d.id);
       const a = ids.indexOf(this.checkAnchor);
       const b = ids.indexOf(id);
       if (a >= 0 && b >= 0) {
@@ -310,7 +414,7 @@ class AppState {
   }
 
   checkAll() {
-    this.checked = this.filtered.map((d) => d.id);
+    this.checked = this.inTorrents ? this.torrentsFiltered.map((d) => d.id) : this.filtered.map((d) => d.id);
   }
 
   clearChecks() {
@@ -319,6 +423,29 @@ class AppState {
 
   askRemove(items: Download[]) {
     if (items.length) this.removeTargets = items;
+  }
+
+  askRename(item: Download, index: number | null = null, value = item.name) {
+    this.renaming = { id: item.id, index, value };
+  }
+
+  async finishRename(value: string) {
+    const r = this.renaming;
+    this.renaming = null;
+    const name = value.trim();
+    if (!r || !name || name === r.value) return;
+    await this.run(() => (r.index === null ? api.renameDownload(r.id, name) : api.torrentRenameFile(r.id, r.index, name)), t('Renamed'));
+  }
+
+  async moveTo(items: Download[]) {
+    if (!items.length) return;
+    const picked = await openDialog({ directory: true, defaultPath: items[0].dir || undefined, title: t('Move to…') }).catch(() => null);
+    if (typeof picked !== 'string' || !picked) return;
+    let moved = 0;
+    for (const d of items) {
+      if (await this.run(() => api.moveDownload(d.id, picked))) moved++;
+    }
+    if (moved) this.toast('success', t('Moved to {folder}', { folder: picked }));
   }
 
   async init() {
@@ -334,6 +461,9 @@ class AppState {
         this.downloads = list;
       })
     );
+    await listen<Settings>('app://settings', (e) => {
+      if (JSON.stringify(e.payload) !== JSON.stringify(this.settings)) this.settings = e.payload;
+    });
     await listen<Download[]>(
       'downloads://patch',
       inOrder((items) => this.applyPatch(items))
@@ -359,6 +489,7 @@ class AppState {
         this.grabbed = [];
       }
     }
+    splashDone('list', String(boot.downloads.length));
     await applyAppearance(boot.settings);
     if (boot.settings.cloudScan && !boot.settings.cloudScanAccepted) this.cloudEulaFor = 'launch';
     api
@@ -438,8 +569,7 @@ class AppState {
     for (const p of items) {
       const d = byId.get(p.id) as Record<string, unknown> | undefined;
       if (!d) continue;
-      for (const k of Object.keys(d)) if (!(k in p)) delete d[k];
-      Object.assign(d, p);
+      merge(d, p as unknown as Record<string, unknown>, ['torrent']);
     }
   }
 
@@ -458,7 +588,9 @@ class AppState {
     const speeds: Record<string, { down: number[]; up: number[] }> = whole ? {} : { ...this.itemSpeeds };
     if (whole) {
       const kept = new Set(next.map((d) => d.id));
-      for (const id of Object.keys(this.logs)) if (!kept.has(id)) delete this.logs[id];
+      const all = Object.entries(this.logs);
+      const left = all.filter(([id]) => kept.has(id));
+      if (left.length < all.length) this.logs = Object.fromEntries(left);
     }
     for (const d of next) {
       const s = this.itemSpeeds[d.id] ?? { down: [], up: [] };
@@ -476,8 +608,8 @@ class AppState {
         continue;
       }
       if (o.status !== d.status) this.log(d.id, 'Status: ' + o.status + ' → ' + d.status);
-      if (o.status !== d.status && d.status === 'completed' && this.settings?.soundOnComplete !== false) doneSound();
-      if (o.status !== d.status && d.status === 'failed' && this.settings?.soundOnFail) doneSound(true);
+      if (o.status !== d.status && d.status === 'completed' && this.settings?.soundOnComplete !== false) play('done');
+      if (o.status !== d.status && d.status === 'failed' && this.settings?.soundOnFail) play('failed');
       if (this.settings?.downloadNotices !== false) {
         if (o.status !== d.status && d.status === 'completed') this.notice('finished', d);
         if (o.status !== d.status && d.status === 'failed') this.notice('failed', d);
@@ -518,7 +650,7 @@ class AppState {
     this.captchas = list;
     if (fresh) {
       this.captchaPanel = true;
-      if (this.settings?.captchaSound !== false) chime();
+      if (this.settings?.captchaSound !== false) play('captcha');
     }
     if (!list.length) this.captchaPanel = false;
     if (list.length && !this.captchaTimer) this.captchaTimer = setInterval(() => this.refreshCaptchas(), 10000);
@@ -554,6 +686,7 @@ class AppState {
       }
       else if (p.type === 'categoryLanguage') this.categoryLanguage = { from: p.from, to: p.to, folders: p.folders };
       else if (p.type === 'openTorrent') this.openAdd({ url: '', kind: 'torrent' }, p.path);
+      else if (p.type === 'newLink') this.askLink(p.id, p.wanted);
       else if (p.type === 'setupExtensions') {
         this.extensionSetupAll = true;
         this.extensionSetupOpen = true;
@@ -562,6 +695,10 @@ class AppState {
         this.pairOrigins = [...this.pairOrigins, p.origin];
       }
     }
+  }
+
+  askLink(id: string, wanted = true) {
+    this.newLinks = asked(this.newLinks, id, wanted, Date.now());
   }
 
   openAdd(prefill: AddRequest | null = null, torrentFile: string | null = null, onDone: ((id: string) => void) | null = null) {
@@ -585,6 +722,10 @@ class AppState {
   }
 
   async scanInCloud(d: Download) {
+    if (!this.settings?.cloudScanAccepted) {
+      this.cloudEulaFor = d.id;
+      return;
+    }
     const ok = await this.run(() => api.cloudScan(d.id));
     if (ok) this.cloudReportFor = d.id;
   }
@@ -615,7 +756,7 @@ class AppState {
 
   async askDuplicate(request: AddRequest, existing: Duplicate): Promise<boolean> {
     if (existing.previous) {
-      const when = existing.at ? new Date(existing.at).toLocaleString() : '';
+      const when = existing.at ? date(existing.at, i18n.lang) : '';
       const ok = await message(`${existing.name}\n\n${t('You downloaded this before ({when}). Download it again?', { when })}`, {
         title: t('Downloaded before'),
         kind: 'info',
@@ -631,17 +772,50 @@ class AppState {
         : t('This file is already in the list');
     const again = t('Download again');
     const show = t('Show existing');
+    const extra = await this.newTrackersOf(request, existing);
+    if (extra) {
+      const merge = t('Add the trackers');
+      const answer = await message(`${existing.name}\n\n${t('This torrent is already in the list. Add the trackers of the new link to it?')}`, {
+        title,
+        kind: 'info',
+        buttons: { yes: merge, no: show, cancel: t('Cancel') }
+      }).catch(() => 'Cancel');
+      if (answer === merge || answer === 'Yes') {
+        const added = await api.torrentMergeTrackers(existing.id, request.url, request.torrentFile ?? null).catch((e) => {
+          this.toast('error', errorText(e));
+          return null;
+        });
+        if (added !== null) this.toast('success', t('{n} trackers added', { n: added }));
+      } else if (answer === show || answer === 'No') this.showExisting(existing.id);
+      return false;
+    }
     const answer = await message(`${existing.name}\n\n${t('Do you want to download it again?')}`, {
       title,
       kind: 'warning',
       buttons: { yes: again, no: show, cancel: t('Cancel') }
     }).catch(() => 'Cancel');
     if (answer === again || answer === 'Yes') return true;
-    if (answer === show || answer === 'No') {
-      this.view = 'downloads';
-      this.selectedId = existing.id;
-    }
+    if (answer === show || answer === 'No') this.showExisting(existing.id);
     return false;
+  }
+
+  showExisting(id: string) {
+    this.view = 'downloads';
+    this.selectedId = id;
+  }
+
+  async newTrackersOf(request: AddRequest, existing: Duplicate): Promise<boolean> {
+    const own = this.downloads.find((d) => d.id === existing.id)?.torrent;
+    if (!own || own.private || !(request.torrentFile || /^magnet:/i.test(request.url))) return false;
+    const known = await api.torrentDetails(existing.id).then((d) => d.sources.filter((s) => s.kind === 'tracker').map((s) => s.details.trim()), () => null);
+    if (!known) return false;
+    let found = magnetTrackers(request.url);
+    if (request.torrentFile) {
+      const preview = await api.torrentInspect('', request.torrentFile).catch(() => null);
+      if (!preview || preview.private) return false;
+      found = [...found, ...preview.trackers];
+    }
+    return hasNewTracker(found, known);
   }
 
   async addChecked(request: AddRequest): Promise<string | null> {
@@ -690,16 +864,20 @@ class AppState {
     } else this.toast('error', errorText(e));
   }
 
-  async virusTotal(d: Download) {
+  async virusTotal(d: Download, file: string | null = null) {
     if (this.vtBusy) return;
-    this.vtBusy = d.id;
+    if (file === null && d.kind === 'torrent' && (d.torrent?.files.length ?? 0) > 1) {
+      this.vtFilesFor = d.id;
+      return;
+    }
+    this.vtBusy = file === null ? d.id : `${d.id}/${file}`;
     try {
       if (!this.settings?.virustotalKey) {
-        await api.virustotalOpen(d.id);
+        await api.virustotalOpen(d.id, file);
         this.toast('info', t('Opened the file’s page on VirusTotal in your browser. Only its fingerprint was sent.'));
         return;
       }
-      let r = await api.virustotalCheck(d.id, false);
+      let r = await api.virustotalCheck(d.id, file, false);
       if (r.state === 'not_found') {
         const yes = await ask(t('VirusTotal does not know this file yet. Upload it for a scan? Files uploaded to VirusTotal are shared with security companies and can be downloaded by its partners, so do not upload private or personal files.'), {
           title: 'VirusTotal',
@@ -709,7 +887,7 @@ class AppState {
         }).catch(() => false);
         if (!yes) return;
         this.toast('info', t('Uploading to VirusTotal…'));
-        r = await api.virustotalCheck(d.id, true);
+        r = await api.virustotalCheck(d.id, file, true);
       }
       this.vtResult = r;
     } catch (e) {
@@ -721,6 +899,10 @@ class AppState {
 
   dismissNotice(id: number) {
     this.notices = this.notices.filter((n) => n.id !== id);
+  }
+
+  async copy(text: string, said = 'Copied') {
+    if (text && (await copyText(text))) this.toast('success', t(said));
   }
 
   toast(kind: Toast['kind'], message: string) {
@@ -745,10 +927,10 @@ class AppState {
     }
   }
 
-  async downloadUpdate() {
+  async downloadUpdate(anyKind = false) {
     this.updateBusy = true;
     try {
-      const r = await api.downloadAppUpdate();
+      const r = await api.downloadAppUpdate(anyKind);
       if (r) this.updateReady = r;
       else this.toast('success', 'Multron Download Manager is up to date');
     } catch (e) {
@@ -786,9 +968,9 @@ class AppState {
     await this.saveSettings({ ...this.settings, theme: next });
   }
 
-  async saveSettings(next: Settings) {
+  async saveSettings(next: Settings, base: Settings | null = this.settings) {
     try {
-      this.settings = await api.saveSettings(next);
+      this.settings = base ? await api.saveSettingsChanges(base, next) : await api.saveSettings(next);
       await setLanguage(this.settings.language);
       this.refreshDisk();
       return true;

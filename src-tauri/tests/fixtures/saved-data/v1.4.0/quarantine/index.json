@@ -1,0 +1,13 @@
+[
+  {
+    "at": 1765000700000,
+    "detail": "Trojan:Win32/Sample",
+    "download": "rec-0",
+    "id": 2,
+    "name": "kurulum.exe",
+    "original": "/home/ayse/İndirilenler/kurulum.exe",
+    "sha256": "",
+    "size": 4096,
+    "stored": "2.bin"
+  }
+]

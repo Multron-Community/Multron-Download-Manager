@@ -18,8 +18,18 @@ use crate::{
     bitv_factory::BitVFactory,
     chunk_tracker::{ChunkTracker, compute_selected_pieces},
     file_ops::FileOps,
-    type_aliases::{BF, FileStorage},
+    type_aliases::{BF, FileStorage, PeerStream},
 };
+
+#[derive(Debug, thiserror::Error)]
+#[error("the download folder {0} was not found")]
+pub(crate) struct FolderMissing(String);
+
+#[derive(Debug, thiserror::Error)]
+#[error("{FILES_MISSING}{0}")]
+pub(crate) struct FilesMissing(String);
+
+pub const FILES_MISSING: &str = "files not found: ";
 
 const MAX_FASTRESUME_CHECKS: usize = 64;
 
@@ -33,7 +43,15 @@ pub struct TorrentStateInitializing {
     pub(crate) checked_bytes: AtomicU64,
     pause_requested: AtomicBool,
     check_running: AtomicBool,
+    late_peers: parking_lot::Mutex<Option<PeerStream>>,
     previously_errored: bool,
+}
+
+fn is_not_found(e: &anyhow::Error) -> bool {
+    e.chain().any(|e| {
+        e.downcast_ref::<std::io::Error>()
+            .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+    })
 }
 
 impl TorrentStateInitializing {
@@ -52,6 +70,7 @@ impl TorrentStateInitializing {
             checked_bytes: AtomicU64::new(0),
             pause_requested: AtomicBool::new(false),
             check_running: AtomicBool::new(false),
+            late_peers: parking_lot::Mutex::new(None),
             previously_errored,
         }
     }
@@ -69,8 +88,14 @@ impl TorrentStateInitializing {
         self.pause_requested.store(false, Ordering::Relaxed);
     }
 
-    pub(crate) fn is_pause_requested(&self) -> bool {
-        self.pause_requested.load(Ordering::Relaxed)
+    pub(crate) fn keep_peers(&self, peers: Option<PeerStream>) {
+        if peers.is_some() {
+            *self.late_peers.lock() = peers;
+        }
+    }
+
+    pub(crate) fn take_peers(&self) -> Option<PeerStream> {
+        self.late_peers.lock().take()
     }
 
     pub(crate) fn try_start_check(&self) -> bool {
@@ -81,6 +106,51 @@ impl TorrentStateInitializing {
 
     pub(crate) fn finish_check(&self) {
         self.check_running.store(false, Ordering::Release);
+    }
+
+    fn folder_is_missing(&self, have: &dyn BitV) -> bool {
+        let mut have = have.as_slice().iter_ones();
+        let Some(piece) = have
+            .next()
+            .and_then(|id| id.try_into().ok())
+            .and_then(|id| self.metadata.lengths().validate_piece_index(id))
+        else {
+            return false;
+        };
+        !self.shared.options.output_folder.get().is_dir()
+            && FileOps::new(&self.metadata.info, &self.files, &self.metadata.file_infos)
+                .check_piece(piece)
+                .is_err()
+    }
+
+    fn missing_file(&self, have: &dyn BitV) -> Option<String> {
+        let selected = |idx: usize| {
+            self.only_files
+                .as_ref()
+                .is_none_or(|only| only.contains(&idx))
+        };
+        let have = have.as_slice();
+        let files = || {
+            self.metadata
+                .file_infos
+                .iter()
+                .enumerate()
+                .filter(|(idx, fi)| fi.len > 0 && !fi.attrs.padding && selected(*idx))
+        };
+        let complete = files().all(|(_, fi)| {
+            have.get(fi.piece_range_usize())
+                .is_some_and(|pieces| pieces.all())
+        });
+        if !complete {
+            return None;
+        }
+        files()
+            .find(|(idx, _)| {
+                self.files
+                    .pread_exact(*idx, 0, &mut [0u8])
+                    .is_err_and(|e| is_not_found(&e))
+            })
+            .map(|(_, fi)| fi.relative_filename.display().to_string())
     }
 
     async fn validate_fastresume(
@@ -152,7 +222,7 @@ impl TorrentStateInitializing {
                     })
                     .enumerate()
                 {
-                    if fo.check_piece(piece_id).is_err() {
+                    if !matches!(fo.check_piece(piece_id), Ok(true)) {
                         return true;
                     }
 
@@ -205,7 +275,40 @@ impl TorrentStateInitializing {
                 .context("error loading have_pieces")?
         };
 
+        if let Some(have) = have_pieces.as_deref()
+            && self
+                .shared
+                .spawner
+                .block_in_place_with_semaphore(|| self.folder_is_missing(have))
+                .await
+        {
+            let folder = self
+                .shared
+                .options
+                .output_folder
+                .get()
+                .display()
+                .to_string();
+            return Err(FolderMissing(folder).into());
+        }
+
+        if let Some(have) = have_pieces.as_deref()
+            && let Some(name) = self
+                .shared
+                .spawner
+                .block_in_place_with_semaphore(|| self.missing_file(have))
+                .await
+        {
+            return Err(FilesMissing(name).into());
+        }
+
         let have_pieces = self.validate_fastresume(&*bitv_factory, have_pieces).await;
+
+        let parts = if have_pieces.is_some() {
+            bitv_factory.load_parts(id).await
+        } else {
+            Vec::new()
+        };
 
         let have_pieces = match have_pieces {
             Some(h) => h,
@@ -237,13 +340,14 @@ impl TorrentStateInitializing {
             &self.metadata.file_infos,
         );
 
-        let chunk_tracker = ChunkTracker::new(
+        let mut chunk_tracker = ChunkTracker::new(
             have_pieces.into_dyn(),
             selected_pieces,
             *self.metadata.lengths(),
             &self.metadata.file_infos,
         )
         .context("error creating chunk tracker")?;
+        chunk_tracker.add_unfinished_parts(&parts);
 
         let hns = chunk_tracker.get_hns();
 

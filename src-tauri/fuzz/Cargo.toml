@@ -14,6 +14,14 @@ multron-download-manager = { path = "..", default-features = false, features = [
 [workspace]
 members = ["."]
 
+[patch.crates-io]
+librqbit = { path = "../patches/librqbit" }
+librqbit-core = { path = "../patches/librqbit-core" }
+librqbit-dht = { path = "../patches/librqbit-dht" }
+librqbit-dualstack-sockets = { path = "../patches/librqbit-dualstack-sockets" }
+librqbit-tracker-comms = { path = "../patches/librqbit-tracker-comms" }
+librqbit-utp = { path = "../patches/librqbit-utp" }
+
 [profile.release]
 debug = 1
 
@@ -58,3 +66,14 @@ path = "fuzz_targets/signatures.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "network"
+path = "fuzz_targets/network.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release.package.atoi]
+debug-assertions = true
+overflow-checks = false

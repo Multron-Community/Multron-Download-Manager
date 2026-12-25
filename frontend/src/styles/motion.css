@@ -1,0 +1,195 @@
+@property --sx {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 600px;
+}
+@property --sy {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 300px;
+}
+.app-root::after {
+  content: '';
+  position: absolute;
+  top: -340px;
+  left: -340px;
+  width: 680px;
+  height: 680px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(340px circle at center, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent);
+  --sx: inherit;
+  --sy: inherit;
+  will-change: transform;
+  transform: translate3d(var(--sx), var(--sy), 0);
+  transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+  opacity: 0.9;
+}
+:root[data-theme='light'] .app-root::after {
+  opacity: 0.5;
+}
+.app-root.busy::before {
+  animation-duration: 11s;
+  filter: blur(26px) saturate(1.3) brightness(1.15);
+}
+
+.glow-target.bg-line {
+  animation: selected-breathe 4s ease-in-out infinite var(--loops, running);
+}
+@keyframes selected-breathe {
+  0%, 100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 24%, transparent); }
+  50% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 42%, transparent), 0 0 14px -6px color-mix(in srgb, var(--color-accent) 70%, transparent); }
+}
+
+:root .btn-primary:not(:disabled) {
+  background-image: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.16) 50%, transparent 60%), linear-gradient(180deg, rgb(255 255 255 / 0.07) 0%, rgb(255 255 255 / 0.015) 50%, rgb(0 0 0 / 0.1) 100%);
+  background-size: 300% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation: btn-shine 6s ease-in-out infinite var(--loops, running);
+}
+@keyframes btn-shine {
+  0%, 70% { background-position: 130% 0, 0 0; }
+  100% { background-position: -30% 0, 0 0; }
+}
+
+.file-badge.is-active > span:last-child {
+  animation: kind-bob 1.4s ease-in-out infinite var(--loops, running);
+}
+@keyframes kind-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+:root.motion-off .app-root::after {
+  background: none;
+}
+
+:root.motion-off *,
+:root.motion-off *::before,
+:root.motion-off *::after {
+  animation-duration: 0.001s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+:root.motion-off .app-root::before {
+  animation: none !important;
+  will-change: auto;
+}
+
+:root.motion-off .download-card.flash-done,
+:root.motion-off .download-card.flash-fail {
+  animation: none !important;
+}
+
+:root.no-fx-aurora .app-root::before {
+  background: none;
+  animation: none;
+  filter: none;
+}
+:root.no-fx-spotlight .app-root::after {
+  display: none;
+}
+:root.no-fx-cards .download-card,
+:root.no-fx-cards .download-card:hover {
+  transform: none !important;
+}
+:root.no-fx-cards .card-enter,
+:root.no-fx-cards .download-card.flash-done,
+:root.no-fx-cards .download-card.flash-fail {
+  animation: none !important;
+}
+:root.no-fx-state .download-card[data-state] {
+  animation: none !important;
+}
+:root.no-fx-progress .progress-active::after {
+  display: none;
+}
+:root.no-fx-live .live-dot,
+:root.no-fx-live .speed-live,
+:root.no-fx-live .file-badge.is-active,
+:root.no-fx-live .file-badge.is-active > span:last-child,
+:root.no-fx-live .count-bump,
+:root.no-fx-live .float-soft,
+:root.no-fx-live .rounded-full.bg-accent\/15.text-accent.w-\[56px\] {
+  animation: none !important;
+}
+:root.no-fx-accents .glow-target.bg-line,
+:root.no-fx-accents .btn-primary,
+:root.no-fx-accents .title-glow {
+  animation: none !important;
+}
+:root.no-fx-transitions .fixed.inset-0[class*='backdrop-blur'],
+:root.no-fx-transitions .fixed.inset-0[class*='backdrop-blur'] > *,
+:root.no-fx-transitions .toast-in,
+:root.no-fx-transitions .notice-in,
+:root.no-fx-transitions .absolute.bg-menu,
+:root.no-fx-transitions .view-enter,
+:root.no-fx-transitions .details-in,
+:root.no-fx-transitions .status-pop,
+:root.no-fx-transitions .border-accent\/60.bg-raised,
+:root.no-fx-transitions .stat-bar {
+  animation: none !important;
+}
+
+:root.tint .app-root:not(.busy) .download-card[data-state]:not([data-state='active']) {
+  animation: none;
+}
+
+.download-card:has(> .card-fill) {
+  position: relative;
+  overflow: hidden;
+}
+.card-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  pointer-events: none;
+  border-radius: inherit;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  background-image:
+    repeating-linear-gradient(115deg, color-mix(in srgb, var(--color-accent) 0%, transparent) 0 18px, color-mix(in srgb, var(--color-accent) 5%, transparent) 18px 36px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 4%, transparent) 0%, color-mix(in srgb, var(--color-accent) 13%, transparent) 88%, color-mix(in srgb, var(--color-accent) 22%, transparent) 100%);
+  background-size: 200px 100%, 100% 100%;
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--color-accent) 70%, transparent), 6px 0 18px -6px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  transition: width 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
+  animation: card-fill-flow 3.5s linear infinite var(--loops, running);
+}
+@keyframes card-fill-flow {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 200px 0, 0 0; }
+}
+:root[data-theme='light'] .card-fill {
+  background-image:
+    repeating-linear-gradient(115deg, transparent 0 18px, color-mix(in srgb, var(--color-accent) 4%, transparent) 18px 36px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 3%, transparent) 0%, color-mix(in srgb, var(--color-accent) 9%, transparent) 88%, color-mix(in srgb, var(--color-accent) 16%, transparent) 100%);
+}
+:root.no-fx-fill .card-fill {
+  display: none;
+}
+:root.motion-off .card-fill {
+  animation: none;
+  transition: none;
+}
+
+.live-dot-green {
+  background: var(--color-ok);
+  animation: live-blink 1.3s ease-in-out infinite var(--loops, running);
+}
+@keyframes live-blink {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 60%, transparent), 0 0 8px color-mix(in srgb, var(--color-ok) 80%, transparent); }
+  50% { opacity: 0.35; box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-ok) 0%, transparent), 0 0 2px color-mix(in srgb, var(--color-ok) 30%, transparent); }
+}
+:root.no-fx-live .live-dot-green {
+  animation: none !important;
+}
+
+.app-root::before {
+  --gx: inherit;
+  --gy: inherit;
+  translate: calc((var(--gx) - 50%) * -0.06) calc((var(--gy) - 50%) * -0.06);
+  transition: translate 1.4s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:root.no-fx-spotlight .app-root::before {
+  translate: none;
+}

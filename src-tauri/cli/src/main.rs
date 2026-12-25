@@ -1,5 +1,7 @@
 #[path = "../../src/cli.rs"]
 mod cli;
+#[path = "../../src/own_exe.rs"]
+mod own_exe;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();

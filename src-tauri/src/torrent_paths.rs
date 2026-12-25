@@ -1,5 +1,5 @@
 use std::any::TypeId;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::IoSlice;
 use std::path::{Path, PathBuf};
@@ -13,51 +13,109 @@ use librqbit::storage::{BoxStorageFactory, StorageFactory, TorrentStorage};
 use librqbit::{ManagedTorrentShared, TorrentMetadata};
 use parking_lot::{Mutex, RwLock, RwLockWriteGuard};
 
-pub fn windows_component(name: &str) -> String {
-    let replaced: String = name
-        .chars()
-        .map(|c| match c {
-            '<' | '>' | ':' | '"' | '|' | '?' | '*' | '/' | '\\' => '_',
-            c if (c as u32) < 0x20 => '_',
-            c => c,
-        })
-        .collect();
-    let trimmed = replaced.trim_end_matches(['.', ' ']);
-    let mut out = if trimmed.is_empty() {
-        "_".to_string()
-    } else {
-        trimmed.to_string()
-    };
-    let stem = out
-        .split('.')
-        .next()
-        .unwrap_or("")
-        .trim_end()
-        .to_ascii_uppercase();
-    if crate::util::RESERVED_WINDOWS_NAMES.contains(&stem.as_str()) {
-        out.insert(0, '_');
-    }
-    out
-}
+pub(crate) use crate::util::move_file;
 
-pub fn disk_relative(name: &str) -> PathBuf {
-    if cfg!(windows) {
-        name.split(['\\', '/'])
-            .filter(|c| !c.is_empty())
-            .map(windows_component)
-            .collect()
-    } else {
-        PathBuf::from(name)
-    }
-}
+mod names;
+
+use names::key;
+pub(crate) use names::with_suffix;
+pub use names::{disk_relative, plan_paths};
 
 const IDLE_WRITER: Duration = Duration::from_secs(10);
 const SWEEP_EVERY: Duration = Duration::from_secs(2);
+const LOOK_EVERY: Duration = Duration::from_secs(1);
 
 static FOLDERS: LazyLock<Mutex<HashMap<String, PathBuf>>> = LazyLock::new(Mutex::default);
+static RENAMES: LazyLock<Mutex<HashMap<String, HashMap<usize, PathBuf>>>> =
+    LazyLock::new(Mutex::default);
 static DISKS: LazyLock<Mutex<Vec<Weak<Disk>>>> = LazyLock::new(Mutex::default);
 static SWEEPER: Once = Once::new();
 static CLOCK: OnceLock<Instant> = OnceLock::new();
+static PART_NAMES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static WITH_PART: LazyLock<Mutex<std::collections::HashSet<String>>> =
+    LazyLock::new(Mutex::default);
+
+pub const PART_EXTENSION: &str = ".!mdm";
+
+pub fn set_part_names(on: bool) {
+    PART_NAMES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+#[cfg(test)]
+static FORCED_PART: LazyLock<Mutex<std::collections::HashSet<String>>> =
+    LazyLock::new(Mutex::default);
+
+fn part_names_for(info_hash: &str) -> bool {
+    #[cfg(test)]
+    if FORCED_PART.lock().contains(info_hash) {
+        return true;
+    }
+    let _ = info_hash;
+    PART_NAMES.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn has_part_names(info_hash: &str) -> bool {
+    WITH_PART.lock().contains(&info_hash.to_ascii_lowercase())
+}
+
+pub(crate) fn with_part_extension(path: &Path) -> PathBuf {
+    let mut s = path.as_os_str().to_os_string();
+    s.push(PART_EXTENSION);
+    PathBuf::from(s)
+}
+
+fn without_part_extension(path: &Path) -> Option<PathBuf> {
+    let s = path.to_str()?;
+    s.strip_suffix(PART_EXTENSION)
+        .filter(|r| !r.is_empty())
+        .map(PathBuf::from)
+}
+
+pub(crate) fn plan_part_names(
+    root: &Path,
+    planned: &mut [PathBuf],
+    keep: &dyn Fn(usize) -> bool,
+    new_files_too: bool,
+) -> bool {
+    let mut any = false;
+    for (id, rel) in planned.iter_mut().enumerate() {
+        if keep(id) {
+            continue;
+        }
+        let done = root.join(&*rel);
+        if !names::name_fits(&with_part_extension(rel))
+            || done.exists()
+            || !(new_files_too || with_part_extension(&done).exists())
+        {
+            continue;
+        }
+        *rel = with_part_extension(rel);
+        any = true;
+    }
+    any
+}
+
+pub fn finish_part_names(info_hash: &str) -> Result<usize> {
+    let disk = live_disk(info_hash)?;
+    let mut done = 0;
+    for file in disk.files.iter().flatten() {
+        let old = file.path();
+        let Some(new) = without_part_extension(&old) else {
+            continue;
+        };
+        if new.exists() {
+            bail!("{} already exists", new.display());
+        }
+        file.close();
+        if old.exists() {
+            move_file(&old, &new).with_context(|| format!("could not rename {}", old.display()))?;
+        }
+        *file.path.write() = new;
+        done += 1;
+    }
+    WITH_PART.lock().remove(&info_hash.to_ascii_lowercase());
+    Ok(done)
+}
 
 pub fn remember_folder(info_hash: &str, folder: &Path) {
     FOLDERS
@@ -75,7 +133,7 @@ pub fn set_file_lengths(info_hash: &str, folder: &Path, file_ids: &[usize]) -> b
         .collect();
     let disk = disks
         .iter()
-        .find(|d| d.root == folder)
+        .find(|d| d.root() == folder)
         .or_else(|| (disks.len() == 1).then(|| &disks[0]));
     let Some(disk) = disk else {
         return false;
@@ -84,11 +142,11 @@ pub fn set_file_lengths(info_hash: &str, folder: &Path, file_ids: &[usize]) -> b
         let (Some(Some(file)), Some(&len)) = (disk.files.get(id), disk.lengths.get(id)) else {
             continue;
         };
-        if std::fs::metadata(&file.path).is_ok_and(|m| m.is_file() && m.len() == len) {
+        if std::fs::metadata(file.path()).is_ok_and(|m| m.is_file() && m.len() == len) {
             continue;
         }
         if let Err(e) = file.with_writer(|f| f.set_len(len)) {
-            tracing::warn!("could not set the size of {}: {e}", file.path.display());
+            tracing::warn!("could not set the size of {}: {e}", file.path().display());
         }
     }
     true
@@ -192,35 +250,99 @@ impl Handle {
 }
 
 struct DiskFile {
-    path: PathBuf,
+    path: RwLock<PathBuf>,
+    seen: AtomicU64,
+    gone: AtomicBool,
     read: Handle,
     write: Handle,
     sparse: AtomicBool,
+    len: u64,
+}
+
+static PREALLOCATE: AtomicBool = AtomicBool::new(false);
+
+pub fn set_preallocate(on: bool) {
+    PREALLOCATE.store(on, Ordering::Relaxed);
+}
+
+fn preallocate(file: &File, len: u64) -> std::io::Result<()> {
+    if file.metadata()?.len() >= len {
+        return Ok(());
+    }
+    fs4::fs_std::FileExt::allocate(file, len)?;
+    if file.metadata()?.len() < len {
+        file.set_len(len)?;
+    }
+    Ok(())
 }
 
 impl DiskFile {
+    fn path(&self) -> PathBuf {
+        self.path.read().clone()
+    }
+
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
-        self.read
-            .with(|| File::open(&self.path), |f| read_exact_at(f, offset, buf))
+        self.read.with(
+            || File::open(self.path()),
+            |f| read_exact_at(f, offset, buf),
+        )
+    }
+
+    fn was_deleted(&self) -> std::io::Error {
+        self.gone.store(true, Ordering::Relaxed);
+        std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("{}{}", librqbit::FILES_MISSING, self.path().display()),
+        )
+    }
+
+    fn still_there(&self) -> std::io::Result<()> {
+        let now = now_ms();
+        if now.saturating_sub(self.seen.load(Ordering::Relaxed)) < LOOK_EVERY.as_millis() as u64 {
+            return Ok(());
+        }
+        self.seen.store(now, Ordering::Relaxed);
+        match std::fs::symlink_metadata(self.path()) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(self.was_deleted()),
+            _ => Ok(()),
+        }
     }
 
     fn with_writer<R>(&self, f: impl FnOnce(&File) -> std::io::Result<R>) -> std::io::Result<R> {
+        if self.gone.load(Ordering::Relaxed) {
+            return Err(self.was_deleted());
+        }
         self.write.with(
             || {
-                if let Some(dir) = self.path.parent() {
+                let path = self.path();
+                if self.sparse.load(Ordering::Relaxed) && !path.exists() {
+                    return Err(self.was_deleted());
+                }
+                if let Some(dir) = path.parent() {
                     std::fs::create_dir_all(dir)?;
                 }
                 let file = OpenOptions::new()
                     .create(true)
                     .truncate(false)
                     .write(true)
-                    .open(&self.path)?;
+                    .open(&path)?;
                 if !self.sparse.swap(true, Ordering::Relaxed) {
-                    mark_sparse(&file);
+                    if PREALLOCATE.load(Ordering::Relaxed) && self.len > 0 {
+                        if let Err(e) = preallocate(&file, self.len) {
+                            tracing::warn!("could not reserve space for {}: {e}", path.display());
+                            mark_sparse(&file);
+                        }
+                    } else {
+                        mark_sparse(&file);
+                    }
                 }
+                self.seen.store(now_ms(), Ordering::Relaxed);
                 Ok(file)
             },
-            f,
+            |file| {
+                self.still_there()?;
+                f(file)
+            },
         )
     }
 
@@ -231,7 +353,7 @@ impl DiskFile {
 }
 
 struct Disk {
-    root: PathBuf,
+    root: RwLock<PathBuf>,
     info_hash: String,
     lengths: Vec<u64>,
     files: Vec<Option<DiskFile>>,
@@ -253,20 +375,27 @@ impl Disk {
                 continue;
             }
             files.push(Some(DiskFile {
-                path: root.join(name),
+                path: RwLock::new(root.join(name)),
+                seen: AtomicU64::new(0),
+                gone: AtomicBool::new(false),
                 read: Handle::default(),
                 write: Handle::default(),
                 sparse: AtomicBool::new(false),
+                len: fi.len,
             }));
         }
         let disk = Arc::new(Self {
-            root: root.to_path_buf(),
+            root: RwLock::new(root.to_path_buf()),
             info_hash,
             lengths,
             files,
         });
         track(&disk);
         Ok(disk)
+    }
+
+    fn root(&self) -> PathBuf {
+        self.root.read().clone()
     }
 
     fn file(&self, id: usize) -> Result<&DiskFile> {
@@ -369,55 +498,189 @@ fn mark_sparse(f: &File) {
 fn mark_sparse(_f: &File) {}
 
 pub fn storage_factory() -> Option<BoxStorageFactory> {
-    cfg!(windows).then(|| WindowsNamesFactory.clone_box())
+    Some(
+        WindowsNamesFactory {
+            windows_names: cfg!(windows),
+        }
+        .clone_box(),
+    )
 }
 
-fn with_suffix(path: &Path, n: usize) -> PathBuf {
-    let name = path
-        .file_name()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let renamed = match name.rfind('.').filter(|&i| i > 0) {
-        Some(i) => format!("{} ({n}){}", &name[..i], &name[i..]),
-        None => format!("{name} ({n})"),
-    };
-    path.with_file_name(renamed)
-}
-
-fn key(path: &Path) -> String {
-    path.to_string_lossy().to_lowercase()
-}
-
-pub fn plan_paths(components: &[Vec<String>]) -> Vec<PathBuf> {
-    let mapped: Vec<(PathBuf, bool)> = components
-        .iter()
-        .map(|parts| {
-            let safe: Vec<String> = parts.iter().map(|p| windows_component(p)).collect();
-            let changed = safe != *parts;
-            (safe.iter().collect(), changed)
+pub fn planned_files(torrent: &[u8]) -> Result<Vec<(PathBuf, u64)>> {
+    let t = librqbit::torrent_from_bytes(torrent)?;
+    let info = t.info.data.validate()?;
+    let (components, lengths): (Vec<Vec<String>>, Vec<u64>) = info
+        .iter_file_details()
+        .map(|d| {
+            let parts = d.filename.iter_components().map(|c| c.into_owned());
+            (parts.collect(), d.len)
         })
-        .collect();
-    let mut out = vec![PathBuf::new(); mapped.len()];
-    let mut seen = HashSet::new();
-    for pass_changed in [false, true] {
-        for (i, (path, changed)) in mapped.iter().enumerate() {
-            if *changed != pass_changed {
-                continue;
-            }
-            let mut candidate = path.clone();
-            let mut n = 2;
-            while !seen.insert(key(&candidate)) {
-                candidate = with_suffix(path, n);
-                n += 1;
-            }
-            out[i] = candidate;
+        .unzip();
+    let mut paths: Vec<PathBuf> = if cfg!(windows) {
+        plan_paths(&components)
+    } else {
+        components
+            .iter()
+            .map(|parts| parts.iter().map(|p| names::fitting(p)).collect())
+            .collect()
+    };
+    let renames = RENAMES.lock();
+    for (&id, path) in renames
+        .get(&t.info_hash.as_string().to_ascii_lowercase())
+        .into_iter()
+        .flatten()
+    {
+        if let Some(slot) = paths.get_mut(id) {
+            slot.clone_from(path);
         }
     }
-    out
+    Ok(paths.into_iter().zip(lengths).collect())
+}
+
+pub fn remember_renames(info_hash: &str, renames: HashMap<usize, PathBuf>) {
+    let key = info_hash.to_ascii_lowercase();
+    let mut all = RENAMES.lock();
+    if renames.is_empty() {
+        all.remove(&key);
+    } else {
+        all.insert(key, renames);
+    }
+}
+
+pub fn renames_of(info_hash: &str) -> std::collections::BTreeMap<usize, String> {
+    RENAMES
+        .lock()
+        .get(&info_hash.to_ascii_lowercase())
+        .map(|m| {
+            m.iter()
+                .map(|(k, v)| (*k, v.to_string_lossy().replace('\\', "/")))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn live_disk(info_hash: &str) -> Result<Arc<Disk>> {
+    let info_hash = info_hash.to_ascii_lowercase();
+    DISKS
+        .lock()
+        .iter()
+        .filter_map(Weak::upgrade)
+        .find(|d| d.info_hash == info_hash)
+        .context("the torrent's files are not open; start the torrent once and try again")
+}
+
+fn same_path(a: &Path, b: &Path) -> bool {
+    if cfg!(any(windows, target_os = "macos")) {
+        key(a) == key(b)
+    } else {
+        a == b
+    }
+}
+
+pub(crate) fn remove_empty_dirs(mut dir: Option<&Path>, stop: &Path) {
+    while let Some(d) = dir {
+        if d == stop || !d.starts_with(stop) {
+            break;
+        }
+        if std::fs::remove_dir(d).is_err() {
+            break;
+        }
+        dir = d.parent();
+    }
+}
+
+pub fn rename_file(info_hash: &str, file_id: usize, relative: &Path) -> Result<PathBuf> {
+    if relative.as_os_str().is_empty()
+        || relative.is_absolute()
+        || relative
+            .components()
+            .any(|c| !matches!(c, std::path::Component::Normal(_)))
+    {
+        bail!("the new name is not a valid file name");
+    }
+    let disk = live_disk(info_hash)?;
+    let file = disk.file(file_id)?;
+    let root = disk.root();
+    let old = file.path();
+    let new = root.join(relative);
+    if same_path(&old, &new) && old == new {
+        return Ok(new);
+    }
+    if !same_path(&old, &new) && new.exists() {
+        bail!("{} already exists", new.display());
+    }
+    if disk
+        .files
+        .iter()
+        .flatten()
+        .any(|f| !std::ptr::eq(f, file) && same_path(&f.path(), &new))
+    {
+        bail!("another file of this torrent already has that name");
+    }
+    file.close();
+    if old.exists() {
+        move_file(&old, &new).with_context(|| format!("could not rename {}", old.display()))?;
+        remove_empty_dirs(old.parent(), &root);
+    }
+    *file.path.write() = new.clone();
+    RENAMES
+        .lock()
+        .entry(info_hash.to_ascii_lowercase())
+        .or_default()
+        .insert(file_id, relative.to_path_buf());
+    Ok(new)
+}
+
+pub fn move_root(info_hash: &str, new_root: &Path) -> Result<()> {
+    let disk = live_disk(info_hash)?;
+    let old_root = disk.root();
+    if same_path(&old_root, new_root) && old_root == new_root {
+        return Ok(());
+    }
+    let mut plan = Vec::new();
+    for f in disk.files.iter().flatten() {
+        let old = f.path();
+        let Ok(rel) = old.strip_prefix(&old_root) else {
+            bail!("{} is outside the torrent's folder", old.display());
+        };
+        let new = new_root.join(rel);
+        if !same_path(&old, &new) && new.exists() && old.exists() {
+            bail!("{} already exists", new.display());
+        }
+        plan.push((f, old, new));
+    }
+    for (f, _, _) in &plan {
+        f.close();
+    }
+    let mut moved: Vec<(&DiskFile, PathBuf, PathBuf)> = Vec::new();
+    for (f, old, new) in plan {
+        if old.exists() {
+            if let Err(e) = move_file(&old, &new) {
+                for (back, from, to) in moved.iter().rev() {
+                    let _ = move_file(to, from);
+                    *back.path.write() = from.clone();
+                }
+                return Err(
+                    anyhow::Error::new(e).context(format!("could not move {}", old.display()))
+                );
+            }
+            remove_empty_dirs(old.parent(), &old_root);
+        }
+        *f.path.write() = new.clone();
+        moved.push((f, old, new));
+    }
+    if old_root.is_dir() && std::fs::read_dir(&old_root).is_ok_and(|mut d| d.next().is_none()) {
+        let _ = std::fs::remove_dir(&old_root);
+    }
+    *disk.root.write() = new_root.to_path_buf();
+    remember_folder(info_hash, new_root);
+    Ok(())
 }
 
 #[derive(Clone, Copy)]
-struct WindowsNamesFactory;
+struct WindowsNamesFactory {
+    windows_names: bool,
+}
 
 impl StorageFactory for WindowsNamesFactory {
     type Storage = Box<dyn TorrentStorage>;
@@ -428,6 +691,7 @@ impl StorageFactory for WindowsNamesFactory {
         metadata: &TorrentMetadata,
     ) -> Result<Box<dyn TorrentStorage>> {
         Ok(Box::new(WindowsNamesStorage {
+            windows_names: self.windows_names,
             backend: Backend::Inner(Box::new(
                 FilesystemStorageFactory::default().create(shared, metadata)?,
             )),
@@ -451,6 +715,7 @@ enum Backend {
 }
 
 struct WindowsNamesStorage {
+    windows_names: bool,
     backend: Backend,
     files: Arc<Vec<PathBuf>>,
     dirs: Arc<HashMap<PathBuf, PathBuf>>,
@@ -462,7 +727,7 @@ impl WindowsNamesStorage {
             .files
             .get(file_id)
             .and_then(|f| f.as_ref())
-            .map(|f| f.path.display().to_string())
+            .map(|f| f.path().display().to_string())
             .unwrap_or_default();
         anyhow::Error::new(e).context(name)
     }
@@ -480,7 +745,24 @@ impl TorrentStorage for WindowsNamesStorage {
                     .collect()
             })
             .collect();
-        let planned = plan_paths(&components);
+        let mut planned = if self.windows_names {
+            plan_paths(&components)
+        } else {
+            components
+                .iter()
+                .map(|parts| parts.iter().map(|p| names::fitting(p)).collect::<PathBuf>())
+                .collect()
+        };
+        if let Some(renames) = RENAMES
+            .lock()
+            .get(&shared.info_hash.as_string().to_ascii_lowercase())
+        {
+            for (&id, path) in renames {
+                if let Some(slot) = planned.get_mut(id) {
+                    *slot = path.clone();
+                }
+            }
+        }
         let mut file_infos = metadata.file_infos.clone();
         let mut dirs = HashMap::new();
         for (fi, path) in file_infos.iter_mut().zip(&planned) {
@@ -501,6 +783,18 @@ impl TorrentStorage for WindowsNamesStorage {
             .lock()
             .get(&shared.info_hash.as_string().to_ascii_lowercase())
             .cloned();
+        let hash = shared.info_hash.as_string().to_ascii_lowercase();
+        if let Some(root) = &folder {
+            let renamed: std::collections::HashSet<usize> = RENAMES
+                .lock()
+                .get(&hash)
+                .map(|r| r.keys().copied().collect())
+                .unwrap_or_default();
+            let on = part_names_for(&hash);
+            if plan_part_names(root, &mut planned, &|id| renamed.contains(&id), on) {
+                WITH_PART.lock().insert(hash.clone());
+            }
+        }
         match folder {
             Some(root) => {
                 self.backend = Backend::Disk(Disk::open(
@@ -574,7 +868,7 @@ impl TorrentStorage for WindowsNamesStorage {
             Backend::Disk(disk) => {
                 let file = disk.file(file_id)?;
                 file.close();
-                match std::fs::remove_file(&file.path) {
+                match std::fs::remove_file(file.path()) {
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
                     other => Ok(other?),
                 }
@@ -594,7 +888,7 @@ impl TorrentStorage for WindowsNamesStorage {
         match &self.backend {
             Backend::Inner(inner) => inner.remove_directory_if_empty(safe),
             Backend::Disk(disk) => {
-                let dir = disk.root.join(safe);
+                let dir = disk.root().join(safe);
                 if !dir.is_dir() {
                     bail!("cannot remove dir: {dir:?} is not a directory");
                 }
@@ -611,7 +905,7 @@ impl TorrentStorage for WindowsNamesStorage {
             Backend::Inner(inner) => inner.ensure_file_length(file_id, length),
             Backend::Disk(disk) => {
                 let file = disk.file(file_id)?;
-                if std::fs::metadata(&file.path).is_ok_and(|m| m.len() == length) {
+                if std::fs::metadata(file.path()).is_ok_and(|m| m.len() == length) {
                     return Ok(());
                 }
                 file.with_writer(|f| f.set_len(length))
@@ -622,6 +916,7 @@ impl TorrentStorage for WindowsNamesStorage {
 
     fn take(&self) -> Result<Box<dyn TorrentStorage>> {
         Ok(Box::new(WindowsNamesStorage {
+            windows_names: self.windows_names,
             backend: match &self.backend {
                 Backend::Inner(inner) => Backend::Inner(inner.take()?),
                 Backend::Disk(disk) => Backend::Disk(disk.clone()),
@@ -633,537 +928,4 @@ impl TorrentStorage for WindowsNamesStorage {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn parts(v: &[&[&str]]) -> Vec<Vec<String>> {
-        v.iter()
-            .map(|p| p.iter().map(|s| s.to_string()).collect())
-            .collect()
-    }
-
-    #[test]
-    fn replaces_characters_windows_refuses() {
-        assert_eq!(
-            windows_component("Show: Episode 01.mkv"),
-            "Show_ Episode 01.mkv"
-        );
-        assert_eq!(windows_component("a<b>c\"d|e?f*g"), "a_b_c_d_e_f_g");
-        assert_eq!(windows_component("tab\there"), "tab_here");
-        assert_eq!(windows_component("trailing. . "), "trailing");
-        assert_eq!(windows_component("..."), "_");
-        assert_eq!(windows_component("CON.txt"), "_CON.txt");
-        assert_eq!(windows_component("nul"), "_nul");
-        assert_eq!(windows_component("Console.txt"), "Console.txt");
-    }
-
-    #[test]
-    fn keeps_valid_names_unchanged() {
-        for name in [
-            "Episode 01.mkv",
-            "  double  spaces  .mkv",
-            "Ünïcödé — 日本語.mp4",
-            ".hidden",
-            "a.b.c",
-        ] {
-            assert_eq!(windows_component(name), name);
-        }
-    }
-
-    #[test]
-    fn plans_unique_paths_and_keeps_existing_ones() {
-        let planned = plan_paths(&parts(&[
-            &["Season 1", "A: Pilot.mkv"],
-            &["Season 1", "A_ Pilot.mkv"],
-            &["Season 1", "A? Pilot.mkv"],
-            &["Season: 2", "b.mkv"],
-            &["README"],
-            &["readme"],
-        ]));
-        let expect: Vec<PathBuf> = [
-            vec!["Season 1", "A_ Pilot (2).mkv"],
-            vec!["Season 1", "A_ Pilot.mkv"],
-            vec!["Season 1", "A_ Pilot (3).mkv"],
-            vec!["Season_ 2", "b.mkv"],
-            vec!["README"],
-            vec!["readme (2)"],
-        ]
-        .iter()
-        .map(|p| p.iter().collect())
-        .collect();
-        assert_eq!(planned, expect);
-    }
-
-    #[cfg(windows)]
-    fn replace_once(bytes: &mut [u8], from: &[u8], to: &[u8]) {
-        assert_eq!(from.len(), to.len());
-        let at = bytes
-            .windows(from.len())
-            .position(|w| w == from)
-            .expect("pattern not found");
-        bytes[at..at + to.len()].copy_from_slice(to);
-    }
-
-    #[cfg(windows)]
-    #[tokio::test(flavor = "multi_thread")]
-    async fn a_peer_download_writes_real_files_under_windows_names() {
-        use librqbit::{
-            AddTorrent, AddTorrentOptions, ListenerMode, ListenerOptions, Session, SessionOptions,
-        };
-
-        let root = std::env::temp_dir().join(format!("mdm-peer-names-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let seed = root.join("seed").join("Pack");
-        std::fs::create_dir_all(seed.join("Season_ 1")).unwrap();
-        let video: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
-        std::fs::write(seed.join("Season_ 1").join("Ep_ 1.bin"), &video).unwrap();
-        std::fs::write(seed.join("readme.txt"), b"hello").unwrap();
-        let created = crate::torrent::create_torrent_file(&seed, vec![], Some(16))
-            .await
-            .unwrap();
-        let mut bytes = created.bytes.to_vec();
-        replace_once(&mut bytes, b"9:Season_ 1", b"9:Season: 1");
-        replace_once(&mut bytes, b"9:Ep_ 1.bin", b"9:Ep: 1.bin");
-
-        let options = |listen: Option<ListenerOptions>| SessionOptions {
-            dht: None,
-            disable_trackers: true,
-            disable_local_service_discovery: true,
-            listen,
-            default_storage_factory: Some(WindowsNamesFactory.clone_box()),
-            ..Default::default()
-        };
-        let seeder = Session::new_with_opts(
-            root.join("seed"),
-            options(Some(ListenerOptions {
-                mode: ListenerMode::TcpOnly,
-                listen_addr: "127.0.0.1:0".parse().unwrap(),
-                enable_upnp_port_forwarding: false,
-                ..Default::default()
-            })),
-        )
-        .await
-        .unwrap();
-        let seeding = seeder
-            .add_torrent(
-                AddTorrent::from_bytes(bytes.clone()),
-                Some(AddTorrentOptions {
-                    overwrite: true,
-                    output_folder: Some(seed.to_string_lossy().into_owned()),
-                    ..Default::default()
-                }),
-            )
-            .await
-            .unwrap()
-            .into_handle()
-            .unwrap();
-        let total = 300_005;
-        for _ in 0..200 {
-            if seeding.stats().progress_bytes == total {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        }
-        assert_eq!(seeding.stats().progress_bytes, total);
-        let addr = seeder.listen_addr().expect("the seeder listens");
-
-        let leech = root.join("leech").join("Pack");
-        remember_torrent_folder(&bytes, &leech);
-        let leecher = Session::new_with_opts(root.join("leech"), options(None))
-            .await
-            .unwrap();
-        let download = |leecher: Arc<Session>| {
-            let bytes = bytes.clone();
-            let leech = leech.clone();
-            async move {
-                let handle = leecher
-                    .add_torrent(
-                        AddTorrent::from_bytes(bytes),
-                        Some(AddTorrentOptions {
-                            overwrite: true,
-                            output_folder: Some(leech.to_string_lossy().into_owned()),
-                            initial_peers: Some(vec![addr]),
-                            ..Default::default()
-                        }),
-                    )
-                    .await
-                    .unwrap()
-                    .into_handle()
-                    .unwrap();
-                for _ in 0..600 {
-                    if handle.stats().finished {
-                        break;
-                    }
-                    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-                }
-                let stats = handle.stats();
-                assert_eq!(stats.error, None);
-                assert!(stats.finished, "the download did not finish: {stats:?}");
-                handle
-            }
-        };
-        let handle = download(leecher.clone()).await;
-
-        let mut names: Vec<String> = std::fs::read_dir(&leech)
-            .unwrap()
-            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        names.sort();
-        assert_eq!(names, ["Season_ 1", "readme.txt"]);
-        let episode = leech.join("Season_ 1").join("Ep_ 1.bin");
-        assert_eq!(std::fs::metadata(&episode).unwrap().len(), 300_000);
-        assert_eq!(std::fs::read(&episode).unwrap(), video);
-        assert_eq!(std::fs::read(leech.join("readme.txt")).unwrap(), b"hello");
-
-        tokio::time::sleep(IDLE_WRITER + std::time::Duration::from_secs(3)).await;
-        opens_for_shared_reading(&episode).unwrap();
-        {
-            use std::os::windows::fs::FileExt;
-            let f = OpenOptions::new().write(true).open(&episode).unwrap();
-            f.seek_write(&[0xEE; 64], 150_000).unwrap();
-        }
-        let hash = handle.info_hash();
-        drop(handle);
-        leecher.delete(hash.into(), false).await.unwrap();
-        let handle = download(leecher.clone()).await;
-        assert_eq!(handle.stats().progress_bytes, total);
-        assert_eq!(std::fs::read(&episode).unwrap(), video);
-
-        leecher.stop().await;
-        seeder.stop().await;
-        std::fs::remove_dir_all(&root).ok();
-    }
-
-    #[cfg(windows)]
-    #[tokio::test(flavor = "multi_thread")]
-    async fn librqbit_uses_windows_names_for_checking_and_deleting() {
-        use librqbit::{
-            AddTorrent, AddTorrentOptions, Session, SessionOptions, SessionPersistenceConfig,
-            TorrentStatsState,
-        };
-
-        let root = std::env::temp_dir().join(format!("mdm-names-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let pack = root.join("Pack");
-        std::fs::create_dir_all(pack.join("Season_ 1")).unwrap();
-        std::fs::write(pack.join("Season_ 1").join("Ep_ 1.bin"), vec![3u8; 70_000]).unwrap();
-        std::fs::write(pack.join("readme.txt"), b"hello").unwrap();
-        let created = crate::torrent::create_torrent_file(&pack, vec![], Some(16))
-            .await
-            .unwrap();
-        let mut bytes = created.bytes.to_vec();
-        replace_once(&mut bytes, b"9:Season_ 1", b"9:Season: 1");
-        replace_once(&mut bytes, b"9:Ep_ 1.bin", b"9:Ep: 1.bin");
-
-        remember_torrent_folder(&bytes, &pack);
-        let state = root.join("state");
-        let options = || SessionOptions {
-            dht: None,
-            disable_trackers: true,
-            disable_local_service_discovery: true,
-            listen: None,
-            fastresume: true,
-            persistence: Some(SessionPersistenceConfig::Json {
-                folder: Some(state.clone()),
-            }),
-            default_storage_factory: Some(WindowsNamesFactory.clone_box()),
-            ..Default::default()
-        };
-        let session = Session::new_with_opts(root.clone(), options())
-            .await
-            .unwrap();
-        let handle = session
-            .add_torrent(
-                AddTorrent::from_bytes(bytes),
-                Some(AddTorrentOptions {
-                    paused: true,
-                    overwrite: true,
-                    output_folder: Some(pack.to_string_lossy().into_owned()),
-                    ..Default::default()
-                }),
-            )
-            .await
-            .unwrap()
-            .into_handle()
-            .unwrap();
-        let mut stats = handle.stats();
-        for _ in 0..200 {
-            if !matches!(stats.state, TorrentStatsState::Initializing { .. }) {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-            stats = handle.stats();
-        }
-        assert_eq!(stats.error, None);
-        assert_eq!(stats.total_bytes, 70_005);
-        assert_eq!(stats.progress_bytes, 70_005);
-        let mut names: Vec<String> = std::fs::read_dir(&pack)
-            .unwrap()
-            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        names.sort();
-        assert_eq!(names, ["Season_ 1", "readme.txt"]);
-
-        let hash = handle.info_hash();
-        drop(handle);
-        session.stop().await;
-        drop(session);
-        FOLDERS.lock().remove(&hash.as_string());
-        remember_session_folders(&state);
-        assert_eq!(FOLDERS.lock().get(&hash.as_string()), Some(&pack));
-        let session = Session::new_with_opts(root.clone(), options())
-            .await
-            .unwrap();
-        let handle = session
-            .get(hash.into())
-            .expect("the torrent is restored after a restart");
-        let mut stats = handle.stats();
-        for _ in 0..200 {
-            if !matches!(stats.state, TorrentStatsState::Initializing { .. }) {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-            stats = handle.stats();
-        }
-        assert_eq!(stats.error, None);
-        assert_eq!(stats.progress_bytes, 70_005);
-
-        session
-            .delete(handle.info_hash().into(), true)
-            .await
-            .unwrap();
-        assert!(!pack.join("Season_ 1").exists());
-        assert!(!pack.join("readme.txt").exists());
-        std::fs::remove_dir_all(&root).ok();
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn files_left_out_of_a_torrent_are_not_created() {
-        use librqbit::{AddTorrent, AddTorrentOptions, Session, SessionOptions, TorrentStatsState};
-
-        let root = std::env::temp_dir().join(format!("mdm-skip-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let source = root.join("source").join("Pack");
-        std::fs::create_dir_all(source.join("Extras")).unwrap();
-        std::fs::write(source.join("Extras").join("sample.bin"), vec![1u8; 30_000]).unwrap();
-        std::fs::write(source.join("movie.bin"), vec![2u8; 40_000]).unwrap();
-        let created = crate::torrent::create_torrent_file(&source, vec![], Some(16))
-            .await
-            .unwrap();
-        let bytes = created.bytes.to_vec();
-        let info = librqbit::torrent_from_bytes(&bytes).unwrap();
-        let movie = info
-            .info
-            .data
-            .files
-            .as_ref()
-            .unwrap()
-            .iter()
-            .position(|f| f.length == 40_000)
-            .unwrap();
-
-        let target = root.join("Pack");
-        remember_torrent_folder(&bytes, &target);
-        let session = Session::new_with_opts(
-            root.clone(),
-            SessionOptions {
-                dht: None,
-                disable_trackers: true,
-                disable_local_service_discovery: true,
-                listen: None,
-                persistence: None,
-                default_storage_factory: Some(WindowsNamesFactory.clone_box()),
-                ..Default::default()
-            },
-        )
-        .await
-        .unwrap();
-        let handle = session
-            .add_torrent(
-                AddTorrent::from_bytes(bytes),
-                Some(AddTorrentOptions {
-                    paused: true,
-                    overwrite: true,
-                    only_files: Some(vec![movie]),
-                    output_folder: Some(target.to_string_lossy().into_owned()),
-                    ..Default::default()
-                }),
-            )
-            .await
-            .unwrap()
-            .into_handle()
-            .unwrap();
-        let mut stats = handle.stats();
-        for _ in 0..200 {
-            if !matches!(stats.state, TorrentStatsState::Initializing { .. }) {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-            stats = handle.stats();
-        }
-        assert_eq!(stats.error, None);
-        assert!(target.join("movie.bin").is_file());
-        assert!(!target.join("Extras").exists());
-
-        session
-            .delete(handle.info_hash().into(), true)
-            .await
-            .unwrap();
-        assert!(!target.join("movie.bin").exists());
-        std::fs::remove_dir_all(&root).ok();
-    }
-
-    #[test]
-    fn file_handles_close_when_idle_and_reopen_on_use() {
-        let dir = std::env::temp_dir().join(format!("mdm-handles-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("part.bin");
-        std::fs::write(&path, [0u8; 16]).unwrap();
-        let file = DiskFile {
-            path: path.clone(),
-            read: Handle::default(),
-            write: Handle::default(),
-            sparse: AtomicBool::new(false),
-        };
-        file.with_writer(|f| write_all_at(f, 4, b"abcd")).unwrap();
-        let mut buf = [0u8; 4];
-        file.read_at(4, &mut buf).unwrap();
-        assert_eq!(&buf, b"abcd");
-        assert!(file.write.is_open() && file.read.is_open());
-
-        let now = now_ms();
-        file.write.close_if_idle(now);
-        assert!(file.write.is_open());
-        file.write
-            .close_if_idle(now + IDLE_WRITER.as_millis() as u64);
-        file.read
-            .close_if_idle(now + IDLE_WRITER.as_millis() as u64);
-        assert!(!file.write.is_open() && !file.read.is_open());
-        std::fs::remove_file(&path).unwrap_or_else(|e| panic!("still open: {e}"));
-
-        std::fs::write(&path, [0u8; 16]).unwrap();
-        file.with_writer(|f| write_all_at(f, 12, b"wxyz")).unwrap();
-        file.read_at(12, &mut buf).unwrap();
-        assert_eq!(&buf, b"wxyz");
-        assert!(file.read_at(14, &mut buf).is_err());
-        file.close();
-        std::fs::remove_dir_all(&dir).ok();
-    }
-
-    #[test]
-    fn disk_relative_matches_the_storage_mapping() {
-        let sep = std::path::MAIN_SEPARATOR;
-        let name = format!("Season: 1{sep}A: Pilot.mkv");
-        let path = disk_relative(&name);
-        if cfg!(windows) {
-            assert_eq!(path, PathBuf::from("Season_ 1").join("A_ Pilot.mkv"));
-        } else {
-            assert_eq!(path, PathBuf::from(&name));
-        }
-    }
-
-    #[cfg(windows)]
-    fn opens_for_shared_reading(path: &Path) -> std::io::Result<()> {
-        use std::io::Read;
-        use std::os::windows::fs::OpenOptionsExt;
-        let mut f = std::fs::OpenOptions::new()
-            .read(true)
-            .share_mode(1)
-            .open(path)?;
-        let mut first = [0u8; 1];
-        f.read_exact(&mut first)
-    }
-
-    #[cfg(windows)]
-    #[tokio::test(flavor = "multi_thread")]
-    async fn finished_files_open_in_other_programs_and_survive_a_recheck() {
-        use librqbit::api::TorrentIdOrHash;
-        use librqbit::{
-            AddTorrent, AddTorrentOptions, Session, SessionOptions, SessionPersistenceConfig,
-        };
-
-        let root = std::env::temp_dir().join(format!("mdm-recheck-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let pack = root.join("data").join("Pack");
-        std::fs::create_dir_all(pack.join("Season 1")).unwrap();
-        let mut files = Vec::new();
-        for (i, name) in ["Season 1/Ep 1.mkv", "Season 1/Ep 2.mkv", "poster.jpg"]
-            .iter()
-            .enumerate()
-        {
-            let data: Vec<u8> = (0..(3_000_000 + i as u32 * 77_777))
-                .map(|b| (b.wrapping_mul(31).wrapping_add(i as u32)) as u8)
-                .collect();
-            std::fs::write(pack.join(name), &data).unwrap();
-            files.push(pack.join(name));
-        }
-        let created = crate::torrent::create_torrent_file(&pack, vec![], Some(256))
-            .await
-            .unwrap();
-        let hash = created.info_hash.clone();
-        remember_folder(&hash, &pack);
-        let state = root.join("state");
-        let session = Session::new_with_opts(
-            root.join("data"),
-            SessionOptions {
-                dht: None,
-                disable_trackers: true,
-                disable_local_service_discovery: true,
-                listen: None,
-                fastresume: true,
-                persistence: Some(SessionPersistenceConfig::Json {
-                    folder: Some(state.clone()),
-                }),
-                default_storage_factory: Some(WindowsNamesFactory.clone_box()),
-                ..Default::default()
-            },
-        )
-        .await
-        .unwrap();
-        let add = |session: Arc<Session>| {
-            let bytes = created.bytes.clone();
-            let pack = pack.clone();
-            async move {
-                let h = session
-                    .add_torrent(
-                        AddTorrent::from_bytes(bytes),
-                        Some(AddTorrentOptions {
-                            overwrite: true,
-                            output_folder: Some(pack.to_string_lossy().into_owned()),
-                            ..Default::default()
-                        }),
-                    )
-                    .await
-                    .unwrap()
-                    .into_handle()
-                    .unwrap();
-                for _ in 0..400 {
-                    if h.stats().finished {
-                        break;
-                    }
-                    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-                }
-                h
-            }
-        };
-        let handle = add(session.clone()).await;
-        let stats = handle.stats();
-        assert!(stats.finished, "{stats:?}");
-        tokio::time::sleep(IDLE_WRITER + std::time::Duration::from_secs(3)).await;
-        for f in &files {
-            opens_for_shared_reading(f)
-                .unwrap_or_else(|e| panic!("{} is locked: {e}", f.display()));
-        }
-        session
-            .delete(TorrentIdOrHash::parse(&hash).unwrap(), false)
-            .await
-            .unwrap();
-        let handle = add(session.clone()).await;
-        let stats = handle.stats();
-        assert!(stats.finished, "after the recheck: {stats:?}");
-        assert_eq!(stats.progress_bytes, stats.total_bytes);
-        session.stop().await;
-        drop(handle);
-        std::fs::remove_dir_all(&root).ok();
-    }
-}
+mod tests;

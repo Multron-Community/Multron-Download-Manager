@@ -48,6 +48,21 @@ pub fn update_hash_from_file<Sha1: ISha1>(
     Ok(())
 }
 
+fn files_from(
+    file_infos: &FileInfos,
+    offset: u64,
+) -> (impl Iterator<Item = (usize, &FileInfo)>, u64) {
+    let first = file_infos.partition_point(|f| f.offset_in_torrent + f.len < offset);
+    let within = file_infos
+        .get(first)
+        .map_or(0, |f| offset.saturating_sub(f.offset_in_torrent));
+    (file_infos.iter().enumerate().skip(first), within)
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("initial check paused")]
+pub(crate) struct CheckStopped;
+
 pub(crate) struct FileOps<'a> {
     torrent: &'a ValidatedTorrentMetaV1Info<ByteBufOwned>,
     files: &'a dyn TorrentStorage,
@@ -74,6 +89,7 @@ impl<'a> FileOps<'a> {
         progress: &AtomicU64,
         pause_requested: &AtomicBool,
     ) -> anyhow::Result<BF> {
+        progress.store(0, Ordering::Relaxed);
         let mut have_pieces =
             BF::from_boxed_slice(vec![0u8; self.torrent.lengths().piece_bitfield_bytes()].into());
         let mut piece_files = Vec::<usize>::new();
@@ -110,7 +126,7 @@ impl<'a> FileOps<'a> {
 
         for piece_info in self.torrent.lengths().iter_piece_infos() {
             if pause_requested.load(Ordering::Relaxed) {
-                bail!("initial check paused");
+                return Err(CheckStopped.into());
             }
 
             piece_files.clear();
@@ -187,17 +203,16 @@ impl<'a> FileOps<'a> {
 
         let mut h = Sha1::new();
         let piece_length = self.torrent.lengths().piece_length(piece_index);
-        let mut absolute_offset = self.torrent.lengths().piece_offset(piece_index);
+        let (files, mut absolute_offset) = files_from(
+            self.file_infos,
+            self.torrent.lengths().piece_offset(piece_index),
+        );
         let mut buf = vec![0u8; std::cmp::min(65536, piece_length as usize)];
 
         let mut piece_remaining_bytes = piece_length as usize;
 
-        for (file_idx, fi) in self.file_infos.iter().enumerate() {
+        for (file_idx, fi) in files {
             let file_len = fi.len;
-            if absolute_offset > file_len {
-                absolute_offset -= file_len;
-                continue;
-            }
             let file_remaining_len = file_len - absolute_offset;
 
             let to_read_in_file: usize =
@@ -265,15 +280,14 @@ impl<'a> FileOps<'a> {
         if result_buf.len() < chunk_info.size as usize {
             anyhow::bail!("read_chunk(): not enough capacity in the provided buffer")
         }
-        let mut absolute_offset = self.torrent.lengths().chunk_absolute_offset(chunk_info);
+        let (files, mut absolute_offset) = files_from(
+            self.file_infos,
+            self.torrent.lengths().chunk_absolute_offset(chunk_info),
+        );
         let mut buf = result_buf;
 
-        for (file_idx, file_info) in self.file_infos.iter().enumerate() {
+        for (file_idx, file_info) in files {
             let file_len = file_info.len;
-            if absolute_offset > file_len {
-                absolute_offset -= file_len;
-                continue;
-            }
             let file_remaining_len = file_len - absolute_offset;
             let to_read_in_file = std::cmp::min(file_remaining_len, buf.len() as u64).try_into()?;
 
@@ -309,16 +323,14 @@ impl<'a> FileOps<'a> {
         data: &Piece<ByteBuf<'a>>,
         chunk_info: &ChunkInfo,
     ) -> anyhow::Result<()> {
-        let mut absolute_offset = self.torrent.lengths().chunk_absolute_offset(chunk_info);
+        let (files, mut absolute_offset) = files_from(
+            self.file_infos,
+            self.torrent.lengths().chunk_absolute_offset(chunk_info),
+        );
         let mut data = DoubleBufHelper::new(data.data().0, data.data().1);
 
-        for (file_idx, file_info) in self.file_infos.iter().enumerate() {
+        for (file_idx, file_info) in files {
             let file_len = file_info.len;
-            if absolute_offset > file_len {
-                absolute_offset -= file_len;
-                continue;
-            }
-
             let remaining_len = file_len - absolute_offset;
             let to_write = std::cmp::min(data.len() as u64, remaining_len).try_into()?;
 
@@ -355,5 +367,60 @@ impl<'a> FileOps<'a> {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn files(lens: &[u64]) -> FileInfos {
+        let mut offset = 0;
+        lens.iter()
+            .map(|len| {
+                let f = FileInfo {
+                    relative_filename: "f".into(),
+                    offset_in_torrent: offset,
+                    piece_range: 0..0,
+                    attrs: Default::default(),
+                    len: *len,
+                };
+                offset += len;
+                f
+            })
+            .collect()
+    }
+
+    fn one_by_one(file_infos: &FileInfos, mut offset: u64) -> Option<(usize, u64)> {
+        for (idx, f) in file_infos.iter().enumerate() {
+            if offset > f.len {
+                offset -= f.len;
+                continue;
+            }
+            return Some((idx, offset));
+        }
+        None
+    }
+
+    #[test]
+    fn the_quick_search_finds_the_same_file_as_the_slow_one() {
+        for lens in [
+            vec![10],
+            vec![0, 0, 5, 0, 7, 0],
+            vec![1, 2, 3, 4, 5],
+            vec![0],
+            vec![100, 0, 0, 0, 1, 1, 1],
+        ] {
+            let all = files(&lens);
+            for offset in 0..=lens.iter().sum() {
+                let (mut found, within) = files_from(&all, offset);
+                assert_eq!(
+                    found.next().map(|(idx, _)| (idx, within)),
+                    one_by_one(&all, offset),
+                    "{lens:?} at {offset}"
+                );
+            }
+        }
+        assert_eq!(files_from(&files(&[]), 5).0.count(), 0);
     }
 }

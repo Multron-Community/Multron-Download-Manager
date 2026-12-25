@@ -6,6 +6,8 @@ interface Advice {
 }
 
 export const ADVICE: Record<SlowReason, Advice> = {
+  certificate: { label: 'This SSL torrent needs a certificate from its publisher. Add it in the Options tab.', section: null },
+  i2p: { label: 'This torrent uses I2P, but I2P is not connected. Start your I2P router and turn on I2P.', section: 'torrent' },
   limit: { label: 'A speed limit is holding this torrent back.', section: 'seeding' },
   uploadLimit: { label: 'The upload limit is very low, so others send you less.', section: 'seeding' },
   peerLimit: { label: 'The peer limit is low, so only a few connections are allowed.', section: 'torrent' },
