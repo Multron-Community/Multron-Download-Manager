@@ -30,7 +30,7 @@
     "icons": "tauri icon src-tauri/icons/app-icon.png -o src-tauri/icons",
     "package:extension": "node scripts/package-extension.mjs",
     "release": "node scripts/release.mjs",
-    "test:unit": "node --test frontend/tests/",
+    "test:unit": "node --test \"frontend/tests/*.test.ts\"",
     "check:mutations": "node scripts/mutation-check.mjs --file frontend/src/lib/torrents.ts --min 95 && node scripts/mutation-check.mjs --file frontend/src/lib/windowed.ts --test \"node --test frontend/tests/windowed.test.ts\" --min 90"
   },
   "devDependencies": {

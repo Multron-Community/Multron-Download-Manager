@@ -15,7 +15,7 @@ if (args.includes('--help')) {
 A change the tests do not notice ("survived") shows a place where a real bug would slip through.
 Only copies in the temporary folder are changed, never the files of the project.
 
-  node scripts/mutation-check.mjs [--file frontend/src/lib/torrents.ts] [--test "node --test frontend/tests/"] [--min 90] [--limit N] [--jobs N]
+  node scripts/mutation-check.mjs [--file frontend/src/lib/torrents.ts] [--test 'node --test "frontend/tests/*.test.ts"'] [--min 90] [--limit N] [--jobs N]
 
 --min      lowest share of changes the tests must catch, in percent (default 90)
 --limit    try at most this many changes (default: all)
@@ -23,7 +23,7 @@ Only copies in the temporary folder are changed, never the files of the project.
   process.exit(0);
 }
 const file = resolve(root, opt('--file', 'frontend/src/lib/torrents.ts'));
-const testCmd = opt('--test', 'node --test frontend/tests/');
+const testCmd = opt('--test', 'node --test "frontend/tests/*.test.ts"');
 const min = Number(opt('--min', '90'));
 const limit = Number(opt('--limit', '0')) || Infinity;
 const jobs = Math.max(1, Number(opt('--jobs', '0')) || Math.min(4, Math.floor(availableParallelism() / 4)));

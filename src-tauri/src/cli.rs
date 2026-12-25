@@ -134,6 +134,7 @@ fn read_state() -> Option<Connection> {
 }
 
 #[cfg(target_os = "linux")]
+#[allow(dead_code)]
 pub fn listening() -> bool {
     read_state().is_some_and(|conn| {
         let addr = std::net::SocketAddr::from(([127, 0, 0, 1], conn.port));
