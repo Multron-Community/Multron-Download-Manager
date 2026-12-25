@@ -78,6 +78,7 @@ pub struct Settings {
     pub bridge_port: u16,
     pub confirm_browser_downloads: bool,
     pub progress_window: bool,
+    pub hide_add_download_window: bool,
     pub site_options: bool,
     pub fullscreen_video_button: bool,
 
@@ -355,6 +356,7 @@ impl Default for Settings {
             bridge_port: DEFAULT_BRIDGE_PORT,
             confirm_browser_downloads: true,
             progress_window: true,
+            hide_add_download_window: false,
             site_options: true,
             fullscreen_video_button: true,
 
@@ -1809,6 +1811,7 @@ mod tests {
     fn browser_windows_and_security_defaults() {
         let s = Settings::default();
         assert!(s.confirm_browser_downloads && s.progress_window && s.site_options);
+        assert!(!s.hide_add_download_window);
         assert!(
             !s.block_insecure_programs && !s.block_private_links && !s.ask_before_opening_files
         );

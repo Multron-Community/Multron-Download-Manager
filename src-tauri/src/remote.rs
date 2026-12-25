@@ -389,6 +389,7 @@ async fn add(State(mgr): State<Arc<Manager>>, Json(body): Json<AddBody>) -> Resp
         let req = AddRequest {
             url: url.clone(),
             start_paused: body.paused,
+            silent: mgr.settings().hide_add_download_window,
             ..Default::default()
         };
         match mgr.add(req).await {

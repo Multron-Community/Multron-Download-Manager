@@ -1981,7 +1981,10 @@ impl Manager {
             0,
             Entry {
                 rec,
-                live: Live::default(),
+                live: Live {
+                    silent: req.silent,
+                    ..Default::default()
+                },
                 run: None,
             },
         );
@@ -1998,13 +2001,15 @@ impl Manager {
             self.schedule();
         }
         self.emit_now();
-        if let Ok(rec) = self.record(&id) {
-            let name = if rec.name.is_empty() {
-                rec.url.clone()
-            } else {
-                rec.name.clone()
-            };
-            self.notify(Some(&id), "started", &name);
+        if !req.silent {
+            if let Ok(rec) = self.record(&id) {
+                let name = if rec.name.is_empty() {
+                    rec.url.clone()
+                } else {
+                    rec.name.clone()
+                };
+                self.notify(Some(&id), "started", &name);
+            }
         }
         Ok(id)
     }
@@ -3871,6 +3876,7 @@ impl Manager {
                     mirrors: f.urls[1..].to_vec(),
                     tags: rec.tags.clone(),
                     allow_duplicate: true,
+                    silent: self.settings().hide_add_download_window,
                     ..Default::default()
                 },
             ));
@@ -3901,7 +3907,9 @@ impl Manager {
         if added == 0 {
             return Ok(());
         }
-        self.notify(None, "started", &format!("{} ({added})", rec.name));
+        if !self.settings().hide_add_download_window {
+            self.notify(None, "started", &format!("{} ({added})", rec.name));
+        }
         self.emit_now();
         Ok(())
     }

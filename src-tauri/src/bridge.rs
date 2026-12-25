@@ -513,13 +513,14 @@ async fn download(
             .filter(|f| !f.trim().is_empty())
             .or_else(|| crate::util::filename_from_url(&req.url))
             .is_some_and(|f| crate::security::is_program(std::path::Path::new(&f)));
-    if s.confirm_browser_downloads || s.ask_sha256 || program {
+    if program || (!s.hide_add_download_window && (s.confirm_browser_downloads || s.ask_sha256)) {
         crate::askwin::open(&mgr.app, req);
         return (StatusCode::OK, Json(json!({ "ok": true, "confirm": true })));
     }
+    req.silent = s.hide_add_download_window;
     match mgr.add(req).await {
         Ok(id) => {
-            if s.progress_window && !id.is_empty() {
+            if s.progress_window && !s.hide_add_download_window && !id.is_empty() {
                 crate::askwin::open_progress(&mgr.app, &id);
             }
             (StatusCode::OK, Json(json!({ "ok": true, "id": id })))

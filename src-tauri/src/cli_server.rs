@@ -284,7 +284,8 @@ async fn add(State(ctx): State<Ctx>, Json(body): Json<AddBody>) -> Response {
                 continue;
             }
         }
-        let req = request_for(&item.url, item.torrent_file.as_deref(), &view);
+        let mut req = request_for(&item.url, item.torrent_file.as_deref(), &view);
+        req.silent = ctx.mgr.settings().hide_add_download_window;
         if let Some(dup) = ctx.mgr.find_duplicate(&req) {
             failed.push(json!({
                 "what": what,
