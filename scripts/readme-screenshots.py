@@ -385,7 +385,7 @@ def scene_data(scene, dump):
 
 
 STORES = {
-    "Microsoft Store": (1.5, ["downloads-dark", "background-dark", "torrent-dark", "security-dark", "settings-light", "downloads-light"]),
+    "Microsoft Store": (1.5, ["downloads-dark", "torrent-dark", "background-dark", "torrent-peers-light", "cloud-dark", "security-dark", "settings-light", "downloads-light"]),
     "Chrome Web Store": (1, ["downloads-dark", "extension-any-page", "background-dark", "torrent-dark", "settings-light"]),
 }
 

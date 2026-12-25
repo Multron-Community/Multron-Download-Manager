@@ -36,7 +36,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | karem-adem-4 | https://unsplash.com/photos/nCk7iiQCn8Y |
 | karem-adem-5 | https://unsplash.com/photos/qPjTJttOByU |
 
-## Rust components (679)
+## Rust components (678)
 
 | Crate | Version | License |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | block-padding | 0.4.2 | MIT OR Apache-2.0 |
 | block2 | 0.6.2 | MIT |
 | blocking | 1.7.0 | Apache-2.0 OR MIT |
-| brotli | 9.1.5 | BSD-3-Clause AND MIT |
+| brotli | 9.1.6 | BSD-3-Clause AND MIT |
 | brotli-decompressor | 6.4.2 | BSD-3-Clause OR MIT |
 | bstr | 1.13.1 | MIT OR Apache-2.0 |
 | bumpalo | 3.20.3 | MIT OR Apache-2.0 |
@@ -514,7 +514,6 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | smallvec | 1.16.3 | MIT OR Apache-2.0 |
 | smappservice-rs | 0.1.3 | MIT |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 |
-| softbuffer | 0.4.8 | MIT OR Apache-2.0 |
 | soup3 | 0.9.0 | MIT |
 | soup3-sys | 0.9.0 | MIT |
 | spinning_top | 0.3.0 | MIT OR Apache-2.0 |
@@ -541,12 +540,12 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | tao | 0.38.0 | Apache-2.0 |
 | tao-macros | 0.1.4 | MIT OR Apache-2.0 |
 | tap | 1.0.1 | MIT |
-| tar | 0.4.46 | MIT OR Apache-2.0 |
+| tar | 0.4.47 | MIT OR Apache-2.0 |
 | target-lexicon | 0.13.5 | Apache-2.0 WITH LLVM-exception |
-| tauri | 2.13.0 | Apache-2.0 OR MIT |
-| tauri-build | 2.8.0 | Apache-2.0 OR MIT |
-| tauri-codegen | 2.8.0 | Apache-2.0 OR MIT |
-| tauri-macros | 2.8.0 | Apache-2.0 OR MIT |
+| tauri | 2.13.1 | Apache-2.0 OR MIT |
+| tauri-build | 2.8.1 | Apache-2.0 OR MIT |
+| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT |
+| tauri-macros | 2.8.1 | Apache-2.0 OR MIT |
 | tauri-plugin | 2.8.0 | Apache-2.0 OR MIT |
 | tauri-plugin-autostart | 2.7.0 | Apache-2.0 OR MIT |
 | tauri-plugin-dialog | 2.9.0 | Apache-2.0 OR MIT |
@@ -554,9 +553,9 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | tauri-plugin-notification | 2.8.1 | Apache-2.0 OR MIT |
 | tauri-plugin-opener | 2.7.3 | Apache-2.0 OR MIT |
 | tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT |
-| tauri-runtime | 2.13.0 | Apache-2.0 OR MIT |
-| tauri-runtime-wry | 2.13.0 | Apache-2.0 OR MIT |
-| tauri-utils | 2.11.0 | Apache-2.0 OR MIT |
+| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT |
+| tauri-runtime-wry | 2.14.0 | Apache-2.0 OR MIT |
+| tauri-utils | 2.11.1 | Apache-2.0 OR MIT |
 | tauri-winres | 0.3.7 | MIT |
 | tauri-winrt-notification | 0.8.1 | MIT OR Apache-2.0 |
 | tempfile | 3.27.0 | MIT OR Apache-2.0 |
@@ -570,7 +569,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | time-core | 0.1.9 | MIT OR Apache-2.0 |
 | time-macros | 0.2.32 | MIT OR Apache-2.0 |
 | tinystr | 0.8.4 | Unicode-3.0 |
-| tokio | 1.54.1 | MIT |
+| tokio | 1.54.2 | MIT |
 | tokio-macros | 2.7.2 | MIT |
 | tokio-rustls | 0.26.6 | MIT OR Apache-2.0 |
 | tokio-socks | 0.5.3 | MIT |
@@ -586,11 +585,11 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | tower-http | 0.6.11 | MIT |
 | tower-layer | 0.3.3 | MIT |
 | tower-service | 0.3.3 | MIT |
-| tracing | 0.1.44 | MIT |
-| tracing-attributes | 0.1.31 | MIT |
+| tracing | 0.1.45 | MIT |
+| tracing-attributes | 0.1.32 | MIT |
 | tracing-core | 0.1.36 | MIT |
 | tracing-log | 0.2.0 | MIT |
-| tracing-subscriber | 0.3.23 | MIT |
+| tracing-subscriber | 0.3.24 | MIT |
 | tray-icon | 0.27.0 | MIT OR Apache-2.0 |
 | try-lock | 0.2.5 | MIT |
 | tungstenite | 0.28.0 | MIT OR Apache-2.0 |
@@ -713,7 +712,7 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | zerotrie | 0.2.5 | Unicode-3.0 |
 | zerovec | 0.11.8 | Unicode-3.0 |
 | zerovec-derive | 0.11.6 | Unicode-3.0 |
-| zip | 9.9.0 | MIT |
+| zip | 9.10.0 | MIT |
 | zlib-rs | 0.6.8 | Zlib |
 | zmij | 1.0.23 | MIT |
 | zvariant | 5.15.0 | MIT |

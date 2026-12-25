@@ -122,16 +122,6 @@ pub(super) fn write_records(db: &Path, records: &[DownloadRecord]) {
     }
 }
 
-pub(super) fn write_newer(written: &Mutex<u64>, db: &Path, seq: u64, records: &[DownloadRecord]) {
-    let mut last = written.lock();
-    if *last > seq {
-        return;
-    }
-    write_records(db, records);
-    *last = seq;
-    crate::memory::give_back_after(records.len());
-}
-
 pub(super) fn write_together(
     written: &Mutex<u64>,
     db: &Path,
@@ -376,10 +366,14 @@ impl Manager {
         )
     }
 
-    pub fn persist(&self) {
+    fn save_list(&self) {
         write_together(&self.persisting, &self.paths.db, &self.save_seq, || {
             self.snapshot()
         });
+    }
+
+    pub fn persist(&self) {
+        self.save_list();
         self.history.flush();
     }
 
@@ -401,12 +395,8 @@ impl Manager {
         });
     }
 
-    pub(super) fn persist_in_background(&self) {
-        let (seq, records) = self.snapshot();
-        let db = self.paths.db.clone();
-        let lock = self.persisting.clone();
-        tauri::async_runtime::spawn_blocking(move || {
-            write_newer(&lock, &db, seq, &records);
-        });
+    pub(super) fn persist_in_background(self: &Arc<Self>) {
+        let this = self.clone();
+        tauri::async_runtime::spawn_blocking(move || this.save_list());
     }
 }

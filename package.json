@@ -1,7 +1,7 @@
 {
   "name": "multron-download-manager",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "license": "GPL-3.0-or-later",
   "description": "Multron Download Manager - Rust + Tauri desktop app",
   "scripts": {
@@ -34,6 +34,6 @@
     "check:mutations": "node scripts/mutation-check.mjs --file frontend/src/lib/torrents.ts --min 95 && node scripts/mutation-check.mjs --file frontend/src/lib/windowed.ts --test \"node --test frontend/tests/windowed.test.ts\" --min 90"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "~2.13.0"
+    "@tauri-apps/cli": "~2.13.1"
   }
 }

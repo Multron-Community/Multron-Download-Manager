@@ -1,0 +1,836 @@
+{
+  "app": "multron-download-manager",
+  "created": 1765001000000,
+  "downloads": [
+    {
+      "archive": {
+        "archiveSize": 1000000,
+        "entry": {
+          "block": 3,
+          "crc": 123456,
+          "dir": false,
+          "fetch": 1800,
+          "index": 7,
+          "localHeader": true,
+          "method": "deflate",
+          "modified": 1765000000,
+          "offset": 512,
+          "path": "Kitap/bölüm 1.pdf",
+          "problem": "şifreli",
+          "shared": 1,
+          "size": 2048
+        },
+        "format": "zip"
+      },
+      "autoExtract": true,
+      "category": "archives",
+      "categoryOverride": "Oyunlar",
+      "cloudBefore": [
+        "scanning",
+        "detail"
+      ],
+      "cloudDetail": "0/70",
+      "cloudScannedAt": 1765000700000,
+      "cloudState": "clean",
+      "completedAt": 1765000600000,
+      "cookieHeader": "session=abc",
+      "createdAt": 1765000000000,
+      "dir": "/home/ayse/İndirilenler",
+      "downloaded": 6000000000,
+      "error": "bağlantı koptu",
+      "extractDetail": "3 files",
+      "extractState": "done",
+      "extractWith": [
+        "7z"
+      ],
+      "hashState": "ok",
+      "id": "rec-0",
+      "kind": "http",
+      "later": true,
+      "linkCheck": "",
+      "loginSecret": "enc:sample",
+      "loginUser": "ayse",
+      "media": {
+        "audioUrl": "https://media.example.org/a.m4a",
+        "container": "mp4-h264",
+        "cookiesFile": "/home/ayse/cookies.txt",
+        "filename": "Klip",
+        "files": [
+          "Klip.mp4"
+        ],
+        "partials": [
+          "Klip.f137.mp4.part"
+        ],
+        "playlist": false,
+        "quality": "1080",
+        "stream": true,
+        "thumbnail": "https://i.example.org/t.jpg"
+      },
+      "mirrorTries": 1,
+      "mirrors": [
+        "https://mirror.example.org/u.iso"
+      ],
+      "name": "Ubuntu 26.04.iso",
+      "note": "kurulum için",
+      "quarantined": true,
+      "queueOrder": 5,
+      "referrer": "https://files.example.org/",
+      "resumable": true,
+      "scanDetail": "Microsoft Defender",
+      "scanState": "clean",
+      "segments": [
+        {
+          "end": 2999999999,
+          "pos": 3000000000,
+          "start": 0
+        },
+        {
+          "end": 5999999999,
+          "pos": 6000000000,
+          "start": 3000000000
+        }
+      ],
+      "sha256Actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sha256Expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "signature": "Canonical Ltd.",
+      "speedLimit": 512,
+      "status": "completed",
+      "tags": [
+        "iso",
+        "linux"
+      ],
+      "threads": 8,
+      "torrent": {
+        "files": [
+          {
+            "included": true,
+            "length": 1000,
+            "name": "Disc 1/a.iso"
+          },
+          {
+            "included": false,
+            "length": 10,
+            "name": "b.txt"
+          },
+          {
+            "included": true,
+            "length": 5,
+            "name": "c.nfo"
+          }
+        ],
+        "firstLast": false,
+        "forced": false,
+        "infoHash": "0123456789abcdef0123456789abcdef01234567",
+        "onlyFiles": [
+          0,
+          2
+        ],
+        "queued": true,
+        "seedDone": true,
+        "seedOverride": true,
+        "sequential": false,
+        "source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+        "torrentFile": "/home/ayse/.local/share/multron/torrents/a.torrent",
+        "trackers": [
+          "udp://tracker.example.org:1337/announce"
+        ],
+        "uploadLimit": 0,
+        "uploaded": 4096,
+        "userPaused": true
+      },
+      "total": 6000000000,
+      "typeMismatch": true,
+      "url": "https://files.example.org/Ubuntu 26.04.iso",
+      "userAgent": "Mozilla/5.0",
+      "validator": "\"etag-1\""
+    },
+    {
+      "archive": {
+        "archiveSize": 1000000,
+        "entry": {
+          "block": 3,
+          "crc": 123456,
+          "dir": false,
+          "fetch": 1800,
+          "index": 7,
+          "localHeader": true,
+          "method": "deflate",
+          "modified": 1765000000,
+          "offset": 512,
+          "path": "Kitap/bölüm 1.pdf",
+          "problem": "şifreli",
+          "shared": 1,
+          "size": 2048
+        },
+        "format": "sevenzip"
+      },
+      "autoExtract": true,
+      "category": "video",
+      "categoryOverride": "Oyunlar",
+      "cloudBefore": [
+        "scanning",
+        "detail"
+      ],
+      "cloudDetail": "0/70",
+      "cloudScannedAt": 1765000700000,
+      "cloudState": "clean",
+      "completedAt": 1765000600000,
+      "cookieHeader": "session=abc",
+      "createdAt": 1765000000001,
+      "dir": "/home/ayse/İndirilenler",
+      "downloaded": 6000000000,
+      "error": "bağlantı koptu",
+      "extractDetail": "3 files",
+      "extractState": "done",
+      "extractWith": [
+        "7z"
+      ],
+      "hashState": "mismatch",
+      "id": "rec-1",
+      "kind": "media",
+      "later": true,
+      "linkCheck": "",
+      "loginSecret": "enc:sample",
+      "loginUser": "ayse",
+      "media": {
+        "audioUrl": "https://media.example.org/a.m4a",
+        "container": "mp4-h264",
+        "cookiesFile": "/home/ayse/cookies.txt",
+        "filename": "Klip",
+        "files": [
+          "Klip.mp4"
+        ],
+        "partials": [
+          "Klip.f137.mp4.part"
+        ],
+        "playlist": false,
+        "quality": "1080",
+        "stream": true,
+        "thumbnail": "https://i.example.org/t.jpg"
+      },
+      "mirrorTries": 1,
+      "mirrors": [
+        "https://mirror.example.org/u.iso"
+      ],
+      "name": "Ubuntu 26.04.iso",
+      "note": "kurulum için",
+      "quarantined": true,
+      "queueOrder": 5,
+      "referrer": "https://files.example.org/",
+      "resumable": true,
+      "scanDetail": "Microsoft Defender",
+      "scanState": "clean",
+      "segments": [
+        {
+          "end": 2999999999,
+          "pos": 3000000000,
+          "start": 0
+        },
+        {
+          "end": 5999999999,
+          "pos": 6000000000,
+          "start": 3000000000
+        }
+      ],
+      "sha256Actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sha256Expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "signature": "Canonical Ltd.",
+      "speedLimit": 512,
+      "status": "failed",
+      "tags": [
+        "iso",
+        "linux"
+      ],
+      "threads": 8,
+      "torrent": {
+        "files": [
+          {
+            "included": true,
+            "length": 1000,
+            "name": "Disc 1/a.iso"
+          },
+          {
+            "included": false,
+            "length": 10,
+            "name": "b.txt"
+          },
+          {
+            "included": true,
+            "length": 5,
+            "name": "c.nfo"
+          }
+        ],
+        "firstLast": false,
+        "forced": false,
+        "infoHash": "0123456789abcdef0123456789abcdef01234567",
+        "onlyFiles": [
+          0,
+          2
+        ],
+        "queued": true,
+        "seedDone": true,
+        "seedOverride": true,
+        "sequential": false,
+        "source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+        "torrentFile": "/home/ayse/.local/share/multron/torrents/a.torrent",
+        "trackers": [
+          "udp://tracker.example.org:1337/announce"
+        ],
+        "uploadLimit": 0,
+        "uploaded": 4096,
+        "userPaused": true
+      },
+      "total": 6000000000,
+      "typeMismatch": true,
+      "url": "https://files.example.org/Ubuntu 26.04.iso",
+      "userAgent": "Mozilla/5.0",
+      "validator": "\"etag-1\""
+    }
+  ],
+  "history": [
+    {
+      "at": 1765000600000,
+      "dir": "/home/ayse/İndirilenler",
+      "host": "files.example.org",
+      "id": "rec-0",
+      "kind": "http",
+      "name": "Ubuntu 26.04.iso",
+      "size": 6000000000,
+      "url": "https://files.example.org/u.iso"
+    }
+  ],
+  "settings": {
+    "accentColor": "blue",
+    "accentContrast": "auto",
+    "accentCustom": "#2f8cf0",
+    "accentText": "#ffffff",
+    "altDownloadLimit": 1024,
+    "altScheduleDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "altScheduleEnabled": false,
+    "altScheduleFrom": "08:00",
+    "altScheduleTo": "20:00",
+    "altSpeedEnabled": false,
+    "altUploadLimit": 256,
+    "archiveAfterExtract": "recycle",
+    "askBeforeOpeningFiles": false,
+    "askBeforeStartingPrograms": true,
+    "askCloseWindow": false,
+    "askForPrograms": true,
+    "askNewLink": true,
+    "askOpenFile": false,
+    "askOpenFolder": false,
+    "askRememberFinish": false,
+    "askSha256": false,
+    "autoBackup": false,
+    "autoBackupCount": 1,
+    "autoBackupDir": "/home/ayse/Yedekler",
+    "autoBackupKeep": 6,
+    "autoBackupUnit": "month",
+    "autoClearDays": 0,
+    "autoConnections": true,
+    "autoDetectSha256": true,
+    "autoExtract": true,
+    "autoRetryMax": 3,
+    "autoRetryMinutes": 0,
+    "autoUpdate": true,
+    "awayMinutes": 5,
+    "backdropMaterial": "auto",
+    "backgroundBlur": 14,
+    "backgroundBlurOn": true,
+    "backgroundImage": "aurora",
+    "backgroundOpacity": 72,
+    "bindAddress": "192.168.1.20",
+    "blockInsecurePrograms": false,
+    "blockInsecureRedirects": true,
+    "blockPrivateLinks": false,
+    "blockedExtensions": [],
+    "bridgeEnabled": true,
+    "bridgePort": 6801,
+    "bridgeRequirePairing": true,
+    "buttonColor": "#2f8cf0",
+    "captchaAutoRetry": true,
+    "captchaNotice": true,
+    "captchaOpenBrowser": true,
+    "captchaRetrySecs": 30,
+    "captchaSound": true,
+    "captchaTimeoutSecs": 300,
+    "categoryFolderLanguage": "tr",
+    "categoryFolders": {
+      "archives": "Arşivler",
+      "music": "Müzik",
+      "video": "Videolar"
+    },
+    "categoryLanguageAsked": "tr",
+    "categoryOrder": [
+      "video",
+      "music",
+      "documents",
+      "archives",
+      "programs",
+      "images",
+      "other",
+      "custom:Oyunlar"
+    ],
+    "checkRealType": true,
+    "checkSignatures": true,
+    "checkUpdatesOnStartup": true,
+    "clickNLoad": true,
+    "clickNLoadKnownOnly": false,
+    "clickRipple": true,
+    "clipboardMonitor": false,
+    "closeToTray": true,
+    "cloudAgreement": 0,
+    "cloudBlockThreats": true,
+    "cloudCheckLinks": false,
+    "cloudCompressUploads": true,
+    "cloudConnections": 4,
+    "cloudExclude": [],
+    "cloudFingerprintCache": true,
+    "cloudHistory": true,
+    "cloudHistoryDays": 30,
+    "cloudNotifyClean": true,
+    "cloudQuarantine": true,
+    "cloudQuarantineSuspicious": false,
+    "cloudReaders": 0,
+    "cloudRescanDays": 7,
+    "cloudRescanOnOpen": true,
+    "cloudScan": true,
+    "cloudScanAccepted": false,
+    "cloudScanAllButton": true,
+    "cloudScanArchives": true,
+    "cloudScanButton": true,
+    "cloudScanExtensions": [
+      "exe",
+      "msi",
+      "msix",
+      "appx",
+      "dll",
+      "scr",
+      "com",
+      "bat",
+      "cmd",
+      "ps1",
+      "vbs",
+      "js",
+      "jar",
+      "lnk",
+      "hta",
+      "reg"
+    ],
+    "cloudScanLimitMb": 15,
+    "cloudScanManualLimitMb": 100,
+    "cloudScanTorrents": true,
+    "cloudSchedule": "off",
+    "cloudSendThreatUrls": true,
+    "cloudUploadLimitKb": 0,
+    "cloudUploads": "all",
+    "cloudWaitForDownloads": false,
+    "confirmBrowserDownloads": true,
+    "cookiesFromBrowser": "firefox",
+    "customCategories": [
+      {
+        "extensions": [
+          "iso",
+          "pkg"
+        ],
+        "folder": "/home/ayse/Oyunlar",
+        "icon": "gamepad",
+        "name": "Oyunlar"
+      }
+    ],
+    "darkBrightness": 0,
+    "deleteFilesByDefault": false,
+    "denoAutoUpdate": true,
+    "dnsCustom": [
+      {
+        "name": "Ev DNS",
+        "servers": "192.168.1.1, 1.1.1.1"
+      }
+    ],
+    "dnsMode": "system",
+    "dnsProvider": "cloudflare",
+    "downloadDir": "/home/ayse/İndirilenler",
+    "downloadNotices": true,
+    "drawCustomOff": [],
+    "drawQuality": "auto",
+    "effectsOff": [
+      "accents",
+      "aurora",
+      "fill",
+      "live",
+      "progress",
+      "spotlight",
+      "state"
+    ],
+    "embedMetadata": true,
+    "embedThumbnail": false,
+    "extensionSetupDone": false,
+    "extraTrackers": [
+      "udp://tracker.example.org:1337/announce"
+    ],
+    "extractAskPassword": true,
+    "extractDeleteArchives": false,
+    "extractPasswords": [
+      "arşiv-şifresi"
+    ],
+    "extractSkipSingleFolder": true,
+    "extractSubfolder": true,
+    "fastStartBigFiles": true,
+    "fastStartMinMb": 32,
+    "ffmpegAutoUpdate": true,
+    "fileRules": [
+      {
+        "action": "move",
+        "appliesTo": "downloads",
+        "enabled": true,
+        "field": "ext",
+        "pattern": "pdf",
+        "target": "/home/ayse/Belgeler"
+      }
+    ],
+    "forgetCookies": true,
+    "fullSpeedWhenAway": false,
+    "fullscreenVideoButton": true,
+    "glassEffect": true,
+    "headingColor": "accent",
+    "historyEnabled": true,
+    "historyKeepDays": 0,
+    "historyWarn": true,
+    "hoverGlow": true,
+    "httpsOnly": false,
+    "inAppNotices": false,
+    "ipFilterAllowMode": false,
+    "ipFilterEnabled": false,
+    "ipFilterManual": "10.0.0.0 - 10.255.255.255",
+    "ipFilterReloadDays": 7,
+    "ipFilterSource": "https://example.org/ipfilter.p2p",
+    "ipFilterSourceV6": "https://example.org/ipfilter6.p2p",
+    "language": "tr",
+    "launchAtStartup": false,
+    "lightBrightness": 0,
+    "linuxBackend": "auto",
+    "linuxCompositing": "auto",
+    "linuxDmabuf": "auto",
+    "linuxNvidiaSync": "auto",
+    "lockMinutes": 0,
+    "lockWhenHidden": false,
+    "loginsAuto": true,
+    "markDownloads": true,
+    "maxConcurrent": 4,
+    "mediaAvailableQualities": true,
+    "mediaContainer": "mp4-h264",
+    "mediaEnabled": true,
+    "mediaPreloadSizes": true,
+    "mediaQuality": "best",
+    "mediaReuseInfo": true,
+    "minFreeGb": 1,
+    "motion": "on",
+    "notifications": true,
+    "onAddCommand": "",
+    "onCompleteCommand": "notify-send \"{name}\"",
+    "openFolderWhenDone": false,
+    "organizeByCategory": false,
+    "pauseOnBattery": false,
+    "preventSleep": true,
+    "privacyBlurNames": false,
+    "privacyClearCookiesOnExit": false,
+    "privacyClearFinishedOnExit": false,
+    "privacyClearHistoryOnExit": false,
+    "privacyClearScansOnExit": false,
+    "privacyForgetLinkgrabber": false,
+    "privacyGpc": false,
+    "privacyHideNames": false,
+    "privacyNoAddressInFile": false,
+    "privacyNoReferrer": false,
+    "privacyReferrerSiteOnly": false,
+    "privacyStripTracking": false,
+    "progressWindow": true,
+    "proxyBypass": "localhost, 127.0.0.1, ::1",
+    "proxyHost": "proxy.example.org",
+    "proxyMode": "off",
+    "proxyPassword": "proxy-secret",
+    "proxyPort": 8080,
+    "proxyType": "http",
+    "proxyUser": "ayse",
+    "queueNewFirst": false,
+    "quickSmallFiles": true,
+    "rememberDir": false,
+    "rememberedDir": "/home/ayse/Videolar",
+    "rememberedTorrentDir": "",
+    "remoteAllowAdd": true,
+    "remoteAllowDelete": false,
+    "remoteEnabled": false,
+    "remoteLan": false,
+    "remoteLocalOnly": true,
+    "remotePassword": "remote-secret",
+    "remotePort": 6810,
+    "replaceSlowConnections": true,
+    "requireTls13": false,
+    "resumeOnStartup": true,
+    "retries": 6,
+    "roundedCorners": true,
+    "rssEnabled": true,
+    "rssFeeds": [
+      {
+        "enabled": true,
+        "name": "Linux ISO",
+        "url": "https://example.org/feed.xml"
+      }
+    ],
+    "rssInterval": 30,
+    "rssRules": [
+      {
+        "enabled": true,
+        "feeds": [
+          "https://example.org/feed.xml"
+        ],
+        "mustContain": "ubuntu",
+        "mustNotContain": "beta",
+        "name": "Ubuntu",
+        "saveDir": "/home/ayse/ISO",
+        "startPaused": true,
+        "useRegex": false
+      }
+    ],
+    "scanNotices": true,
+    "scheduleHoldUntil": 0,
+    "schedulerCatchUp": true,
+    "schedulerDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "schedulerEnabled": false,
+    "schedulerScope": "later",
+    "schedulerStart": "02:00",
+    "schedulerStop": "08:00",
+    "schedulerStopEnabled": false,
+    "searchDisabled": [
+      "example-off"
+    ],
+    "searchEnabled": [
+      "example-on"
+    ],
+    "searchMatchTitles": [
+      "jacred"
+    ],
+    "searchSites": [
+      {
+        "enabled": true,
+        "name": "Örnek",
+        "url": "https://search.example.org/?q={query}"
+      }
+    ],
+    "seedAfterComplete": true,
+    "seedInactiveLimit": 0,
+    "seedLimitAction": "pause",
+    "seedLimitsAll": false,
+    "seedRatio": 2.0,
+    "seedTimeLimit": 0,
+    "sequential": false,
+    "serverExceptions": [
+      {
+        "connections": 2,
+        "enabled": true,
+        "host": "slow.example.org"
+      }
+    ],
+    "settingsVersion": 9,
+    "shortcutKeys": {},
+    "shortcutsEnabled": true,
+    "showDownloadsSection": true,
+    "showHistory": true,
+    "showServerInfo": true,
+    "showStats": true,
+    "showTags": true,
+    "showTorrentsSection": true,
+    "shredDownloads": false,
+    "shredPasses": 0,
+    "sidebarContextMenu": true,
+    "sidebarHidden": [
+      "images"
+    ],
+    "sidebarLayout": [
+      {
+        "collapsed": false,
+        "id": "g1",
+        "items": [
+          "all",
+          "active",
+          "video"
+        ],
+        "title": "Benim"
+      }
+    ],
+    "sidebarShortcuts": "list",
+    "siteLimits": [
+      {
+        "enabled": true,
+        "host": "files.example.org",
+        "maxConnections": 4,
+        "speedKb": 2048
+      }
+    ],
+    "siteList": [],
+    "siteListMode": "off",
+    "siteLogins": [
+      {
+        "enabled": true,
+        "host": "private.example.org",
+        "kind": "basic",
+        "password": "login-secret",
+        "subdomains": false,
+        "user": "ayse"
+      }
+    ],
+    "siteOptions": true,
+    "siteRules": [
+      {
+        "enabled": true,
+        "follow": true,
+        "host": "gallery.example.org",
+        "name": "Galeri",
+        "onAdd": true,
+        "onlyRule": false,
+        "pattern": "*.jpg"
+      }
+    ],
+    "skipTorrentPrograms": true,
+    "skippedUpdate": "",
+    "soundOnComplete": true,
+    "soundOnFail": false,
+    "speedLimit": 0,
+    "spreadConnections": true,
+    "startMinimized": false,
+    "stateGlow": false,
+    "theme": "dark",
+    "threads": 8,
+    "tlsAcceptInvalidCerts": false,
+    "torBlockTorrents": true,
+    "torEnabled": false,
+    "torProxy": "socks5h://127.0.0.1:9050",
+    "torrentAdvice": true,
+    "torrentAnnounceIp": "",
+    "torrentAnnouncePort": 0,
+    "torrentAutoManage": false,
+    "torrentBannedPeers": [],
+    "torrentBindInterface": "eth0",
+    "torrentBlockLowPorts": false,
+    "torrentCheckTrackerCert": true,
+    "torrentColumns": [],
+    "torrentContentLayout": "original",
+    "torrentCopyDir": "",
+    "torrentDeleteWatched": false,
+    "torrentDht": true,
+    "torrentDhtNodes": "",
+    "torrentDialsPerSecond": 3,
+    "torrentDir": "/home/ayse/Torrentler",
+    "torrentDisableTrackers": false,
+    "torrentDownloadLimit": 0,
+    "torrentDscp": 0,
+    "torrentEmbeddedTracker": false,
+    "torrentEnabled": true,
+    "torrentEncryption": "allow",
+    "torrentFilterTrackers": false,
+    "torrentFinishedCopyDir": "",
+    "torrentGuardTrackers": true,
+    "torrentHideClient": false,
+    "torrentI2p": false,
+    "torrentI2pHopsIn": 3,
+    "torrentI2pHopsOut": 3,
+    "torrentI2pHost": "127.0.0.1",
+    "torrentI2pMixed": false,
+    "torrentI2pPort": 7656,
+    "torrentI2pTunnelsIn": 3,
+    "torrentI2pTunnelsOut": 3,
+    "torrentI2pVarianceIn": 0,
+    "torrentI2pVarianceOut": 0,
+    "torrentIgnoreSlow": false,
+    "torrentIncompleteDir": "",
+    "torrentIpv4Only": false,
+    "torrentLimitLocal": true,
+    "torrentLsd": true,
+    "torrentMaxActive": 0,
+    "torrentMaxActiveDownloads": 5,
+    "torrentMaxActiveSeeds": 0,
+    "torrentMaxChecking": 3,
+    "torrentMaxConnections": 0,
+    "torrentMergeTrackers": false,
+    "torrentOnePerAddress": false,
+    "torrentOutPortFrom": 0,
+    "torrentOutPortTo": 0,
+    "torrentPartExtension": false,
+    "torrentPeerLimit": 500,
+    "torrentPex": true,
+    "torrentPort": 22155,
+    "torrentPreallocate": false,
+    "torrentProxy": "socks5://127.0.0.1:9050",
+    "torrentProxyOnly": true,
+    "torrentPublicTrackers": true,
+    "torrentReannounceOnChange": false,
+    "torrentRecheckDone": false,
+    "torrentRequestWindow": 0,
+    "torrentScrape": true,
+    "torrentSkipEnabled": false,
+    "torrentSkipPatterns": "sample, .nfo, .txt, .url, .lnk, .website, .jpg",
+    "torrentSlowDown": 2,
+    "torrentSlowSecs": 60,
+    "torrentSlowUp": 2,
+    "torrentSort": "",
+    "torrentSpareLine": true,
+    "torrentSsl": false,
+    "torrentSslPort": 22156,
+    "torrentStartPaused": false,
+    "torrentStopCondition": "none",
+    "torrentStun": "stun.l.google.com:19302",
+    "torrentTcp": true,
+    "torrentTrackerForward": false,
+    "torrentTrackerParallel": 0,
+    "torrentTrackerPort": 9000,
+    "torrentTrackerUrl": "",
+    "torrentUploadLimit": 0,
+    "torrentUploadSlots": 0,
+    "torrentUpnp": true,
+    "torrentUtp": true,
+    "torrentWebtorrent": false,
+    "torrentsSeparate": true,
+    "transparency": true,
+    "transparencyLevel": 1,
+    "trustedExtensions": [
+      "hgkcmkfmkomikbfpgihbmilcbmbejlme"
+    ],
+    "updateKinds": "all",
+    "updateWaitDays": 0,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "verifyTools": true,
+    "virustotalButton": true,
+    "virustotalKey": "vt-sample-key",
+    "virustotalKeyProtected": "",
+    "warnDisguisedNames": true,
+    "watchFolder": "/home/ayse/İzlenen",
+    "watchFolderEnabled": false,
+    "watchInMemory": false,
+    "watchMemoryMb": 512,
+    "webPictures": true,
+    "weekPlan": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "weekPlanEnabled": false,
+    "whenDone": "nothing",
+    "windowsGpu": "auto",
+    "windowsGpuRaster": "auto",
+    "windowsSmoothScrolling": "auto",
+    "ytdlpAutoUpdate": true
+  },
+  "version": "1.2.1"
+}
