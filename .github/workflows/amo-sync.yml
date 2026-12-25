@@ -100,7 +100,7 @@ jobs:
         if: steps.changed.outputs.send == 'true' && steps.sent.outputs.cache-hit == 'true' && github.event_name != 'workflow_dispatch'
         run: echo "::notice::Add-on ${{ steps.amo.outputs.ext }} was already sent to addons.mozilla.org once and is not sent again automatically. Run this workflow by hand (Run workflow) to send it again."
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         if: steps.changed.outputs.send == 'true' && (steps.sent.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
         with:
           node-version: 22
