@@ -193,15 +193,19 @@ jobs:
       - name: Generate the Firefox extension build
         run: node scripts/extension-builds.mjs
       - name: Build the tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --lib --no-run
+        shell: bash
+        run: |
+          cargo test --manifest-path src-tauri/Cargo.toml --lib --no-run --message-format=json-render-diagnostics > built.json
+          tests=$(python3 -c "import json; print([m['executable'] for m in map(json.loads, open('built.json')) if m.get('executable') and m['target']['name'] == 'multron_lib'][-1])")
+          test -x "$tests"
+          echo "TESTS=$tests" >> "$GITHUB_ENV"
       - name: Run them six times with one, two and four cores
         working-directory: src-tauri
         run: |
-          tests=$(find target/debug/deps -maxdepth 1 -name 'multron_lib-*' -type f -perm -u+x -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
           failed=0
           for cores in 0 0,1 0-3 0 0,1 0-3; do
             echo "::group::Cores $cores"
-            taskset -c "$cores" "$tests" || { failed=$((failed + 1)); echo "::error::a test failed on cores $cores"; }
+            taskset -c "$cores" "$TESTS" || { failed=$((failed + 1)); echo "::error::a test failed on cores $cores"; }
             echo '::endgroup::'
           done
           exit $((failed > 0))

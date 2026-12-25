@@ -319,6 +319,114 @@ pub fn keep_secrets(imported: &mut Settings, current: &Settings) {
     }
 }
 
+pub const AUTO_BACKUP_PREFIX: &str = "multron-backup-";
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupFile {
+    pub path: String,
+    pub name: String,
+    pub created: i64,
+    pub size: u64,
+}
+
+pub fn backup_interval_days(count: u32, unit: &str) -> i64 {
+    let per = match unit {
+        "day" => 1,
+        "week" => 7,
+        "year" => 365,
+        _ => 30,
+    };
+    i64::from(count.max(1)) * per
+}
+
+pub fn auto_backups(dir: &Path) -> Vec<BackupFile> {
+    let mut out: Vec<BackupFile> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if !name.starts_with(AUTO_BACKUP_PREFIX) || !name.ends_with(".json") {
+                return None;
+            }
+            let meta = e.metadata().ok()?;
+            let created = meta
+                .modified()
+                .ok()?
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_millis() as i64;
+            Some(BackupFile {
+                path: e.path().to_string_lossy().into_owned(),
+                name,
+                created,
+                size: meta.len(),
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| (b.created, &b.name).cmp(&(a.created, &a.name)));
+    out
+}
+
+pub fn backup_due(dir: &Path, interval_days: i64, now_ms: i64) -> bool {
+    match auto_backups(dir).first() {
+        Some(last) => now_ms - last.created >= interval_days * 24 * 3600 * 1000 - 3600 * 1000,
+        None => true,
+    }
+}
+
+pub fn prune_backups(dir: &Path, keep: u32) -> usize {
+    let mut removed = 0;
+    for old in auto_backups(dir).into_iter().skip(keep.max(1) as usize) {
+        if std::fs::remove_file(&old.path).is_ok() {
+            removed += 1;
+        }
+    }
+    removed
+}
+
+pub fn auto_backup_name(now: chrono::DateTime<chrono::Local>) -> String {
+    format!("{AUTO_BACKUP_PREFIX}{}.json", now.format("%Y-%m-%d_%H-%M"))
+}
+
+#[cfg(test)]
+mod auto_backup_tests {
+    use super::*;
+
+    #[test]
+    fn plans_and_prunes_automatic_backups() {
+        assert_eq!(backup_interval_days(1, "week"), 7);
+        assert_eq!(backup_interval_days(3, "month"), 90);
+        assert_eq!(backup_interval_days(6, "month"), 180);
+        assert_eq!(backup_interval_days(2, "year"), 730);
+        let dir = std::env::temp_dir().join(format!("mdm-autobackup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let now = chrono::Utc::now().timestamp_millis();
+        assert!(backup_due(&dir, 7, now));
+        for i in 0..4 {
+            std::fs::write(dir.join(format!("{AUTO_BACKUP_PREFIX}{i}.json")), b"{}").unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        std::fs::write(dir.join("other.json"), b"{}").unwrap();
+        assert!(!backup_due(&dir, 7, now));
+        assert!(backup_due(&dir, 7, now + 8 * 24 * 3600 * 1000));
+        assert_eq!(auto_backups(&dir).len(), 4);
+        assert_eq!(prune_backups(&dir, 2), 2);
+        let left: Vec<String> = auto_backups(&dir).into_iter().map(|b| b.name).collect();
+        assert_eq!(
+            left,
+            vec![
+                format!("{AUTO_BACKUP_PREFIX}3.json"),
+                format!("{AUTO_BACKUP_PREFIX}2.json")
+            ]
+        );
+        assert!(dir.join("other.json").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -466,113 +574,5 @@ mod tests {
         h.remove("x");
         assert!(h.list().is_empty());
         let _ = std::fs::remove_dir_all(&root);
-    }
-}
-
-pub const AUTO_BACKUP_PREFIX: &str = "multron-backup-";
-
-#[derive(Debug, Clone, Serialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct BackupFile {
-    pub path: String,
-    pub name: String,
-    pub created: i64,
-    pub size: u64,
-}
-
-pub fn backup_interval_days(count: u32, unit: &str) -> i64 {
-    let per = match unit {
-        "day" => 1,
-        "week" => 7,
-        "year" => 365,
-        _ => 30,
-    };
-    i64::from(count.max(1)) * per
-}
-
-pub fn auto_backups(dir: &Path) -> Vec<BackupFile> {
-    let mut out: Vec<BackupFile> = std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            if !name.starts_with(AUTO_BACKUP_PREFIX) || !name.ends_with(".json") {
-                return None;
-            }
-            let meta = e.metadata().ok()?;
-            let created = meta
-                .modified()
-                .ok()?
-                .duration_since(std::time::UNIX_EPOCH)
-                .ok()?
-                .as_millis() as i64;
-            Some(BackupFile {
-                path: e.path().to_string_lossy().into_owned(),
-                name,
-                created,
-                size: meta.len(),
-            })
-        })
-        .collect();
-    out.sort_by(|a, b| (b.created, &b.name).cmp(&(a.created, &a.name)));
-    out
-}
-
-pub fn backup_due(dir: &Path, interval_days: i64, now_ms: i64) -> bool {
-    match auto_backups(dir).first() {
-        Some(last) => now_ms - last.created >= interval_days * 24 * 3600 * 1000 - 3600 * 1000,
-        None => true,
-    }
-}
-
-pub fn prune_backups(dir: &Path, keep: u32) -> usize {
-    let mut removed = 0;
-    for old in auto_backups(dir).into_iter().skip(keep.max(1) as usize) {
-        if std::fs::remove_file(&old.path).is_ok() {
-            removed += 1;
-        }
-    }
-    removed
-}
-
-pub fn auto_backup_name(now: chrono::DateTime<chrono::Local>) -> String {
-    format!("{AUTO_BACKUP_PREFIX}{}.json", now.format("%Y-%m-%d_%H-%M"))
-}
-
-#[cfg(test)]
-mod auto_backup_tests {
-    use super::*;
-
-    #[test]
-    fn plans_and_prunes_automatic_backups() {
-        assert_eq!(backup_interval_days(1, "week"), 7);
-        assert_eq!(backup_interval_days(3, "month"), 90);
-        assert_eq!(backup_interval_days(6, "month"), 180);
-        assert_eq!(backup_interval_days(2, "year"), 730);
-        let dir = std::env::temp_dir().join(format!("mdm-autobackup-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let now = chrono::Utc::now().timestamp_millis();
-        assert!(backup_due(&dir, 7, now));
-        for i in 0..4 {
-            std::fs::write(dir.join(format!("{AUTO_BACKUP_PREFIX}{i}.json")), b"{}").unwrap();
-            std::thread::sleep(std::time::Duration::from_millis(20));
-        }
-        std::fs::write(dir.join("other.json"), b"{}").unwrap();
-        assert!(!backup_due(&dir, 7, now));
-        assert!(backup_due(&dir, 7, now + 8 * 24 * 3600 * 1000));
-        assert_eq!(auto_backups(&dir).len(), 4);
-        assert_eq!(prune_backups(&dir, 2), 2);
-        let left: Vec<String> = auto_backups(&dir).into_iter().map(|b| b.name).collect();
-        assert_eq!(
-            left,
-            vec![
-                format!("{AUTO_BACKUP_PREFIX}3.json"),
-                format!("{AUTO_BACKUP_PREFIX}2.json")
-            ]
-        );
-        assert!(dir.join("other.json").exists());
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

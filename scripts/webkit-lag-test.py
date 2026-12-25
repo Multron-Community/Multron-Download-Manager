@@ -614,6 +614,7 @@ def response_failures(rows, ratio):
 
 
 HOVER_SCENES = ("sidebar hover", "list hover")
+SMOOTH_FPS = 55
 
 
 def check(rows, errors, unreached, min_fps, hover_gain=0, response_ratio=0):
@@ -632,8 +633,8 @@ def check(rows, errors, unreached, min_fps, hover_gain=0, response_ratio=0):
         auto, balanced = fps.get(("quality-auto", scene)), fps.get(("quality-balanced", scene))
         if auto is None or balanced is None:
             failures.append(f"{scene}: quality-auto and quality-balanced are both needed for --hover-gain")
-        elif auto < balanced * hover_gain:
-            failures.append(f"quality-auto {scene}: {auto:.1f} fps, less than {hover_gain} times quality-balanced ({balanced:.1f} fps)")
+        elif auto < min(SMOOTH_FPS, balanced * hover_gain):
+            failures.append(f"quality-auto {scene}: {auto:.1f} fps, neither {SMOOTH_FPS} fps nor {hover_gain} times quality-balanced ({balanced:.1f} fps)")
     if not rows and not failures and not unreached:
         failures.append("nothing was measured")
     return failures

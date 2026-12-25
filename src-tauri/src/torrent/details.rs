@@ -343,7 +343,7 @@ impl TorrentEngine {
                         to_scrape.push(t.clone());
                     }
                     let mut out = row.clone();
-                    out.next = (row.next_at > now).then(|| ((row.next_at - now) / 1000) as u64);
+                    out.next = (row.next_at > now).then_some(((row.next_at - now) / 1000) as u64);
                     let key = reqwest::Url::parse(t)
                         .map(|u| u.to_string())
                         .unwrap_or_else(|_| t.clone());

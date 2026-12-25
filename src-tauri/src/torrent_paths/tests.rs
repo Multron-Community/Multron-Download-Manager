@@ -1,6 +1,13 @@
 use super::names::windows_component;
 use super::*;
 
+fn received(torrent: &librqbit::ManagedTorrent) -> u64 {
+    match torrent.live() {
+        Some(_) => torrent.stats().progress_bytes,
+        None => 0,
+    }
+}
+
 fn parts(v: &[&[&str]]) -> Vec<Vec<String>> {
     v.iter()
         .map(|p| p.iter().map(|s| s.to_string()).collect())
@@ -999,13 +1006,13 @@ async fn a_banned_peer_is_dropped_and_not_let_back_in() {
     let (seeder, seeding, bytes, _data, addr) = seeder_for_test(&root, 6_000_000, 300_000).await;
     let (a, ha) = leecher_for_test(&root.join("a"), &bytes, addr).await;
     for _ in 0..100 {
-        if ha.stats().progress_bytes > 0 {
+        if received(&ha) > 0 {
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
     assert!(
-        ha.stats().progress_bytes > 0,
+        received(&ha) > 0,
         "the peer starts downloading before the ban"
     );
     seeder.set_banned_ips(["127.0.0.1".parse().unwrap()]);
@@ -1196,7 +1203,7 @@ async fn unfinished_files_carry_an_extension_until_done_even_across_a_restart() 
         .into_handle()
         .unwrap();
     for _ in 0..400 {
-        if handle.stats().progress_bytes > 300_000 {
+        if received(&handle) > 300_000 {
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(25)).await;
@@ -1387,8 +1394,7 @@ async fn files_renamed_and_moved_halfway_finish_correctly_and_survive_a_restart(
         .into_handle()
         .unwrap();
     for _ in 0..400 {
-        let p = handle.stats().progress_bytes;
-        if p > 300_000 {
+        if received(&handle) > 300_000 {
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(25)).await;

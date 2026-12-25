@@ -564,6 +564,28 @@ pub fn is_media_site(url: &str) -> bool {
         .any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
+#[derive(Deserialize, Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PageBatch {
+    pub page_url: String,
+    pub page_title: Option<String>,
+    pub items: Vec<BatchItem>,
+    pub user_agent: Option<String>,
+    pub cookies: Vec<BrowserCookie>,
+}
+
+#[derive(Deserialize, Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BatchItem {
+    pub url: String,
+    pub kind: String,
+    pub media_type: String,
+    pub name: Option<String>,
+    pub filename: Option<String>,
+    pub thumbnail: Option<String>,
+    pub referrer: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -697,26 +719,4 @@ mod tests {
         ));
         assert!(!is_torrent_file(None, None));
     }
-}
-
-#[derive(Deserialize, Serialize, Clone, Debug, Default)]
-#[serde(rename_all = "camelCase", default)]
-pub struct PageBatch {
-    pub page_url: String,
-    pub page_title: Option<String>,
-    pub items: Vec<BatchItem>,
-    pub user_agent: Option<String>,
-    pub cookies: Vec<BrowserCookie>,
-}
-
-#[derive(Deserialize, Serialize, Clone, Debug, Default)]
-#[serde(rename_all = "camelCase", default)]
-pub struct BatchItem {
-    pub url: String,
-    pub kind: String,
-    pub media_type: String,
-    pub name: Option<String>,
-    pub filename: Option<String>,
-    pub thumbnail: Option<String>,
-    pub referrer: Option<String>,
 }

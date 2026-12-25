@@ -159,10 +159,12 @@ def win_threads():
 
 @case('the speed limit is changed while it downloads')
 def win_speed():
-    i = get('v.bin', 60 * MB, 12 * MB)
+    i = get('v.bin', 120 * MB, 2 * MB)
     moving(i)
     call('save_settings_changes', base={'speedLimit': 0}, next={'speedLimit': 1000})
     time.sleep(2)
+    if by_id(i)['status'] != 'active':
+        return f"{by_id(i)['status']} before the limit could be measured"
     a, t = by_id(i)['downloaded'], time.time()
     time.sleep(5)
     rate = (by_id(i)['downloaded'] - a) / (time.time() - t) / 1024

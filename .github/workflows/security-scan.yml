@@ -31,7 +31,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Search the files and the whole history
-        run: docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS" git /repo --config /repo/.github/gitleaks.toml --redact --no-banner --exit-code 1
+        run: docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS" git /repo --config /repo/.github/gitleaks.toml --redact --verbose --no-banner --no-color --exit-code 1
 
   dependencies:
     name: Known vulnerabilities (OSV-Scanner)

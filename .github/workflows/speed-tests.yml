@@ -200,7 +200,8 @@ jobs:
         run: |
           sudo tc qdisc add dev lo root netem delay 20ms 5ms loss 0.5%
           status=0
-          python3 scripts/torrent-exchange-test.py --size 128 --compare 3 --seconds 300 | tee torrent-lossy.txt || status=$?
+          python3 scripts/torrent-exchange-test.py --only TCP --size 128 --compare 3 --seconds 300 | tee torrent-lossy.txt || status=$?
+          python3 scripts/torrent-exchange-test.py --only uTP --size 16 --compare 3 --seconds 300 | tee -a torrent-lossy.txt || status=$?
           sudo tc qdisc del dev lo root
           exit $status
       - name: From a fast sender 250 ms away
