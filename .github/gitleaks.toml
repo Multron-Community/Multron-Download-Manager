@@ -2,3 +2,28 @@ title = "Multron Download Manager"
 
 [extend]
 useDefault = true
+
+[[allowlists]]
+description = "Deleted design export: element ids and a Figma link that expired on 2026-09-27"
+condition = "AND"
+commits = ["b15b904e41feca602abb0698321c6a0377d9f534"]
+paths = ['''^figma_data\.json$''']
+
+[[allowlists]]
+description = "Public key that fixes the id of the Chromium extension"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^extension/manifest\.json$''']
+regexes = ['''^MIIB[0-9A-Za-z+/=]+$''']
+
+[[allowlists]]
+description = "Names of keyboard shortcuts"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^frontend/src/lib/shortcuts\.ts$''']
+regexes = ['''^(?:(?:Ctrl|Alt|Shift)\+)+[0-9A-Za-z]+$''']
+
+[[allowlists]]
+description = "Made-up values in tests: a counting token and the words not sealed"
+targetRules = ["generic-api-key"]
+regexes = ['''^(?:0123456789abcdef)+$''', '''^bm90IHNlYWxlZA==$''']

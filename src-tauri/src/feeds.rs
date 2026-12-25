@@ -204,97 +204,6 @@ pub fn only_matching(feed_url: &str, items: Vec<RssItem>) -> Vec<RssItem> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn feed(input: &str) -> Option<String> {
-        match youtube_kind(&Url::parse(input).unwrap()) {
-            Some(YouTube::Feed(f)) => Some(f),
-            _ => None,
-        }
-    }
-
-    #[test]
-    fn turns_youtube_links_into_feeds() {
-        assert_eq!(
-            feed("https://www.youtube.com/playlist?list=PLabc_-1").as_deref(),
-            Some("https://www.youtube.com/feeds/videos.xml?playlist_id=PLabc_-1")
-        );
-        assert_eq!(
-            feed("https://music.youtube.com/playlist?list=OLAK5uy_abc").as_deref(),
-            Some("https://www.youtube.com/feeds/videos.xml?playlist_id=OLAK5uy_abc")
-        );
-        assert_eq!(
-            feed("https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv/videos").as_deref(),
-            Some("https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv")
-        );
-        assert_eq!(
-            feed("https://music.youtube.com/channel/UCabcdefghijklmnopqrstuv").as_deref(),
-            Some("https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv")
-        );
-        assert!(matches!(
-            youtube_kind(&Url::parse("https://www.youtube.com/@someone").unwrap()),
-            Some(YouTube::Lookup(_))
-        ));
-        assert!(matches!(
-            youtube_kind(&Url::parse("https://www.youtube.com/watch?v=abc").unwrap()),
-            Some(YouTube::Video)
-        ));
-        assert!(youtube_kind(&Url::parse("https://example.com/rss").unwrap()).is_none());
-        assert!(spotify(
-            &Url::parse("https://open.spotify.com/show/abc").unwrap()
-        ));
-    }
-
-    #[test]
-    fn finds_the_channel_in_a_page() {
-        let html = r#"<html><link rel="canonical" href="https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv"></html>"#;
-        assert_eq!(
-            channel_in_page(html).as_deref(),
-            Some("UCabcdefghijklmnopqrstuv")
-        );
-        let json = r#"{"metadata":{"externalId":"UCzzzzzzzzzzzzzzzzzzzzzz"}}"#;
-        assert_eq!(
-            channel_in_page(json).as_deref(),
-            Some("UCzzzzzzzzzzzzzzzzzzzzzz")
-        );
-        assert!(channel_in_page("<html></html>").is_none());
-    }
-
-    #[test]
-    fn reads_podcast_search_results() {
-        let body = serde_json::json!({"results": [
-            {"collectionName": "Show", "artistName": "Host", "feedUrl": "https://example.com/feed.xml", "artworkUrl100": "https://example.com/a.jpg", "trackCount": 12},
-            {"collectionName": "No feed"}
-        ]});
-        let found = podcasts_from(&body);
-        assert_eq!(found.len(), 1);
-        assert_eq!(found[0].feed_url, "https://example.com/feed.xml");
-        assert_eq!(found[0].episodes, Some(12));
-    }
-
-    #[test]
-    fn filters_feed_items_by_title() {
-        let item = |t: &str| RssItem {
-            title: t.into(),
-            ..Default::default()
-        };
-        let items = vec![
-            item("Ubuntu 26.04 - Desktop"),
-            item("Kubuntu 26.04"),
-            item("Linux Mint 22.3"),
-        ];
-        let url = "https://fosstorrents.com/feed/torrents.xml#only=Ubuntu%20";
-        let kept: Vec<String> = only_matching(url, items.clone())
-            .into_iter()
-            .map(|i| i.title)
-            .collect();
-        assert_eq!(kept, vec!["Ubuntu 26.04 - Desktop"]);
-        assert_eq!(only_matching("https://x.org/feed.xml", items).len(), 3);
-    }
-}
-
 static FEED_LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<link\b[^>]*>").unwrap());
 static ATTR: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?is)([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')"#).unwrap());
@@ -441,5 +350,96 @@ mod discover_tests {
             "<?xml version=\"1.0\"?><rss version=\"2.0\">"
         ));
         assert!(!looks_like_feed("<html><body>"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn feed(input: &str) -> Option<String> {
+        match youtube_kind(&Url::parse(input).unwrap()) {
+            Some(YouTube::Feed(f)) => Some(f),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn turns_youtube_links_into_feeds() {
+        assert_eq!(
+            feed("https://www.youtube.com/playlist?list=PLabc_-1").as_deref(),
+            Some("https://www.youtube.com/feeds/videos.xml?playlist_id=PLabc_-1")
+        );
+        assert_eq!(
+            feed("https://music.youtube.com/playlist?list=OLAK5uy_abc").as_deref(),
+            Some("https://www.youtube.com/feeds/videos.xml?playlist_id=OLAK5uy_abc")
+        );
+        assert_eq!(
+            feed("https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv/videos").as_deref(),
+            Some("https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv")
+        );
+        assert_eq!(
+            feed("https://music.youtube.com/channel/UCabcdefghijklmnopqrstuv").as_deref(),
+            Some("https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv")
+        );
+        assert!(matches!(
+            youtube_kind(&Url::parse("https://www.youtube.com/@someone").unwrap()),
+            Some(YouTube::Lookup(_))
+        ));
+        assert!(matches!(
+            youtube_kind(&Url::parse("https://www.youtube.com/watch?v=abc").unwrap()),
+            Some(YouTube::Video)
+        ));
+        assert!(youtube_kind(&Url::parse("https://example.com/rss").unwrap()).is_none());
+        assert!(spotify(
+            &Url::parse("https://open.spotify.com/show/abc").unwrap()
+        ));
+    }
+
+    #[test]
+    fn finds_the_channel_in_a_page() {
+        let html = r#"<html><link rel="canonical" href="https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv"></html>"#;
+        assert_eq!(
+            channel_in_page(html).as_deref(),
+            Some("UCabcdefghijklmnopqrstuv")
+        );
+        let json = r#"{"metadata":{"externalId":"UCzzzzzzzzzzzzzzzzzzzzzz"}}"#;
+        assert_eq!(
+            channel_in_page(json).as_deref(),
+            Some("UCzzzzzzzzzzzzzzzzzzzzzz")
+        );
+        assert!(channel_in_page("<html></html>").is_none());
+    }
+
+    #[test]
+    fn reads_podcast_search_results() {
+        let body = serde_json::json!({"results": [
+            {"collectionName": "Show", "artistName": "Host", "feedUrl": "https://example.com/feed.xml", "artworkUrl100": "https://example.com/a.jpg", "trackCount": 12},
+            {"collectionName": "No feed"}
+        ]});
+        let found = podcasts_from(&body);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].feed_url, "https://example.com/feed.xml");
+        assert_eq!(found[0].episodes, Some(12));
+    }
+
+    #[test]
+    fn filters_feed_items_by_title() {
+        let item = |t: &str| RssItem {
+            title: t.into(),
+            ..Default::default()
+        };
+        let items = vec![
+            item("Ubuntu 26.04 - Desktop"),
+            item("Kubuntu 26.04"),
+            item("Linux Mint 22.3"),
+        ];
+        let url = "https://fosstorrents.com/feed/torrents.xml#only=Ubuntu%20";
+        let kept: Vec<String> = only_matching(url, items.clone())
+            .into_iter()
+            .map(|i| i.title)
+            .collect();
+        assert_eq!(kept, vec!["Ubuntu 26.04 - Desktop"]);
+        assert_eq!(only_matching("https://x.org/feed.xml", items).len(), 3);
     }
 }

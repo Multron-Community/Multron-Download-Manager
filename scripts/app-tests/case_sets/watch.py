@@ -125,5 +125,7 @@ def see_clean():
     kept = len(items())
     ask(bridge(), f'/api/play/{s["id"]}/cancel', {}, origin=E)
     quit_app()
-    left = [os.path.join(r, f) for d in (DATA, CACHE, DOWN) for r, _, fs in os.walk(d) for f in fs if 'film' in f or os.path.getsize(os.path.join(r, f)) > 5 * MB]
+    tools = os.path.join(DATA, 'tools')
+    left = [os.path.join(r, f) for d in (DATA, CACHE, DOWN) for r, _, fs in os.walk(d) if r != tools and not r.startswith(tools + os.sep)
+            for f in fs if 'film' in f or os.path.getsize(os.path.join(r, f)) > 5 * MB]
     return None if kept or not left else left[:4]

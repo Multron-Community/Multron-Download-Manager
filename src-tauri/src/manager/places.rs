@@ -666,92 +666,6 @@ fn sources_off(t: &crate::model::TorrentOptions) -> librqbit::SourcesOff {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn plain_files_move_and_rename_with_their_unfinished_part() {
-        let root = std::env::temp_dir().join(format!("mdm-plain-move-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let from = root.join("a");
-        let to = root.join("b");
-        std::fs::create_dir_all(&from).unwrap();
-        std::fs::create_dir_all(&to).unwrap();
-        let file = from.join("video.mp4");
-        std::fs::write(util::part_path(&file), b"half").unwrap();
-        let own = |file: &Path| vec![(file.to_path_buf(), true), (util::part_path(file), true)];
-        let moves = plain_moves(own(&file), &to).unwrap();
-        assert_eq!(moves.len(), 1, "only files that exist are moved");
-        apply_moves(moves).unwrap();
-        let moved = to.join("video.mp4");
-        assert_eq!(std::fs::read(util::part_path(&moved)).unwrap(), b"half");
-        assert!(!util::part_path(&file).exists());
-
-        let renamed = to.join("clip.mp4");
-        let pairs = plain_renames(own(&moved), &renamed).unwrap();
-        apply_moves(pairs).unwrap();
-        assert_eq!(std::fs::read(util::part_path(&renamed)).unwrap(), b"half");
-
-        std::fs::write(to.join("taken.mp4"), b"x").unwrap();
-        assert!(plain_renames(own(&renamed), &to.join("taken.mp4")).is_err());
-        std::fs::write(from.join("clip.mp4"), b"mine").unwrap();
-        assert!(
-            plain_moves(own(&renamed), &from).is_err(),
-            "an unfinished file must not end where another file is"
-        );
-        std::fs::remove_file(from.join("clip.mp4")).unwrap();
-        std::fs::write(from.join("clip.mp4.part"), b"other").unwrap();
-        assert!(plain_moves(vec![(util::part_path(&renamed), true)], &from).is_err());
-
-        let strange = vec![(renamed.clone(), false), (util::part_path(&renamed), true)];
-        std::fs::create_dir_all(renamed.join("inside")).unwrap();
-        let only_the_part = plain_moves(strange.clone(), &root).unwrap();
-        assert_eq!(only_the_part.len(), 1, "a folder of someone else stays");
-        assert_eq!(only_the_part[0].0, util::part_path(&renamed));
-        let only_the_part = plain_renames(strange, &to.join("free.mp4")).unwrap();
-        assert_eq!(only_the_part[0].1, util::part_path(&to.join("free.mp4")));
-        assert_eq!(only_the_part.len(), 1);
-        std::fs::remove_dir_all(&renamed).unwrap();
-
-        std::fs::write(&renamed, b"done").unwrap();
-        std::fs::write(root.join("in-the-way"), b"a file where a folder should be").unwrap();
-        let blocked = vec![
-            (renamed.clone(), root.join("c").join("clip.mp4")),
-            (
-                util::part_path(&renamed),
-                root.join("in-the-way").join("clip.mp4.part"),
-            ),
-        ];
-        assert!(apply_moves(blocked).is_err());
-        assert_eq!(
-            std::fs::read(&renamed).unwrap(),
-            b"done",
-            "a failed move puts the first file back"
-        );
-        assert_eq!(std::fs::read(util::part_path(&renamed)).unwrap(), b"half");
-        std::fs::remove_dir_all(&root).ok();
-    }
-
-    #[test]
-    fn names_are_cleaned_and_paths_stay_inside() {
-        assert!(clean_name("  ").is_err());
-        assert!(clean_name("..").is_err());
-        assert_eq!(
-            clean_relative("a/b\\c.mkv").unwrap(),
-            ["a", "b", "c.mkv"].iter().collect::<PathBuf>()
-        );
-        assert!(clean_relative("/").is_err());
-        assert!(clean_relative("../../etc/passwd").is_err());
-        assert_eq!(
-            clean_relative("x/./y.bin")
-                .map(|p| p.components().count())
-                .ok(),
-            None
-        );
-    }
-}
-
 pub(crate) fn category_save_dir(s: &Settings, category: Option<&str>) -> PathBuf {
     let base = PathBuf::from(if s.torrent_dir.trim().is_empty() {
         &s.download_dir
@@ -863,6 +777,92 @@ mod auto_manage_tests {
         assert!(
             !plain.contains("noDht") && !plain.contains("webSeeds"),
             "{plain}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plain_files_move_and_rename_with_their_unfinished_part() {
+        let root = std::env::temp_dir().join(format!("mdm-plain-move-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let from = root.join("a");
+        let to = root.join("b");
+        std::fs::create_dir_all(&from).unwrap();
+        std::fs::create_dir_all(&to).unwrap();
+        let file = from.join("video.mp4");
+        std::fs::write(util::part_path(&file), b"half").unwrap();
+        let own = |file: &Path| vec![(file.to_path_buf(), true), (util::part_path(file), true)];
+        let moves = plain_moves(own(&file), &to).unwrap();
+        assert_eq!(moves.len(), 1, "only files that exist are moved");
+        apply_moves(moves).unwrap();
+        let moved = to.join("video.mp4");
+        assert_eq!(std::fs::read(util::part_path(&moved)).unwrap(), b"half");
+        assert!(!util::part_path(&file).exists());
+
+        let renamed = to.join("clip.mp4");
+        let pairs = plain_renames(own(&moved), &renamed).unwrap();
+        apply_moves(pairs).unwrap();
+        assert_eq!(std::fs::read(util::part_path(&renamed)).unwrap(), b"half");
+
+        std::fs::write(to.join("taken.mp4"), b"x").unwrap();
+        assert!(plain_renames(own(&renamed), &to.join("taken.mp4")).is_err());
+        std::fs::write(from.join("clip.mp4"), b"mine").unwrap();
+        assert!(
+            plain_moves(own(&renamed), &from).is_err(),
+            "an unfinished file must not end where another file is"
+        );
+        std::fs::remove_file(from.join("clip.mp4")).unwrap();
+        std::fs::write(from.join("clip.mp4.part"), b"other").unwrap();
+        assert!(plain_moves(vec![(util::part_path(&renamed), true)], &from).is_err());
+
+        let strange = vec![(renamed.clone(), false), (util::part_path(&renamed), true)];
+        std::fs::create_dir_all(renamed.join("inside")).unwrap();
+        let only_the_part = plain_moves(strange.clone(), &root).unwrap();
+        assert_eq!(only_the_part.len(), 1, "a folder of someone else stays");
+        assert_eq!(only_the_part[0].0, util::part_path(&renamed));
+        let only_the_part = plain_renames(strange, &to.join("free.mp4")).unwrap();
+        assert_eq!(only_the_part[0].1, util::part_path(&to.join("free.mp4")));
+        assert_eq!(only_the_part.len(), 1);
+        std::fs::remove_dir_all(&renamed).unwrap();
+
+        std::fs::write(&renamed, b"done").unwrap();
+        std::fs::write(root.join("in-the-way"), b"a file where a folder should be").unwrap();
+        let blocked = vec![
+            (renamed.clone(), root.join("c").join("clip.mp4")),
+            (
+                util::part_path(&renamed),
+                root.join("in-the-way").join("clip.mp4.part"),
+            ),
+        ];
+        assert!(apply_moves(blocked).is_err());
+        assert_eq!(
+            std::fs::read(&renamed).unwrap(),
+            b"done",
+            "a failed move puts the first file back"
+        );
+        assert_eq!(std::fs::read(util::part_path(&renamed)).unwrap(), b"half");
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn names_are_cleaned_and_paths_stay_inside() {
+        assert!(clean_name("  ").is_err());
+        assert!(clean_name("..").is_err());
+        assert_eq!(
+            clean_relative("a/b\\c.mkv").unwrap(),
+            ["a", "b", "c.mkv"].iter().collect::<PathBuf>()
+        );
+        assert!(clean_relative("/").is_err());
+        assert!(clean_relative("../../etc/passwd").is_err());
+        assert_eq!(
+            clean_relative("x/./y.bin")
+                .map(|p| p.components().count())
+                .ok(),
+            None
         );
     }
 }

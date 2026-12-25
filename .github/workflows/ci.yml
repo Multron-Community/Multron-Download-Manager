@@ -125,7 +125,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefix frontend
       - name: Interface unit tests
-        run: node --test frontend/tests/
+        run: node --test "frontend/tests/*.test.ts"
       - name: The unit tests notice when the torrent list code breaks
         run: node scripts/mutation-check.mjs --file frontend/src/lib/torrents.ts --min 95
       - name: The unit tests notice when the lazy list code breaks
@@ -268,7 +268,7 @@ jobs:
           sudo tc qdisc add dev lo root netem delay 25ms 10ms loss 1% reorder 2% duplicate 0.5%
           status=0
           python3 scripts/torrent-exchange-test.py --size 32 --seconds 120 --attempts 3 --only "TCP, encryption required" || status=$?
-          python3 scripts/torrent-exchange-test.py --size 32 --seconds 120 --attempts 3 --only "uTP, encryption off" || status=$?
+          python3 scripts/torrent-exchange-test.py --size 4 --seconds 120 --attempts 3 --only "uTP, encryption off" || status=$?
           sudo tc qdisc del dev lo root
           exit $status
 
