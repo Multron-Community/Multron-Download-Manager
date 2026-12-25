@@ -13,6 +13,8 @@ export interface CloudView {
 function why(part: string): string {
   const big = part.match(/^(\d+) larger than the (\d+) MB upload limit$/);
   if (big) return t('{count} larger than the {limit} MB upload limit', { count: big[1], limit: big[2] });
+  const kept = part.match(/^(\d+) unknown and not uploaded$/);
+  if (kept) return t('{count} unknown and not uploaded', { count: kept[1] });
   return part;
 }
 
@@ -36,11 +38,19 @@ export function cloudReason(detail: string | null | undefined): string {
     text = t('{count} of {total} files are larger than the {limit} MB upload limit and the cloud does not know their fingerprints, so they were not uploaded.', { count: m[1], total: m[2], limit: m[3] });
   } else if ((m = text.match(/^larger than the (\d+) MB upload limit$/))) {
     text = t('Larger than the {limit} MB upload limit', { limit: m[1] });
+  } else if ((m = text.match(/^(\d+) of (\d+) files are unknown to the cloud and were not uploaded because of your settings$/))) {
+    text = t('{count} of {total} files are unknown to Multron Cloud and were not uploaded because of your settings.', { count: m[1], total: m[2] });
+  } else if (text === 'unknown to the cloud and not uploaded, as chosen in the settings') {
+    text = t('Unknown fingerprint, not uploaded because of your settings');
   } else if (text === 'no file was checked') {
     text = t('No file was checked.');
   } else {
     text = text
       .replaceAll('password-protected archive; enter its password to scan the files inside', t('password-protected archive; enter its password to scan the files inside'))
+      .replaceAll('there was not enough free space to unpack it', t('there was not enough free space to unpack it'))
+      .replaceAll('a password-protected archive inside another archive', t('a password-protected archive inside another archive'))
+      .replaceAll('more files than Multron Download Manager checks at once', t('more files than Multron Download Manager checks at once'))
+      .replaceAll('the archive is damaged or not complete', t('the archive is damaged or not complete'))
       .replaceAll('password-protected RAR archive; extract it with WinRAR or 7-Zip and scan the files', t('password-protected RAR archive; extract it with WinRAR or 7-Zip and scan the files'));
   }
   return [text, stopped].filter(Boolean).join(' · ');

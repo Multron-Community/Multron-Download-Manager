@@ -71,6 +71,12 @@ pub struct MediaOptions {
     pub container: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stream: bool,
+    #[serde(default, skip_serializing_if = "first_copy")]
+    pub copy: u32,
+}
+
+fn first_copy(copy: &u32) -> bool {
+    *copy == 0
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -106,6 +112,106 @@ pub struct TorrentOptions {
     pub seed_done: bool,
     #[serde(default)]
     pub seed_override: bool,
+    #[serde(default)]
+    pub forced: bool,
+    #[serde(default)]
+    pub upload_limit: u64,
+    #[serde(default)]
+    pub sequential: bool,
+    #[serde(default)]
+    pub first_last: bool,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub renames: std::collections::BTreeMap<usize, String>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub priorities: std::collections::BTreeMap<usize, u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_folder: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub move_when_done: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upload_slots: Option<u32>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub super_seed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub share: Option<ShareLimit>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stop_when: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_active: Option<i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub removed_trackers: Vec<String>,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub active_ms: u64,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub seed_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen_complete: Option<i64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub private: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_on: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_manage: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub info_hash_v2: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_dht: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_pex: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_lsd: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub web_seeds: Option<Vec<String>>,
+}
+
+fn is_zero_u64(n: &u64) -> bool {
+    *n == 0
+}
+
+fn is_zero_i8(n: &i8) -> bool {
+    *n == 0
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ShareLimit {
+    #[serde(default)]
+    pub ratio: f64,
+    #[serde(default)]
+    pub minutes: u32,
+    #[serde(default)]
+    pub inactive_minutes: u32,
+}
+
+impl TorrentOptions {
+    pub fn file_ranks(&self) -> Vec<u8> {
+        if self.priorities.is_empty() {
+            return Vec::new();
+        }
+        let mut ranks = vec![
+            1u8;
+            self.files
+                .len()
+                .max(self.priorities.keys().max().map_or(0, |k| k + 1))
+        ];
+        for (i, r) in &self.priorities {
+            ranks[*i] = (*r).clamp(1, 3);
+        }
+        ranks
+    }
+}
+
+impl TorrentOptions {
+    pub fn piece_order(&self) -> u8 {
+        let mut order = 0;
+        if self.sequential {
+            order |= librqbit::PIECE_ORDER_SEQUENTIAL;
+        }
+        if self.first_last {
+            order |= librqbit::PIECE_ORDER_FIRST_LAST;
+        }
+        order
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -145,6 +251,8 @@ pub struct DownloadRecord {
     #[serde(default)]
     pub scan_detail: Option<String>,
     #[serde(default)]
+    pub link_check: String,
+    #[serde(default)]
     pub cloud_scanned_at: Option<i64>,
     #[serde(default)]
     pub quarantined: bool,
@@ -170,10 +278,14 @@ pub struct DownloadRecord {
     pub login_user: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub login_secret: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub secrets_for: String,
     #[serde(default)]
     pub extract_state: String,
     #[serde(default)]
     pub extract_detail: Option<String>,
+    #[serde(default, skip_serializing_if = "is_zero_i8")]
+    pub extract_breaks: i8,
     #[serde(default)]
     pub cloud_state: String,
     #[serde(default)]
@@ -182,6 +294,10 @@ pub struct DownloadRecord {
     pub cloud_before: Option<(String, Option<String>)>,
     #[serde(default)]
     pub queue_order: i64,
+    #[serde(default, skip_serializing_if = "is_zero_i8")]
+    pub priority: i8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_at: Option<i64>,
     #[serde(default)]
     pub media: Option<MediaOptions>,
     #[serde(default)]
@@ -198,9 +314,27 @@ pub struct DownloadRecord {
     pub archive: Option<crate::remote_archive::Pick>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category_override: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub link_gone: bool,
 }
 
 impl DownloadRecord {
+    pub fn move_to(&mut self, url: String) -> String {
+        let old = std::mem::replace(&mut self.url, url);
+        if self.secrets_for.is_empty() {
+            self.secrets_for = old.clone();
+        }
+        old
+    }
+
+    pub fn may_send_secrets(&self) -> bool {
+        self.secrets_for.is_empty() || crate::engine::same_site(&self.secrets_for, &self.url)
+    }
+
+    pub fn queue_key(&self) -> (std::cmp::Reverse<i8>, i64) {
+        (std::cmp::Reverse(self.priority), self.queue_order)
+    }
+
     pub fn path(&self) -> std::path::PathBuf {
         let dir = std::path::Path::new(&self.dir);
         if self.kind == Kind::Torrent {
@@ -214,11 +348,30 @@ impl DownloadRecord {
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Live {
+    #[serde(skip)]
+    pub placed: bool,
+    #[serde(skip)]
+    pub adding: bool,
+    #[serde(skip)]
+    pub hash: Option<String>,
+    #[serde(skip)]
+    pub finished: bool,
+    #[serde(skip)]
+    pub rules_done: bool,
     pub speed: u64,
+    pub server_ip: Option<String>,
+    pub server_country: Option<String>,
+    pub server_ms: Option<u32>,
     pub eta: Option<u64>,
     pub connections: u32,
     pub upload_speed: u64,
     pub peers: u32,
+    pub seeds: u32,
+    pub known_peers: u32,
+    pub availability: Option<f64>,
+    pub reannounce_at: Option<i64>,
+    pub session_down: u64,
+    pub session_up: u64,
     pub advice: Option<crate::torrent::SlowReason>,
     pub seeding: bool,
     pub phase: Option<String>,
@@ -236,6 +389,16 @@ pub struct Live {
     pub extract_eta: Option<u64>,
     pub extract_index: u32,
     pub extract_count: u32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewRef<'a> {
+    #[serde(flatten)]
+    pub record: &'a DownloadRecord,
+    #[serde(flatten)]
+    pub live: &'a Live,
+    pub queue_pos: Option<u32>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -274,6 +437,8 @@ pub struct AddRequest {
     pub url: String,
     pub kind: Option<String>,
     pub dir: Option<String>,
+    #[serde(skip)]
+    pub exact_dir: bool,
     pub filename: Option<String>,
     pub threads: Option<u32>,
     pub quality: Option<String>,
@@ -436,7 +601,11 @@ mod tests {
         let text = std::fs::read_to_string(&path).expect("scripts/extension-requests.json");
         let all: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&text).unwrap();
         assert!(all.len() >= 5, "{} scenarios", all.len());
-        for (name, sent) in &all {
+        for (name, asked) in &all {
+            let asked: crate::asked_once::Asked<serde_json::Value> =
+                serde_json::from_value(asked.clone()).unwrap();
+            assert!(asked.request_id.is_some(), "{name} has no id");
+            let sent = &asked.request;
             let read = if sent.get("items").is_some() {
                 let batch: PageBatch = serde_json::from_value(sent.clone())
                     .unwrap_or_else(|e| panic!("{name}: the app cannot read this batch: {e}"));

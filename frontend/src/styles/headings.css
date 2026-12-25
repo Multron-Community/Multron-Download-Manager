@@ -1,0 +1,93 @@
+.sidebar-heading {
+  color: color-mix(in srgb, var(--color-accent) 38%, var(--color-muted));
+  transition: color 0.15s ease;
+}
+.sidebar-heading h3 {
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+.sidebar-heading:hover {
+  color: color-mix(in srgb, var(--color-accent) 60%, var(--color-text, #fff));
+}
+:root[data-theme='light'] .sidebar-heading {
+  color: color-mix(in srgb, var(--color-accent) 45%, #4a4a52);
+}
+:root[data-theme='light'] .sidebar-heading:hover {
+  color: color-mix(in srgb, var(--color-accent) 70%, #1c1c1e);
+}
+:root.wallpaper .torrent-view tbody tr:not(.virtual-gap) {
+  background-color: color-mix(in srgb, var(--color-bg) 82%, transparent);
+}
+:root.wallpaper .torrent-view tbody tr:not(.virtual-gap):nth-child(even) {
+  background-color: color-mix(in srgb, var(--color-bg) 70%, var(--color-row-alt) 22%);
+}
+:root.wallpaper .torrent-view tbody tr:not(.virtual-gap):hover {
+  background-color: color-mix(in srgb, var(--color-bg) 60%, var(--color-hover) 34%);
+}
+
+:root.wallpaper .sidebar-heading h3 {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+
+:root[data-heading='gray'] .sidebar-heading {
+  color: var(--color-dim);
+}
+:root[data-heading='gray'] .sidebar-heading:hover {
+  color: var(--color-muted);
+}
+:root[data-heading='white'] .sidebar-heading {
+  color: rgb(255 255 255 / 0.78);
+}
+:root[data-heading='white'][data-theme='light'] .sidebar-heading {
+  color: #1c1c1e;
+}
+:root[data-heading='white'] .sidebar-heading:hover {
+  color: #fff;
+}
+:root[data-heading='white'][data-theme='light'] .sidebar-heading:hover {
+  color: #000;
+}
+:root[data-heading='custom'] .sidebar-heading {
+  color: var(--heading-custom);
+}
+:root[data-heading='custom'] .sidebar-heading:hover {
+  color: color-mix(in srgb, var(--heading-custom) 75%, #fff);
+}
+.heading-swatch-accent {
+  background: color-mix(in srgb, var(--color-accent) 38%, var(--color-muted));
+}
+.heading-swatch-gray {
+  background: var(--color-dim);
+}
+.heading-swatch-white {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+:root[data-theme='dark'] .btn:not(.btn-accent) {
+  background-color: color-mix(in srgb, var(--color-accent) 9%, #10151b);
+  color: #e6ecf2;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 26%, rgb(255 255 255 / 0.06)), inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 8px rgb(0 0 0 / 0.25);
+  transition: background-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+:root[data-theme='dark'] .btn:not(.btn-accent):hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-accent) 15%, #121921);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 42%, rgb(255 255 255 / 0.08)), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 2px 10px rgb(0 0 0 / 0.3);
+}
+:root[data-theme='dark'] .btn-primary {
+  color: #fff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, rgb(255 255 255 / 0.1)), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 2px 10px rgb(0 0 0 / 0.3);
+}
+:root.glass[data-theme='dark'] .btn:not(.btn-accent) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.04) 0%, rgb(255 255 255 / 0.01) 50%, rgb(0 0 0 / 0.06) 100%);
+}
+
+.glow-target:hover:not(.bg-line) {
+  background-color: color-mix(in srgb, var(--color-accent) 7%, transparent);
+}
+
+.app-root {
+  position: relative;
+  isolation: isolate;
+  overflow: clip !important;
+}

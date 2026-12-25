@@ -7,33 +7,43 @@
   import { app } from './lib/store.svelte';
   import { t } from './lib/i18n.svelte';
   import { api, errorText } from './lib/api';
-  import { applyAppearance } from './lib/theme';
+  import { applyAppearance, isStill, resolveTheme } from './lib/theme';
+  import { setPace } from './lib/rain';
+  import { endSplash, rememberSplash, scenery, splashDone, watchStart } from './lib/splash';
   import { drawParts, reportReady } from './lib/display';
   import { builtinBackground } from './lib/backgrounds';
   import { canvasBlur, prepareWallpaper } from './lib/wallpaper';
   import { bytes, speed } from './lib/format';
-  import Sidebar from './components/Sidebar.svelte';
-  import CommandPalette from './components/CommandPalette.svelte';
+  import Sidebar from './components/shell/Sidebar.svelte';
+  import CommandPalette from './components/shell/CommandPalette.svelte';
+  import ShortcutKeys from './components/shell/ShortcutKeys.svelte';
+  import { covered, dialog } from './lib/dialog';
   import Icon from './components/Icon.svelte';
-  import Header from './components/Header.svelte';
-  import DownloadList from './components/DownloadList.svelte';
-  import DetailsPane from './components/DetailsPane.svelte';
-  import StatusBar from './components/StatusBar.svelte';
-  import NewTaskModal from './components/NewTaskModal.svelte';
-  import Dialogs from './components/Dialogs.svelte';
-  import PlaybackDialog from './components/PlaybackDialog.svelte';
-  import ExtensionSetup from './components/ExtensionSetup.svelte';
-  import BatchModal from './components/BatchModal.svelte';
-  import CreateTorrentModal from './components/CreateTorrentModal.svelte';
+  import Header from './components/shell/Header.svelte';
+  import DownloadList from './components/downloads/DownloadList.svelte';
+  import TorrentView from './components/torrents/TorrentView.svelte';
+  import DetailsPane from './components/downloads/DetailsPane.svelte';
+  import StatusBar from './components/shell/StatusBar.svelte';
+  import NewTaskModal from './components/downloads/NewTaskModal.svelte';
+  import Dialogs from './components/shell/Dialogs.svelte';
+  import VirusTotalPicker from './components/cloud/VirusTotalPicker.svelte';
+  import PlaybackDialog from './components/torrents/PlaybackDialog.svelte';
+  import ExtensionSetup from './components/settings/ExtensionSetup.svelte';
+  import BatchModal from './components/downloads/BatchModal.svelte';
+  import LockScreen from './components/shell/LockScreen.svelte';
+  import StartTimeDialog from './components/downloads/StartTimeDialog.svelte';
+  import NewLinkDialog from './components/downloads/NewLinkDialog.svelte';
+  import { lock } from './lib/lock.svelte';
+  import CreateTorrentModal from './components/torrents/CreateTorrentModal.svelte';
   import type { Component } from 'svelte';
 
   const VIEWS: Record<string, () => Promise<{ default: Component }>> = {
-    settings: () => import('./components/SettingsView.svelte'),
-    rss: () => import('./components/RssView.svelte'),
-    search: () => import('./components/SearchView.svelte'),
-    grabber: () => import('./components/LinkGrabberView.svelte'),
-    stats: () => import('./components/StatsView.svelte'),
-    history: () => import('./components/HistoryView.svelte')
+    settings: () => import('./components/settings/SettingsView.svelte'),
+    rss: () => import('./components/views/RssView.svelte'),
+    search: () => import('./components/views/SearchView.svelte'),
+    grabber: () => import('./components/views/LinkGrabberView.svelte'),
+    stats: () => import('./components/views/StatsView.svelte'),
+    history: () => import('./components/views/HistoryView.svelte')
   };
 
   let initError = $state<string | null>(null);
@@ -66,6 +76,17 @@
         wallpaperOpacity: a.backgroundOpacity
       });
     }
+  });
+
+  $effect(() => {
+    if (app.ready && app.settings) rememberSplash(app.settings);
+  });
+  $effect(() => {
+    if (app.mandatoryUpdate) endSplash();
+  });
+
+  $effect(() => {
+    document.documentElement.classList.toggle('names-hidden', app.settings?.privacyBlurNames === true);
   });
 
   let wallpaperSource = $state<string | null>(null);
@@ -121,7 +142,16 @@
   let dragging = $state(false);
 
   onMount(() => {
-    app.init().catch((e) => (initError = errorText(e)));
+    splashDone('interface');
+    watchStart();
+    api.startReached('interface').catch(() => {});
+    lock.start().finally(() =>
+      app
+        .init()
+        .then(() => api.startReached('ready').catch(() => {}))
+        .catch((e) => (initError = errorText(e)))
+        .finally(() => endSplash())
+    );
     reportReady();
     const stopZoom = startZoom();
 
@@ -144,30 +174,13 @@
     let windowShown = true;
     let idle = false;
     let idleTimer = 0;
-    let sweep = 0;
-    const loops = () => document.getAnimations().filter((a) => a.effect?.getTiming().iterations === Infinity);
-    const isRain = (a: Animation) => {
-      const target = (a.effect as KeyframeEffect | null)?.target;
-      return target instanceof Element && target.closest('.rain') !== null;
-    };
-    const pauseLoops = () => {
-      const keepRain = windowShown && document.visibilityState !== 'hidden';
-      for (const a of loops()) {
-        if (a.playState === 'running' && !(keepRain && isRain(a))) a.pause();
-        else if (a.playState === 'paused' && keepRain && isRain(a)) a.play();
-      }
-    };
+    let paused = false;
     const markHidden = () => {
-      const paused = !windowShown || idle || document.visibilityState === 'hidden';
-      if (paused === !!sweep) return;
-      if (paused) {
-        pauseLoops();
-        sweep = window.setInterval(pauseLoops, 2000);
-      } else {
-        clearInterval(sweep);
-        sweep = 0;
-        for (const a of loops()) if (a.playState === 'paused') a.play();
-      }
+      const hidden = !windowShown || document.visibilityState === 'hidden';
+      setPace(hidden, idle);
+      if (paused === (hidden || idle)) return;
+      paused = !paused;
+      document.documentElement.style.setProperty('--loops', paused ? 'paused' : 'running');
     };
     const wake = () => {
       clearTimeout(idleTimer);
@@ -209,7 +222,7 @@
 
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (covered() || (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA'))) return;
       const text = e.clipboardData?.getData('text')?.trim();
       if (text && /^(https?:\/\/|magnet:)/i.test(text)) app.openAdd({ url: text });
     };
@@ -227,7 +240,6 @@
       unlistenVisibility?.();
       document.removeEventListener('visibilitychange', markHidden);
       clearTimeout(idleTimer);
-      clearInterval(sweep);
       for (const type of activity) window.removeEventListener(type, wake, { capture: true });
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('blur', onBlur);
@@ -235,6 +247,11 @@
       stopZoom();
     };
   });
+
+  function updateLater() {
+    app.mandatoryUpdate = null;
+    api.mandatoryUpdateLater().catch(() => {});
+  }
 
   function retryUpdate() {
     if (app.mandatoryUpdate) app.mandatoryUpdate = { ...app.mandatoryUpdate, phase: 'downloading', error: null };
@@ -247,7 +264,7 @@
     <div class="absolute bg-cover bg-center" style={cssBlur ? `inset: -${cssBlur * 2}px; filter: blur(${cssBlur}px) saturate(1.15); background-image: url(${wallpaperUrl}); transform: translateZ(0);` : `inset: 0; background-image: url(${wallpaperUrl}); transform: translateZ(0);`}></div>
   </div>
 {/if}
-<div class="app-root w-screen h-screen bg-bg flex flex-col overflow-hidden {app.stats.downloadSpeed > 0 || app.stats.uploadSpeed > 0 ? 'busy' : ''}">
+<div class="app-root w-screen h-screen bg-bg flex flex-col overflow-hidden {app.stats.downloadSpeed > 0 || app.stats.uploadSpeed > 0 ? 'busy' : ''}" class:covered={!!app.mandatoryUpdate}>
   {#if initError}
     <div class="m-auto text-center space-y-2">
       <p class="text-bad text-[14px]">Multron Download Manager could not start</p>
@@ -269,7 +286,11 @@
       {:else}
         <div class="flex-1 flex flex-col min-w-0 min-h-0">
           <Header />
-          <DownloadList />
+          {#if app.inTorrents}
+            <TorrentView />
+          {:else}
+            <DownloadList />
+          {/if}
           {#if app.itemDrag}
             <div class="fixed z-[200] pointer-events-none px-2.5 py-1.5 rounded-[8px] border text-[12px] shadow-lg max-w-[320px] truncate {app.itemDrag.over ? 'border-accent bg-accent text-white' : 'border-line bg-menu'}" style="left: {app.itemDrag.x + 14}px; top: {app.itemDrag.y + 10}px">
               {app.itemDrag.over ? t('Move to {name}', { name: app.categoryLabel(app.itemDrag.over as never) }) : app.itemDrag.label}
@@ -287,7 +308,7 @@
 
 {#if dragging}
   <div class="fixed inset-0 z-40 bg-accent-strong/15 border-2 border-dashed border-accent m-2 rounded-[14px] flex items-center justify-center pointer-events-none">
-    <span class="text-[15px] font-semibold">Drop .torrent files to add them</span>
+    <span class="text-[15px] font-semibold text-center px-6">{t('Drop .torrent files here to add them')}</span>
   </div>
 {/if}
 
@@ -302,32 +323,62 @@
 <BatchModal />
 <CreateTorrentModal />
 <Dialogs />
+<StartTimeDialog />
+<NewLinkDialog />
+<LockScreen />
+<VirusTotalPicker />
 <PlaybackDialog />
 
 {#if app.mandatoryUpdate}
   {@const u = app.mandatoryUpdate}
   {@const p = app.appUpdateProgress}
   {@const pct = p?.total ? Math.min(100, Math.round((p.downloaded / p.total) * 100)) : null}
-  <div class="fixed inset-0 z-[80] bg-bg flex items-center justify-center p-6" role="alertdialog" aria-live="polite">
-    <div class="w-full max-w-[420px] min-h-[250px] bg-menu border border-line rounded-[16px] shadow-2xl p-6 flex flex-col items-center justify-center text-center gap-4">
-      <img src="/logo.png" alt="" class="w-16 h-16 rounded-full" />
-      {#if u.phase === 'failed'}
-        <h2 class="text-[16px] font-semibold">{t('Multron Download Manager could not update')}</h2>
-        <p class="text-[12.5px] text-muted leading-relaxed">{t('The update will be tried again the next time Multron Download Manager starts. You can keep using this version until then.')}</p>
-        {#if u.error}<p class="text-[11.5px] text-bad break-words">{u.error}</p>{/if}
-        <div class="flex gap-2">
-          <button class="btn" onclick={() => (app.mandatoryUpdate = null)}>{t('Continue')}</button>
-          <button class="btn btn-accent" onclick={retryUpdate}><Icon name="refresh" size={13} />{t('Retry')}</button>
-        </div>
-      {:else}
-        <h2 class="text-[16px] font-semibold">{t('Updating Multron Download Manager to {version}', { version: u.version })}</h2>
-        <p class="text-[12.5px] text-muted leading-[18px] min-h-[36px] flex items-center">{u.phase === 'installing' ? t('Installing the update. Multron Download Manager restarts by itself.') : t('Downloading the update. This only takes a moment.')}</p>
-        <div class="w-full h-[6px] bg-line rounded-full overflow-hidden">
-          <div class="h-full bg-accent rounded-full transition-[width] duration-300 {pct === null || u.phase === 'installing' ? 'progress-live w-full' : ''}" style={pct !== null && u.phase !== 'installing' ? `width: ${pct}%` : ''}></div>
-        </div>
-        <p class="text-[11.5px] text-dim mono tabular-nums h-[16px] leading-[16px] w-full truncate">{u.phase === 'installing' || !p ? '' : (pct !== null ? pct + '% · ' : '') + bytes(p.downloaded) + (p.total ? ' / ' + bytes(p.total) : '') + ' · ' + speed(p.speed)}{u.error ? ' · ' + t('Retrying…') : ''}</p>
-      {/if}
+  {#snippet about()}
+    <h2 class="text-[16px] font-semibold">{t('Updating Multron Download Manager to {version}', { version: u.version })}</h2>
+    <p class="text-[12.5px] text-muted leading-[18px] min-h-[54px] flex items-center">{u.phase === 'installing' ? t('Installing the update. Multron Download Manager restarts by itself.') + (u.asksPassword ? ' ' + t('Your system may ask for your password.') : '') : t('Downloading the update. Press Later to use the app now; the update is then installed at the next start.')}</p>
+  {/snippet}
+  {#snippet bar(quiet = false)}
+    <div class="w-full rounded-full overflow-hidden {quiet ? 'h-[4px] track' : 'h-[6px] bg-line'}">
+      <div class="h-full rounded-full {quiet ? 'fill' : 'bg-accent'} transition-[width] duration-300 {pct === null || u.phase === 'installing' ? 'progress-live w-full' : ''}" style={pct !== null && u.phase !== 'installing' ? `width: ${pct}%` : ''}></div>
     </div>
+  {/snippet}
+  {#snippet figures()}
+    <p class="text-[11.5px] text-dim mono tabular-nums h-[16px] leading-[16px] w-full truncate">{u.phase === 'installing' || !p ? '' : (pct !== null ? pct + '% · ' : '') + bytes(p.downloaded) + (p.total ? ' / ' + bytes(p.total) : '') + ' · ' + speed(p.speed)}{u.error ? ' · ' + t('Retrying…') : ''}</p>
+    {#if u.phase === 'downloading'}<button class="btn" data-update-later onclick={updateLater}>{t('Later')}</button>{/if}
+  {/snippet}
+  {@const light = resolveTheme(app.settings?.theme ?? 'system') === 'light'}
+  {@const scene = u.phase !== 'failed' && !isStill(app.settings?.motion)}
+  <div class="fixed inset-0 z-[80] flex items-center justify-center p-6 cover {scene ? `splash sheet ${light ? 'light' : ''} ${document.documentElement.classList.contains('motion-off') ? 'still' : 'moves'}` : ''}" role="alertdialog" aria-live="polite" use:dialog>
+    {#if scene}
+      <div class="w-full flex flex-col items-center" data-update-scene>
+        <div use:scenery={light}></div>
+        <div class="under">
+          {@render bar(true)}
+        </div>
+        <div class="w-full max-w-[460px] mt-5 flex flex-col items-center text-center gap-2">
+          {@render about()}
+          {@render figures()}
+        </div>
+      </div>
+    {:else}
+      <div class="w-full max-w-[420px] min-h-[250px] bg-menu border border-line rounded-[16px] shadow-2xl p-6 flex flex-col items-center justify-center text-center gap-4">
+        <img src="/logo.png" alt="" class="w-16 h-16 rounded-full" />
+        {#if u.phase === 'failed'}
+          <h2 class="text-[16px] font-semibold">{t('Multron Download Manager could not update')}</h2>
+          <p class="text-[12.5px] text-muted leading-relaxed">{t('The update will be tried again the next time Multron Download Manager starts. You can keep using this version until then.')}</p>
+          {#if u.error}<p class="text-[11.5px] text-bad break-words">{u.error}</p>{/if}
+          <div class="flex gap-2">
+            <button class="btn" onclick={() => (app.mandatoryUpdate = null)}>{t('Continue')}</button>
+            <button class="btn btn-accent" data-default onclick={retryUpdate}><Icon name="refresh" size={13} />{t('Retry')}</button>
+          </div>
+        {:else}
+          {@render about()}
+          {@render bar()}
+          {@render figures()}
+        {/if}
+      </div>
+    {/if}
   </div>
 {/if}
 <CommandPalette />
+<ShortcutKeys />

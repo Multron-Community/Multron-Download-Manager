@@ -1,0 +1,175 @@
+.cloud-hero[data-cloud-umbrella='on'] {
+  --cover: var(--color-ok);
+}
+.cloud-hero[data-cloud-umbrella='off'] {
+  --cover: var(--color-muted);
+}
+.cloud-umbrella {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 136px;
+  flex-shrink: 0;
+}
+.cloud-umbrella > svg {
+  position: relative;
+  overflow: visible;
+}
+.umbrella-light {
+  stop-color: color-mix(in srgb, var(--cover) 58%, white);
+}
+.umbrella-base {
+  stop-color: var(--cover);
+}
+.umbrella-deep {
+  stop-color: color-mix(in srgb, var(--cover) 72%, black);
+}
+.umbrella-cloud-top {
+  stop-color: color-mix(in srgb, var(--color-accent) 12%, white);
+}
+.umbrella-cloud-low {
+  stop-color: color-mix(in srgb, var(--color-accent) 42%, #c3cede);
+}
+.cloud-umbrella-sway {
+  transform-origin: 60px 116px;
+  filter: drop-shadow(0 7px 10px color-mix(in srgb, var(--cover) 38%, transparent));
+}
+.cloud-hero[data-cloud-umbrella='on'] .cloud-umbrella-sway {
+  animation: cloud-sway 6s ease-in-out infinite var(--loops, running);
+}
+@keyframes cloud-sway {
+  0%,
+  100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2.4deg);
+  }
+}
+.cloud-umbrella-canopy {
+  transform-origin: 60px 40px;
+  transform: scale(0.24, 1.3);
+  opacity: 0;
+  transition:
+    transform 0.45s cubic-bezier(0.5, 0, 0.3, 1),
+    opacity 0.12s linear 0.34s;
+}
+.cloud-hero[data-cloud-umbrella='on'] .cloud-umbrella-canopy {
+  transform: none;
+  opacity: 1;
+  transition: none;
+  animation: cloud-open 0.75s cubic-bezier(0.3, 0, 0.3, 1);
+}
+@keyframes cloud-open {
+  0% {
+    transform: scale(0.24, 1.3);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  62% {
+    transform: scale(1.09, 0.93);
+  }
+  82% {
+    transform: scale(0.98, 1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+.cloud-umbrella-back {
+  fill: color-mix(in srgb, var(--cover) 38%, black);
+  opacity: 0;
+  transition: opacity 0.1s linear;
+}
+.cloud-hero[data-cloud-umbrella='on'] .cloud-umbrella-back {
+  opacity: 1;
+  transition: opacity 0.25s linear 0.35s;
+}
+.cloud-umbrella-closed {
+  opacity: 1;
+  transition: opacity 0.14s linear 0.32s;
+}
+.cloud-hero[data-cloud-umbrella='on'] .cloud-umbrella-closed {
+  opacity: 0;
+  transition: opacity 0.08s linear;
+}
+.cloud-umbrella-fold,
+.cloud-umbrella-ribs,
+.cloud-umbrella-shine,
+.cloud-umbrella-grip {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cloud-umbrella-fold,
+.cloud-umbrella-ribs {
+  stroke: rgb(0 0 0 / 0.2);
+  stroke-width: 0.9;
+}
+.cloud-umbrella-shade {
+  fill: rgb(0 0 0 / 0.13);
+}
+.cloud-umbrella-strap {
+  fill: color-mix(in srgb, var(--cover) 52%, black);
+}
+.cloud-umbrella-shine {
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 2.6;
+}
+.cloud-umbrella-grip {
+  stroke-width: 6;
+}
+.cloud-umbrella-grip + .cloud-umbrella-shine {
+  stroke-width: 1.3;
+}
+.cloud-rain {
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 120px;
+  height: 132px;
+  color: color-mix(in srgb, var(--color-accent) 80%, white);
+}
+.cloud-puff {
+  opacity: 0.8;
+  transition: opacity 0.4s linear;
+}
+.cloud-hero[data-cloud-umbrella='on'] .cloud-puff {
+  opacity: 1;
+}
+.cloud-pulse {
+  position: absolute;
+  inset: 4px;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--cover) 34%, transparent), transparent 68%);
+}
+.cloud-hero[data-cloud-umbrella='on'] .cloud-pulse {
+  animation: cloud-glow 5s ease-in-out infinite var(--loops, running);
+}
+@keyframes cloud-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+:root.motion-off .cloud-pulse,
+:root.motion-off .cloud-umbrella-sway,
+:root.motion-off .cloud-umbrella-back,
+:root.motion-off .cloud-umbrella-closed,
+:root.motion-off .cloud-umbrella-canopy {
+  animation: none !important;
+  transition: none !important;
+}
+.cloud-tile {
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+}

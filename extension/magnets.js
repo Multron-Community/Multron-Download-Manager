@@ -18,7 +18,7 @@
     }
   };
   function fullMagnet(a) {
-    const href = a.getAttribute('href') || '';
+    const href = (a.getAttribute('href') || '').trim();
     if (isMagnet(href)) return href;
     let s = a.textContent || '';
     for (let n = a.nextSibling; n && s.length < 16000; n = n.nextSibling) {
@@ -35,14 +35,14 @@
   }
   document.addEventListener('multron-magnet', (e) => {
     const url = typeof e.detail === 'string' ? e.detail : '';
-    if (!enabled || !isMagnet(url) || navigator.userActivation?.isActive === false) return;
+    if (!enabled || !chrome.runtime?.id || !isMagnet(url) || navigator.userActivation?.isActive === false) return;
     e.preventDefault();
     pass(url, document.title);
   });
   if (window.top === window) return;
   const onClick = (e) => {
-    if (!enabled || (e.type === 'click' && e.button !== 0) || (e.type === 'auxclick' && e.button !== 1)) return;
-    const a = e.composedPath().find((n) => n instanceof Element && n.matches('a[href^="magnet:" i], area[href^="magnet:" i]'));
+    if (!enabled || !chrome.runtime?.id || (!e.isTrusted && navigator.userActivation?.isActive === false) || (e.type === 'click' && e.button !== 0) || (e.type === 'auxclick' && e.button !== 1)) return;
+    const a = e.composedPath().find((n) => n instanceof Element && n.matches('a[href], area[href]') && /^\s*magnet:/i.test(n.getAttribute('href')));
     const url = a ? fullMagnet(a) : null;
     if (!url) return;
     e.preventDefault();

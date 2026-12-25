@@ -6,7 +6,7 @@ export function tagHue(name: string) {
 
 export function tagStyle(name: string) {
   const h = tagHue(name);
-  return `background: hsl(${h} 70% 50% / 0.16); color: hsl(${h} 80% 68%); border-color: hsl(${h} 70% 55% / 0.35);`;
+  return `background: hsl(${h} 70% 50% / 0.16); color: hsl(${h} 80% var(--tag-light, 74%)); border-color: hsl(${h} 70% 50% / 0.4);`;
 }
 
 export function signatureView(sig: string | undefined) {

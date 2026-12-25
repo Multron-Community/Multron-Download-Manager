@@ -1,0 +1,528 @@
+.app-root::before {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 46% at 18% 22%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 70%),
+    radial-gradient(34% 42% at 82% 72%, color-mix(in srgb, var(--color-seed) 12%, transparent), transparent 70%),
+    radial-gradient(30% 36% at 60% 10%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%);
+  filter: blur(30px);
+  will-change: transform;
+  animation: aurora 26s ease-in-out infinite alternate var(--loops, running);
+}
+:root[data-theme='light'] {
+  --tag-light: 22%;
+}
+:root.wallpaper .app-root::before,
+:root[data-theme='light'] .app-root::before {
+  opacity: 0.45;
+}
+@keyframes aurora {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(4%, -3%, 0) scale(1.06); }
+  66% { transform: translate3d(-3%, 4%, 0) scale(0.97); }
+  100% { transform: translate3d(2%, 2%, 0) scale(1.04); }
+}
+
+.file-badge {
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-raised));
+  color: color-mix(in srgb, var(--color-accent) 55%, var(--color-white));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+:root[data-theme='light'] .file-badge {
+  color: color-mix(in srgb, var(--color-accent) 80%, #000);
+}
+
+.chip-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--color-fg-soft);
+  background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 18%, var(--color-line));
+  transition: background-color 0.18s, box-shadow 0.18s, color 0.18s, transform 0.12s;
+}
+.chip-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent);
+  color: var(--color-white);
+}
+.chip-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.chip-accent {
+  color: color-mix(in srgb, var(--color-accent) 75%, var(--color-white));
+}
+:root[data-theme='light'] .chip-accent {
+  color: color-mix(in srgb, var(--color-accent) 85%, #000);
+}
+
+.round-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--color-fg-soft);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  transition: background-color 0.18s, box-shadow 0.18s, transform 0.12s;
+}
+.round-btn:hover {
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent), 0 0 14px -4px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+
+.progress-track {
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-line));
+}
+.progress-active {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(90deg, var(--color-accent-strong), var(--color-accent));
+  box-shadow: 0 0 10px -1px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+.progress-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.45) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: progress-shine 1.8s ease-in-out infinite var(--loops, running);
+}
+@keyframes progress-shine {
+  to { transform: translateX(100%); }
+}
+
+.speed-badge {
+  background: color-mix(in srgb, var(--color-accent) 3%, var(--color-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+.speed-live {
+  animation: speed-pulse 2s ease-in-out infinite var(--loops, running);
+}
+@keyframes speed-pulse {
+  0%, 100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 22%, transparent), 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent); }
+  50% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 50%, transparent), 0 0 14px -2px color-mix(in srgb, var(--color-accent) 55%, transparent); }
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 60%, transparent);
+  animation: live-dot 1.6s ease-out infinite var(--loops, running);
+}
+@keyframes live-dot {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 60%, transparent); }
+  100% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-accent) 0%, transparent); }
+}
+
+.download-card.lazy-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
+.download-card {
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.22s, background-color 0.2s, border-color 0.2s;
+}
+.download-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-accent) 28%, var(--color-card-line));
+}
+:root.glass .download-card:hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 10px 28px -12px rgb(0 0 0 / 0.6), 0 0 0 1px color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+.card-enter {
+  animation: card-enter 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+.btn,
+.icon-btn {
+  transition: background-color 0.15s, box-shadow 0.15s, color 0.15s, transform 0.12s, opacity 0.15s;
+}
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.chip-btn:active:not(:disabled),
+.round-btn:active {
+  transform: scale(0.96);
+}
+
+.view-enter {
+  animation: view-enter 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes view-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.fixed.inset-0[class*='backdrop-blur'] {
+  animation: overlay-in 0.2s ease-out both;
+}
+.fixed.inset-0[class*='backdrop-blur'] > * {
+  animation: pop-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.12) both;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+@keyframes overlay-in {
+  from { opacity: 0; backdrop-filter: blur(0); }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.toast-in {
+  animation: toast-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-menu));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 12px 30px -10px rgb(0 0 0 / 0.55);
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.field {
+  transition: border-color 0.18s, box-shadow 0.18s, background-color 0.18s;
+}
+.field:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+.field:hover:not(:focus):not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-accent) 25%, var(--color-line));
+}
+
+.toggle {
+  transition: background-color 0.22s, box-shadow 0.22s;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+.toggle::after {
+  transition: transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1), width 0.2s;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.toggle:active::after {
+  width: 17px;
+}
+.toggle:checked {
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-strong));
+  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--color-accent) 65%, transparent);
+}
+.toggle:checked:active::after {
+  transform: translateX(9px);
+}
+
+*::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  min-width: 36px;
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-scroll));
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background: color-mix(in srgb, var(--color-accent) 40%, var(--color-scroll-hover));
+  background-clip: padding-box;
+}
+[data-scroll-wide]::-webkit-scrollbar:horizontal {
+  height: 14px;
+}
+[data-scroll-wide]::-webkit-scrollbar-track:horizontal {
+  background: color-mix(in srgb, var(--color-scroll) 22%, transparent);
+  border-top: 1px solid var(--color-line);
+}
+[data-scroll-wide]::-webkit-scrollbar-thumb:horizontal {
+  min-width: 48px;
+  background: color-mix(in srgb, var(--color-accent) 45%, var(--color-scroll-hover));
+  background-clip: padding-box;
+}
+[data-scroll-wide]::-webkit-scrollbar-thumb:horizontal:hover {
+  background: var(--color-accent);
+  background-clip: padding-box;
+}
+.scroll-edge {
+  position: absolute;
+  z-index: 3;
+  width: 26px;
+  pointer-events: none;
+  background: linear-gradient(to left, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent);
+}
+.scroll-edge[data-left='true'] {
+  background: linear-gradient(to right, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent);
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-white);
+}
+
+.tab {
+  transition: color 0.18s, border-color 0.18s, text-shadow 0.18s;
+}
+.tab:hover {
+  color: var(--color-white);
+}
+.tab-active {
+  text-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 50%, transparent);
+  box-shadow: inset 0 -2px 0 var(--color-accent), 0 8px 14px -12px var(--color-accent);
+  border-bottom-color: transparent;
+}
+
+.float-soft {
+  animation: float-soft 3.4s ease-in-out infinite var(--loops, running);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-raised));
+  color: color-mix(in srgb, var(--color-accent) 70%, var(--color-white));
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 5%, transparent), 0 0 30px -6px color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.status-bar {
+  background: color-mix(in srgb, var(--color-accent) 4%, var(--color-panel));
+}
+
+.app-root::before {
+  will-change: transform;
+}
+
+.file-badge.is-active {
+  animation: badge-ring 2s ease-out infinite var(--loops, running);
+}
+@keyframes badge-ring {
+  0% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent), 0 0 0 0 color-mix(in srgb, var(--color-accent) 45%, transparent); }
+  70% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent), 0 0 0 7px color-mix(in srgb, var(--color-accent) 0%, transparent); }
+  100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent), 0 0 0 0 transparent; }
+}
+
+.download-card.flash-done {
+  animation: flash-done 1.3s ease-out both !important;
+}
+.download-card.flash-fail {
+  animation: flash-fail 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+}
+@keyframes flash-done {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 60%, transparent); border-color: color-mix(in srgb, var(--color-ok) 70%, transparent); }
+  40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-ok) 18%, transparent), 0 0 30px -6px color-mix(in srgb, var(--color-ok) 60%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes flash-fail {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-3px); border-color: color-mix(in srgb, var(--color-bad) 70%, transparent); }
+  40%, 60% { transform: translateX(3px); }
+}
+
+.count-bump {
+  display: inline-block;
+  animation: count-bump 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes count-bump {
+  from { transform: scale(1.35); color: var(--color-accent); }
+  to { transform: none; }
+}
+
+.glow-target svg {
+  transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.glow-target:hover svg {
+  transform: translateX(2px);
+}
+
+.details-in {
+  animation: details-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes details-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.bg-accent\/15.text-accent {
+  background: color-mix(in srgb, var(--color-accent) 13%, var(--color-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  transition: box-shadow 0.25s, transform 0.25s;
+}
+.download-card:hover .bg-accent\/15.text-accent,
+.glow-target:hover .bg-accent\/15.text-accent {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent), 0 0 16px -4px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+.rounded-full.bg-accent\/15.text-accent.w-\[56px\] {
+  animation: float-soft 3.4s ease-in-out infinite var(--loops, running);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 5%, transparent), 0 0 30px -6px color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+
+.stat-bar {
+  background: linear-gradient(180deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 45%, transparent));
+  transform-origin: bottom;
+  animation: bar-grow 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  transition: filter 0.2s, box-shadow 0.2s;
+}
+.group:hover .stat-bar {
+  filter: brightness(1.25);
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+
+.status-pop {
+  animation: status-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes status-pop {
+  from { transform: scale(0.7); }
+  to { transform: none; }
+}
+
+.notice-in {
+  animation: toast-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+.title-glow {
+  background: linear-gradient(100deg, var(--color-white) 0%, var(--color-white) 45%, color-mix(in srgb, var(--color-accent) 75%, var(--color-white)) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: title-shift 9s ease-in-out infinite alternate var(--loops, running);
+}
+@keyframes title-shift {
+  from { background-position: 0% 0; }
+  to { background-position: 100% 0; }
+}
+
+.settings-group {
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 55%, transparent), color-mix(in srgb, var(--color-accent) 12%, var(--color-line)) 40%, transparent) 1;
+}
+
+.absolute.bg-menu {
+  transform-origin: top right;
+  animation: menu-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 34px -12px rgb(0 0 0 / 0.6), 0 0 0 1px color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.chip {
+  transition: background-color 0.18s, box-shadow 0.18s, color 0.18s, transform 0.12s;
+}
+.chip:active {
+  transform: scale(0.96);
+}
+
+[class*='focus-within:border'] {
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+[class*='focus-within:border']:focus-within {
+  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.download-card.border-accent\/50 {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 25%, transparent), 0 8px 26px -14px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+
+.toolbar-group {
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 16%, var(--color-line));
+}
+.toolbar-group .icon-btn {
+  width: 26px;
+  height: 26px;
+}
+
+.rounded-\[10px\].border.border-line,
+.rounded-\[12px\].border.border-line {
+  border-color: color-mix(in srgb, var(--color-accent) 12%, var(--color-line));
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 4%, transparent) 0%, transparent 60%);
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+.rounded-\[12px\].border.border-line:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 26%, var(--color-line));
+  box-shadow: 0 10px 28px -16px color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+:root.glass .rounded-\[12px\].border.border-line {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+:root.glass .rounded-\[12px\].border.border-line:hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 28px -16px color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+.border-accent\/60.bg-raised {
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-raised));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent), 0 0 16px -6px color-mix(in srgb, var(--color-accent) 70%, transparent);
+  animation: status-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.border-accent\/50.bg-accent\/5,
+.border-accent\/60.bg-accent\/5 {
+  box-shadow: 0 0 18px -8px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+
+.chip-on {
+  box-shadow: 0 0 12px -4px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+.chip:hover:not(.chip-on) {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+
+.rounded-full.bg-line.overflow-hidden {
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-line));
+}
+.rounded-full.bg-line.overflow-hidden > .bg-accent,
+.disk-fill {
+  background: linear-gradient(90deg, var(--color-accent-strong), var(--color-accent));
+  box-shadow: 0 0 8px -1px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+
+.pill {
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+@property --gx {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 50%;
+}
+@property --gy {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 40%;
+}
+
+.download-card:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
+}

@@ -1,3 +1,8 @@
+if (typeof importScripts === 'function') {
+  importScripts('sites.js');
+  importScripts('jobs.js');
+}
+
 const DEFAULTS = {
   port: 6801,
   intercept: true,
@@ -12,13 +17,6 @@ const DEFAULTS = {
   skipDomains: '',
   skipExtensions: ''
 };
-
-const MEDIA_HOSTS = [
-  'youtube.com', 'youtu.be', 'music.youtube.com', 'reddit.com', 'redd.it', 'instagram.com',
-  'tiktok.com', 'twitter.com', 'x.com', 'facebook.com', 'fb.watch', 'vimeo.com',
-  'dailymotion.com', 'twitch.tv', 'soundcloud.com', 'bilibili.com', 'streamable.com',
-  'threads.net', 'kick.com', 'pinterest.com', 'bandcamp.com'
-];
 
 const NATIVE_HOST = 'com.multron.downloadmanager';
 const ownDownloads = new Set();
@@ -54,10 +52,6 @@ function isOn(url, domain) {
   return h === domain || h.endsWith('.' + domain);
 }
 
-function isMediaUrl(url) {
-  return MEDIA_HOSTS.some((d) => isOn(url, d));
-}
-
 async function call(path, body, timeoutMs = 4000) {
   const { port } = await settings();
   const ctrl = new AbortController();
@@ -81,6 +75,25 @@ async function call(path, body, timeoutMs = 4000) {
   }
 }
 
+async function insist(ask, most) {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await ask();
+    } catch (e) {
+      if (tries >= most || e?.name === 'AbortError') throw e;
+      await sleep(Math.min(1200, 150 * 2 ** (tries - 1)));
+    }
+  }
+}
+
+function deliver(path, body) {
+  const request = { ...body, requestId: crypto.randomUUID() };
+  return insist(() => call(path, request, 15000), 6);
+}
+
+const PING_PATIENCE = 4500;
+const SEEN_LATELY = 60000;
+let appSeen = 0;
 let pingRunning = null;
 let pingSeq = 0;
 let lastPingText = '';
@@ -106,8 +119,9 @@ async function askApp() {
   const seq = ++pingSeq;
   let value = null;
   try {
-    const r = await call('ping', {}, 1500);
+    const r = await call('ping', {}, PING_PATIENCE);
     value = r.ok ? r.data : null;
+    if (value) appSeen = Date.now();
   } catch {
     value = null;
   }
@@ -190,8 +204,20 @@ async function reloadIfUpdated(appVersion) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+async function findApp() {
+  let slow = 0;
+  for (const wait of [100, 250, 500, 0]) {
+    const asked = Date.now();
+    const info = await ping(true);
+    if (Date.now() - asked > 600) slow += Date.now() - appSeen < SEEN_LATELY ? 1 : 2;
+    if (info || !wait || slow > 1) return info;
+    await sleep(wait);
+  }
+  return null;
+}
+
 async function ensureRunning() {
-  const info = await ping(true);
+  const info = await findApp();
   if (info) return info;
   if (!chrome.runtime.sendNativeMessage) return null;
   if (!launching) {
@@ -279,21 +305,149 @@ function oembedUrl(url) {
 
 const sizeCache = new Map();
 
-function qualitySizes(url) {
-  if (!url) return Promise.resolve(null);
-  if (!sizeCache.has(url)) {
-    const pending = call('sizes', { url }, 100000)
-      .then((r) => (r.ok && r.data?.sizes ? { sizes: r.data.sizes, heights: r.data.heights || [], audioOnly: r.data.audioOnly === true } : null))
-      .catch(() => null)
-      .then((info) => {
-        if (!info) sizeCache.delete(url);
-        return info;
-      });
-    sizeCache.set(url, pending);
-    if (sizeCache.size > 50) sizeCache.delete(sizeCache.keys().next().value);
-  }
-  return sizeCache.get(url);
+function failureReason(text) {
+  const line = String(text || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .pop();
+  const reason = (line || '').replace(/^ERROR:\s*/, '');
+  return reason.length > 180 ? `${reason.slice(0, 179)}…` : reason;
 }
+
+const hasSizes = (info) => Object.keys(info?.sizes || {}).length > 0;
+
+async function askSizes(url, more) {
+  try {
+    const r = await insist(() => call('sizes', { url, ...more }, 100000), 4);
+    if (r.ok && r.data?.sizes) return { sizes: r.data.sizes, heights: r.data.heights || [], audioOnly: r.data.audioOnly === true };
+    return { error: failureReason(r.data?.error), refused: r.status === 401 || r.status === 403 };
+  } catch {
+    return { error: '', refused: true };
+  }
+}
+
+async function findSizes(url, tab) {
+  const first = await askSizes(url);
+  if (hasSizes(first) || first.refused) return first;
+  const cookies = await cookiesFor([url], tab);
+  if (!cookies.length) return first;
+  const second = await askSizes(url, { cookies, referrer: tab?.url || null, userAgent: navigator.userAgent });
+  if (hasSizes(second)) return second;
+  return first.sizes ? first : { error: second.error || first.error };
+}
+
+function cached(store, url, look) {
+  if (!store.has(url)) {
+    const pending = look().then((info) => {
+      if (!hasSizes(info)) store.delete(url);
+      return info;
+    });
+    store.set(url, pending);
+    if (store.size > 50) store.delete(store.keys().next().value);
+  }
+  return store.get(url);
+}
+
+const qualitySizes = (url, tab) => (url ? cached(sizeCache, url, () => findSizes(url, tab)) : Promise.resolve(null));
+
+const pageSizeCache = new Map();
+const SIZE_HEIGHTS = [6480, 4320, 2880, 2160, 1440, 1080, 720, 480, 360, 240, 144];
+
+function youtubeVideo(url) {
+  if (!isOn(url, 'youtube.com') && !isOn(url, 'youtu.be')) return null;
+  const u = new URL(url);
+  const id = u.searchParams.get('v') || u.pathname.split('/').filter(Boolean).pop() || '';
+  return /^[\w-]{11}$/.test(id) ? id : null;
+}
+
+function objectAt(text, start) {
+  let depth = 0;
+  let quoted = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '\\') i++;
+      else if (c === '"') quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return JSON.parse(text.slice(start, i + 1));
+  }
+  return null;
+}
+
+function playerSizes(player) {
+  const data = player?.streamingData;
+  if (!data || player.videoDetails?.isLive) return null;
+  const seconds = Number(player.videoDetails?.lengthSeconds) || 0;
+  const formats = [...(data.adaptiveFormats || []), ...(data.formats || [])].map((f) => {
+    const codecs = /codecs="([^"]*)"/.exec(f.mimeType || '')?.[1] || '';
+    const bytes = Number(f.contentLength) || 0;
+    const rate = Number(f.averageBitrate || f.bitrate) || 0;
+    return {
+      height: Number(f.height) || 0,
+      codecs,
+      both: codecs.includes(','),
+      size: bytes || Math.round(((Number(f.approxDurationMs) / 1000 || seconds) * rate) / 8),
+      exact: bytes > 0,
+      rate,
+      fps: Number(f.fps) || 0,
+      channels: Number(f.audioChannels) || 0,
+      plain: !/HDR/.test(f.qualityLabel || ''),
+      own: f.audioTrack ? f.audioTrack.audioIsDefault === true : true,
+      even: f.isDrc !== true
+    };
+  }).filter((f) => f.size > 0 && f.channels <= 2);
+  const best = (list, rank) => list.reduce((a, b) => {
+    if (!a) return b;
+    const [x, y] = [rank(a), rank(b)];
+    const at = x.findIndex((v, i) => v !== y[i]);
+    return at >= 0 && y[at] > x[at] ? b : a;
+  }, null);
+  const videos = formats.filter((f) => f.height > 0);
+  const sound = (codec) => best(formats.filter((f) => !f.height), (f) => [+f.codecs.startsWith(codec), +f.own, +f.even, f.rate]);
+  const codecRank = (f) => (/^avc1/.test(f.codecs) ? 3 : /^vp0?9/.test(f.codecs) ? 2 : /^av01/.test(f.codecs) ? 1 : 0);
+  const aac = sound('mp4a');
+  const opus = sound('opus');
+  const sizes = {};
+  const tell = (id, cap) => {
+    const within = videos.filter((f) => f.height <= cap);
+    const pool = within.length ? within : videos;
+    if (!pool.length) return;
+    const top = within.length ? Math.max(...pool.map((f) => f.height)) : Math.min(...pool.map((f) => f.height));
+    const video = best(pool.filter((f) => f.height === top), (f) => [+f.plain, codecRank(f), f.fps, f.rate]);
+    if (!video.both && !aac) return;
+    sizes[id] = video.both ? { size: video.size, exact: video.exact } : { size: video.size + aac.size, exact: video.exact && aac.exact };
+  };
+  tell('best', Infinity);
+  for (const h of SIZE_HEIGHTS) tell(String(h), h);
+  if (aac) {
+    sizes['audio-m4a'] = { size: aac.size, exact: aac.exact };
+    sizes['audio-aac'] = { size: aac.size, exact: false };
+  }
+  if (opus) sizes['audio-opus'] = { size: opus.size, exact: false };
+  if (seconds) for (const [id, rate] of [['mp3', 30625], ['vorbis', 48000], ['wav', 192000], ['flac', 200000], ['alac', 200000]]) sizes[`audio-${id}`] = { size: seconds * rate, exact: false };
+  return videos.length || aac ? { sizes, heights: [...new Set(videos.map((f) => f.height))].sort((a, b) => b - a), audioOnly: false } : null;
+}
+
+async function readPageSizes(url, tab) {
+  const id = youtubeVideo(url);
+  if (!id) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const res = await fetch(`https://www.youtube.com/watch?v=${id}`, { signal: ctrl.signal, credentials: tab?.incognito ? 'omit' : 'include' });
+    const page = res.ok ? await res.text() : '';
+    const at = /ytInitialPlayerResponse\s*=\s*\{/.exec(page);
+    return at ? playerSizes(objectAt(page, at.index + at[0].length - 1)) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const pageSizes = (url, tab) => cached(pageSizeCache, url, () => readPageSizes(url, tab));
 
 async function lookupTitle(url) {
   if (titleCache.has(url)) return titleCache.get(url);
@@ -341,6 +495,12 @@ function updateBadge(info) {
 }
 
 let uiMessages = null;
+const textsReady = chrome.storage.local
+  .get({ uiMessages: null })
+  .then(({ uiMessages: m }) => {
+    if (m && typeof m === 'object') uiMessages ??= m;
+  })
+  .catch(() => {});
 
 function fill(text, subs) {
   return subs.reduce((s, v, i) => s.split('$' + (i + 1)).join(String(v)), text);
@@ -360,10 +520,6 @@ function tr(text, ...subs) {
 
 const LOCALE_REVISION = 3;
 const LOCALE_DIRS = { en: 'en', de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', ru: 'ru', tr: 'tr', 'pt-br': 'pt_BR', 'zh-cn': 'zh_CN', 'zh-tw': 'zh_TW', pl: 'pl', nl: 'nl', uk: 'uk', cs: 'cs', sv: 'sv', ro: 'ro', hu: 'hu', el: 'el', id: 'id', vi: 'vi', th: 'th', hi: 'hi', bn: 'bn', ms: 'ms', da: 'da', fi: 'fi', nb: 'no', bg: 'bg', sk: 'sk', hr: 'hr', sr: 'sr', lt: 'lt', ca: 'ca', fa: 'fa', ar: 'ar' };
-
-chrome.storage.local.get({ uiMessages: null }).then(({ uiMessages: m }) => {
-  if (m && typeof m === 'object') uiMessages = m;
-}).catch(() => {});
 
 async function syncDesktopAppearance(value) {
   const a = value?.appearance;
@@ -406,13 +562,24 @@ function notify(message, title = 'Multron Download Manager') {
     .catch(() => {});
 }
 
-async function cookiesFor(urls) {
+const ownLogin = (from) => !!from?.incognito || !!(from?.cookieStoreId && from.cookieStoreId !== 'firefox-default');
+
+async function cookieStore(from) {
+  if (from?.cookieStoreId) return from.cookieStoreId;
+  if (!from?.incognito) return undefined;
+  const stores = await chrome.cookies.getAllCookieStores().catch(() => []);
+  return (stores.find((s) => s.tabIds?.includes(from.tabId ?? from.id)) ?? stores.find((s) => s.id !== '0'))?.id ?? null;
+}
+
+async function cookiesFor(urls, from) {
   const { sendCookies } = await settings();
   if (!sendCookies) return [];
+  const storeId = await cookieStore(from);
+  if (storeId === null) return [];
   const seen = new Map();
   for (const url of urls.filter(Boolean)) {
     try {
-      const list = await chrome.cookies.getAll({ url });
+      const list = await chrome.cookies.getAll(storeId ? { url, storeId } : { url });
       for (const c of list) {
         seen.set(`${c.domain}|${c.path}|${c.name}`, {
           name: c.name,
@@ -430,19 +597,38 @@ async function cookiesFor(urls) {
   return [...seen.values()];
 }
 
-async function send(req) {
+const LONGEST_NAME = 300;
+const short = (s) => (typeof s === 'string' && s.length > LONGEST_NAME ? s.slice(0, LONGEST_NAME - 20) + s.slice(-20) : s);
+
+const PER_TAB = 60;
+const PER_TAB_TIME = 10000;
+const sentByTab = new Map();
+function tooMany(tabId) {
+  if (tabId == null) return false;
+  const now = Date.now();
+  const recent = (sentByTab.get(tabId) ?? []).filter((t) => now - t < PER_TAB_TIME);
+  if (recent.length < PER_TAB) recent.push(now);
+  else return true;
+  sentByTab.set(tabId, recent);
+  return false;
+}
+chrome.tabs.onRemoved.addListener((tabId) => sentByTab.delete(tabId));
+
+async function send(req, from) {
   const cookieUrls = [req.url, req.referrer];
   if (req.kind === 'media' && isOn(req.url, 'instagram.com')) cookieUrls.push('https://www.instagram.com/');
   if (req.kind === 'media' && (isOn(req.url, 'youtube.com') || isOn(req.url, 'youtu.be'))) cookieUrls.push('https://www.youtube.com/');
   const body = {
     userAgent: navigator.userAgent,
     ...req,
-    cookies: req.url.startsWith('magnet:') ? [] : await cookiesFor(cookieUrls)
+    ...('pageTitle' in req ? { pageTitle: short(req.pageTitle) } : {}),
+    ...('filename' in req ? { filename: short(req.filename) } : {}),
+    cookies: /^magnet:/i.test(req.url) ? [] : await cookiesFor(cookieUrls, from)
   };
   let r;
   try {
     await ensureRunning();
-    r = await call('download', body, 15000);
+    r = await deliver('download', body);
   } catch {
     if (!(await sendToDownloadPage())) notify(tr('Multron Download Manager is not running and could not be started. Start the app and try again.'));
     return false;
@@ -452,7 +638,7 @@ async function send(req) {
     forgetPing();
     return false;
   }
-  if (r.ok && r.data?.browser) return 'browser';
+  if (r.ok && r.data?.browser) return r.data.busy ? 'busy' : 'browser';
   if (!r.ok) {
     notify(r.data?.error ?? tr('The app rejected the download (HTTP $1).', r.status));
     return false;
@@ -461,6 +647,7 @@ async function send(req) {
 }
 
 async function grabPage(tabId, pages = 0) {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
   let page;
   try {
     page = await chrome.tabs.sendMessage(tabId, { type: 'grab', pages });
@@ -478,11 +665,12 @@ async function grabPage(tabId, pages = 0) {
       return null;
     }
   }).filter(Boolean))].slice(0, 12);
-  const body = { ...page, userAgent: navigator.userAgent, cookies: await cookiesFor(hosts) };
+  const items = page.items.map((i) => ('name' in i ? { ...i, name: short(i.name) } : i));
+  const body = { ...page, pageTitle: short(page.pageTitle), items, userAgent: navigator.userAgent, cookies: await cookiesFor(hosts, tab) };
   let r;
   try {
     await ensureRunning();
-    r = await call('batch', body, 15000);
+    r = await deliver('batch', body);
   } catch {
     if (!(await sendToDownloadPage())) notify(tr('Multron Download Manager is not running. Start the app and try again.'));
     return { error: 'Multron Download Manager is not running.' };
@@ -495,21 +683,34 @@ async function grabPage(tabId, pages = 0) {
   return { ok: true, count: page.items.length };
 }
 
-function createMenus() {
-  chrome.contextMenus.removeAll(() => {
-    const add = (id, title, contexts) => chrome.contextMenus.create({ id, title, contexts });
-    add('multron-link', tr('Download link with Multron Download Manager'), ['link']);
-    add('multron-link-media', tr('Download video/audio from link with Multron Download Manager'), ['link']);
-    add('multron-media', tr('Download this media with Multron Download Manager'), ['video', 'audio', 'image']);
-    add('multron-page', tr('Download video on this page with Multron Download Manager'), ['page']);
-    add('multron-grab', tr('Download all from this page with Multron Download Manager…'), ['page']);
-    add('multron-selection', tr('Download selected link with Multron Download Manager'), ['selection']);
-    add('multron-torrent', tr('Torrent with Multron Download Manager'), ['link']);
-    const child = (id, title) => chrome.contextMenus.create({ id, title, contexts: ['link'], parentId: 'multron-torrent' });
-    child('multron-torrent-download', tr('Download with Multron'));
-    child('multron-torrent-system', tr('Watch in system player'));
-    child('multron-torrent-browser', tr('Watch in browser'));
-  });
+let menusMade = Promise.resolve();
+const createMenus = () => (menusMade = menusMade.then(makeMenus).catch(() => {}));
+
+function menuItems() {
+  const items = [];
+  const add = (id, title, contexts, parentId) => items.push({ id, title, contexts, ...(parentId && { parentId }) });
+  add('multron-link', tr('Download link with Multron Download Manager'), ['link']);
+  add('multron-link-media', tr('Download video/audio from link with Multron Download Manager'), ['link']);
+  add('multron-media', tr('Download this media with Multron Download Manager'), ['video', 'audio', 'image']);
+  add('multron-page', tr('Download video on this page with Multron Download Manager'), ['page']);
+  add('multron-grab', tr('Download all from this page with Multron Download Manager…'), ['page']);
+  add('multron-selection', tr('Download selected link with Multron Download Manager'), ['selection']);
+  add('multron-torrent', tr('Torrent with Multron Download Manager'), ['link']);
+  add('multron-torrent-download', tr('Download with Multron'), ['link'], 'multron-torrent');
+  add('multron-torrent-system', tr('Watch in system player'), ['link'], 'multron-torrent');
+  add('multron-torrent-browser', tr('Watch in browser'), ['link'], 'multron-torrent');
+  return items;
+}
+
+async function makeMenus() {
+  await textsReady;
+  const items = menuItems();
+  const wanted = JSON.stringify(items);
+  const { menus } = (await chrome.storage.session?.get('menus')) ?? {};
+  if (menus === wanted) return;
+  await new Promise((done) => chrome.contextMenus.removeAll(done));
+  for (const item of items) chrome.contextMenus.create(item, () => void chrome.runtime.lastError);
+  await chrome.storage.session?.set({ menus: wanted });
 }
 
 const STORE_ID = 'hgkcmkfmkomikbfpgihbmilcbmbejlme';
@@ -540,7 +741,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     await chrome.storage.local.set({ autoPairPending: true });
     const access = await chrome.permissions.contains({ origins: ['<all_urls>'] }).catch(() => true);
     if (!access) chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') });
-    if (!(await ping(true)) && (await appInstalled()) === false) await openDownloadPage(true);
+    if (!(await findApp()) && (await appInstalled()) === false) await openDownloadPage(true);
     return;
   }
   ping(true);
@@ -556,39 +757,39 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const title = tab?.title || null;
   switch (info.menuItemId) {
     case 'multron-link':
-      await send({ url: info.linkUrl, kind: 'auto', referrer: page });
+      await send({ url: info.linkUrl, kind: 'auto', referrer: page }, tab);
       break;
     case 'multron-link-media':
-      await send({ url: info.linkUrl, kind: 'media', referrer: page });
+      await send({ url: info.linkUrl, kind: 'media', referrer: page }, tab);
       break;
     case 'multron-media': {
       const src = info.srcUrl || '';
       if (!src || src.startsWith('blob:') || src.startsWith('data:')) {
-        await send({ url: page, kind: 'media', pageTitle: title, referrer: page });
+        await send({ url: page, kind: 'media', pageTitle: title, referrer: page }, tab);
       } else {
-        await send({ url: src, kind: isMediaUrl(page) ? 'media' : 'auto', referrer: page, pageTitle: title });
+        await send({ url: src, kind: MultronSites.mediaSite(page) ? 'media' : 'auto', referrer: page, pageTitle: title }, tab);
       }
       break;
     }
     case 'multron-page':
-      await send({ url: page, kind: 'media', pageTitle: title, referrer: page });
+      await send({ url: page, kind: 'media', pageTitle: title, referrer: page }, tab);
       break;
     case 'multron-grab':
       if (tab?.id !== undefined) await grabPage(tab.id, 0);
       break;
     case 'multron-torrent-download':
-      if (isTorrentLink(info.linkUrl)) await send({ url: info.linkUrl, kind: 'torrent', referrer: page });
+      if (isTorrentLink(info.linkUrl)) await send({ url: info.linkUrl, kind: 'torrent', referrer: page }, tab);
       else notify(tr('This link is not a magnet or torrent link.'));
       break;
     case 'multron-torrent-system':
-      await watchTorrent(info.linkUrl, 'system', page, info.selectionText || null);
+      await watchTorrent(info.linkUrl, 'system', page, info.selectionText || null, tab);
       break;
     case 'multron-torrent-browser':
-      await watchTorrent(info.linkUrl, 'browser', page, info.selectionText || null);
+      await watchTorrent(info.linkUrl, 'browser', page, info.selectionText || null, tab);
       break;
     case 'multron-selection': {
       const text = (info.selectionText || '').trim();
-      if (/^(https?:\/\/|magnet:)/i.test(text)) await send({ url: text, kind: 'auto', referrer: page });
+      if (/^(https?:\/\/|magnet:)/i.test(text)) await send({ url: text, kind: 'auto', referrer: page }, tab);
       else notify(tr('The selection is not a link.'));
       break;
     }
@@ -632,166 +833,6 @@ async function waitForApproval(ms) {
   return false;
 }
 
-const TRACKERS = {
-  rutracker: { origin: 'https://rutracker.org', torrent: '/forum/dl.php', torrentKey: 't' },
-  nnmclub: { origin: 'https://nnmclub.to', torrent: '/forum/download.php', torrentKey: 'id' }
-};
-let jobsPolling = false;
-let jobsWanted = false;
-const ownTrackerTabs = new Map();
-
-function jobAllowed(job) {
-  const t = TRACKERS[job?.provider];
-  if (!t || job.version !== 1) return false;
-  let u;
-  try {
-    u = new URL(job.url);
-  } catch {
-    return false;
-  }
-  if (u.origin !== t.origin) return false;
-  if (job.op === 'search') return u.pathname === '/forum/tracker.php';
-  if (job.op === 'check') return u.pathname === '/forum/index.php';
-  if (job.op === 'torrent') return u.pathname === t.torrent && u.searchParams.has(t.torrentKey);
-  return false;
-}
-
-function toBase64(buf) {
-  const bytes = new Uint8Array(buf);
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-}
-
-async function workerFetch(url) {
-  const res = await fetch(url, { credentials: 'include', redirect: 'follow', signal: AbortSignal.timeout(30000) });
-  const buf = await res.arrayBuffer();
-  if (buf.byteLength > 12 * 1024 * 1024) return { error: 'the answer from the site is too large' };
-  return {
-    status: res.status,
-    finalUrl: res.url,
-    contentType: res.headers.get('content-type'),
-    cfMitigated: res.headers.get('cf-mitigated'),
-    retryAfter: res.headers.get('retry-after'),
-    body: toBase64(buf)
-  };
-}
-
-function waitForTab(tabId, timeoutMs) {
-  return new Promise((resolve) => {
-    const done = (ok) => {
-      clearTimeout(timer);
-      chrome.tabs.onUpdated.removeListener(listener);
-      chrome.tabs.onRemoved.removeListener(removed);
-      resolve(ok);
-    };
-    const listener = (id, info) => id === tabId && info.status === 'complete' && done(true);
-    const removed = (id) => id === tabId && done(false);
-    const timer = setTimeout(() => done(false), timeoutMs);
-    chrome.tabs.onUpdated.addListener(listener);
-    chrome.tabs.onRemoved.addListener(removed);
-  });
-}
-
-async function siteTab(origin, open) {
-  const tabs = await chrome.tabs.query({ url: `${origin}/*` }).catch(() => []);
-  const tab = tabs.find((t) => t.status === 'complete') || tabs[0];
-  if (tab) return tab.id;
-  if (!open) return null;
-  const own = ownTrackerTabs.get(origin);
-  if (own !== undefined) {
-    const still = await chrome.tabs.get(own).catch(() => null);
-    if (still) return own;
-  }
-  const created = await chrome.tabs.create({ url: `${origin}/forum/index.php`, active: false });
-  ownTrackerTabs.set(origin, created.id);
-  await waitForTab(created.id, 25000);
-  return created.id;
-}
-
-async function askTab(tabId, job) {
-  try {
-    return await chrome.tabs.sendMessage(tabId, { type: 'multron-fetch', url: job.url });
-  } catch {
-    return null;
-  }
-}
-
-const challenged = (r) => r && !r.error && ((r.cfMitigated || '').toLowerCase() === 'challenge' || r.status === 403 || r.status === 503);
-
-async function runJob(job) {
-  const origin = TRACKERS[job.provider].origin;
-  const existing = await siteTab(origin, false);
-  let r = existing !== null ? await askTab(existing, job) : null;
-  if (!r) r = await workerFetch(job.url).catch(() => null);
-  if (!r || challenged(r)) {
-    const tabId = await siteTab(origin, true);
-    const fromTab = tabId !== null ? await askTab(tabId, job) : null;
-    if (fromTab) r = fromTab;
-  }
-  if (!r) return { error: 'network error' };
-  return r;
-}
-
-async function handleJob(job, port) {
-  const result = { id: job.id, ok: false };
-  try {
-    if (!jobAllowed(job)) throw new Error('not_allowed');
-    const r = await runJob(job);
-    if (r.error) throw new Error(r.error);
-    Object.assign(result, r, { ok: true });
-  } catch (e) {
-    result.error = e?.message || 'network error';
-  }
-  await fetch(`http://127.0.0.1:${port}/api/jobs/result`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(result)
-  }).catch(() => {});
-}
-
-async function pollJobs() {
-  if (jobsPolling) return;
-  jobsPolling = true;
-  try {
-    while (jobsWanted) {
-      const { port } = await settings();
-      let res;
-      try {
-        res = await fetch(`http://127.0.0.1:${port}/api/jobs/next`, { signal: AbortSignal.timeout(35000) });
-      } catch {
-        await sleep(15000);
-        continue;
-      }
-      if (res.status === 204) continue;
-      if (!res.ok) {
-        await sleep(res.status === 401 ? 30000 : 10000);
-        continue;
-      }
-      const job = await res.json().catch(() => null);
-      if (job?.id) handleJob(job, port);
-    }
-  } finally {
-    jobsPolling = false;
-  }
-}
-
-function syncBrowserJobs(value) {
-  const wanted = !!value?.browserJobs && !!value?.paired;
-  if (wanted === jobsWanted && (!wanted || jobsPolling)) return;
-  jobsWanted = wanted;
-  if (jobsWanted) {
-    chrome.alarms?.create('multron-jobs', { periodInMinutes: 1 });
-    pollJobs();
-  } else {
-    chrome.alarms?.clear('multron-jobs');
-  }
-}
-
-chrome.alarms?.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'multron-jobs') ping(true).catch(() => {});
-});
-
 function isOwnStream(url) {
   try {
     const u = new URL(url);
@@ -822,7 +863,7 @@ function isTorrentLink(url) {
   );
 }
 
-async function watchTorrent(url, mode, page, title) {
+async function watchTorrent(url, mode, page, title, from) {
   if (!isTorrentLink(url)) {
     notify(tr('This link is not a magnet or torrent link.'));
     return;
@@ -833,7 +874,7 @@ async function watchTorrent(url, mode, page, title) {
     title,
     referrer: page || null,
     userAgent: navigator.userAgent,
-    cookies: url.startsWith('magnet:') ? [] : await cookiesFor([url, page])
+    cookies: /^magnet:/i.test(url) ? [] : await cookiesFor([url, page], from)
   };
   let r;
   try {
@@ -867,24 +908,44 @@ function pathOfUrl(u) {
   }
 }
 
+const FORMS = ['main_frame', 'sub_frame'];
+let formPosts = null;
+
+async function formsSent() {
+  formPosts ??= Promise.resolve(chrome.storage.session?.get({ formPosts: [] }))
+    .then((v) => new Set(v?.formPosts ?? []))
+    .catch(() => new Set());
+  return formPosts;
+}
+
+chrome.webRequest?.onBeforeRequest.addListener(
+  (d) => {
+    formsSent().then((sent) => {
+      if (d.method !== 'POST' && !sent.has(d.url)) return;
+      sent.delete(d.url);
+      if (d.method === 'POST') sent.add(d.url);
+      if (sent.size > 30) sent.delete(sent.values().next().value);
+      chrome.storage.session?.set({ formPosts: [...sent] }).catch(() => {});
+    });
+  },
+  { urls: ['http://*/*', 'https://*/*'], types: FORMS }
+);
+
+async function dropFromBrowser(id) {
+  try {
+    await chrome.downloads.cancel(id);
+    await chrome.downloads.erase({ id });
+  } catch {}
+}
+
 async function takeOver(item, url, giveBack) {
-  if (isOwnStream(url)) return giveBack();
+  if (isOwnStream(url) || (await formsSent()).has(url)) return giveBack();
   const s = await settings();
   const name = item.filename ? item.filename.split(/[\\/]/).pop() : '';
   const torrent = name.toLowerCase().endsWith('.torrent') || pathOfUrl(item.finalUrl || url).endsWith('.torrent');
   if (!s.intercept && !(torrent && s.interceptMagnets)) return giveBack();
-  const host = hostOf(url);
-  const skip = s.skipDomains
-    .split(/[\s,]+/)
-    .map((d) => d.trim().toLowerCase())
-    .filter(Boolean);
-  if (skip.some((d) => host === d || host.endsWith('.' + d))) return giveBack();
-  const skipTypes = String(s.skipExtensions || '')
-    .split(/[\s,]+/)
-    .map((e) => e.trim().replace(/^\./, '').toLowerCase())
-    .filter(Boolean);
-  const type = extensionOf(item.filename) || extensionOf(item.finalUrl || url);
-  if (type && skipTypes.includes(type)) return giveBack();
+  if (MultronSites.skippedSite(s.skipDomains, url)) return giveBack();
+  if (MultronSites.skippedType(s.skipExtensions, extensionOf(item.filename) || extensionOf(item.finalUrl || url))) return giveBack();
   const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize;
   if (!torrent && s.minSizeKB > 0 && size > 0 && size < s.minSizeKB * 1024) return giveBack();
 
@@ -896,24 +957,21 @@ async function takeOver(item, url, giveBack) {
     if (!(await waitForApproval(60000))) return giveBack();
   }
 
-  try {
-    await chrome.downloads.cancel(item.id);
-    await chrome.downloads.erase({ id: item.id });
-  } catch {
-  }
-  const filename = item.filename ? item.filename.split(/[\\/]/).pop() : null;
-  const ok = await send({
+  const request = {
     url,
     kind: torrent ? 'torrent' : 'auto',
-    filename,
+    filename: name || null,
     referrer: item.referrer || null,
     total: item.totalBytes > 0 ? item.totalBytes : null,
     browserFallback: true
-  });
-  if (ok !== true) {
-    ownDownloads.add(url);
-    chrome.downloads.download({ url }).catch(() => ownDownloads.delete(url));
-  }
+  };
+  const answer = await send(request, item);
+  if (answer === true) return dropFromBrowser(item.id);
+  if (answer !== 'busy' || ownLogin(item)) return giveBack();
+  await dropFromBrowser(item.id);
+  if ((await send(request, item)) === true) return;
+  ownDownloads.add(url);
+  chrome.downloads.download({ url }).catch(() => ownDownloads.delete(url));
 }
 
 const STREAM_LIMIT = 15;
@@ -922,12 +980,14 @@ const MEDIA_EXT = /\.(mp4|m4v|webm|mkv|mov|flv|m4a|mp3|ogg|oga|opus|wav|flac)$/;
 const SEGMENT = /\.(ts|m4s|aac|cmfv|cmfa|vtt)$|\/(seg|segment|chunk|frag|fragment)[-_]?\d|[?&](range|bytes|segment)=/i;
 const SKIP_HOSTS = /(^|\.)(googlevideo\.com|youtube\.com|ytimg\.com|doubleclick\.net|googlesyndication\.com)$/;
 const streams = new Map();
+const tabPages = new Map();
 let streamsLoaded = null;
 
 function loadStreams() {
-  streamsLoaded ??= (chrome.storage.session?.get('streams') ?? Promise.resolve({}))
+  streamsLoaded ??= (chrome.storage.session?.get(['streams', 'streamPages']) ?? Promise.resolve({}))
     .then((v) => {
       for (const [tab, list] of Object.entries(v?.streams || {})) streams.set(Number(tab), list);
+      for (const [tab, page] of Object.entries(v?.streamPages || {})) if (!tabPages.has(Number(tab))) tabPages.set(Number(tab), page);
     })
     .catch(() => {});
   return streamsLoaded;
@@ -937,7 +997,8 @@ let saveTimer = 0;
 function saveStreams() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    chrome.storage.session?.set({ streams: Object.fromEntries(streams) }).catch(() => {});
+    const streamPages = Object.fromEntries([...tabPages].filter(([tab]) => streams.has(tab)));
+    chrome.storage.session?.set({ streams: Object.fromEntries(streams), streamPages }).catch(() => {});
   }, 500);
 }
 
@@ -992,11 +1053,18 @@ chrome.webRequest?.onHeadersReceived.addListener(
     if (d.tabId < 0 || d.statusCode >= 400) return;
     const found = streamOf(d);
     if (!found) return;
-    loadStreams().then(() => {
+    loadStreams().then(async () => {
+      if (!tabPages.has(d.tabId)) {
+        const page = (await chrome.tabs.get(d.tabId).catch(() => null))?.url;
+        if (page && !tabPages.has(d.tabId)) tabPages.set(d.tabId, page.split('#')[0]);
+      }
       const list = streams.get(d.tabId) || [];
       const known = list.find((s) => s.url === found.url);
       if (known) {
-        if (found.size > known.size) known.size = found.size;
+        if (found.size <= known.size) return;
+        known.size = found.size;
+        saveStreams();
+        notifyStreams(d.tabId);
         return;
       }
       list.push(found);
@@ -1009,28 +1077,26 @@ chrome.webRequest?.onHeadersReceived.addListener(
   ['responseHeaders']
 );
 
-const tabPages = new Map();
 chrome.tabs.onUpdated.addListener((tabId, info) => {
   if (!info.url) return;
   const page = info.url.split('#')[0];
-  if (tabPages.has(tabId) && tabPages.get(tabId) !== page) {
-    loadStreams().then(() => {
-      streams.delete(tabId);
-      saveStreams();
-      notifyStreams(tabId);
-    });
-  }
-  tabPages.set(tabId, page);
+  loadStreams().then(() => {
+    if (tabPages.get(tabId) === page) return;
+    tabPages.set(tabId, page);
+    if (!streams.delete(tabId)) return;
+    saveStreams();
+    notifyStreams(tabId);
+  });
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
-  tabPages.delete(tabId);
   loadStreams().then(() => {
+    tabPages.delete(tabId);
     if (streams.delete(tabId)) saveStreams();
   });
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  (async () => {
+  const answer = async () => {
     switch (msg?.type) {
       case 'streams':
         await loadStreams();
@@ -1064,23 +1130,31 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         reply(await grabPage(msg.tabId, msg.pages));
         break;
       case 'link-download': {
+        if (tooMany(sender?.tab?.id)) {
+          reply(false);
+          break;
+        }
         const payload = { referrer: sender?.tab?.url ?? null, ...msg.payload, browserFallback: true };
         if (!(await ensureRunning())) {
+          if (ownLogin(sender?.tab)) {
+            reply('navigate');
+            break;
+          }
           ownDownloads.add(payload.url);
           chrome.downloads.download({ url: payload.url }).catch(() => ownDownloads.delete(payload.url));
           reply('browser');
         } else {
-          const result = await send(payload);
-          reply(result === 'browser' ? 'navigate' : result);
+          const result = await send(payload, sender?.tab);
+          reply(result === 'browser' || result === 'busy' ? 'navigate' : result);
         }
         break;
       }
       case 'download':
-        reply(await send({ referrer: sender?.tab?.url ?? null, ...msg.payload }));
+        reply(!tooMany(sender?.tab?.id) && (await send({ referrer: sender?.tab?.url ?? null, ...msg.payload }, sender?.tab ?? msg.tab)));
         break;
       case 'frame-magnet': {
         const payload = msg.payload || {};
-        if (!/^magnet:\?/i.test(String(payload.url || '')) || !isTorrentLink(payload.url)) {
+        if (!/^magnet:\?/i.test(String(payload.url || '')) || !isTorrentLink(payload.url) || tooMany(sender?.tab?.id)) {
           reply(false);
           break;
         }
@@ -1097,16 +1171,20 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         reply(await lookupTitle(String(msg.url || '')));
         break;
       case 'sizes':
-        reply(await qualitySizes(String(msg.url || '')));
+        reply(await qualitySizes(String(msg.url || ''), sender?.tab ?? msg.tab));
+        break;
+      case 'page-sizes':
+        reply(await pageSizes(String(msg.url || ''), sender?.tab ?? msg.tab));
         break;
       default:
         reply(null);
     }
-  })();
+  };
+  answer().catch(() => reply(null));
   return true;
 });
 
-chrome.alarms?.create('multron-ping', { periodInMinutes: 0.5 });
+chrome.alarms?.create('multron-ping', { periodInMinutes: 1 });
 chrome.alarms?.onAlarm.addListener((alarm) => {
   if (alarm.name === 'multron-ping') ping(true);
 });

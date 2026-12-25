@@ -1,4 +1,5 @@
 use std::{
+    collections::VecDeque,
     net::SocketAddr,
     sync::{
         Arc,
@@ -50,6 +51,9 @@ fn closed_in_handshake(e: &Error) -> bool {
 pub trait PeerConnectionHandler {
     fn on_connected(&self, _connection_time: Duration) {}
     fn should_send_bitfield(&self) -> bool;
+    fn should_unchoke_at_start(&self) -> bool {
+        true
+    }
     fn serialize_bitfield_message_to_buf(&self, buf: &mut [u8]) -> anyhow::Result<usize>;
     fn on_handshake(&self, handshake: Handshake, ckind: ConnectionKind) -> anyhow::Result<()>;
     fn on_extended_handshake(
@@ -58,6 +62,9 @@ pub trait PeerConnectionHandler {
     ) -> anyhow::Result<()>;
     async fn on_received_message(&self, msg: Message<'_>) -> anyhow::Result<()>;
     fn should_transmit_have(&self, id: ValidPieceIndex) -> bool;
+    async fn before_upload(&self, _bytes: u32) -> crate::Result<()> {
+        Ok(())
+    }
     fn on_uploaded_bytes(&self, bytes: u32);
     fn read_chunk(&self, chunk: &ChunkInfo, buf: &mut [u8]) -> anyhow::Result<()>;
     fn update_my_extended_handshake(
@@ -157,6 +164,14 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
         }
     }
 
+    fn patient(&self, usual: Duration, over_i2p: Duration) -> Duration {
+        if crate::i2p::is_i2p_address(&self.addr) {
+            usual.max(over_i2p)
+        } else {
+            usual
+        }
+    }
+
     pub async fn manage_peer_incoming(
         &self,
         outgoing_chan: tokio::sync::mpsc::UnboundedReceiver<WriterRequest>,
@@ -169,6 +184,7 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
             .options
             .read_write_timeout
             .unwrap_or_else(|| Duration::from_secs(10));
+        let rwtimeout = self.patient(rwtimeout, crate::i2p::READ_WRITE_TIMEOUT);
 
         if incoming.handshake.info_hash != self.info_hash {
             return Err(Error::WrongInfoHash);
@@ -224,11 +240,19 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
             .options
             .read_write_timeout
             .unwrap_or_else(|| Duration::from_secs(10));
+        let rwtimeout = self.patient(rwtimeout, crate::i2p::READ_WRITE_TIMEOUT);
 
         let connect_timeout = self
             .options
             .connect_timeout
             .unwrap_or_else(|| Duration::from_secs(10));
+        let connect_timeout = self.patient(connect_timeout, crate::i2p::CONNECT_TIMEOUT);
+        if !crate::i2p::allows_peer(&self.info_hash.0, &self.addr) {
+            return Err(Error::Anyhow(anyhow::anyhow!(
+                "this torrent may not connect to {}",
+                self.addr
+            )));
+        }
 
         let mut write_buf = Box::new([0u8; MAX_MSG_LEN]);
         let handshake = Handshake::new(self.info_hash, self.peer_id);
@@ -254,7 +278,17 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
             };
             was_tcp.store(matches!(ckind, ConnectionKind::Tcp), Ordering::Relaxed);
             self.handler.on_connected(now.elapsed());
-            if encrypted {
+            let ssl = crate::ssl::is_ssl_torrent(&self.info_hash.0);
+            if ssl {
+                (read, write) = with_timeout(
+                    "SSL handshake",
+                    rwtimeout,
+                    crate::ssl::connect(read, write, &self.info_hash.0)
+                        .map_err(Error::ReadHandshake),
+                )
+                .await?;
+            }
+            if encrypted && !ssl {
                 (read, write) = with_timeout(
                     "encrypted handshake",
                     rwtimeout,
@@ -277,13 +311,23 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
             Ok::<_, Error>((ckind, read, write, read_buf, h))
         };
 
-        let open_either_way = async |utp: bool| match open(false, utp).await {
-            Err(e) if closed_in_handshake(&e) => {
-                let opened = open(true, utp).await?;
-                debug!(addr = %self.addr, "connected with encryption");
-                Ok(opened)
-            }
-            other => other,
+        let ssl = crate::ssl::is_ssl_torrent(&self.info_hash.0);
+        let plain = ssl || crate::web_source::is_made_up(&self.addr);
+        let open_either_way = async |utp: bool| match crate::mse::mode() {
+            _ if plain => open(false, utp).await,
+            crate::mse::REQUIRE => open(true, utp).await,
+            crate::mse::OFF => open(false, utp).await,
+            _ => match open(false, utp).await {
+                Err(e) if closed_in_handshake(&e) => {
+                    if self.connector.is_paced(&self.addr) {
+                        self.connector.pace().spent();
+                    }
+                    let opened = open(true, utp).await?;
+                    debug!(addr = %self.addr, "connected with encryption");
+                    Ok(opened)
+                }
+                other => other,
+            },
         };
 
         let (ckind, read, write, read_buf, h) = match open_either_way(false).await {
@@ -297,6 +341,7 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
             }
             other => other?,
         };
+        self.connector.pace().answered(&self.addr);
 
         async move {
             let handshake_supports_extended = h.supports_extended();
@@ -335,11 +380,12 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
             handshake_supports_extended,
             mut read_buf,
             mut write_buf,
-            mut read,
+            read,
             mut write,
             mut outgoing_chan,
             mut have_broadcast,
         } = args;
+        let mut read: BoxAsyncReadVectored = Box::new(crate::read_ahead::ReadAhead::new(read));
 
         use tokio::io::AsyncWriteExt;
 
@@ -347,6 +393,7 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
             .options
             .read_write_timeout
             .unwrap_or_else(|| Duration::from_secs(10));
+        let rwtimeout = self.patient(rwtimeout, crate::i2p::READ_WRITE_TIMEOUT);
 
         let extended_handshake: RwLock<Option<PeerExtendedMessageIds>> = RwLock::new(None);
         let extended_handshake_ref = &extended_handshake;
@@ -355,7 +402,9 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
         if supports_extended {
             let mut my_extended = ExtendedHandshake::new();
             my_extended.v = Some(ByteBuf(self.handler.client_name_and_version().as_bytes()));
-            my_extended.yourip = Some(self.addr.ip().into());
+            if !crate::web_source::is_made_up(&self.addr) {
+                my_extended.yourip = Some(self.addr.ip().into());
+            }
             self.handler
                 .update_my_extended_handshake(&mut my_extended)
                 .map_err(Error::Anyhow)?;
@@ -390,20 +439,25 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
                 trace!("sent bitfield");
             }
 
-            let len = Message::Unchoke.serialize(&mut *write_buf, &Default::default)?;
-            with_timeout(
-                "writing",
-                rwtimeout,
-                write.write_all(&write_buf[..len]).map_err(Error::Write),
-            )
-            .await?;
-            trace!("sent unchoke");
+            if self.handler.should_unchoke_at_start() {
+                let len = Message::Unchoke.serialize(&mut *write_buf, &Default::default)?;
+                with_timeout(
+                    "writing",
+                    rwtimeout,
+                    write.write_all(&write_buf[..len]).map_err(Error::Write),
+                )
+                .await?;
+                trace!("sent unchoke");
+            }
 
             let mut broadcast_closed = false;
+            let mut uploads: VecDeque<ChunkInfo> = VecDeque::new();
 
             loop {
                 let req = loop {
+                    let next_size = uploads.front().map_or(0, |c| c.size);
                     break tokio::select! {
+                        biased;
                         r = have_broadcast.recv(), if !broadcast_closed => match r {
                             Ok(id) => {
                                 if self.handler.should_transmit_have(id) {
@@ -420,11 +474,22 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
                             _ => continue
                         },
                         r = timeout(keep_alive_interval, outgoing_chan.recv()) => match r {
+                            Ok(Some(WriterRequest::ReadChunkRequest(chunk))) => {
+                                uploads.push_back(chunk);
+                                continue;
+                            }
                             Ok(Some(msg)) => msg,
                             Ok(None) => {
                                 return Err(Error::TorrentIsNotLive);
                             }
                             Err(_) => WriterRequest::Message(Message::KeepAlive),
+                        },
+                        r = self.handler.before_upload(next_size), if next_size > 0 => {
+                            r?;
+                            match uploads.pop_front() {
+                                Some(chunk) => WriterRequest::ReadChunkRequest(chunk),
+                                None => continue,
+                            }
                         }
                     };
                 };
@@ -458,8 +523,8 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
 
                         #[cfg(test)]
                         {
-                            use tracing::warn;
                             use crate::tests::test_util::TestPeerMetadata;
+                            use tracing::warn;
                             let tpm = TestPeerMetadata::from_peer_id(self.peer_id);
                             use rand::RngExt;
                             if rand::rng().random_bool(tpm.disconnect_probability()) {

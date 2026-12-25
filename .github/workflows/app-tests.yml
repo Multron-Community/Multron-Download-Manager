@@ -1,0 +1,207 @@
+name: App tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src-tauri/src/**'
+      - 'src-tauri/patches/**'
+      - 'src-tauri/Cargo.toml'
+      - 'scripts/app-tests/**'
+      - '.github/workflows/app-tests.yml'
+  pull_request:
+    paths:
+      - 'scripts/app-tests/**'
+      - '.github/workflows/app-tests.yml'
+  schedule:
+    - cron: '20 1 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build this version and a newer one
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container:
+      image: public.ecr.aws/docker/library/fedora:43
+      env:
+        PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    steps:
+      - name: Install build dependencies
+        run: |
+          for i in 1 2 3; do
+            dnf install -y bash gcc gcc-c++ make git curl file tar gzip xz which pkg-config lld 'pkgconfig(webkit2gtk-4.1)' openssl-devel 'pkgconfig(librsvg-2.0)' 'pkgconfig(ayatana-appindicator3-0.1)' && exit 0
+            echo "::warning::dnf failed (attempt $i of 3)"
+            sleep $((i * 20))
+          done
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: src-tauri -> target
+          key: app-tests
+          cache-on-failure: true
+      - name: Install npm packages
+        run: npm ci && npm ci --prefix frontend
+      - name: Build both packages and sign the update
+        run: bash scripts/app-tests/build.sh app-packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: app-packages
+          path: app-packages
+          retention-days: 3
+
+  scenarios:
+    name: ${{ matrix.name }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Broken servers and crashes, script: downloads }
+          - { name: Torrents with bad peers and crashes, script: torrents }
+          - { name: 'Feeds, remote, extension, schedule and saved files', script: sections }
+          - { name: Updating the app, script: updates }
+          - { name: From the published version to this one, script: upgrade }
+          - { name: 'Logout, few files, odd names, huge files', script: stability }
+          - { name: 'Idle use, memory, speed limit, private files', script: budget }
+          - { name: 'Sleep, weak computer, no network, odd folders, random use', script: situations }
+          - { name: Odd web servers, script: cases, only: web1 web2 web3 web4 web5 }
+          - { name: Rules and settings, script: cases, only: rule1 rule2 rule3 rule4 }
+          - { name: Repairs and the command line, script: cases, only: heal1 heal2 heal3 cli1 door1 door2 door3 mov1 mov2 }
+          - { name: 'Archives, second addresses, crowds and watching', script: cases, only: zip1 zip2 mir1 mir2 pack1 pack2 pack3 see1 see2 }
+          - { name: Odd torrents, script: cases, only: bt1 bt2 bt3 bt4 bt5 src1 src2 }
+          - { name: "Films with a yt-dlp that misbehaves", script: cases, only: med1 med2 }
+          - { name: A new link for downloads whose link has expired, script: cases, only: link1 link2 }
+          - { name: Trackers and proxies and ports and limits that are wrong, script: cases, only: out1 out2 }
+          - { name: The keyboard in the real window, script: cases, only: key1 key2 }
+          - { name: Archives and quarantine and other corners, script: cases, only: rest1 rest2 rest3 rest4 }
+          - { name: Settings do what they say, script: cases, only: wish1 wish2 }
+          - { name: The buttons of the real window, script: cases, only: win1 win2 win3 win4 win5 win6 win7 win8 }
+          - { name: Everything pressed at random in the real window, script: hands, count: 12 }
+          - { name: Nonsense for every command of the window, script: nonsense, count: 150 }
+          - { name: Every button of the real app pressed at random, script: clicks, count: 120 }
+          - { name: A disk that needs a second for every write, script: cases, only: web1 heal1 door1 bt2 bt3 mov1, slow: 1 }
+          - { name: Random servers and torrents, script: cases, only: dice1 dice2 dice3 dice4 dice5 dice6 dice7 dice8 }
+          - { name: Thousands of random web servers, script: many, only: web, count: 2400 }
+          - { name: Thousands of broken requests to the app, script: many, only: doors, count: 20000 }
+          - { name: Hundreds of random torrents, script: many, only: torrents, count: 300 }
+          - { name: Stopping the app at random moments, script: many, only: moments, count: 60 }
+          - { name: A desktop that hangs at random moments, script: many, only: frozen, count: 60 }
+          - { name: Every setting with odd values, script: many, only: options }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: app-packages
+          path: app-packages
+      - name: Download the published version
+        if: matrix.script == 'upgrade'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3; do
+            gh release download --repo "$GITHUB_REPOSITORY" --pattern '*_fedora_x86_64.rpm' --dir app-packages/old --clobber && exit 0
+            echo "::warning::the download failed (attempt $i of 3)"
+            sleep $((i * 20))
+          done
+          exit 1
+      - name: Download the Fedora image
+        run: bash scripts/pull-image.sh public.ecr.aws/docker/library/fedora:43
+      - name: Run the real app through every scenario
+        env:
+          SCRIPT: ${{ matrix.script }}
+          CHOSEN: ${{ matrix.only }}
+          COUNT: ${{ matrix.count }}
+          SLOW_DISK: ${{ matrix.slow }}
+          SEED: ${{ github.run_number }}
+          LOGS: app-logs
+        run: |
+          read -ra chosen <<< "$CHOSEN"
+          if [ "$SCRIPT" = many ]; then
+            export LIMIT=2400 PARTS=16 PART=$((SEED % 16))
+          fi
+          if [ "$SCRIPT" = hands ] || [ "$SCRIPT" = nonsense ] || [ "$SCRIPT" = clicks ]; then
+            export LIMIT=1800
+          fi
+          if [ -n "$SLOW_DISK" ]; then
+            export LIMIT=2400 AT_ONCE=3
+          fi
+          bash scripts/app-tests/run.sh app-packages "$SCRIPT" "${chosen[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: app-logs-${{ matrix.script }}-${{ strategy.job-index }}
+          path: app-logs
+          retention-days: 7
+
+  repeat:
+    name: The same tests again and again on few cores
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Linux dependencies
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev && exit 0
+            echo "::warning::apt-get failed (attempt $i of 3)"
+            sleep $((i * 20))
+          done
+          exit 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: src-tauri -> target
+          key: repeat
+          cache-on-failure: true
+      - name: Placeholder frontend build
+        run: mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
+      - name: Generate the Firefox extension build
+        run: node scripts/extension-builds.mjs
+      - name: Build the tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib --no-run
+      - name: Run them six times with one, two and four cores
+        working-directory: src-tauri
+        run: |
+          tests=$(find target/debug/deps -maxdepth 1 -name 'multron_lib-*' -type f -perm -u+x -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
+          failed=0
+          for cores in 0 0,1 0-3 0 0,1 0-3; do
+            echo "::group::Cores $cores"
+            taskset -c "$cores" "$tests" || { failed=$((failed + 1)); echo "::error::a test failed on cores $cores"; }
+            echo '::endgroup::'
+          done
+          exit $((failed > 0))

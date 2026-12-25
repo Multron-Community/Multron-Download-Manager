@@ -1,4 +1,5 @@
 import { i18n, isRtl } from './i18n.svelte';
+export { count, date, day, shortDate } from './dates';
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
@@ -34,11 +35,6 @@ export function duration(sec: number | null | undefined): string {
 export function percent(done: number, total: number | null | undefined): number {
   if (!total) return 0;
   return Math.min(100, Math.max(0, (done / total) * 100));
-}
-
-export function date(ms: number | null | undefined, lang = 'en'): string {
-  if (!ms) return '—';
-  return new Date(ms).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US');
 }
 
 export function extension(name: string): string {

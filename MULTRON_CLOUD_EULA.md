@@ -1,6 +1,6 @@
 # Cloud Malware Scan License Agreement
 
-This is the license agreement that Multron Download Manager shows before its first Multron Cloud scan (agreement version 2). The app shows a short version in the language you use and links to this text, which is the full and binding version. Version 1 was the agreement shared with Multron Win Cleaner.
+This is the license agreement that Multron Download Manager shows before its first Multron Cloud scan (agreement version 3). The app shows a short version in the language you use and links to this text, which is the full and binding version. Version 1 was the agreement shared with Multron Win Cleaner. Version 3 adds the automatic check of every file of finished torrents and of the files inside archives, scheduled scans, scans of files and folders you choose, the optional check of addresses before downloading and reports of wrong results.
 
 > [!WARNING]
 > **Test version**
@@ -8,7 +8,7 @@ This is the license agreement that Multron Download Manager shows before its fir
 > Multron Cloud is a test version, published so it can be tried thoroughly and made stable. It may report false positives: clean files marked as malicious or suspicious. To correct them, scanned files and their results are sent to the cloud and may be reviewed by viruskov.com analysts. Results and behavior may still change, so check a detection before you delete a file.
 
 > [!NOTE]
-> **In short:** Multron Download Manager checks finished downloads with viruskov.com. It first sends the SHA-256 hash, name, size and folder of each file, with your user folder replaced by `%USERPROFILE%`; it uploads a file only when the cloud does not know it yet. When a download is found malicious or suspicious, the address it was downloaded from and the page it came from are sent too, without the part after `?`. By default only programs and scripts are scanned automatically. You can turn off automatic scanning and the sending of addresses in Settings › Multron Cloud.
+> **In short:** Multron Download Manager checks finished downloads with viruskov.com. It first sends the SHA-256 hash, name, size and folder of each file, with your user folder replaced by `%USERPROFILE%`; it uploads a file only when the cloud does not know it yet. When a download is found malicious or suspicious, the address it was downloaded from and the page it came from are sent too, without the part after `?`. By default programs and scripts, every file of finished torrents, and programs and scripts inside archives are scanned automatically. You can turn off each of these, automatic scanning and the sending of addresses in Settings › Multron Cloud.
 
 ## 1. What Multron Cloud does
 
@@ -17,9 +17,13 @@ Multron Cloud checks your downloads for malicious software, separately from your
 ## 2. Which files are checked
 
 - **Automatic scan:** while *Scan finished downloads with Multron Cloud* is on, every finished download of the selected file types is checked. By default these are programs and scripts, for example .exe, .msi, .dll, .bat, .cmd, .ps1, .vbs and .js files. You can change the types, choose all files or turn automatic scanning off.
+- **Torrents:** while *Scan every file of finished torrents* is on (the default), automatic scanning checks all files of a finished torrent, whatever their type. This includes documents, pictures and other personal files if you download them as torrents. Turn it off to check only the selected file types.
 - **Scan for malware and Scan all:** the buttons check the downloads you choose, of every file type.
+- **Scan files and Scan a folder:** the buttons in Settings › Multron Cloud check the files or the folder you choose on your computer, of every file type, even if they were not downloaded with the Software.
+- **Scheduled scan:** when you choose *Every day*, *Every week* or *Every month* (off by default), all finished downloads are checked again at that interval while the Software is running.
+- **Never scan:** files in the folders and of the types you list there are left out of automatic, scheduled and Scan all checks. Checks you start on a file, a folder or a single download still include them.
 - **Before opening:** while *Check again before opening* is on, a download that was never scanned or whose last scan is too old is checked before it opens.
-- **Archives:** the files inside an archive are checked when you ask for it. A password-protected archive is unpacked on your computer into a private folder; the password is not saved and not sent, and the folder is deleted afterwards.
+- **Archives:** while *Look inside archives* is on (the default), archives in the downloads being checked are unpacked on your computer into a private folder and the files inside are checked like other files: the selected file types in automatic scans, every file in torrents and when you use a button. The folder is deleted afterwards. A password-protected archive is only opened when you enter its password; the password is not saved and not sent.
 
 Files larger than the upload limit you set are checked by their hash only and never uploaded.
 
@@ -36,6 +40,10 @@ While *Send the download address of threats* is on, which it is by default, the 
 - Nothing is sent for files that are clean, possibly clean or unknown.
 
 viruskov.com may scan the addresses it receives, store them with the file's hash, use them to write detection rules and block lists, and publish addresses that serve malware, as described in section 6. You can turn this off at any time in Settings › Multron Cloud; addresses already sent stay with viruskov.com.
+
+**Checking addresses before downloading.** While *Check addresses before downloading* is on (it is off by default), the Software sends the address of a download to viruskov.com before the download starts and stops it when the address is known as malicious. This happens for every download, not only for threats. The same parts are removed and the same local addresses are left out as described above. If the cloud does not answer within a few seconds, the download starts normally.
+
+**Reporting a wrong result.** When you press *This file is safe* or report a missed threat and confirm, the Software sends the file's name, its SHA-256 hash, whether you think it is safe or harmful and the note you wrote. Do not write personal information in the note. Nothing is reported unless you press *Send*.
 
 ## 5. Transfer, processing and storage
 
@@ -59,7 +67,7 @@ You confirm that you have the right to send the selected files for analysis. Do 
 
 ## 10. Scan results
 
-Scan results are provided for information only. A detection does not prove that a file is harmful, and a clean result does not guarantee that a file is safe. You decide whether to delete, quarantine or open a file. Deleted files may not be recoverable.
+Scan results are provided for information only. A detection does not prove that a file is harmful, and a clean result does not guarantee that a file is safe. You decide whether to delete, quarantine or open a file. While *Move threats to quarantine* is on, malicious files are moved to a locked folder automatically, and suspicious files too if you turn that on; you can restore them, and a restored file is not moved again. Deleted files may not be recoverable.
 
 ## 11. No warranty
 
@@ -71,7 +79,7 @@ To the maximum extent permitted by applicable law, the developers of the Softwar
 
 ## 13. Withdrawing consent
 
-You can stop using Multron Cloud at any time: turn off automatic scanning and the sending of addresses, hide the scan buttons, or remove the agreement checkbox in Settings › Multron Cloud. This agreement continues to apply to information that was sent before you stopped.
+You can stop using Multron Cloud at any time: turn off automatic scanning and the sending of addresses, hide the scan buttons, turn off the scheduled scan and the check of addresses, or remove the agreement checkbox in Settings › Multron Cloud. This agreement continues to apply to information that was sent before you stopped.
 
 ## 14. Changes and your legal rights
 
@@ -79,4 +87,4 @@ This agreement may be updated. When it changes, you are asked to accept the new 
 
 ---
 
-Version 2
+Version 3

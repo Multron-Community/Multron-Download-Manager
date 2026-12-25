@@ -76,14 +76,15 @@ const PALETTES: Record<ThemeName, Palette> = {
     'fg-soft': '#dbe2eb',
     'primary-hover': '#e2e8f0',
     muted: '#98a2b3',
-    dim: '#5e6a7d',
+    dim: '#868f9e',
     ok: '#34c759',
     warn: '#ffb340',
     bad: '#ff5a52',
     'bad-soft': '#ff8a84',
     seed: '#7d8cff',
-    scroll: '#4a5466',
-    'scroll-hover': '#6a768b'
+    tor: '#b79bff',
+    scroll: '#7e8ba2',
+    'scroll-hover': '#a3b0c5'
   },
   light: {
     bg: '#e3e7ed',
@@ -102,14 +103,15 @@ const PALETTES: Record<ThemeName, Palette> = {
     'fg-soft': '#1f2430',
     'primary-hover': '#3a3a3c',
     muted: '#4a5568',
-    dim: '#788498',
-    ok: '#248a3d',
-    warn: '#b86e00',
-    bad: '#d70015',
-    'bad-soft': '#d70015',
-    seed: '#5856d6',
-    scroll: '#a3a8b2',
-    'scroll-hover': '#7f8591'
+    dim: '#5b6474',
+    ok: '#1a652d',
+    warn: '#7f4c00',
+    bad: '#ac0011',
+    'bad-soft': '#ac0011',
+    seed: '#4644ba',
+    tor: '#5a2bb5',
+    scroll: '#747f8f',
+    'scroll-hover': '#4f5a6b'
   }
 };
 
@@ -129,6 +131,8 @@ function rgb(hex: string): RGB {
 function mix(a: RGB, b: RGB, amount: number): RGB {
   return a.map((v, i) => Math.round(v + (b[i] - v) * amount)) as RGB;
 }
+
+const hex = (color: RGB) => '#' + color.map((v) => v.toString(16).padStart(2, '0')).join('');
 
 function luminance([r, g, b]: RGB): number {
   const ch = (v: number) => {
@@ -154,6 +158,11 @@ function css([r, g, b]: RGB, alpha = 1): string {
 }
 
 const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+export function isStill(motion: Appearance['motion']) {
+  if (motion !== 'system') return motion === 'off';
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
 
 export function resolveTheme(pref: string): ThemeName {
   if (pref === 'dark' || pref === 'light') return pref;
@@ -282,14 +291,20 @@ function trackRipple() {
 
 const SHADED = new Set<string>([...SURFACES, 'line', 'card-line', 'row-line', 'row-alt', 'menu', 'btn-hover', 'scroll', 'scroll-hover']);
 
+const WORDS = ['white', 'fg-soft', 'muted', 'dim', 'ok', 'warn', 'bad', 'bad-soft', 'seed', 'tor'];
+
 function brightened(palette: Palette, shade: number): Palette {
   const target: RGB = shade < 0 ? [0, 0, 0] : [255, 255, 255];
   const amount = (Math.abs(shade) / 100) * 0.8;
   const out = { ...palette };
   for (const [name, value] of Object.entries(palette)) {
     if (!SHADED.has(name)) continue;
-    const [r, g, b] = mix(rgb(value), target, amount);
-    out[name as keyof Palette] = '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+    out[name] = hex(mix(rgb(value), target, amount));
+  }
+  const away: RGB = luminance(rgb(palette.white)) > 0.5 ? [255, 255, 255] : [0, 0, 0];
+  for (const name of WORDS) {
+    const before = contrast(rgb(palette[name]), rgb(palette.hover));
+    out[name] = hex(readable(rgb(palette[name]), rgb(out.hover), away, before));
   }
   return out;
 }
@@ -318,8 +333,7 @@ export async function applyAppearance(a: Appearance, windowEffect = true) {
   if (glow) trackGlow();
   document.documentElement.classList.toggle('ripple', a.clickRipple !== false);
   document.documentElement.classList.toggle('tint', a.stateGlow === true);
-  const reduced = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  document.documentElement.classList.toggle('motion-off', a.motion === 'off' || (a.motion === 'system' && reduced));
+  document.documentElement.classList.toggle('motion-off', isStill(a.motion));
   for (const fx of ['aurora', 'spotlight', 'cards', 'progress', 'live', 'accents', 'transitions', 'state', 'fill']) {
     document.documentElement.classList.toggle(`no-fx-${fx}`, (a.effectsOff ?? []).includes(fx));
   }
@@ -386,7 +400,10 @@ export async function applyAppearance(a: Appearance, windowEffect = true) {
   const white: RGB = [255, 255, 255];
   const bgColor = rgb(palette.bg);
   let accentMain = theme === 'dark' ? accent : mix(accent, black, 0.12);
-  if (a.accentContrast !== 'exact') accentMain = readable(accentMain, bgColor, theme === 'dark' ? white : black, 4.5);
+  if (a.accentContrast !== 'exact') {
+    accentMain = readable(accentMain, bgColor, theme === 'dark' ? white : black, 6.1);
+    if (shade !== 0) accentMain = readable(accentMain, rgb(palette.hover), theme === 'dark' ? white : black, 5.6);
+  }
   const accentStrong = mix(accentMain, black, theme === 'dark' ? 0.15 : 0.25);
   root.style.setProperty('--color-accent', css(accentMain));
   root.style.setProperty('--color-accent-strong', css(accentStrong));
@@ -411,6 +428,3 @@ media?.addEventListener('change', () => {
   }
 });
 
-export function isTransparent() {
-  return effectActive;
-}

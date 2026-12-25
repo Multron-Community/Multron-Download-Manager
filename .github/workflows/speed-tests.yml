@@ -5,14 +5,24 @@ on:
     paths:
       - 'src-tauri/src/engine/**'
       - 'src-tauri/src/net*'
+      - 'src-tauri/src/net/**'
+      - 'src-tauri/src/torrent*'
+      - 'src-tauri/src/torrent/**'
+      - 'src-tauri/patches/**'
       - 'src-tauri/Cargo.toml'
       - 'src-tauri/Cargo.lock'
+      - 'scripts/torrent-exchange-test.py'
+      - 'scripts/torrent-far-test.sh'
       - '.github/workflows/speed-tests.yml'
   push:
     branches: [main]
     paths:
       - 'src-tauri/src/engine/**'
       - 'src-tauri/src/net*'
+      - 'src-tauri/src/net/**'
+      - 'src-tauri/src/torrent*'
+      - 'src-tauri/src/torrent/**'
+      - 'src-tauri/patches/**'
       - 'src-tauri/Cargo.lock'
   schedule:
     - cron: '0 3 2-30/2 * *'
@@ -72,6 +82,8 @@ jobs:
           cargo test --manifest-path src-tauri/Cargo.toml --release --lib -- \
             --include-ignored --exact --nocapture --test-threads 1 \
             engine::tests::bench_like_the_readme_comparison \
+            engine::tests::bench_readme_table \
+            engine::tests::a_server_that_allows_few_connections_is_not_hammered \
             engine::tests::bench_growing_connections \
             engine::tests::bench_paced_connections \
             engine::tests::a_line_that_keeps_dropping_still_finishes \
@@ -129,6 +141,12 @@ jobs:
             pick 'connection|MB' local.txt
             echo '```'
             echo
+            echo "The rows of the README speed table, measured with this engine:"
+            echo
+            echo '```'
+            pick '^README|README ' local.txt
+            echo '```'
+            echo
             echo "Real server ($SINGLE / $MULTI):"
             echo
             echo '```'
@@ -146,3 +164,58 @@ jobs:
               break
             fi
           done
+
+  torrent:
+    name: Torrent speed against qBittorrent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install qBittorrent and the Linux dependencies
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends qbittorrent-nox libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev && exit 0
+            echo "::warning::apt-get failed (attempt $i of 3)"
+            sleep $((i * 20))
+          done
+          exit 1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: src-tauri -> target
+          key: speed-torrent
+          cache-on-failure: true
+      - name: Placeholder frontend build
+        run: mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
+      - name: Generate the Firefox extension build
+        run: node scripts/extension-builds.mjs
+      - name: Same computer
+        run: python3 scripts/torrent-exchange-test.py --size 512 --compare 3 --seconds 180 | tee torrent-local.txt
+      - name: Over a line with 40 ms delay and 1% loss
+        run: |
+          sudo tc qdisc add dev lo root netem delay 20ms 5ms loss 0.5%
+          status=0
+          python3 scripts/torrent-exchange-test.py --size 128 --compare 3 --seconds 300 | tee torrent-lossy.txt || status=$?
+          sudo tc qdisc del dev lo root
+          exit $status
+      - name: From a fast sender 250 ms away
+        run: |
+          binary=$(cargo test --manifest-path src-tauri/Cargo.toml --lib --no-run 2>&1 | sed -nE 's/.*Executable.*\((.*)\)$/\1/p' | tail -n 1)
+          status=0
+          sudo bash scripts/torrent-far-test.sh "$(realpath "$binary")" 96 2>&1 | tee torrent-far.txt || status=$?
+          exit $status
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Torrent speed against qBittorrent"
+            echo
+            echo '```'
+            grep -hE "median|Multron|ms away" torrent-local.txt torrent-lossy.txt torrent-far.txt 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

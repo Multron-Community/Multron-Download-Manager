@@ -32,20 +32,29 @@ const HEURISTIC = [
 ];
 
 const IGNORE =
-  /^(Multron|GitHub|Chromium|Firefox|SHA-256|MP4|MKV|WebM|MOV|AVI|FLV|English|Türkçe|DHT|UPnP|ETA|URL|IPv4|uTP|Mica|Acrylic|Blur|Vibrancy|application\/.*|[A-Z][a-z]+[A-Z].*)$/;
+  /^(Multron|GitHub|Chromium|Firefox|SHA-256|MP4|MKV|WebM|MOV|AVI|FLV|English|Türkçe|DHT|UPnP|ETA|URL|IPv4|uTP|Mica|Acrylic|Blur|Vibrancy|application\/.*|(?:(?:Ctrl|Alt|Shift)\+)+.*|Enter|Space|[A-Z][a-z]+[A-Z].*)$/;
 
 const isText = (key) => key.trim() && /[A-Za-z]{2}/.test(key) && !/\$\{/.test(key);
 
+function literals(text) {
+  return new Set([...text.matchAll(/'((?:[^'\\\n]|\\.)+)'|"([^"\n]+)"|`([^`$\n]+)`/g)].map((m) => unescape(m[1] ?? m[2] ?? m[3])));
+}
+
 export function collectKeys() {
   const keys = new Set();
+  const known = new Set(fs.readdirSync(langDir).filter((f) => f.endsWith('.ini')).flatMap((f) => Object.keys(readIni(path.join(langDir, f)))));
   for (const file of files(src)) {
     if (file.endsWith('i18n.svelte.ts') || file.endsWith('Icon.svelte')) continue;
     const text = fs.readFileSync(file, 'utf8');
+    for (const key of literals(text)) if (known.has(key) && isText(key) && !/^(\d+p\b|Gatekeeper$)/.test(key)) keys.add(key);
     for (const m of text.matchAll(EXPLICIT)) {
       const key = unescape(m[1]);
       if (isText(key)) keys.add(key);
     }
     for (const m of text.matchAll(CONTEXT)) keys.add(`${unescape(m[1])}|${unescape(m[2])}`);
+    for (const line of text.matchAll(/@render (?:toggle|row|group)\([^\n]*/g)) {
+      for (const m of line[0].matchAll(/[?:]\s*'([A-Z](?:[^'\\]|\\.)* (?:[^'\\]|\\.)*)'/g)) keys.add(unescape(m[1]));
+    }
     for (const re of HEURISTIC) {
       for (const m of text.matchAll(re)) {
         for (const raw of m.slice(1)) {

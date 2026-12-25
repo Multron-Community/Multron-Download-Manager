@@ -1,0 +1,16 @@
+html.names-hidden [data-private] {
+  filter: blur(6px);
+  transition: filter 0.12s ease-out;
+}
+html.names-hidden [data-private]:hover,
+html.names-hidden :focus-visible [data-private],
+html.names-hidden [data-private]:focus-visible {
+  filter: none;
+}
+html.names-hidden.motion-off [data-private] {
+  transition: none;
+}
+
+.cover {
+  background-color: var(--color-bg-solid, var(--color-bg));
+}

@@ -1,6 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const MEDIA = /(^|\.)(youtube\.com|youtu\.be|reddit\.com|redd\.it|instagram\.com|tiktok\.com|twitter\.com|x\.com|facebook\.com|fb\.watch|vimeo\.com|dailymotion\.com|twitch\.tv|soundcloud\.com|bilibili\.com|streamable\.com|threads\.net|kick\.com)$/;
-const FILES = /(^|\.)(drive\.google\.com|docs\.google\.com|mega\.nz|mega\.io|mediafire\.com|dropbox\.com|pixeldrain\.com)$/;
+const APP_PORT = 6801;
 
 let tab = null;
 
@@ -115,13 +114,23 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+async function ask(message, tries = 3) {
+  try {
+    return await chrome.runtime.sendMessage(message);
+  } catch {
+    if (tries <= 1) return null;
+    await new Promise((r) => setTimeout(r, 200));
+    return ask(message, tries - 1);
+  }
+}
+
 async function refreshStatus(force = false) {
-  const info = await chrome.runtime.sendMessage({ type: 'ping', force });
+  const info = await ask({ type: 'ping', force });
   const dot = document.querySelector('.dot');
   dot.className = 'dot';
   let missing = false;
   if (!info) {
-    const state = await chrome.runtime.sendMessage({ type: 'app-state' }).catch(() => null);
+    const state = await ask({ type: 'app-state' });
     missing = state?.installed === false;
     dot.classList.add('bad');
     $('status-text').textContent = missing ? tr('Not installed') : tr('App not running');
@@ -155,30 +164,50 @@ async function showSizes(url) {
   status.hidden = false;
   status.classList.add('busy');
   status.textContent = tr('Checking sizes…');
-  const sizes = await chrome.runtime.sendMessage({ type: 'sizes', url }).catch(() => null);
-  options.forEach((o, i) => {
-    const size = sizeText(sizes?.[o.value]);
-    o.textContent = size ? `${names[i]} · ${size}` : names[i];
+  let shown = false;
+  const show = (info) => {
+    if (!Object.keys(info?.sizes || {}).length) return;
+    shown = true;
+    options.forEach((o, i) => {
+      const size = sizeText(info.sizes[o.value]);
+      o.textContent = size ? `${names[i]} · ${size}` : names[i];
+    });
+    status.classList.remove('busy');
+    status.textContent = '';
+    status.hidden = true;
+  };
+  const page = ask({ type: 'page-sizes', url, tab }).then((info) => {
+    if (!shown) show(info);
   });
+  const info = await ask({ type: 'sizes', url, tab });
+  show(info);
+  if (!shown) await page;
+  if (shown) return;
   status.classList.remove('busy');
-  status.textContent = sizes ? '' : tr('Sizes are not available for this page');
-  status.hidden = !!sizes;
+  status.textContent = [tr('Sizes are not available for this page'), info?.error].filter(Boolean).join(': ');
 }
 
 async function loadOptions() {
-  const s = await chrome.runtime.sendMessage({ type: 'settings' });
+  const s = (await ask({ type: 'settings' })) ?? {};
   for (const key of ['intercept', 'interceptMagnets', 'mediaButton', 'sendCookies']) {
     $(key).checked = !!s[key];
     $(key).addEventListener('change', () => chrome.storage.local.set({ [key]: $(key).checked }));
   }
-  for (const key of ['minSizeKB', 'port']) {
-    $(key).value = s[key];
-    $(key).addEventListener('change', async () => {
-      await chrome.storage.local.set({ [key]: Number($(key).value) || 0 });
-      if (key === 'port') refreshStatus(true);
-    });
-  }
-  $('skipDomains').value = s.skipDomains;
+  $('minSizeKB').value = s.minSizeKB || 0;
+  $('minSizeKB').addEventListener('change', () => {
+    const size = Math.max(0, Math.floor(Number($('minSizeKB').value)) || 0);
+    $('minSizeKB').value = size;
+    chrome.storage.local.set({ minSizeKB: size });
+  });
+  $('port').value = s.port || APP_PORT;
+  $('port').addEventListener('change', async () => {
+    const asked = Number($('port').value);
+    const port = Number.isInteger(asked) && asked >= 1024 && asked <= 65535 ? asked : APP_PORT;
+    $('port').value = port;
+    await chrome.storage.local.set({ port });
+    refreshStatus(true);
+  });
+  $('skipDomains').value = s.skipDomains || '';
   $('skipDomains').addEventListener('change', () => chrome.storage.local.set({ skipDomains: $('skipDomains').value }));
   $('skipExtensions').value = s.skipExtensions || '';
   $('skipExtensions').addEventListener('change', () => chrome.storage.local.set({ skipExtensions: $('skipExtensions').value }));
@@ -186,7 +215,7 @@ async function loadOptions() {
 
 async function sendDownload(payload) {
   msg(tr('Sending…'));
-  const ok = await chrome.runtime.sendMessage({ type: 'download', payload });
+  const ok = await chrome.runtime.sendMessage({ type: 'download', payload, tab }).catch(() => false);
   msg(ok ? `${tr('Sent to Multron Download Manager')} ✓` : tr('Multron Download Manager did not accept it — check the app.'));
 }
 
@@ -195,28 +224,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadOptions();
   await refreshStatus(true);
 
-  let host = '';
-  try {
-    host = new URL(tab?.url || '').hostname.replace(/^www\./, '');
-  } catch {
-    host = '';
-  }
-  if (MEDIA.test(host)) {
+  const media = MultronSites.mediaSite(tab?.url);
+  if (media) {
     $('page-box').hidden = false;
     $('page-label').textContent = tab.title || tr('This page');
-    showSizes(tab.url);
-  } else if (FILES.test(host)) {
+    if (MultronSites.mediaPage(tab.url)) showSizes(tab.url);
+  } else if (MultronSites.fileSite(tab?.url)) {
     $('page-box').hidden = false;
     $('quality').hidden = true;
     $('page-label').textContent = tr('File on this page');
   }
 
-  $('container').hidden = !MEDIA.test(host);
+  $('container').hidden = !media;
   chrome.storage.local.get('videoFormat').then((v) => ($('container').value = v?.videoFormat || 'default')).catch(() => {});
   $('container').addEventListener('change', () => chrome.storage.local.set({ videoFormat: $('container').value }));
 
   $('send-page').addEventListener('click', () => {
-    const media = MEDIA.test(host);
     const quality = media ? $('quality').value : null;
     const container = $('container').value;
     sendDownload({
@@ -234,7 +257,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const pages = Number($('grab-pages').value) || 0;
     $('grab').disabled = true;
     msg(pages ? tr('Scrolling and collecting…') : tr('Collecting…'));
-    const r = await chrome.runtime.sendMessage({ type: 'grab-page', tabId: tab.id, pages });
+    const r = await chrome.runtime.sendMessage({ type: 'grab-page', tabId: tab.id, pages }).catch(() => null);
     $('grab').disabled = false;
     msg(r?.ok ? tr('Found $1 items. Pick them in Multron.', r.count) : r?.error ?? tr('Something went wrong.'));
   });
@@ -270,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   $('connect').addEventListener('click', async () => {
-    const r = await chrome.runtime.sendMessage({ type: 'pair' });
+    const r = await ask({ type: 'pair' });
     msg(r?.paired ? tr('Connected ✓') : tr('Approve the request in the Multron Download Manager window.'));
     setTimeout(() => refreshStatus(true), 1500);
   });

@@ -94,6 +94,7 @@ main {
 }
 .files {
   overflow-y: auto;
+  scrollbar-color: var(--muted) transparent;
   border: 1px solid var(--line);
   border-radius: 10px;
 }
@@ -160,7 +161,7 @@ footer {
 }
 .btn.accent {
   border-color: transparent;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  background: var(--accent-strong);
   color: var(--on-accent);
 }
 @media (prefers-reduced-motion: reduce) {
