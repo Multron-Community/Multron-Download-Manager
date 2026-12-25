@@ -1,8 +1,8 @@
-name: Release retry
+name: Retry after network errors
 
 on:
   workflow_run:
-    workflows: [Release]
+    workflows: [Release, App tests, CI, Speed tests, Security scan]
     types: [completed]
 
 permissions:
@@ -18,6 +18,7 @@ jobs:
     name: Re-run jobs that failed for a passing reason
     if: >-
       (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
+      && github.event.workflow_run.event != 'pull_request'
       && github.event.workflow_run.run_attempt < 4
     runs-on: ubuntu-latest
     steps:
@@ -56,13 +57,13 @@ jobs:
             const published = jobs.some((j) => j.name === 'Sign, attest & publish' && j.conclusion === 'success');
             const newer = await supersededBy();
             if (newer && !(published && (await finished(newer.id)) && (await isLatestRelease()))) {
-              core.notice(`Run ${run_id} is followed by the newer Release run ${newer.id}, so it is not re-run.`);
+              core.notice(`Run ${run_id} is followed by the newer run ${newer.id}, so it is not re-run.`);
               return;
             }
             const runner = /not acquired by Runner|lost communication with the server|runner has received a shutdown signal|No runner|waiting for a runner/i;
             const stopped = /higher priority waiting request/i;
             const byHand = /was canceled by @|was cancelled by @/i;
-            const passing = /toomanyrequests|rate exceeded|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Time-?out|Connection reset by peer|TLS handshake timeout|net\/http: request canceled|i\/o timeout|Could not resolve host|Temporary failure in name resolution|ECONNRESET|ETIMEDOUT|EAI_AGAIN/i;
+            const passing = /toomanyrequests|rate exceeded|data limit exceeded|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Time-?out|Connection reset by peer|TLS handshake timeout|net\/http: request canceled|i\/o timeout|Could not resolve host|Temporary failure in name resolution|ECONNRESET|ETIMEDOUT|EAI_AGAIN/i;
             const logTail = async (job) => {
               try {
                 const res = await github.rest.actions.downloadJobLogsForWorkflowRun({ owner, repo, job_id: job.id });
@@ -104,7 +105,7 @@ jobs:
             await new Promise((r) => setTimeout(r, 5 * 60 * 1000));
             const later = await supersededBy();
             if (later && later.id !== newer?.id) {
-              core.notice(`The newer Release run ${later.id} started while waiting, so run ${run_id} is not re-run.`);
+              core.notice(`The newer run ${later.id} started while waiting, so run ${run_id} is not re-run.`);
               return;
             }
             const tokens = process.env.RELEASE_TOKEN ? [process.env.RELEASE_TOKEN, ''] : [''];
