@@ -75,7 +75,7 @@ impl Manager {
         }
         let allow = |u: &url::Url| providers::allowed_redirect(p, u);
         let reply = crate::http_helper::get(
-            &self.api_client,
+            &self.api_client(),
             url,
             &crate::http_helper::Options {
                 headers: Vec::new(),
@@ -192,8 +192,9 @@ impl Manager {
             .filter(|v| v.enabled && (only.is_empty() || only.contains(&v.id)))
             .filter_map(|v| providers::get(&v.id))
             .collect();
+        let client = self.api_client();
         let (mut out, answers) = tokio::join!(
-            crate::search::search(&self.api_client, &s, query, only),
+            crate::search::search(&client, &s, query, only),
             join_all(chosen.iter().map(|p| self.tracker_search(
                 *p,
                 query,

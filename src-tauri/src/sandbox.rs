@@ -83,7 +83,7 @@ fn installed_by_package_manager(database: &str) -> bool {
     if cfg!(not(target_os = "linux")) || std::env::var_os("APPIMAGE").is_some() {
         return false;
     }
-    let exe = std::env::current_exe().unwrap_or_default();
+    let exe = crate::util::own_exe().unwrap_or_default();
     let names = std::fs::read_dir(database)
         .map(|dir| {
             dir.flatten()

@@ -31,6 +31,8 @@ pub async fn tcp_connect<'a>(
         bd.bind_sref(&sref, addr.is_ipv6())?;
     }
 
+    crate::dscp::mark(&sref, addr.is_ipv6());
+
     if bind_addr.port() > 0 {
         #[cfg(not(windows))]
         sref.set_reuse_port(true).map_err(Error::ReusePort)?;

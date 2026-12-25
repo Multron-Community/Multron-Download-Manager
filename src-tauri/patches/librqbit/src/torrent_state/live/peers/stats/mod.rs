@@ -36,7 +36,10 @@ impl AggregatePeerStatsAtomic {
 
     fn live_kind_counter(&self, l: &LivePeerState) -> &AtomicU32 {
         match l.connection_kind {
-            ConnectionKind::Tcp => &self.live_tcp,
+            ConnectionKind::Tcp
+            | ConnectionKind::I2p
+            | ConnectionKind::WebRtc
+            | ConnectionKind::Web => &self.live_tcp,
             ConnectionKind::Utp => &self.live_utp,
             ConnectionKind::Socks => &self.live_socks,
         }

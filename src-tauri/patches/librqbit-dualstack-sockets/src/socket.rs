@@ -162,6 +162,8 @@ impl MaybeDualstackSocket<Socket> {
             bd.bind_sref(&socket, addr_kind.is_v6())?;
         }
 
+        crate::dscp::mark(&socket, addr_kind.is_v6());
+
         socket.bind(&addr.into()).map_err(|e| {
             trace!(?addr, "error binding: {e:#}");
             Error::Bind(e)

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use parking_lot::Mutex;
@@ -11,9 +11,52 @@ pub const PREFIX: &str = "ask-";
 const WIDTH: f64 = 560.0;
 const HEIGHT: f64 = 600.0;
 
+const MOST_QUESTIONS: usize = 5;
+const MOST_PROGRESS: usize = 8;
+
 static NEXT: AtomicU64 = AtomicU64::new(1);
+static QUESTIONS: Mutex<Questions> = Mutex::new(Questions {
+    open: BTreeSet::new(),
+    waiting: VecDeque::new(),
+});
 static REQUESTS: Mutex<Option<HashMap<u64, AddRequest>>> = Mutex::new(None);
 static PROGRESS: Mutex<Option<HashMap<u64, String>>> = Mutex::new(None);
+
+struct Questions {
+    open: BTreeSet<u64>,
+    waiting: VecDeque<u64>,
+}
+
+impl Questions {
+    fn may_open(&mut self, key: u64) -> bool {
+        let room = self.open.len() < MOST_QUESTIONS;
+        if room {
+            self.open.insert(key);
+        } else {
+            self.waiting.push_back(key);
+        }
+        room
+    }
+
+    fn closed(&mut self, key: u64) -> Option<u64> {
+        if !self.open.remove(&key) {
+            return None;
+        }
+        let next = self.waiting.pop_front()?;
+        self.open.insert(next);
+        Some(next)
+    }
+}
+
+fn backdrop(app: &AppHandle, see_through: bool) -> Color {
+    if see_through {
+        Color(0, 0, 0, 0)
+    } else if crate::notice::dark(app) {
+        Color(0x1c, 0x1c, 0x1e, 0xff)
+    } else {
+        Color(0xf6, 0xf6, 0xf7, 0xff)
+    }
+}
 
 pub fn progress(key: u64) -> Option<String> {
     PROGRESS.lock().as_ref().and_then(|m| m.get(&key).cloned())
@@ -21,20 +64,18 @@ pub fn progress(key: u64) -> Option<String> {
 
 pub fn open_progress(app: &AppHandle, id: &str) {
     let key = NEXT.fetch_add(1, Ordering::Relaxed);
-    PROGRESS
-        .lock()
-        .get_or_insert_with(HashMap::new)
-        .insert(key, id.to_string());
-    let see_through = transparent_wanted(app);
-    let background = if see_through {
-        Color(0, 0, 0, 0)
-    } else if crate::notice::dark(app) {
-        Color(0x1c, 0x1c, 0x1e, 0xff)
-    } else {
-        Color(0xf6, 0xf6, 0xf7, 0xff)
-    };
+    {
+        let mut shown = PROGRESS.lock();
+        let shown = shown.get_or_insert_with(HashMap::new);
+        if shown.len() >= MOST_PROGRESS {
+            return;
+        }
+        shown.insert(key, id.to_string());
+    }
     let app = app.clone();
     std::thread::spawn(move || {
+        let see_through = transparent_wanted(&app);
+        let background = backdrop(&app, see_through);
         let label = format!("{PREFIX}{key}");
         let built = tauri::WebviewWindowBuilder::new(
             &app,
@@ -87,16 +128,10 @@ pub fn open_confirm(app: &AppHandle, id: &str) {
         .lock()
         .get_or_insert_with(HashMap::new)
         .insert(key, id.to_string());
-    let see_through = transparent_wanted(app);
-    let background = if see_through {
-        Color(0, 0, 0, 0)
-    } else if crate::notice::dark(app) {
-        Color(0x1c, 0x1c, 0x1e, 0xff)
-    } else {
-        Color(0xf6, 0xf6, 0xf7, 0xff)
-    };
     let app = app.clone();
     std::thread::spawn(move || {
+        let see_through = transparent_wanted(&app);
+        let background = backdrop(&app, see_through);
         let label = format!("{PREFIX}{key}");
         let built = tauri::WebviewWindowBuilder::new(
             &app,
@@ -175,16 +210,24 @@ pub fn key_of(label: &str) -> Option<u64> {
 pub fn open(app: &AppHandle, req: AddRequest) {
     let key = NEXT.fetch_add(1, Ordering::Relaxed);
     store(key, req);
-    let see_through = transparent_wanted(app);
-    let background = if see_through {
-        Color(0, 0, 0, 0)
-    } else if crate::notice::dark(app) {
-        Color(0x1c, 0x1c, 0x1e, 0xff)
-    } else {
-        Color(0xf6, 0xf6, 0xf7, 0xff)
-    };
+    if QUESTIONS.lock().may_open(key) {
+        show_question(app, key);
+    }
+}
+
+fn question_closed(app: &AppHandle, key: u64) {
+    forget(key);
+    let next = QUESTIONS.lock().closed(key);
+    if let Some(next) = next.filter(|_| !crate::closing::active()) {
+        show_question(app, next);
+    }
+}
+
+fn show_question(app: &AppHandle, key: u64) {
     let app = app.clone();
     std::thread::spawn(move || {
+        let see_through = transparent_wanted(&app);
+        let background = backdrop(&app, see_through);
         let label = format!("{PREFIX}{key}");
         let built = tauri::WebviewWindowBuilder::new(
             &app,
@@ -206,13 +249,13 @@ pub fn open(app: &AppHandle, req: AddRequest) {
                 let _ = window.set_focus();
                 window.on_window_event(move |e| {
                     if let WindowEvent::Destroyed = e {
-                        forget(key);
+                        question_closed(&app, key);
                     }
                 });
             }
             Err(e) => {
                 let req = request(key);
-                forget(key);
+                question_closed(&app, key);
                 tracing::warn!("could not open the download window: {e}");
                 if let Some(mgr) = app.try_state::<std::sync::Arc<crate::manager::Manager>>() {
                     if let Some(req) = req {
@@ -229,6 +272,25 @@ pub fn open(app: &AppHandle, req: AddRequest) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn many_questions_wait_for_their_turn() {
+        let mut q = Questions {
+            open: BTreeSet::new(),
+            waiting: VecDeque::new(),
+        };
+        let shown: Vec<u64> = (1..=300).filter(|k| q.may_open(*k)).collect();
+        assert_eq!(shown, [1, 2, 3, 4, 5]);
+        assert_eq!(q.closed(3), Some(6));
+        assert_eq!(q.closed(3), None);
+        assert_eq!(q.closed(1), Some(7));
+        let mut closed = 2;
+        while let Some(key) = q.open.first().copied() {
+            q.closed(key);
+            closed += 1;
+        }
+        assert_eq!((closed, q.waiting.len()), (300, 0));
+    }
 
     #[test]
     fn keeps_requests_until_the_window_is_gone() {

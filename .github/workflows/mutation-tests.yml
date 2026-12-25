@@ -1,0 +1,119 @@
+name: Mutation tests
+
+on:
+  schedule:
+    - cron: '15 3 * * 6'
+  workflow_dispatch:
+    inputs:
+      minimum:
+        description: Lowest share of changes the tests must catch, in percent
+        type: number
+        default: 60
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-tests
+  cancel-in-progress: false
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - settings
+          - file-names
+          - trackers
+          - rules
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Linux dependencies
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev && exit 0
+            echo "::warning::apt-get failed (attempt $i of 3)"
+            sleep $((i * 20))
+          done
+          exit 1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: src-tauri -> target
+          key: mutants
+          cache-on-failure: true
+      - name: Install cargo-mutants
+        run: |
+          for i in 1 2 3; do
+            cargo install cargo-mutants --locked && exit 0
+            echo "::warning::installing cargo-mutants failed (attempt $i of 3)"
+            sleep $((i * 30))
+          done
+          exit 1
+      - name: Placeholder frontend build
+        run: mkdir -p frontend/dist && echo '<!doctype html>' > frontend/dist/index.html
+      - name: Generate the Firefox extension build
+        run: node scripts/extension-builds.mjs
+      - name: Break the code on purpose and run the tests
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          case "$PART" in
+            settings) files="src/settings.rs src/settings/normalize.rs src/settings/rules.rs src/settings/network.rs" ;;
+            file-names) files="src/util.rs" ;;
+            trackers) files="src/trackers.rs" ;;
+            rules) files="src/extras.rs" ;;
+          esac
+          args=()
+          for f in $files; do args+=(--file "$f"); done
+          cd src-tauri
+          cargo mutants "${args[@]}" --timeout 600 --no-shuffle -- --lib || true
+      - name: Summary
+        if: always()
+        env:
+          PART: ${{ matrix.part }}
+          MINIMUM: ${{ inputs.minimum || 60 }}
+        run: |
+          out=src-tauri/mutants.out
+          caught=$(wc -l < "$out/caught.txt" 2>/dev/null || echo 0)
+          missed=$(wc -l < "$out/missed.txt" 2>/dev/null || echo 0)
+          timeout=$(wc -l < "$out/timeout.txt" 2>/dev/null || echo 0)
+          tried=$((caught + missed + timeout))
+          {
+            echo "### Mutation tests: $PART"
+            echo
+            echo "$((caught + timeout)) of $tried changes caught, $missed missed."
+            if [ "$missed" -gt 0 ]; then
+              echo
+              echo "Changes the tests did not notice, so a real bug there would slip through:"
+              echo
+              echo '```'
+              head -n 80 "$out/missed.txt"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$tried" -eq 0 ]; then
+            echo "::error::cargo-mutants tried nothing"
+            exit 1
+          fi
+          share=$(( (caught + timeout) * 100 / tried ))
+          echo "caught $share%"
+          if [ "$share" -lt "$MINIMUM" ]; then
+            echo "::error::only $share% of the changes in $PART were caught (at least $MINIMUM% needed)"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: mutants-${{ matrix.part }}
+          path: src-tauri/mutants.out
+          if-no-files-found: ignore
+          retention-days: 14

@@ -26,11 +26,24 @@ struct SerializedSessionDatabase {
     torrents: HashMap<usize, SerializedTorrent>,
 }
 
+impl SerializedSessionDatabase {
+    fn keep_newest_of_each(&mut self) {
+        let mut newest: HashMap<Id20, usize> = HashMap::new();
+        for (id, t) in &self.torrents {
+            let known = newest.entry(*t.info_hash()).or_insert(*id);
+            *known = (*known).max(*id);
+        }
+        self.torrents
+            .retain(|id, t| newest.get(t.info_hash()) == Some(id));
+    }
+}
+
 pub struct JsonSessionPersistenceStore {
     output_folder: PathBuf,
     db_filename: PathBuf,
     db_content: tokio::sync::RwLock<SerializedSessionDatabase>,
     spawner: BlockingSpawner,
+    parts_lock: tokio::sync::Mutex<()>,
 }
 
 impl std::fmt::Debug for JsonSessionPersistenceStore {
@@ -48,13 +61,32 @@ impl JsonSessionPersistenceStore {
                 format!("couldn't create directory {output_folder:?} for session storage")
             })?;
 
-        let db = match tokio::fs::File::open(&db_filename).await {
+        let mut db: SerializedSessionDatabase = match tokio::fs::File::open(&db_filename).await {
             Ok(f) => {
                 let mut buf = Vec::new();
                 let mut rdr = tokio::io::BufReader::new(f);
                 rdr.read_to_end(&mut buf).await?;
 
-                serde_json::from_reader(&buf[..]).context("error deserializing session database")?
+                let saved = format!("{}.bak", db_filename.display());
+                match serde_json::from_reader(&buf[..]) {
+                    Ok(db) => {
+                        if let Err(e) = tokio::fs::write(&saved, &buf).await {
+                            warn!("could not keep a copy of the session: {e:#}");
+                        }
+                        db
+                    }
+                    Err(e) => {
+                        warn!("the torrent session is damaged, using its last good copy: {e:#}");
+                        tokio::fs::write(format!("{}.broken", db_filename.display()), &buf)
+                            .await
+                            .ok();
+                        tokio::fs::read(&saved)
+                            .await
+                            .ok()
+                            .and_then(|b| serde_json::from_slice(&b).ok())
+                            .unwrap_or_default()
+                    }
+                }
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
             Err(e) => {
@@ -62,11 +94,14 @@ impl JsonSessionPersistenceStore {
             }
         };
 
+        db.keep_newest_of_each();
+
         Ok(Self {
             db_filename,
             output_folder,
             db_content: tokio::sync::RwLock::new(db),
             spawner,
+            parts_lock: Default::default(),
         })
     }
 
@@ -103,6 +138,10 @@ impl JsonSessionPersistenceStore {
         tmp.write_all(&buf)
             .await
             .with_context(|| format!("error writing {tmp_filename:?}"))?;
+        tmp.sync_data()
+            .await
+            .with_context(|| format!("error writing {tmp_filename:?}"))?;
+        drop(tmp);
         trace!(?tmp_filename, "wrote to temp file");
 
         tokio::fs::rename(&tmp_filename, &self.db_filename)
@@ -118,6 +157,10 @@ impl JsonSessionPersistenceStore {
 
     fn bitv_filename(&self, info_hash: &Id20) -> PathBuf {
         self.output_folder.join(format!("{info_hash:?}.bitv"))
+    }
+
+    fn parts_filename(&self, info_hash: &Id20) -> PathBuf {
+        self.output_folder.join(format!("{info_hash:?}.parts"))
     }
 
     async fn update_db(
@@ -145,7 +188,7 @@ impl JsonSessionPersistenceStore {
             torrent_bytes: Default::default(),
             only_files: torrent.only_files().clone(),
             is_paused: torrent.is_paused(),
-            output_folder: torrent.shared().options.output_folder.clone(),
+            output_folder: torrent.shared().options.output_folder.get(),
         };
 
         let torrent_bytes = torrent
@@ -175,7 +218,12 @@ impl JsonSessionPersistenceStore {
             }
         }
 
-        self.db_content.write().await.torrents.insert(id, st);
+        {
+            let mut db = self.db_content.write().await;
+            db.torrents
+                .retain(|other, t| *other == id || t.info_hash() != st.info_hash());
+            db.torrents.insert(id, st);
+        }
         self.flush().await?;
 
         Ok(())
@@ -200,8 +248,34 @@ impl BitVFactory for JsonSessionPersistenceStore {
         }
     }
 
+    async fn load_parts(&self, id: TorrentIdOrHash) -> Vec<u8> {
+        let Ok(h) = self.to_hash(id).await else {
+            return Vec::new();
+        };
+        tokio::fs::read(self.parts_filename(&h))
+            .await
+            .unwrap_or_default()
+    }
+
+    async fn store_parts(&self, id: TorrentIdOrHash, parts: Vec<u8>) -> anyhow::Result<()> {
+        let h = self.to_hash(id).await?;
+        let filename = self.parts_filename(&h);
+        let _one_at_a_time = self.parts_lock.lock().await;
+        if parts.is_empty() {
+            return match tokio::fs::remove_file(&filename).await {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+                _ => Ok(()),
+            };
+        }
+        let tmp = self.output_folder.join(format!("{h:?}.parts.tmp"));
+        tokio::fs::write(&tmp, parts).await?;
+        tokio::fs::rename(&tmp, &filename).await?;
+        Ok(())
+    }
+
     async fn clear(&self, id: TorrentIdOrHash) -> anyhow::Result<()> {
         let h = self.to_hash(id).await?;
+        self.store_parts(id, Vec::new()).await.ok();
         let filename = self.bitv_filename(&h);
         tokio::fs::remove_file(&filename)
             .await
@@ -258,6 +332,7 @@ impl SessionPersistenceStore for JsonSessionPersistenceStore {
         if let Some(t) = removed {
             debug!(?id, "deleted from in-memory db, flushing");
             self.flush().await?;
+            self.store_parts(t.info_hash.into(), Vec::new()).await.ok();
             for tf in [
                 self.torrent_bytes_filename(&t.info_hash),
                 self.bitv_filename(&t.info_hash),

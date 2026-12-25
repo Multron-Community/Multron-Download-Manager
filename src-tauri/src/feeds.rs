@@ -384,7 +384,7 @@ pub async fn discover(client: &reqwest::Client, input: &str) -> Result<Vec<Found
             .await?
             .error_for_status()?;
         let final_url = resp.url().clone();
-        let body: String = resp.text().await?.chars().take(4 * 1024 * 1024).collect();
+        let body = crate::util::limited_text(resp, crate::util::MAX_PAGE).await?;
         Ok::<_, anyhow::Error>((final_url, body))
     };
     let (final_url, body) = get(page.clone()).await?;

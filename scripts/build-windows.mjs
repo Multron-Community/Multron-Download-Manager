@@ -29,8 +29,8 @@ if (!args.includes('--skip-build')) {
       };
   console.log(full ? 'Full optimized build.' : 'Fast local build (use --full for a release-quality build).');
   execFileSync(process.execPath, [tauriCli, 'build', '--no-bundle'], { cwd: root, stdio: 'inherit', env });
-  execFileSync('cargo', ['build', '--release', '-p', 'multron-http-helper', '-p', 'multron-cli', '--manifest-path', path.join(root, 'src-tauri', 'Cargo.toml')], {
-    cwd: root,
+  execFileSync('cargo', ['build', '--release', '-p', 'multron-http-helper', '-p', 'multron-cli'], {
+    cwd: path.join(root, 'src-tauri'),
     stdio: 'inherit',
     env
   });
@@ -41,6 +41,8 @@ for (const file of [exe, helper, cli]) {
     process.exit(1);
   }
 }
+
+execFileSync('python', [path.join(root, 'scripts', 'windows-imports.py'), exe, helper, cli], { stdio: 'inherit' });
 
 const programFiles = process.env.ProgramFiles ?? 'C:\\Program Files';
 const programFilesX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';

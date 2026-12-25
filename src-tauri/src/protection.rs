@@ -65,14 +65,19 @@ pub struct QuarantineItem {
     pub original: String,
     pub stored: String,
     pub detail: String,
+    pub sha256: String,
     pub size: u64,
     pub at: i64,
 }
+
+const MAX_TRUSTED: usize = 1000;
 
 pub struct Protection {
     dir: PathBuf,
     history_file: PathBuf,
     quarantine_file: PathBuf,
+    trusted_file: PathBuf,
+    trusted: Mutex<Vec<String>>,
     history: Mutex<Vec<HistoryEntry>>,
     quarantine: Mutex<Vec<QuarantineItem>>,
     next: AtomicU64,
@@ -104,15 +109,7 @@ fn now() -> i64 {
 }
 
 fn move_file(from: &Path, to: &Path) -> Result<()> {
-    if let Some(parent) = to.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    if std::fs::rename(from, to).is_ok() {
-        return Ok(());
-    }
-    std::fs::copy(from, to).context("could not copy the file")?;
-    std::fs::remove_file(from).context("could not remove the original file")?;
-    Ok(())
+    crate::util::move_file(from, to).context("could not move the file")
 }
 
 fn free_name(path: &Path) -> PathBuf {
@@ -141,6 +138,8 @@ impl Protection {
         let quarantine_file = dir.join("index.json");
         let history: Vec<HistoryEntry> = read(&history_file);
         let quarantine: Vec<QuarantineItem> = read(&quarantine_file);
+        let trusted_file = data.join("restored-files.json");
+        let trusted = read(&trusted_file);
         let next = history
             .iter()
             .map(|h| h.id)
@@ -152,6 +151,8 @@ impl Protection {
             dir,
             history_file,
             quarantine_file,
+            trusted_file,
+            trusted: Mutex::new(trusted),
             history: Mutex::new(history),
             quarantine: Mutex::new(quarantine),
             next: AtomicU64::new(next),
@@ -201,13 +202,14 @@ impl Protection {
         let mut h = self.history.lock();
         h.clear();
         write(&self.history_file, &*h);
+        crate::util::forget_copies(&self.history_file);
     }
 
-    pub fn quarantine_files(&self, download: &str, files: &[(PathBuf, String)]) -> usize {
+    pub fn quarantine_files(&self, download: &str, files: &[(PathBuf, String, String)]) -> usize {
         let mut moved = 0;
         let mut list = self.quarantine.lock();
-        for (path, detail) in files {
-            if !path.is_file() {
+        for (path, detail, sha256) in files {
+            if !path.is_file() || self.trusted.lock().contains(sha256) {
                 continue;
             }
             let id = self.id();
@@ -226,6 +228,7 @@ impl Protection {
                         original: path.to_string_lossy().into_owned(),
                         stored: stored.to_string_lossy().into_owned(),
                         detail: detail.clone(),
+                        sha256: sha256.clone(),
                         size,
                         at: now(),
                     });
@@ -264,6 +267,14 @@ impl Protection {
         move_file(Path::new(&item.stored), &target)?;
         list.remove(pos);
         write(&self.quarantine_file, &*list);
+        if !item.sha256.is_empty() {
+            let mut trusted = self.trusted.lock();
+            trusted.retain(|s| *s != item.sha256);
+            trusted.push(item.sha256.clone());
+            let extra = trusted.len().saturating_sub(MAX_TRUSTED);
+            trusted.drain(..extra);
+            write(&self.trusted_file, &*trusted);
+        }
         Ok(item)
     }
 
@@ -273,11 +284,12 @@ impl Protection {
             .iter()
             .position(|q| q.id == id)
             .ok_or_else(|| anyhow!("this file is no longer in quarantine"))?;
-        let item = list.remove(pos);
+        let item = list[pos].clone();
         let stored = Path::new(&item.stored);
         if stored.exists() {
             std::fs::remove_file(stored).context("could not delete the file")?;
         }
+        list.remove(pos);
         write(&self.quarantine_file, &*list);
         Ok(item)
     }
@@ -316,7 +328,7 @@ mod tests {
         std::fs::write(&bad, b"not really a program").unwrap();
         let p = Protection::open(&root.join("data"));
         assert_eq!(
-            p.quarantine_files("dl1", &[(bad.clone(), "Test.Threat".into())]),
+            p.quarantine_files("dl1", &[(bad.clone(), "Test.Threat".into(), "ab".into())]),
             1
         );
         assert!(!bad.exists());
@@ -328,8 +340,12 @@ mod tests {
         p.restore(item.id).unwrap();
         assert!(bad.exists());
         assert!(!p.in_quarantine("dl1"));
+        for store in [&p, &Protection::open(&root.join("data"))] {
+            let restored = [(bad.clone(), "Test.Threat".into(), "ab".into())];
+            assert_eq!(store.quarantine_files("dl1", &restored), 0);
+        }
         assert_eq!(
-            p.quarantine_files("dl1", &[(bad.clone(), "Test.Threat".into())]),
+            p.quarantine_files("dl1", &[(bad.clone(), "Test.Threat".into(), "cd".into())]),
             1
         );
         let id = p.quarantine()[0].id;

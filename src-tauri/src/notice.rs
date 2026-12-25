@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -24,6 +24,9 @@ pub struct Notice {
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
 static LIST: Mutex<Vec<Notice>> = Mutex::new(Vec::new());
+static CLOSING: AtomicBool = AtomicBool::new(false);
+static OPENING: Mutex<()> = Mutex::new(());
+const IDLE_CLOSE: std::time::Duration = std::time::Duration::from_secs(30);
 
 pub fn tone_of(kind: &str, ok: bool) -> &'static str {
     match kind {
@@ -96,21 +99,56 @@ pub fn push(
         tone: tone_of(kind, ok),
     };
     add(&mut LIST.lock(), notice);
-    if app.get_webview_window(LABEL).is_some() {
+    tell_or_open(app);
+}
+
+fn tell_or_open(app: &AppHandle) {
+    if !CLOSING.load(Ordering::SeqCst) && app.get_webview_window(LABEL).is_some() {
         let _ = app.emit_to(LABEL, EVT_CHANGED, ());
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        open_once(
+            &OPENING,
+            &CLOSING,
+            || app.get_webview_window(LABEL).is_some(),
+            || open_window(&app),
+        );
+        let _ = app.emit_to(LABEL, EVT_CHANGED, ());
+    });
+}
+
+fn open_once(
+    opening: &Mutex<()>,
+    closing: &AtomicBool,
+    there: impl Fn() -> bool,
+    open: impl FnOnce(),
+) {
+    let Some(_one) = opening.try_lock() else {
+        return;
+    };
+    for _ in 0..50 {
+        if !there() {
+            break;
+        }
+        if !closing.load(Ordering::SeqCst) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    closing.store(false, Ordering::SeqCst);
+    open();
+}
+
+fn open_window(app: &AppHandle) {
+    let background = if dark(app) {
+        Color(0x23, 0x23, 0x25, 0xff)
     } else {
-        let app = app.clone();
-        let background = if dark(&app) {
-            Color(0x23, 0x23, 0x25, 0xff)
-        } else {
-            Color(0xff, 0xff, 0xff, 0xff)
-        };
-        std::thread::spawn(move || {
-            let built = tauri::WebviewWindowBuilder::new(
-                &app,
-                LABEL,
-                WebviewUrl::App("index.html#notice".into()),
-            )
+        Color(0xff, 0xff, 0xff, 0xff)
+    };
+    let built =
+        tauri::WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html#notice".into()))
             .title("Multron Download Manager")
             .inner_size(WIDTH, 120.0)
             .decorations(false)
@@ -123,15 +161,33 @@ pub fn push(
             .focusable(false)
             .visible(false)
             .build();
-            match built {
-                #[cfg(windows)]
-                Ok(window) => round_corners(&window),
-                #[cfg(not(windows))]
-                Ok(_) => {}
-                Err(e) => tracing::warn!("could not open the notice window: {e}"),
-            }
-        });
+    match built {
+        #[cfg(windows)]
+        Ok(window) => round_corners(&window),
+        #[cfg(not(windows))]
+        Ok(_) => {}
+        Err(_) if app.get_webview_window(LABEL).is_some() => {}
+        Err(e) => tracing::warn!("could not open the notice window: {e}"),
     }
+}
+
+fn close_when_idle(app: &AppHandle) {
+    let seen = NEXT.load(Ordering::SeqCst);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(IDLE_CLOSE);
+        let list = LIST.lock();
+        if !list.is_empty() || NEXT.load(Ordering::SeqCst) != seen {
+            return;
+        }
+        if let Some(window) = app.get_webview_window(LABEL) {
+            CLOSING.store(true, Ordering::SeqCst);
+            if let Err(e) = window.destroy() {
+                CLOSING.store(false, Ordering::SeqCst);
+                tracing::debug!("could not close the idle notice window: {e}");
+            }
+        }
+    });
 }
 
 pub fn list() -> Vec<Notice> {
@@ -148,6 +204,7 @@ pub fn layout(app: &AppHandle, height: f64) -> tauri::Result<()> {
         return Ok(());
     };
     if height <= 0.0 || LIST.lock().is_empty() {
+        close_when_idle(app);
         return window.hide();
     }
     let monitor = app
@@ -173,6 +230,40 @@ pub fn layout(app: &AppHandle, height: f64) -> tauri::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn many_notices_at_once_open_one_window() {
+        for was_closing in [false, true] {
+            let (opening, closing) = (Mutex::new(()), AtomicBool::new(was_closing));
+            let windows = AtomicU64::new(u64::from(was_closing));
+            let opened = AtomicU64::new(0);
+            let start = std::sync::Barrier::new(41);
+            std::thread::scope(|s| {
+                for _ in 0..40 {
+                    s.spawn(|| {
+                        start.wait();
+                        open_once(
+                            &opening,
+                            &closing,
+                            || windows.load(Ordering::SeqCst) > 0,
+                            || {
+                                std::thread::sleep(std::time::Duration::from_millis(60));
+                                opened.fetch_add(1, Ordering::SeqCst);
+                                windows.fetch_add(1, Ordering::SeqCst);
+                            },
+                        );
+                    });
+                }
+                start.wait();
+                std::thread::sleep(std::time::Duration::from_millis(30));
+                if was_closing {
+                    windows.store(0, Ordering::SeqCst);
+                }
+            });
+            assert_eq!(opened.load(Ordering::SeqCst), 1);
+            assert!(!closing.load(Ordering::SeqCst));
+        }
+    }
 
     fn n(id: u64, kind: &str, download: Option<&str>) -> Notice {
         Notice {

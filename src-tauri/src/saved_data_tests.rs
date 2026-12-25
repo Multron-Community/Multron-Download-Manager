@@ -11,6 +11,8 @@ use crate::torrent::{EngineConfig, TorrentEngine, TorrentSource};
 const OUTPUT: &str = "{{OUTPUT}}";
 const TORRENT: &str = "torrent";
 
+static ONE_ENGINE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 type Reader = fn(&[u8]) -> Result<Value, String>;
 
 fn through<T: DeserializeOwned + Serialize>(bytes: &[u8]) -> Result<Value, String> {
@@ -340,6 +342,7 @@ fn engine_config(base: &Path) -> EngineConfig {
         upload_kbps: 0,
         trackers: Vec::new(),
         proxy: String::new(),
+        proxy_only: true,
         bind_interface: String::new(),
         blocklist: None,
         allowlist: None,
@@ -348,6 +351,18 @@ fn engine_config(base: &Path) -> EngineConfig {
         scrape: false,
         public_trackers: false,
         tracker_parallel: 0,
+        i2p: None,
+        i2p_mixed: false,
+        webtorrent: false,
+        stun: String::new(),
+        tcp: true,
+        dht_nodes: Vec::new(),
+        max_checking: 3,
+        check_tracker_cert: true,
+        guard_trackers: false,
+        filter_trackers: false,
+        announce_ip: String::new(),
+        tracker_url: String::new(),
     }
 }
 
@@ -408,6 +423,7 @@ async fn wait_paused(engine: &TorrentEngine, hash: &str, what: &str) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn torrents_of_older_versions_are_restored() {
+    let _alone = ONE_ENGINE.lock().await;
     for (_, version, dir) in versions() {
         let saved = dir.join(TORRENT);
         if !saved.is_dir() {
@@ -458,6 +474,127 @@ async fn torrents_of_older_versions_are_restored() {
         engine.stop().await;
         let _ = std::fs::remove_dir_all(&tmp);
     }
+}
+
+fn newest_torrents() -> (PathBuf, Value) {
+    let (_, _, dir) = versions()
+        .into_iter()
+        .rfind(|(_, _, dir)| dir.join(TORRENT).is_dir())
+        .expect("a snapshot with torrents");
+    let saved = dir.join(TORRENT);
+    let expect = read_json(&saved.join("expect.json"));
+    (saved.join("state"), expect)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn damaged_torrent_state_never_loses_a_torrent() {
+    let _alone = ONE_ENGINE.lock().await;
+    let (saved, expect) = newest_torrents();
+    let torrents = expect["torrents"].as_array().unwrap();
+    let with = |ending: &'static str, bytes: &'static [u8]| {
+        move |state: &Path| {
+            for file in std::fs::read_dir(state).unwrap().flatten() {
+                if file.file_name().to_string_lossy().ends_with(ending) {
+                    std::fs::write(file.path(), bytes).unwrap();
+                }
+            }
+        }
+    };
+    type Damage = Box<dyn Fn(&Path)>;
+    let damages: Vec<(&str, Damage)> = vec![
+        ("empty session", Box::new(with("session.json", b""))),
+        ("zeroed session", Box::new(with("session.json", &[0; 512]))),
+        (
+            "cut session",
+            Box::new(|state: &Path| {
+                let file = state.join("session.json");
+                let bytes = std::fs::read(&file).unwrap();
+                std::fs::write(&file, &bytes[..bytes.len() / 2]).unwrap();
+            }),
+        ),
+        ("empty progress", Box::new(with(".bitv", b""))),
+        ("wrong progress", Box::new(with(".bitv", &[0xff; 4096]))),
+        (
+            "damaged unfinished pieces",
+            Box::new(|state: &Path| {
+                for torrent in std::fs::read_dir(state).unwrap().flatten() {
+                    if torrent.path().extension().is_some_and(|e| e == "torrent") {
+                        let parts = torrent.path().with_extension("parts");
+                        std::fs::write(parts, [0xff; 777]).unwrap();
+                    }
+                }
+            }),
+        ),
+    ];
+    for (what, damage) in damages {
+        let tmp = scratch(&format!("damaged-{}", what.replace(' ', "-")));
+        let state = tmp.join("state");
+        copy_dir(&saved, &state);
+        for torrent in torrents {
+            write_torrent_files(
+                &tmp.join("data").join(torrent["folder"].as_str().unwrap()),
+                torrent["seed"].as_u64().unwrap() as u32,
+            );
+        }
+        let session = state.join("session.json");
+        let mut db = read_json(&session);
+        let data = tmp.join("data").to_string_lossy().replace('\\', "/");
+        replace_strings(&mut db, OUTPUT, &data);
+        std::fs::write(&session, serde_json::to_vec(&db).unwrap()).unwrap();
+        for round in 0..2 {
+            if round == 1 {
+                damage(&state);
+            }
+            let engine = TorrentEngine::start(engine_config(&tmp), reqwest::Client::new())
+                .await
+                .unwrap_or_else(|e| panic!("{what}: the engine did not start: {e:#}"));
+            for torrent in torrents {
+                let hash = torrent["hash"].as_str().unwrap();
+                let until = std::time::Instant::now() + Duration::from_secs(30);
+                while engine.snapshot(hash).is_none() {
+                    assert!(
+                        std::time::Instant::now() < until,
+                        "{what}, round {round}: {hash} was lost"
+                    );
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                if torrent["paused"] == json!(true) {
+                    wait_paused(&engine, hash, what).await;
+                } else {
+                    wait_complete(&engine, hash, what).await;
+                }
+            }
+            engine.stop().await;
+        }
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+}
+
+#[test]
+fn damaged_settings_and_lists_keep_what_can_be_read() {
+    let (_, version, dir) = versions().pop().unwrap();
+    let tmp = scratch("damaged-files");
+    copy_dir(&dir, &tmp);
+    let settings = tmp.join("settings.json");
+    let mut raw = read_json(&settings);
+    let language = raw["language"].clone();
+    raw["maxConcurrent"] = json!("many");
+    raw["torrentPeerLimit"] = json!(-5);
+    std::fs::write(&settings, serde_json::to_vec(&raw).unwrap()).unwrap();
+    let read = Settings::load(&settings);
+    assert_eq!(json!(read.language), language, "{version}");
+    assert_eq!(read.max_concurrent, Settings::default().max_concurrent);
+
+    let list = tmp.join("downloads.json");
+    let mut all = read_json(&list);
+    let count = all.as_array().unwrap().len();
+    assert!(count > 1);
+    all[0]["status"] = json!("teleporting");
+    std::fs::write(&list, serde_json::to_vec(&all).unwrap()).unwrap();
+    let read = crate::util::read_list_or_keep::<DownloadRecord>(&list).unwrap();
+    assert_eq!(read.len(), count - 1);
+    assert_eq!(broken_copies(&tmp).len(), 2);
+    let _ = std::fs::remove_dir_all(&tmp);
 }
 
 fn write_torrent_files(content: &Path, seed: u32) {

@@ -10,7 +10,7 @@ pub fn dir() -> Option<PathBuf> {
     if !cfg!(windows) {
         return None;
     }
-    let exe = std::env::current_exe().ok()?;
+    let exe = crate::util::own_exe().ok()?;
     let dir = exe.parent()?.to_path_buf();
     dir.join(MARKER).is_file().then_some(dir)
 }

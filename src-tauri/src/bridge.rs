@@ -10,6 +10,7 @@ use axum::{Json, Router};
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
+use crate::asked_once::{Answer, Asked, AskedOnce};
 use crate::manager::{BridgeStatus, Manager, Pending};
 use crate::model::AddRequest;
 
@@ -100,6 +101,9 @@ async fn serve(mgr: Arc<Manager>, port: u16, cancel: CancellationToken) {
 
 async fn guard(req: Request, next: Next) -> Response {
     let origin = origin(req.headers());
+    if !crate::clicknload::local_host(req.headers()) {
+        return (StatusCode::FORBIDDEN, Json(json!({ "error": "forbidden" }))).into_response();
+    }
     if let Some(o) = &origin {
         if !is_extension(o) {
             return (StatusCode::FORBIDDEN, Json(json!({ "error": "forbidden" }))).into_response();
@@ -115,6 +119,10 @@ async fn guard(req: Request, next: Next) -> Response {
         "bridge {method} {path} from {} -> {}",
         origin.as_deref().unwrap_or("no origin"),
         resp.status().as_u16()
+    );
+    resp.headers_mut().insert(
+        "x-content-type-options",
+        HeaderValue::from_static("nosniff"),
     );
     if let Some(o) = origin.and_then(|o| HeaderValue::from_str(&o).ok()) {
         let h = resp.headers_mut();
@@ -255,6 +263,9 @@ async fn play_start(
             Json(json!({ "error": "pairing_required" })),
         );
     }
+    if refused(&mgr, &req.source).await {
+        return local_network_error();
+    }
     req.download_id = None;
     req.torrent_file = None;
     match mgr.playback_start(req) {
@@ -334,6 +345,29 @@ async fn jobs_result(
     (StatusCode::OK, Json(json!({ "ok": known })))
 }
 
+fn stream_type(name: &str) -> String {
+    let mime = mime_guess::from_path(name).first_or_octet_stream();
+    let active = ["html", "xml", "svg", "javascript", "ecmascript", "pdf"]
+        .iter()
+        .any(|a| mime.essence_str().contains(a));
+    if active {
+        "application/octet-stream".into()
+    } else {
+        mime.to_string()
+    }
+}
+
+async fn refused(mgr: &Manager, url: &str) -> bool {
+    mgr.settings().block_private_links && crate::util::leads_to_private_network(url).await
+}
+
+fn local_network_error() -> (StatusCode, Json<Value>) {
+    (
+        StatusCode::FORBIDDEN,
+        Json(json!({ "error": "links to your local network are blocked in Settings → Security" })),
+    )
+}
+
 async fn serve_torrent_file(
     mgr: &Arc<Manager>,
     hash: &str,
@@ -382,9 +416,7 @@ async fn serve_torrent_file(
             chunk
         }),
     );
-    let mime = mime_guess::from_path(&name)
-        .first_or_octet_stream()
-        .to_string();
+    let mime = stream_type(&name);
     let mut builder = Response::builder()
         .status(if range.is_some() {
             StatusCode::PARTIAL_CONTENT
@@ -402,13 +434,29 @@ async fn serve_torrent_file(
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
 
+static ASKED: AskedOnce = AskedOnce::new();
+
 async fn batch(
     State(mgr): State<Arc<Manager>>,
     headers: HeaderMap,
-    Json(batch): Json<crate::model::PageBatch>,
+    Json(asked): Json<Asked<crate::model::PageBatch>>,
 ) -> (StatusCode, Json<Value>) {
-    let o = origin(&headers);
-    if !paired(&mgr, o.as_deref()) {
+    let from = origin(&headers);
+    let work = async { plain(take_batch(&mgr, from.clone(), asked.request)) };
+    let (status, value) = ASKED.answer(from.as_deref(), asked.request_id, work).await;
+    (status, Json(value))
+}
+
+fn plain((status, Json(value)): (StatusCode, Json<Value>)) -> Answer {
+    (status, value)
+}
+
+fn take_batch(
+    mgr: &Manager,
+    o: Option<String>,
+    mut batch: crate::model::PageBatch,
+) -> (StatusCode, Json<Value>) {
+    if !paired(mgr, o.as_deref()) {
         if let Some(o) = o {
             mgr.push_pending(Pending::Pair { origin: o });
         }
@@ -423,6 +471,14 @@ async fn batch(
             Json(json!({ "error": "nothing to download on this page" })),
         );
     }
+    if mgr.settings().block_private_links {
+        batch
+            .items
+            .retain(|i| !crate::util::private_network_link(&i.url));
+        if batch.items.is_empty() {
+            return local_network_error();
+        }
+    }
     let count = batch.items.len();
     mgr.push_pending(Pending::Batch {
         batch: Box::new(batch),
@@ -431,8 +487,13 @@ async fn batch(
 }
 
 #[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct SizesRequest {
     url: String,
+    #[serde(default)]
+    cookies: Vec<crate::model::BrowserCookie>,
+    referrer: Option<String>,
+    user_agent: Option<String>,
 }
 
 async fn sizes(
@@ -446,8 +507,19 @@ async fn sizes(
             Json(json!({ "error": "pairing_required" })),
         );
     }
+    if refused(&mgr, &req.url).await {
+        return local_network_error();
+    }
     let browser = mgr.settings().cookies_from_browser.clone();
-    match mgr.tools.probe(req.url.trim(), None, &browser).await {
+    let look = mgr.tools.probe_with_cookies(
+        req.url.trim(),
+        &req.cookies,
+        &mgr.paths.cookies,
+        &browser,
+        req.referrer.as_deref(),
+        req.user_agent.as_deref(),
+    );
+    match look.await {
         Ok(info) => (
             StatusCode::OK,
             Json(json!({
@@ -463,13 +535,31 @@ async fn sizes(
     }
 }
 
+fn without_local_paths(req: AddRequest) -> AddRequest {
+    AddRequest {
+        dir: None,
+        torrent_file: None,
+        ..req
+    }
+}
+
 async fn download(
     State(mgr): State<Arc<Manager>>,
     headers: HeaderMap,
-    Json(mut req): Json<AddRequest>,
+    Json(asked): Json<Asked<AddRequest>>,
 ) -> (StatusCode, Json<Value>) {
-    let o = origin(&headers);
-    if !paired(&mgr, o.as_deref()) {
+    let from = origin(&headers);
+    let work = async { plain(take_download(&mgr, from.clone(), asked.request).await) };
+    let (status, value) = ASKED.answer(from.as_deref(), asked.request_id, work).await;
+    (status, Json(value))
+}
+
+async fn take_download(
+    mgr: &Arc<Manager>,
+    o: Option<String>,
+    req: AddRequest,
+) -> (StatusCode, Json<Value>) {
+    if !paired(mgr, o.as_deref()) {
         if let Some(o) = o {
             mgr.push_pending(Pending::Pair { origin: o });
         }
@@ -478,27 +568,32 @@ async fn download(
             Json(json!({ "error": "pairing_required" })),
         );
     }
+    let mut req = without_local_paths(req);
     if req.url.trim().is_empty() {
         return (
             StatusCode::BAD_REQUEST,
             Json(json!({ "error": "missing url" })),
         );
     }
-    if mgr.settings().block_private_links && crate::util::private_network_link(&req.url) {
-        return (
-            StatusCode::FORBIDDEN,
-            Json(
-                json!({ "error": "links to your local network are blocked in Settings → Security" }),
-            ),
-        );
+    if refused(mgr, &req.url).await {
+        return local_network_error();
     }
-    if mgr.check_browser_link(&mut req).await == crate::manager::LinkCheck::Browser {
+    let check = mgr.check_browser_link(&mut req).await;
+    if check != crate::manager::LinkCheck::Keep {
         return (
             StatusCode::OK,
-            Json(json!({ "ok": false, "browser": true })),
+            Json(json!({
+                "ok": false,
+                "browser": true,
+                "busy": check == crate::manager::LinkCheck::Busy,
+            })),
         );
     }
+    if let Some(id) = mgr.take_browser_link(&req).await {
+        return (StatusCode::OK, Json(json!({ "ok": true, "id": id })));
+    }
     if let Some(existing) = mgr.find_duplicate(&req) {
+        mgr.merge_duplicate_trackers(&req);
         mgr.push_pending(Pending::Duplicate {
             request: Box::new(req),
             existing,
@@ -528,5 +623,36 @@ async fn download(
             StatusCode::UNPROCESSABLE_ENTITY,
             Json(json!({ "error": format!("{e:#}") })),
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_browser_cannot_name_files_on_this_computer() {
+        let asked: AddRequest = serde_json::from_value(json!({
+            "url": "https://example.com/a.zip",
+            "filename": "a.zip",
+            "dir": "C:\\Users\\me\\Startup",
+            "torrentFile": "C:\\Users\\me\\secret.txt",
+        }))
+        .unwrap();
+        assert!(asked.dir.is_some() && asked.torrent_file.is_some());
+        let kept = without_local_paths(asked);
+        assert!(kept.dir.is_none() && kept.torrent_file.is_none());
+        assert_eq!(kept.url, "https://example.com/a.zip");
+        assert_eq!(kept.filename.as_deref(), Some("a.zip"));
+    }
+
+    #[test]
+    fn pages_inside_torrents_are_never_shown_as_pages() {
+        for name in [
+            "a.html", "a.HTM", "a.svg", "a.xhtml", "a.xml", "a.js", "a.pdf",
+        ] {
+            assert_eq!(stream_type(name), "application/octet-stream", "{name}");
+        }
+        assert!(stream_type("film.mp4").starts_with("video/"));
     }
 }

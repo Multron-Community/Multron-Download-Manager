@@ -6,6 +6,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromeDriver, firefoxDriver, sleep, waitFor } from './browser-drivers.mjs';
+import { casePage, caseTests } from './extension-tests/cases.mjs';
+import { diceTests } from './extension-tests/dice.mjs';
+import { hardPage, hardTests } from './extension-tests/hard.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = join(root, 'scripts', 'extension-requests.json');
@@ -13,6 +16,12 @@ const args = process.argv.slice(2);
 const write = args.includes('--write');
 const firefox = args.includes('--firefox');
 const verbose = args.includes('--verbose');
+const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
+const only = args.includes('--dice') ? /^dice/ : value('--only') ? new RegExp(value('--only'), 'i') : null;
+const times = Number(value('--times')) || 1;
+const amount = Number(value('--dice')) || 0;
+const seed = Number(value('--seed')) || 1;
+const ALWAYS = /^(the extension loads|the popup asks to connect|the content script runs)/;
 const problems = [];
 const fail = (where, message) => {
   const line = `${where}: ${message}`;
@@ -27,8 +36,9 @@ function listen(handler) {
   });
 }
 
-const bridge = { paired: false, canStart: true, requests: [] };
+const bridge = { paired: false, canStart: true, requests: [], down: null, slow: null, raw: null };
 const bridgeServer = await listen((req, res) => {
+  if (bridge.down) return req.socket.destroy();
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', () => {
@@ -48,9 +58,12 @@ const bridgeServer = await listen((req, res) => {
       headers['access-control-allow-methods'] = 'GET, POST, OPTIONS';
       headers['access-control-allow-headers'] = 'content-type';
     }
+    const slow = path === '/api/sizes' && bridge.slow ? bridge.slow : 0;
     const answer = (status, value) => {
-      res.writeHead(status, headers);
-      res.end(value === undefined ? '' : JSON.stringify(value));
+      setTimeout(() => {
+        res.writeHead(status, headers);
+        res.end(value === undefined ? '' : bridge.raw ?? JSON.stringify(value));
+      }, slow);
     };
     if (req.method === 'OPTIONS') return answer(204);
     if (origin && !/^(chrome|moz)-extension:\/\//.test(origin)) return answer(403, { error: 'forbidden' });
@@ -67,12 +80,14 @@ const bridgeServer = await listen((req, res) => {
         return answer(200, { paired: true });
       case '/api/download':
         if (!bridge.paired) return answer(401, { error: 'pairing_required' });
-        return answer(200, { ok: true, id: `test-${bridge.requests.length}` });
+        return answer(200, bridge.answer ?? { ok: true, id: `test-${bridge.requests.length}` });
       case '/api/batch':
         if (!bridge.paired) return answer(401, { error: 'pairing_required' });
         return answer(200, { ok: true, items: json?.items?.length ?? 0 });
       case '/api/sizes':
-        return answer(200, { sizes: {}, heights: [], audioOnly: false });
+        if (json?.url?.includes('needs-login') && !json.cookies?.some((c) => c.name === 'session' && c.value === 'abc123')) return answer(502, { error: 'ERROR: Sign in first' });
+        if (json?.url?.includes('broken')) return answer(502, { error: 'yt-dlp failed\nERROR: Sign in to confirm your age' });
+        return answer(200, { sizes: { best: { size: 7340032, exact: true } }, heights: [], audioOnly: false });
       case '/api/jobs/next':
         return answer(204);
       default:
@@ -99,6 +114,12 @@ const site = await listen((req, res) => {
 <p><a id="page" href="/other.html">another page</a></p>
 <video id="video" src="/files/movie.mp4" controls width="320" height="180"></video>
 </body></html>`);
+    return;
+  }
+  const hard = hardPage(path) ?? casePage(path);
+  if (hard) {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(hard);
     return;
   }
   if (path === '/frame.html') {
@@ -132,6 +153,38 @@ const sitePort = site.address().port;
 const siteUrl = `http://localhost:${sitePort}`;
 const pageUrl = `${siteUrl}/page.html`;
 
+const WORKER_NOTES = `{
+  const notes = [];
+  const note = (text) => {
+    notes.push(new Date().toISOString().slice(14, 23) + ' ' + text);
+    notes.splice(0, notes.length - 40);
+    chrome.storage.session?.set({ testNotes: notes }).catch(() => {});
+  };
+  chrome.storage.session?.get('testNotes').then((old) => notes.unshift(...(old.testNotes ?? [])), () => {});
+  note('worker starts');
+  chrome.runtime.onMessage.addListener((m) => { note('asked for ' + m?.type); });
+  const ask = self.fetch;
+  self.fetch = async (...of) => {
+    const start = Date.now();
+    const what = String(of[0]?.url ?? of[0]).slice(-24);
+    try {
+      const answer = await ask(...of);
+      note(what + ' ' + answer.status + ' in ' + (Date.now() - start) + ' ms');
+      return answer;
+    } catch (e) {
+      note(what + ' failed in ' + (Date.now() - start) + ' ms: ' + e?.message);
+      throw e;
+    }
+  };
+}
+`;
+const workerNotes = async () => {
+  const tab = await driver.open(`${base}/popup.html`);
+  const notes = await driver.eval(tab, `chrome.storage.session.get('testNotes').then((v) => v.testNotes ?? [])`);
+  await driver.close(tab);
+  return notes;
+};
+
 const work = mkdtempSync(join(tmpdir(), 'multron-ext-'));
 const extDir = join(work, 'extension');
 if (firefox) {
@@ -142,21 +195,30 @@ cpSync(join(root, firefox ? join('extension-build', 'firefox') : 'extension'), e
 const bgPath = join(extDir, 'background.js');
 const bg = readFileSync(bgPath, 'utf8');
 if (!bg.includes('port: 6801,')) throw new Error('background.js no longer has "port: 6801," in DEFAULTS; update this test');
-writeFileSync(bgPath, bg.replace('port: 6801,', `port: ${bridgePort},`));
+if (!bg.includes('const PER_TAB = 60;')) throw new Error('background.js no longer has "const PER_TAB = 60;"; update this test');
+writeFileSync(bgPath, WORKER_NOTES + bg.replace('port: 6801,', `port: ${bridgePort},`).replace('const PER_TAB = 60;', `const PER_TAB = ${amount ? 1000000 : 60};`));
+const popupPath = join(extDir, 'popup.js');
+const popupCode = readFileSync(popupPath, 'utf8');
+if (!popupCode.includes('APP_PORT = 6801;')) throw new Error('popup.js no longer has "APP_PORT = 6801;"; update this test');
+writeFileSync(popupPath, popupCode.replace('APP_PORT = 6801;', `APP_PORT = ${bridgePort};`));
 
 const driver = firefox ? firefoxDriver({ work, extDir, fail, site: siteUrl }) : chromeDriver({ work, fail, site: siteUrl });
 const requestsTo = (path) => bridge.requests.filter((r) => r.path === path);
 
 const steps = [];
+let cases = 0;
 async function step(name, fn) {
+  const always = ALWAYS.test(name);
+  if (only && !always && !only.test(name)) return;
   const before = problems.length;
   try {
-    await fn();
+    for (let i = 0; i < (only && !always ? times : 1); i++) await fn();
   } catch (e) {
     fail(name, e.message);
   }
   steps.push(name);
   console.log(`  ${problems.length > before ? 'FAIL' : 'ok  '} ${name}`);
+  if (problems.length > before && base) for (const line of await workerNotes().catch(() => [])) console.log(`       ${line}`);
 }
 
 const scenarios = {};
@@ -200,9 +262,113 @@ try {
     await sleep(500);
   });
 
+  await step('the video button sits outside the video and can be dragged anywhere', async () => {
+    const boxes = `(() => {
+      const b = document.querySelector('.multron-video')?.getBoundingClientRect();
+      const v = document.getElementById('video').getBoundingClientRect();
+      return b && { b: { left: b.left, top: b.top, right: b.right, bottom: b.bottom }, v: { left: v.left, top: v.top, right: v.right, bottom: v.bottom } };
+    })()`;
+    const overlaps = ({ b, v }) => b.left < v.right && b.right > v.left && b.top < v.bottom && b.bottom > v.top;
+    const first = await waitFor('the video button', async () => driver.eval(page, boxes), 10000);
+    if (overlaps(first)) throw new Error(`the button covers the video at first: ${JSON.stringify(first)}`);
+    const drag = (dx, dy) => `(() => {
+      const h = document.querySelector('.multron-video .multron-btn');
+      const r = h.getBoundingClientRect();
+      const x = r.left + 10, y = r.top + 10;
+      const ev = (type, cx, cy) => h.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: cx, clientY: cy }));
+      ev('pointerdown', x, y);
+      for (let i = 1; i <= 10; i++) ev('pointermove', x + (${dx} * i) / 10, y + (${dy} * i) / 10);
+      ev('pointerup', x + ${dx}, y + ${dy});
+      return true;
+    })()`;
+    const v = first.v;
+    await driver.eval(page, `(() => { window.__leaks = []; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'click']) document.addEventListener(t, (e) => window.__leaks.push(t)); return true; })()`);
+    const inside = { left: (v.left + v.right) / 2 - 60, top: (v.top + v.bottom) / 2 };
+    for (const to of [{ left: v.right + 40, top: first.b.top }, inside, { left: 30, top: v.bottom + 20 }]) {
+      const from = (await driver.eval(page, boxes)).b;
+      await driver.eval(page, drag(to.left - from.left, to.top - from.top));
+      await sleep(250);
+      const at = await driver.eval(page, `({ ...(${boxes}), w: innerWidth, h: innerHeight })`);
+      const wantLeft = Math.min(at.w - 8 - (at.b.right - at.b.left), Math.max(8, to.left));
+      const wantTop = Math.min(at.h - 8 - (at.b.bottom - at.b.top), Math.max(8, to.top));
+      if (Math.abs(at.b.left - wantLeft) > 3 || Math.abs(at.b.top - wantTop) > 3) throw new Error(`the button did not stay where it was dropped (${JSON.stringify(to)}): ${JSON.stringify(at)}`);
+      await driver.eval(page, `(document.body.style.minHeight = '4000px', window.scrollBy(0, 120), true)`);
+      await sleep(250);
+      const kept = (await driver.eval(page, boxes)).b;
+      await driver.eval(page, `(window.scrollTo(0, 0), true)`);
+      if (Math.abs(kept.left - at.b.left) > 2 || Math.abs(kept.top - at.b.top) > 2) throw new Error(`the button did not float above the page while it scrolled: ${JSON.stringify({ at: at.b, kept })}`);
+    }
+    const leaks = await driver.eval(page, 'window.__leaks');
+    if (leaks.length) throw new Error(`the page below received ${[...new Set(leaks)].join(', ')} while the button was dragged`);
+    await driver.eval(page, `(document.querySelector('.multron-video .multron-btn').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })), true)`);
+    await sleep(300);
+    const back = await driver.eval(page, boxes);
+    if (Math.abs(back.b.top - first.b.top) > 2 || Math.abs(back.b.right - first.b.right) > 2) throw new Error(`double-click did not put it back: ${JSON.stringify(back)}`);
+  });
+
+  await step('the button and its menu stay out of the video in every layout', async () => {
+    const size = await driver.eval(page, '({ w: innerWidth, h: innerHeight })');
+    const layouts = {
+      'room above': [40, 120, size.w - 400, size.h - 260],
+      'at the top edge': [40, 0, size.w - 400, size.h - 200],
+      'at the top, full width': [0, 0, size.w, size.h - 160],
+      'at the right edge': [400, 0, size.w - 400, size.h],
+      'at the left edge': [0, 0, size.w - 300, size.h],
+      'half scrolled away': [40, -120, size.w - 400, 320],
+      small: [size.w / 2 - 170, 200, 340, 200]
+    };
+    const before = await driver.eval(page, `document.getElementById('video').getAttribute('style') || ''`);
+    for (const [name, [x, y, w, h]] of Object.entries(layouts)) {
+      const got = await driver.eval(page, `(async () => {
+        const v = document.getElementById('video');
+        v.style.cssText = 'position:fixed;margin:0;max-width:none;max-height:none;left:${x}px;top:${y}px;width:${w}px;height:${h}px';
+        window.dispatchEvent(new Event('scroll'));
+        await new Promise((r) => setTimeout(r, 700));
+        const o = document.querySelector('.multron-video');
+        if (!o) return null;
+        const menu = o.querySelector('.multron-menu');
+        if (!menu.classList.contains('open')) o.querySelector('.multron-btn').click();
+        await new Promise((r) => setTimeout(r, 400));
+        const box = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; };
+        const out = { b: box(o), m: box(menu), v: box(v), w: innerWidth, h: innerHeight };
+        menu.classList.remove('open');
+        return out;
+      })()`);
+      if (!got) throw new Error(`${name}: no button`);
+      const hits = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      const out = (b) => b.left < 0 || b.top < 0 || b.right > got.w + 1 || b.bottom > got.h + 1;
+      if (hits(got.b, got.v)) throw new Error(`${name}: the button covers the video: ${JSON.stringify(got)}`);
+      if (out(got.b) || out(got.m)) throw new Error(`${name}: the button or its menu leaves the window: ${JSON.stringify(got)}`);
+      if (hits(got.b, got.m)) throw new Error(`${name}: the menu covers the button: ${JSON.stringify(got)}`);
+      if (!/full width|small/.test(name) && hits(got.m, got.v)) throw new Error(`${name}: the menu covers the video: ${JSON.stringify(got)}`);
+    }
+    const waiting = await driver.eval(page, `(async () => {
+      const v = document.getElementById('video');
+      const mark = document.createComment('');
+      v.replaceWith(mark);
+      const player = document.createElement('div');
+      player.id = 'movie_player';
+      player.style.cssText = 'position:fixed;overflow:hidden;left:40px;top:80px;width:${size.w - 400}px;height:${size.h - 200}px';
+      v.style.cssText = 'position:absolute;margin:0;max-width:none;left:0;top:-${size.h - 200}px;width:100%;height:100%';
+      player.append(v);
+      document.body.append(player);
+      window.dispatchEvent(new Event('scroll'));
+      await new Promise((r) => setTimeout(r, 1500));
+      const o = document.querySelector('.multron-video')?.getBoundingClientRect();
+      const p = player.getBoundingClientRect();
+      mark.replaceWith(v);
+      player.remove();
+      return o && { inside: Math.min(o.right, p.right) - Math.max(o.left, p.left) > 1 && Math.min(o.bottom, p.bottom) - Math.max(o.top, p.top) > 1, o, p };
+    })()`);
+    if (!waiting) throw new Error('a player that hides its video until it starts gets no button');
+    if (waiting.inside) throw new Error(`the button covers a player that hides its video until it starts: ${JSON.stringify(waiting)}`);
+    await driver.eval(page, `(document.getElementById('video').setAttribute('style', ${JSON.stringify(before)}), document.body.style.minHeight = '', window.dispatchEvent(new Event('scroll')), true)`);
+    await sleep(400);
+  });
+
   await step('clicking a file link sends it to the app', async () => {
     const before = requestsTo('/api/download').length;
-    await driver.eval(page, `document.getElementById('zip').click()`);
+    await driver.eval(page, `document.getElementById('zip').click()`, { gesture: true });
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
     scenarios['link click'] = r.body;
     const b = r.body;
@@ -216,7 +382,7 @@ try {
 
   await step('a download attribute keeps its file name', async () => {
     const before = requestsTo('/api/download').length;
-    await driver.eval(page, `document.getElementById('iso').click()`);
+    await driver.eval(page, `document.getElementById('iso').click()`, { gesture: true });
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
     scenarios['download attribute'] = r.body;
     if (r.body.filename !== 'renamed.iso') throw new Error(`filename is ${r.body.filename}`);
@@ -224,7 +390,7 @@ try {
 
   await step('a magnet link goes to the app without cookies', async () => {
     const before = requestsTo('/api/download').length;
-    await driver.eval(page, `document.getElementById('magnet').click()`);
+    await driver.eval(page, `document.getElementById('magnet').click()`, { gesture: true });
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
     scenarios['magnet click'] = r.body;
     if (!r.body.url.startsWith('magnet:?xt=urn:btih:')) throw new Error(`url is ${r.body.url}`);
@@ -234,7 +400,7 @@ try {
 
   await step('a magnet link split by the page is sent whole', async () => {
     const before = requestsTo('/api/download').length;
-    await driver.eval(page, `document.getElementById('split-magnet').click()`);
+    await driver.eval(page, `document.getElementById('split-magnet').click()`, { gesture: true });
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
     const want = 'magnet:?xt=urn:btih:d4a1b2c3e5f60718293a4b5c6d7e8f9012345678&dn=split.iso&tr=udp%3A%2F%2Ftracker.example.org%3A80';
     if (r.body.url !== want) throw new Error(`url is ${r.body.url}`);
@@ -243,13 +409,14 @@ try {
 
   await step('a magnet link inside a frame is caught', async () => {
     const before = requestsTo('/api/download').length;
-    await driver.eval(page, `document.getElementById('frame').contentDocument.getElementById('frame-magnet').click()`);
+    await driver.eval(page, `document.getElementById('frame').contentDocument.getElementById('frame-magnet').click()`, { gesture: true });
     const r = await waitFor('the download request', async () => requestsTo('/api/download')[before]);
     if (!r.body.url.includes('dn=frame.iso')) throw new Error(`url is ${r.body.url}`);
     if (r.body.kind !== 'torrent') throw new Error(`kind is ${r.body.kind}`);
   });
 
   await step('a page script cannot send a magnet without a click', async () => {
+    await sleep(5500);
     const before = requestsTo('/api/download').length;
     await driver.eval(page, `(() => { document.dispatchEvent(new CustomEvent('multron-magnet', { detail: 'magnet:?xt=urn:btih:d1b2c3d4e5f60718293a4b5c6d7e8f9012345678&dn=forged.iso', cancelable: true })); return true; })()`);
     await sleep(1500);
@@ -327,6 +494,21 @@ try {
     await driver.close(tab);
   });
 
+  await step('the popup shows the sizes, or why there are none', async () => {
+    const tab = await driver.open(`${base}/popup.html`);
+    const look = (url) => `(async () => { await showSizes('${url}'); return { best: [...document.getElementById('quality').options].find((o) => o.value === 'best')?.textContent || '', status: document.getElementById('size-status').textContent }; })()`;
+    await waitFor('the popup script', async () => (await driver.eval(tab, `typeof showSizes === 'function'`).catch(() => false)) || null, 8000);
+    const good = await driver.eval(tab, look('https://video.example/good'));
+    if (!good.best.includes('7.0 MB') || good.status) throw new Error(`the size is missing: ${JSON.stringify(good)}`);
+    const signedIn = await driver.eval(tab, look(`${siteUrl}/needs-login`));
+    if (!signedIn.best.includes('7.0 MB') || signedIn.status) throw new Error(`the browser session did not help: ${JSON.stringify(signedIn)}`);
+    const asked = requestsTo('/api/sizes').filter((r) => r.body.url.endsWith('/needs-login'));
+    if (asked.length !== 2 || asked[0].body.cookies || !asked[1].body.userAgent) throw new Error(`asked ${asked.length} times: ${JSON.stringify(asked.map((r) => Object.keys(r.body)))}`);
+    const bad = await driver.eval(tab, look('https://video.example/broken'));
+    if (!bad.status.endsWith(': Sign in to confirm your age')) throw new Error(`the reason is missing: ${JSON.stringify(bad)}`);
+    await driver.close(tab);
+  });
+
   await step('the popup can tell whether the app is installed', async () => {
     const tab = await driver.open(`${base}/popup.html`);
     const state = await driver.eval(tab, `chrome.runtime.sendMessage({ type: 'app-state' })`);
@@ -338,13 +520,17 @@ try {
   await step('an app that cannot be started from the browser is not called missing', async () => {
     bridge.canStart = false;
     const tab = await driver.open(`${base}/popup.html`);
-    await driver.eval(tab, `chrome.runtime.sendMessage({ type: 'ping', force: true })`);
+    await waitFor('the answer of the app', async () => driver.eval(tab, `chrome.runtime.sendMessage({ type: 'ping', force: true })`), 15000);
     await sleep(300);
     const state = await driver.eval(tab, `chrome.runtime.sendMessage({ type: 'app-state' })`);
     await driver.close(tab);
     bridge.canStart = true;
     if (!state || state.installed !== null) throw new Error(`app-state answered ${JSON.stringify(state)}`);
   });
+
+  await caseTests({ driver, step, bridge, requestsTo, siteUrl, extensionBase: base, ownPort: bridgePort, fail, count: () => cases++, workerNotes });
+  await hardTests({ driver, step, bridge, requestsTo, siteUrl, extensionBase: base });
+  if (amount) await diceTests({ driver, step, requestsTo, siteUrl, extensionBase: base, fail, count: () => cases++, amount, seed });
 
   await sleep(800);
 } catch (e) {
@@ -364,7 +550,7 @@ function normalize(v) {
   if (Array.isArray(v)) return v.map(normalize);
   if (v && typeof v === 'object') {
     const out = {};
-    for (const [k, x] of Object.entries(v)) out[k] = k === 'userAgent' ? 'Mozilla/5.0 (test)' : normalize(x);
+    for (const [k, x] of Object.entries(v)) out[k] = { userAgent: 'Mozilla/5.0 (test)', requestId: 'one-request' }[k] ?? normalize(x);
     return out;
   }
   if (typeof v === 'string') return v.replaceAll(`localhost:${sitePort}`, 'localhost:8000');
@@ -395,10 +581,10 @@ function differences(a, b, path = '', out = []) {
   return out;
 }
 
-const captured = Object.fromEntries(Object.entries(normalize(scenarios)).map(([k, v]) => [driver.key + k, v]));
+const captured = Object.fromEntries(Object.entries(normalize(scenarios)).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [driver.key + k, v]));
 const expected = ['link click', 'download attribute', 'magnet click', 'browser download', 'download all'].map((k) => driver.key + k);
 const rerun = `node scripts/extension-smoke.mjs${firefox ? ' --firefox' : ''} --write`;
-if (expected.every((k) => k in captured)) {
+if (!only && expected.every((k) => k in captured)) {
   const saved = existsSync(fixture) ? JSON.parse(readFileSync(fixture, 'utf8')) : null;
   if (write) {
     writeFileSync(fixture, JSON.stringify({ ...(saved ?? {}), ...captured }, null, 2) + '\n');
@@ -418,7 +604,7 @@ if (expected.every((k) => k in captured)) {
 }
 
 if (problems.length && verbose) console.log(driver.log().split('\n').slice(-20).join('\n'));
-console.log(`${steps.length} steps, ${bridge.requests.length} requests to the app, ${problems.length} problem(s)`);
+console.log(`${steps.length} steps, ${cases} cases, ${bridge.requests.length} requests to the app, ${problems.length} problem(s)`);
 for (const p of problems) console.log(`  FAIL ${p}`);
 if (problems.length) {
   console.log('Extension test failed');

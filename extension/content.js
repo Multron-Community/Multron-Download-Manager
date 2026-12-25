@@ -44,60 +44,16 @@
   const host = location.hostname.replace(/^www\./, '').replace(/^m\./, '');
   const on = (...domains) => domains.some((d) => host === d || host.endsWith('.' + d));
 
-  function mediaPage() {
-    const p = location.pathname;
-    if (on('youtube.com')) return p === '/watch' || p.startsWith('/shorts/') || p.startsWith('/live/');
-    if (on('youtu.be')) return p.length > 1;
-    if (on('reddit.com')) return /\/comments\//.test(p);
-    if (on('instagram.com')) return /^\/(p|reel|reels|tv)\//.test(p) || /^\/[^/]+\/(p|reel)\//.test(p) || /^\/stories\/(highlights\/)?[^/]+\/?(\d+\/?)?$/.test(p);
-    if (on('x.com', 'twitter.com')) return /\/status\/\d+/.test(p);
-    if (on('tiktok.com')) return /\/video\/\d+/.test(p) || p.startsWith('/t/');
-    if (on('vimeo.com')) return /^\/\d+/.test(p);
-    if (on('facebook.com')) return /\/(videos|watch|reel)\b/.test(p) || location.search.includes('v=');
-    if (on('twitch.tv')) return /\/(videos|clip)\//.test(p) || on('clips.twitch.tv');
-    if (on('dailymotion.com')) return p.startsWith('/video/');
-    if (on('soundcloud.com')) return p.split('/').filter(Boolean).length >= 2;
-    if (on('bilibili.com')) return p.startsWith('/video/');
-    if (on('streamable.com', 'kick.com', 'threads.net', 'bandcamp.com')) return p.length > 1;
-    return false;
-  }
+  const mediaPage = () => MultronSites.mediaPage(location.href);
+  const filePage = () => MultronSites.filePage(location.href);
 
-  function filePage() {
-    const p = location.pathname;
-    if (on('drive.google.com')) return /\/file\/d\//.test(p) || location.search.includes('id=');
-    if (on('docs.google.com')) return /\/(document|spreadsheets|presentation)\/d\//.test(p);
-    if (on('mega.nz', 'mega.io')) return p.startsWith('/file/') || location.hash.startsWith('#!');
-    if (on('mediafire.com')) return p.startsWith('/file/');
-    if (on('dropbox.com')) return /^\/(s|scl)\//.test(p);
-    if (on('pixeldrain.com')) return p.startsWith('/u/');
-    return false;
-  }
+  const { VIDEO_EXT, AUDIO_EXT, IMAGE_EXT, FILE_EXT, absolute, pathOf } = MultronSites;
 
-  const VIDEO_EXT = /\.(mp4|mkv|avi|mov|wmv|webm|m4v|flv|ogv|ts|m3u8)$/i;
-  const AUDIO_EXT = /\.(mp3|flac|wav|m4a|aac|ogg|opus|wma)$/i;
-  const IMAGE_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|tiff?|heic)$/i;
-  const FILE_EXT =
-    /\.(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|iso|img|exe|msi|msix|appx|dmg|pkg|deb|rpm|apk|appimage|flatpak|bin|jar|torrent|mp4|mkv|avi|mov|wmv|webm|m4v|flv|mp3|flac|wav|m4a|aac|ogg|opus|wma|cab|vhd|vhdx|ova|epub|mobi|pdf)$/i;
-
-  function absolute(href) {
-    try {
-      const u = new URL(href, location.href);
-      return u.protocol === 'http:' || u.protocol === 'https:' ? u : null;
-    } catch {
-      return null;
-    }
-  }
-
-  const pathOf = (u) => {
-    try {
-      return decodeURIComponent(u.pathname);
-    } catch {
-      return u.pathname;
-    }
-  };
+  const linkAt = (e, fits) => e.composedPath().find((n) => n instanceof Element && n.matches('a[*|href], area[href]') && fits(n));
+  const addressOf = (a) => (typeof a.href === 'string' ? a.href : absolute(a.href?.baseVal)?.href || '');
 
   function isFileLink(a) {
-    const u = absolute(a.href);
+    const u = absolute(addressOf(a));
     if (!u) return false;
     if (a.hasAttribute('download')) return true;
     return FILE_EXT.test(pathOf(u)) && !/\.pdf$/i.test(pathOf(u));
@@ -184,12 +140,16 @@
 
   const text = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
+  let said = null;
   function toast(message, ok = true) {
+    said?.remove();
     const el = document.createElement('div');
     el.className = 'multron-toast' + (ok ? '' : ' multron-toast-bad');
     el.dir = 'auto';
+    el.setAttribute('role', 'status');
     el.textContent = message;
-    document.documentElement.appendChild(el);
+    (fullscreenHost() ?? document.documentElement).appendChild(el);
+    said = el;
     setTimeout(() => el.remove(), 3500);
   }
 
@@ -198,8 +158,18 @@
     toast(msg.ok ? tr('Sent to Multron Download Manager') : tr('Multron Download Manager did not accept the download'), !!msg.ok);
   });
 
+  async function tell(message, tries = 3) {
+    try {
+      return await chrome.runtime.sendMessage(message);
+    } catch (e) {
+      if (tries <= 1 || !/receiving end does not exist/i.test(String(e?.message))) throw e;
+      await sleep(150);
+      return tell(message, tries - 1);
+    }
+  }
+
   async function send(payload) {
-    const ok = await chrome.runtime.sendMessage({ type: 'download', payload });
+    const ok = await tell({ type: 'download', payload }).catch(() => false);
     toast(ok ? tr('Sent to Multron Download Manager') : tr('Multron Download Manager did not accept the download'), !!ok);
   }
 
@@ -393,6 +363,7 @@
   function remoteTitle(url) {
     if (!url) return '';
     if (remoteTitles.has(url)) return remoteTitles.get(url) || '';
+    if (remoteTitles.size > 200) remoteTitles.clear();
     remoteTitles.set(url, '');
     chrome.runtime
       .sendMessage({ type: 'title', url })
@@ -598,9 +569,14 @@
   const formatPickers = new Set();
   const qualityShapers = new Set();
   const buttonCleanups = new Map();
-  document.addEventListener('click', () => {
-    for (const wrap of buttonCleanups.keys()) wrap.querySelector('.multron-menu.open')?.classList.remove('open');
-  });
+  function closeMenus() {
+    for (const wrap of buttonCleanups.keys()) {
+      wrap.querySelector('.multron-menu.open')?.classList.remove('open');
+      wrap.querySelector('.multron-btn')?.setAttribute('aria-expanded', 'false');
+    }
+  }
+  document.addEventListener('click', closeMenus);
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus(), true);
   chrome.storage.local
     .get('videoFormat')
     .then((v) => {
@@ -613,7 +589,8 @@
     const row = document.createElement('div');
     row.className = 'multron-formats';
     const chips = FORMATS.map(([id, label]) => {
-      const chip = document.createElement('span');
+      const chip = document.createElement('button');
+      chip.type = 'button';
       chip.className = 'multron-chip';
       chip.textContent = label;
       chip.title =
@@ -632,10 +609,14 @@
       row.appendChild(chip);
       return [id, chip];
     });
-    const paint = () => chips.forEach(([id, chip]) => chip.classList.toggle('on', id === videoFormat));
+    const paint = () =>
+      chips.forEach(([id, chip]) => {
+        chip.classList.toggle('on', id === videoFormat);
+        chip.setAttribute('aria-pressed', String(id === videoFormat));
+      });
     formatPickers.add(paint);
     paint();
-    return row;
+    return { row, forget: () => formatPickers.delete(paint) };
   }
 
   function sendItem(item, quality) {
@@ -661,6 +642,8 @@
     return (s.exact ? '' : '~') + text;
   }
 
+  const hasSizes = (info) => Object.keys(info?.sizes || {}).length > 0;
+
   let onlyAvailable = true;
   let siteOptions = true;
   let preloadSizes = true;
@@ -676,7 +659,9 @@
     }
     const wrap = document.createElement('div');
     const main = document.createElement('button');
+    main.type = 'button';
     main.className = 'multron-btn';
+    main.setAttribute('aria-expanded', 'false');
     setButtonContent(main, label);
     const menu = document.createElement('div');
     menu.className = 'multron-menu';
@@ -685,11 +670,12 @@
     status.className = 'multron-menu-status';
     status.hidden = true;
     menu.appendChild(status);
-    const formats = formatRow();
+    const { row: formats, forget: forgetFormats } = formatRow();
     menu.appendChild(formats);
     const sizeCells = new Map();
     const rows = new Map();
     let sizesFor = null;
+    let hurry = null;
     let lastInfo = null;
     const shape = (info) => {
       lastInfo = info;
@@ -714,7 +700,7 @@
     const fill = (sizes) => {
       for (const [id, cell] of sizeCells) {
         cell.classList.remove('loading');
-        cell.textContent = sizeText(sizes?.[id]);
+        cell.textContent = sizeText(sizes?.[id]) || '?';
       }
     };
     const loadSizes = () => {
@@ -727,24 +713,35 @@
         cell.textContent = '';
         cell.classList.add('loading');
       }
-      chrome.runtime
-        .sendMessage({ type: 'sizes', url })
-        .then((info) => {
-          if (sizesFor !== url) return;
-          const sizes = info && info.sizes ? info.sizes : info;
-          shape(info && info.sizes ? info : null);
-          fill(sizes);
-          showStatus(sizes ? '' : tr('Sizes are not available for this video'), false);
-          if (!sizes) sizesFor = null;
-        })
-        .catch(() => {
-          fill(null);
-          showStatus(tr('Sizes are not available for this video'), false);
-          sizesFor = null;
-        });
+      let shown = false;
+      const show = (info) => {
+        if (sizesFor !== url || !hasSizes(info)) return;
+        shown = true;
+        shape(info);
+        fill(info.sizes);
+        showStatus('', false);
+      };
+      const ask = (type) => chrome.runtime.sendMessage({ type, url }).catch(() => null);
+      let page = null;
+      hurry = async () => {
+        if (shown) return;
+        page ??= ask('page-sizes');
+        const info = await page;
+        if (!shown) show(info);
+      };
+      ask('sizes').then(async (info) => {
+        show(info);
+        await hurry();
+        if (shown || sizesFor !== url) return;
+        shape(null);
+        fill(null);
+        showStatus([tr('Sizes are not available for this video'), info?.error].filter(Boolean).join(': '), false);
+        sizesFor = null;
+      });
     };
     for (const [id, label] of QUALITIES) {
       const item = document.createElement('button');
+      item.type = 'button';
       const name = document.createElement('span');
       name.textContent = label;
       const size = document.createElement('span');
@@ -755,7 +752,7 @@
       item.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        menu.classList.remove('open');
+        closeMenus();
         onPick(id);
       });
       menu.appendChild(item);
@@ -780,6 +777,7 @@
       caught.appendChild(title);
       for (const stream of [...caughtStreams].reverse()) {
         const row = document.createElement('button');
+        row.type = 'button';
         const name = document.createElement('span');
         name.className = 'multron-caught-name';
         name.textContent = `${KINDS[stream.kind] || stream.kind} · ${stream.name}`;
@@ -791,7 +789,7 @@
         row.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          menu.classList.remove('open');
+          closeMenus();
           sendItem(streamItem(stream));
         });
         caught.appendChild(row);
@@ -800,15 +798,27 @@
     streamMenus.add(renderStreams);
     renderStreams();
     shape(null);
-    if (preloadSizes) setTimeout(() => wrap.isConnected && loadSizes(), 300);
+    const preload = () => {
+      if (!wrap.isConnected) return;
+      if (document.hidden) document.addEventListener('visibilitychange', preload, { once: true });
+      else loadSizes();
+    };
+    if (preloadSizes) setTimeout(preload, 300);
     main.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (menu.classList.toggle('open')) loadSizes();
+      const open = !menu.classList.contains('open');
+      closeMenus();
+      if (!open) return;
+      menu.classList.add('open');
+      main.setAttribute('aria-expanded', 'true');
+      loadSizes();
+      hurry?.();
     });
     buttonCleanups.set(wrap, () => {
       qualityShapers.delete(reshape);
       streamMenus.delete(renderStreams);
+      forgetFormats();
     });
     wrap.append(main, menu);
     return wrap;
@@ -874,36 +884,24 @@
 
   let overlay = null;
   let overlayTarget = null;
-  let overlayHost = null;
-  const PLAYERS = '#movie_player, .html5-video-player, .video-js, .jwplayer, .plyr, .vjs-player, .fp-player, [data-testid="videoPlayer"]';
-
-  function playerHost(target) {
-    const known = target.parentElement?.closest(PLAYERS);
-    if (known && getComputedStyle(known).position !== 'static') return known;
-    const vr = target.getBoundingClientRect();
-    let host = null;
-    for (let el = target.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
-      const r = el.getBoundingClientRect();
-      if (r.width > vr.width * 1.5 + 40 || r.height > vr.height * 1.5 + 40) break;
-      if (el.shadowRoot || el.tagName === 'VIDEO') continue;
-      if (getComputedStyle(el).position !== 'static') host = el;
-    }
-    return host;
-  }
-
-  let hostStale = true;
-  const overlayResize =
-    typeof ResizeObserver === 'function'
-      ? new ResizeObserver(() => {
-          hostStale = true;
-          placeSoon();
-        })
-      : null;
+  const overlayResize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeSoon()) : null;
+  const menuResize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeMenu()) : null;
 
   const pageVideos = document.getElementsByTagName('video');
 
+  const PLAYERS = '#movie_player, .html5-video-player, .video-js, .jwplayer, .plyr, .vjs-player, .fp-player, [data-testid="videoPlayer"]';
+
+  function playerOf(video) {
+    const player = video.parentElement?.closest(PLAYERS);
+    if (!player) return null;
+    const r = player.getBoundingClientRect();
+    return r.width >= 240 && r.height >= 135 ? player : null;
+  }
+
+  const frameOf = (video) => (playerOf(video) || video).getBoundingClientRect();
+
   function visibleRect(el) {
-    const r = el.getBoundingClientRect();
+    const r = frameOf(el);
     if (r.width < 240 || r.height < 135 || r.bottom < 0 || r.top > innerHeight) return null;
     const style = getComputedStyle(el);
     if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return null;
@@ -927,7 +925,7 @@
     return best;
   }
 
-  const PLACE_KEY = 'overlayPlace';
+  const PLACE_KEY = 'overlaySpot';
   let overlayPlace = null;
   chrome.storage.local
     .get(PLACE_KEY)
@@ -959,22 +957,99 @@
     });
   }
 
+  const EDGE = 8;
+  const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.right) - Math.max(a.x, b.left)) * Math.max(0, Math.min(a.y + a.h, b.bottom) - Math.max(a.y, b.top));
+  const inView = (b) => b.x >= EDGE - 1 && b.y >= EDGE - 1 && b.x + b.w <= innerWidth - EDGE + 1 && b.y + b.h <= innerHeight - EDGE + 1;
+
+  function beside(video, want, w, h) {
+    const x = clamp(want.x, EDGE, innerWidth - w - EDGE);
+    const y = clamp(want.y, EDGE, innerHeight - h - EDGE);
+    const spots = [
+      { x, y },
+      { x, y: video.top - h - EDGE },
+      { x: video.right + EDGE, y },
+      { x: video.left - w - EDGE, y },
+      { x, y: video.bottom + EDGE }
+    ];
+    const far = (p) => Math.hypot(p.x - want.x, p.y - want.y);
+    return spots
+      .map((p) => ({ ...p, w, h }))
+      .filter((b) => inView(b) && !overlap(b, video))
+      .sort((a, b) => far(a) - far(b))[0];
+  }
+
+  let wideWidth = 0;
+  let wideLabel = null;
   function placeOverlay() {
     if (!overlay || !overlayTarget) return;
-    const r = overlayTarget.getBoundingClientRect();
-    const x = overlayPlace ? r.left + overlayPlace.x * r.width : r.right - 12;
-    const y = overlayPlace ? r.top + overlayPlace.y * r.height : r.top + 12;
-    const w = overlay.offsetWidth || 0;
-    if (overlayHost) {
-      const h = overlayHost.getBoundingClientRect();
-      const top = Math.min(h.bottom - 40, Math.max(h.top + 8, y));
-      const left = Math.min(h.right - 8, Math.max(h.left + 8 + w, x));
-      overlay.style.top = `${top - h.top - overlayHost.clientTop + overlayHost.scrollTop}px`;
-      overlay.style.left = `${left - h.left - overlayHost.clientLeft + overlayHost.scrollLeft}px`;
-      return;
+    const r = frameOf(overlayTarget);
+    const label = overlay.querySelector('.multron-btn span')?.textContent;
+    if (!wideWidth || wideLabel !== label) {
+      overlay.classList.remove('multron-tiny');
+      wideWidth = overlay.offsetWidth || 0;
+      wideLabel = label;
     }
-    overlay.style.top = `${Math.min(innerHeight - 40, Math.max(8, y))}px`;
-    overlay.style.left = `${Math.min(innerWidth - 8, Math.max(8 + w, x))}px`;
+    const h = overlay.offsetHeight || 32;
+    const spot = (w) =>
+      overlayPlace
+        ? { x: clamp(overlayPlace.x * innerWidth - w, EDGE, innerWidth - w - EDGE), y: clamp(overlayPlace.y * innerHeight, EDGE, innerHeight - h - EDGE), w }
+        : beside(r, { x: r.right - w, y: r.top - h - EDGE }, w, h);
+    let tiny = false;
+    let at = spot(wideWidth);
+    if (!at) {
+      tiny = true;
+      at = spot(h) || { x: clamp(r.right - h - 12, EDGE, innerWidth - h - EDGE), y: clamp(r.top + 12, EDGE, innerHeight - h - EDGE), w: h };
+    }
+    overlay.classList.toggle('multron-tiny', tiny);
+    overlay.classList.toggle('multron-free', !!overlayPlace);
+    overlay.style.top = `${at.y}px`;
+    overlay.style.left = `${at.x + at.w}px`;
+    placeMenu(r);
+  }
+
+  function menuSpots(b, video, w, full) {
+    const x = clamp(b.right - w, EDGE, innerWidth - w - EDGE);
+    const beneath = (left, top) => ({ x: left, y: top, w, h: Math.min(full, innerHeight - top - EDGE) });
+    const tall = Math.min(full, innerHeight - 2 * EDGE);
+    const next = (left) => ({ x: left, y: clamp(b.top, EDGE, innerHeight - tall - EDGE), w, h: tall });
+    const above = Math.min(full, b.top - 2 * EDGE);
+    return [
+      beneath(x, b.bottom + EDGE),
+      beneath(video.right + EDGE, b.bottom + EDGE),
+      beneath(video.left - w - EDGE, b.bottom + EDGE),
+      next(Math.max(b.right, video.right) + EDGE),
+      next(Math.min(b.left, video.left) - w - EDGE),
+      { x, y: b.top - EDGE - above, w, h: above },
+      beneath(x, Math.max(b.bottom, video.bottom) + EDGE),
+      next(b.right + EDGE),
+      next(b.left - w - EDGE)
+    ].filter((p) => inView(p) && p.h >= Math.min(full, 150));
+  }
+
+  const NARROW = 190;
+  function placeMenu(video = overlayTarget && frameOf(overlayTarget)) {
+    const menu = overlay?.querySelector('.multron-menu.open');
+    if (!menu || !video) return;
+    const b = overlay.getBoundingClientRect();
+    const side = Math.floor(Math.max(innerWidth - video.right, video.left) - 2 * EDGE);
+    let best = null;
+    for (const limit of side >= NARROW ? [0, side] : [0]) {
+      menu.style.maxHeight = '';
+      menu.style.maxWidth = limit ? `${limit}px` : '';
+      const w = menu.offsetWidth;
+      const full = menu.offsetHeight;
+      for (const p of menuSpots(b, video, w, full)) {
+        const covered = overlap(p, video);
+        if (!best || covered < best.covered) best = { ...p, covered, limit, full };
+      }
+      if (best && !best.covered) break;
+    }
+    if (!best) return;
+    menu.style.maxWidth = best.limit ? `${best.limit}px` : '';
+    menu.style.maxHeight = best.h < best.full ? `${Math.floor(best.h)}px` : '';
+    menu.style.left = `${best.x - b.left}px`;
+    menu.style.top = `${best.y - b.top}px`;
   }
 
   function makeDraggable(handle) {
@@ -985,7 +1060,9 @@
       const box = overlay.getBoundingClientRect();
       start = { x: e.clientX, y: e.clientY, right: box.right, top: box.top };
       moved = false;
-      handle.setPointerCapture?.(e.pointerId);
+      try {
+        handle.setPointerCapture?.(e.pointerId);
+      } catch {}
     });
     handle.addEventListener('pointermove', (e) => {
       if (!start || !overlay || !overlayTarget) return;
@@ -995,19 +1072,21 @@
       if (!moved) {
         moved = true;
         overlay.classList.add('multron-dragging');
-        overlay.querySelector('.multron-menu')?.classList.remove('open');
+        closeMenus();
       }
-      const r = overlayTarget.getBoundingClientRect();
       const x = Math.min(innerWidth - 8, Math.max(8 + overlay.offsetWidth, start.right + dx));
       const y = Math.min(innerHeight - overlay.offsetHeight - 8, Math.max(8, start.top + dy));
-      overlayPlace = { x: (x - r.left) / Math.max(1, r.width), y: (y - r.top) / Math.max(1, r.height) };
+      overlayPlace = { x: x / Math.max(1, innerWidth), y: y / Math.max(1, innerHeight) };
       placeOverlay();
     });
     const end = () => {
       if (!start) return;
       start = null;
       overlay?.classList.remove('multron-dragging');
-      if (moved) savePlace();
+      if (moved) {
+        savePlace();
+        placeOverlay();
+      }
     };
     handle.addEventListener('pointerup', end);
     handle.addEventListener('pointercancel', end);
@@ -1025,7 +1104,7 @@
       e.preventDefault();
       e.stopPropagation();
       overlayPlace = null;
-      overlay?.querySelector('.multron-menu')?.classList.remove('open');
+      closeMenus();
       savePlace();
       placeOverlay();
     });
@@ -1037,8 +1116,8 @@
       overlay?.remove();
       overlay = null;
       overlayTarget = null;
-      overlayHost = null;
       overlayResize?.disconnect();
+      menuResize?.disconnect();
       return;
     }
     if (!overlay) {
@@ -1046,28 +1125,24 @@
       overlay.className = 'multron-video';
       overlay.appendChild(qualityButton(tr('Download video'), (q) => overlayTarget && sendItem(videoItem(overlayTarget), q), () => overlayTarget && videoItem(overlayTarget)));
       overlay.appendChild(closeButton());
-      for (const type of ['click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'contextmenu']) {
-        overlay.addEventListener(type, (e) => overlayHost && e.stopPropagation());
+      for (const type of ['click', 'dblclick', 'auxclick', 'mousedown', 'mouseup', 'mousemove', 'mouseover', 'mouseout', 'pointerdown', 'pointerup', 'pointermove', 'pointerover', 'pointerout', 'touchstart', 'touchmove', 'touchend', 'contextmenu', 'dragstart']) {
+        overlay.addEventListener(type, (e) => e.stopPropagation());
       }
       const handle = overlay.querySelector('.multron-btn');
       handle.title = tr('Drag to move · double-click to put it back');
       makeDraggable(handle);
+      wideWidth = 0;
+      menuResize?.disconnect();
+      menuResize?.observe(overlay.querySelector('.multron-menu'));
     }
     if (overlayTarget !== target) {
       overlayResize?.disconnect();
       overlayResize?.observe(target);
-      hostStale = true;
+      const player = playerOf(target);
+      if (player) overlayResize?.observe(player);
     }
     overlayTarget = target;
-    const host = hostStale || !overlayResize || (overlayHost && !overlayHost.contains(target)) ? playerHost(target) : overlayHost;
-    hostStale = false;
-    if (host !== overlayHost || overlay.parentElement !== (host || document.documentElement)) {
-      if (overlayHost) overlayResize?.unobserve(overlayHost);
-      overlayHost = host;
-      if (host) overlayResize?.observe(host);
-      overlay.classList.toggle('multron-anchored', !!host);
-      (host || document.documentElement).appendChild(overlay);
-    }
+    if (overlay.parentElement !== document.documentElement) document.documentElement.appendChild(overlay);
     const label = overlay.querySelector('.multron-btn span');
     const name = resolveName(videoItem(target));
     const wanted = tr('Download: $1', name);
@@ -1144,6 +1219,15 @@
     addEventListener(type, wakeMini, { passive: true, capture: true });
   }
   document.addEventListener('fullscreenchange', () => refresh());
+
+  let ticker = 0;
+  const alive = () => !!chrome.runtime?.id;
+  function retire() {
+    clearInterval(ticker);
+    enabled = false;
+    refresh();
+  }
+  const askedFor = (e) => alive() && (e.isTrusted || navigator.userActivation?.isActive !== false);
 
   let enabled = true;
   let fullscreenEnabled = true;
@@ -1303,7 +1387,7 @@
     }
   }
   function fullMagnet(a) {
-    const href = a.getAttribute('href') || '';
+    const href = (a.getAttribute('href') || '').trim();
     if (isMagnet(href)) return href;
     let s = a.textContent || '';
     for (let n = a.nextSibling; n && s.length < 16000; n = n.nextSibling) {
@@ -1394,6 +1478,13 @@
     return true;
   });
 
+  const rules = { links: false, magnets: false, types: '' };
+  function readRules(s) {
+    rules.links = s?.intercept !== false && !MultronSites.skippedSite(s?.skipDomains, location.href);
+    rules.magnets = s?.interceptMagnets !== false;
+    rules.types = s?.skipExtensions;
+  }
+
   const PAGE_SETTINGS = ['mediaButton', 'fullscreenButton', 'availableQualities', 'preloadSizes', 'siteOptions', 'skipDomains', 'skipExtensions', 'intercept', 'interceptMagnets'];
   chrome.storage.local.get(PAGE_SETTINGS).catch(() => ({})).then((s) => {
     enabled = s?.mediaButton !== false;
@@ -1401,10 +1492,14 @@
     onlyAvailable = s?.availableQualities !== false;
     preloadSizes = s?.preloadSizes !== false;
     siteOptions = s?.siteOptions !== false;
+    const current = { ...s };
+    readRules(current);
     qualityShapers.forEach((f) => f());
     refresh();
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
+      for (const key of PAGE_SETTINGS) if (changes[key]) current[key] = changes[key].newValue;
+      readRules(current);
       if (changes.mediaButton) enabled = changes.mediaButton.newValue !== false;
       if (changes.fullscreenButton) fullscreenEnabled = changes.fullscreenButton.newValue !== false;
       if (changes.availableQualities) onlyAvailable = changes.availableQualities.newValue !== false;
@@ -1413,60 +1508,52 @@
       if (changes.availableQualities || changes.siteOptions) qualityShapers.forEach((f) => f());
       if (changes.mediaButton || changes.fullscreenButton) refresh();
     });
-    setInterval(() => document.hidden || refresh(), 1000);
-    document.addEventListener('visibilitychange', () => document.hidden || refresh());
+    ticker = setInterval(() => {
+      if (!alive()) retire();
+      else if (!document.hidden) refresh();
+    }, 1000);
+    document.addEventListener('visibilitychange', () => document.hidden || !alive() || refresh());
 
-    const skip = String(s?.skipDomains || '')
-      .split(/[\s,]+/)
-      .map((d) => d.trim().toLowerCase())
-      .filter(Boolean);
-    const skipTypes = String(s?.skipExtensions || '')
-      .split(/[\s,]+/)
-      .map((x) => x.trim().replace(/^\./, '').toLowerCase())
-      .filter(Boolean);
-    if (s?.intercept !== false && !skip.some((d) => on(d))) {
-      document.addEventListener(
-        'click',
-        (e) => {
-          if (e.button !== 0 || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-          const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
-          if (!a || !isFileLink(a)) return;
-          const name = a.getAttribute('download') || pathOf(absolute(a.href) || a.href);
-          const dot = String(name).lastIndexOf('.');
-          const type = dot > 0 ? String(name).slice(dot + 1).toLowerCase() : '';
-          if (type && skipTypes.includes(type)) return;
-          e.preventDefault();
-          e.stopPropagation();
-          chrome.runtime
-            .sendMessage({
-              type: 'link-download',
-              payload: { url: a.href, kind: /\.torrent$/i.test(name) ? 'torrent' : 'auto', filename: a.getAttribute('download') || null, pageTitle: document.title }
-            })
-            .then((r) => {
-              if (r === 'navigate') {
-                if (a.target === '_blank' && window.open(a.href, '_blank', 'noopener')) return;
-                location.assign(a.href);
-                return;
-              }
-              toast(r === 'browser' ? tr('Multron Download Manager is not running: downloading in the browser') : r ? tr('Sent to Multron Download Manager') : tr('Multron Download Manager did not accept the download'), !!r);
-            });
-        },
-        true
-      );
-    }
-
-    if (s?.interceptMagnets !== false) {
-      const magnetClick = (e) => {
-        if ((e.type === 'click' && e.button !== 0) || (e.type === 'auxclick' && e.button !== 1)) return;
-        const a = e.composedPath().find((n) => n instanceof Element && n.matches('a[href^="magnet:" i], area[href^="magnet:" i]'));
-        const u = a ? fullMagnet(a) : null;
-        if (!u) return;
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (!rules.links || !askedFor(e) || e.button !== 0 || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const a = linkAt(e, () => true);
+        if (!a || !isFileLink(a)) return;
+        const url = addressOf(a);
+        const name = a.getAttribute('download') || pathOf(absolute(url));
+        const dot = String(name).lastIndexOf('.');
+        const type = dot > 0 ? String(name).slice(dot + 1).toLowerCase() : '';
+        if (MultronSites.skippedType(rules.types, type)) return;
         e.preventDefault();
         e.stopPropagation();
-        send({ url: u, kind: 'torrent', pageTitle: magnetName(u) || a.textContent?.trim() || null });
-      };
-      document.addEventListener('click', magnetClick, true);
-      document.addEventListener('auxclick', magnetClick, true);
-    }
+        tell({
+          type: 'link-download',
+          payload: { url, kind: /\.torrent$/i.test(name) ? 'torrent' : 'auto', filename: a.getAttribute('download') || null, pageTitle: document.title }
+        })
+          .catch(() => 'navigate')
+          .then((r) => {
+            if (r === 'navigate') {
+              if (a.getAttribute('target') === '_blank' && window.open(url, '_blank', 'noopener')) return;
+              location.assign(url);
+              return;
+            }
+            toast(r === 'browser' ? tr('Multron Download Manager is not running: downloading in the browser') : r ? tr('Sent to Multron Download Manager') : tr('Multron Download Manager did not accept the download'), !!r);
+          });
+      },
+      true
+    );
+
+    const magnetClick = (e) => {
+      if (!rules.magnets || !askedFor(e) || (e.type === 'click' && e.button !== 0) || (e.type === 'auxclick' && e.button !== 1)) return;
+      const a = linkAt(e, (n) => /^\s*magnet:/i.test(n.getAttribute('href')));
+      const u = a ? fullMagnet(a) : null;
+      if (!u) return;
+      e.preventDefault();
+      e.stopPropagation();
+      send({ url: u, kind: 'torrent', pageTitle: magnetName(u) || a.textContent?.trim() || null });
+    };
+    document.addEventListener('click', magnetClick, true);
+    document.addEventListener('auxclick', magnetClick, true);
   });
 })();

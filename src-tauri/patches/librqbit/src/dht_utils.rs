@@ -1,4 +1,4 @@
-use std::{collections::HashSet, net::SocketAddr, sync::Arc};
+use std::{collections::HashSet, net::SocketAddr, sync::Arc, time::Duration};
 
 use anyhow::Context;
 use buffers::ByteBufOwned;
@@ -27,6 +27,13 @@ pub enum ReadMetainfoResult<Rx> {
     },
 }
 
+const MOST_TRIES: u32 = 4;
+const FIRST_PAUSE: Duration = Duration::from_secs(3);
+
+fn pause_before(tries: u32) -> Option<Duration> {
+    (tries < MOST_TRIES).then(|| FIRST_PAUSE * 3u32.pow(tries))
+}
+
 pub async fn read_metainfo_from_peer_receiver<A: Stream<Item = SocketAddr> + Unpin>(
     peer_id: Id20,
     info_hash: Id20,
@@ -41,12 +48,17 @@ pub async fn read_metainfo_from_peer_receiver<A: Stream<Item = SocketAddr> + Unp
 
     let semaphore = tokio::sync::Semaphore::new(128);
 
-    let read_info_guarded = |addr| {
+    let read_info_guarded = |addr, tries: u32, pause: Duration| {
         let semaphore = &semaphore;
         let connector = connector.clone();
         let client_name_and_version = client_name_and_version.clone();
         async move {
-            let token = semaphore.acquire().await?;
+            tokio::time::sleep(pause).await;
+            let token = semaphore.acquire().await;
+            if connector.is_paced(&addr) {
+                connector.pace().wait().await;
+                connector.pace().began(addr);
+            }
             let ret = peer_info_reader::read_metainfo_from_peer(
                 addr,
                 peer_id,
@@ -58,7 +70,8 @@ pub async fn read_metainfo_from_peer_receiver<A: Stream<Item = SocketAddr> + Unp
             )
             .instrument(debug_span!("read_metainfo_from_peer", ?addr))
             .await
-            .with_context(|| format!("error reading metainfo from {addr}"));
+            .with_context(|| format!("error reading metainfo from {addr}"))
+            .map_err(|e| (e, addr, tries));
             drop(token);
             ret
         }
@@ -68,7 +81,7 @@ pub async fn read_metainfo_from_peer_receiver<A: Stream<Item = SocketAddr> + Unp
 
     for a in initial_addrs {
         seen.insert(a);
-        unordered.push(read_info_guarded(a));
+        unordered.push(read_info_guarded(a, 0, Duration::ZERO));
     }
 
     let mut addrs_completed = false;
@@ -82,8 +95,11 @@ pub async fn read_metainfo_from_peer_receiver<A: Stream<Item = SocketAddr> + Unp
             done = unordered.next(), if !unordered.is_empty() => {
                 match done {
                     Some(Ok((info, info_bytes))) => return ReadMetainfoResult::Found { info, info_bytes, seen, rx: addrs },
-                    Some(Err(e)) => {
+                    Some(Err((e, addr, tries))) => {
                         debug!("{:#}", e);
+                        if let Some(pause) = pause_before(tries) {
+                            unordered.push(read_info_guarded(addr, tries + 1, pause));
+                        }
                     },
                     None => unreachable!()
                 }
@@ -93,7 +109,7 @@ pub async fn read_metainfo_from_peer_receiver<A: Stream<Item = SocketAddr> + Unp
                 match next_addr {
                     Some(addr) => {
                         if seen.insert(addr) {
-                            unordered.push(read_info_guarded(addr));
+                            unordered.push(read_info_guarded(addr, 0, Duration::ZERO));
                         }
                         continue;
                     },
@@ -121,8 +137,16 @@ mod tests {
 
     fn init_logging() {
         #[allow(unused_must_use)]
-        LOG_INIT.call_once(|| {
-        })
+        LOG_INIT.call_once(|| {})
+    }
+
+    #[test]
+    fn a_peer_that_did_not_answer_is_asked_again_a_few_times() {
+        let pauses: Vec<u64> = (0..10)
+            .map_while(pause_before)
+            .map(|p| p.as_secs())
+            .collect();
+        assert_eq!(pauses, [3, 9, 27, 81]);
     }
 
     #[tokio::test]

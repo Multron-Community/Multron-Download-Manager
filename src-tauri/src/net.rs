@@ -5,7 +5,8 @@ use std::time::{Duration, Instant};
 use anyhow::{anyhow, bail, Result};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use tokio::net::UdpSocket;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::net::{TcpSocket, TcpStream, UdpSocket};
 
 pub struct DnsPreset {
     pub id: &'static str,
@@ -181,6 +182,249 @@ pub fn set_bind(ip: Option<IpAddr>) {
 
 pub fn bound() -> Option<IpAddr> {
     *BIND.read()
+}
+
+#[derive(Default)]
+struct Route {
+    proxy: Option<String>,
+    tor: bool,
+}
+
+static ROUTE: parking_lot::RwLock<Route> = parking_lot::RwLock::new(Route {
+    proxy: None,
+    tor: false,
+});
+
+pub fn set_route(proxy: Option<String>, tor: bool) {
+    *ROUTE.write() = Route { proxy, tor };
+}
+
+pub fn proxy() -> Option<String> {
+    ROUTE.read().proxy.clone()
+}
+
+pub fn through_tor() -> bool {
+    ROUTE.read().tor
+}
+
+pub trait Wire: AsyncRead + AsyncWrite + Unpin + Send {}
+impl<T: AsyncRead + AsyncWrite + Unpin + Send> Wire for T {}
+
+pub async fn dial(host: &str, port: u16) -> Result<Box<dyn Wire>> {
+    match proxy() {
+        Some(p) => dial_through(&p, host, port).await,
+        None => Ok(Box::new(dial_directly(host, port).await?)),
+    }
+}
+
+async fn dial_directly(host: &str, port: u16) -> Result<TcpStream> {
+    let Some(source) = bound() else {
+        return Ok(TcpStream::connect((host, port)).await?);
+    };
+    let mut last = anyhow!("{host} has no address that fits the chosen network connection");
+    for addr in tokio::net::lookup_host((host, port)).await? {
+        if addr.is_ipv4() != source.is_ipv4() {
+            continue;
+        }
+        let socket = if addr.is_ipv4() {
+            TcpSocket::new_v4()?
+        } else {
+            TcpSocket::new_v6()?
+        };
+        socket.bind(SocketAddr::new(source, 0))?;
+        match socket.connect(addr).await {
+            Ok(tcp) => return Ok(tcp),
+            Err(e) => last = e.into(),
+        }
+    }
+    Err(last)
+}
+
+async fn dial_through(proxy: &str, host: &str, port: u16) -> Result<Box<dyn Wire>> {
+    let url = url::Url::parse(proxy.trim()).map_err(|e| anyhow!("the proxy address: {e}"))?;
+    let proxy_host = url
+        .host_str()
+        .ok_or_else(|| anyhow!("the proxy address has no host"))?
+        .trim_matches(['[', ']'])
+        .to_string();
+    let default = match url.scheme() {
+        "http" => 80,
+        "https" => 443,
+        _ => 1080,
+    };
+    let tcp = dial_directly(&proxy_host, url.port().unwrap_or(default)).await?;
+    let word = |s: &str| {
+        percent_encoding::percent_decode_str(s)
+            .decode_utf8_lossy()
+            .into_owned()
+    };
+    let user = word(url.username());
+    let password = word(url.password().unwrap_or_default());
+    let mut wire: Box<dyn Wire> = if url.scheme() == "https" {
+        Box::new(secure(&proxy_host, Box::new(tcp)).await?)
+    } else {
+        Box::new(tcp)
+    };
+    match url.scheme() {
+        "http" | "https" => http_connect(&mut wire, host, port, &user, &password).await?,
+        "socks4" => socks4(&mut wire, host, port, &user).await?,
+        "socks5" | "socks5h" => socks5(&mut wire, host, port, &user, &password).await?,
+        other => bail!("the proxy type {other} is not supported"),
+    }
+    Ok(wire)
+}
+
+pub async fn secure(
+    host: &str,
+    wire: Box<dyn Wire>,
+) -> Result<tokio_rustls::client::TlsStream<Box<dyn Wire>>> {
+    let provider = std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let config = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()?;
+    let config = rustls_platform_verifier::BuilderVerifierExt::with_platform_verifier(config)?
+        .with_no_client_auth();
+    let connector = tokio_rustls::TlsConnector::from(std::sync::Arc::new(config));
+    let name = rustls::pki_types::ServerName::try_from(host.to_string())?;
+    Ok(connector.connect(name, wire).await?)
+}
+
+const PROXY_ANSWER: usize = 16 * 1024;
+
+async fn http_connect(
+    wire: &mut Box<dyn Wire>,
+    host: &str,
+    port: u16,
+    user: &str,
+    password: &str,
+) -> Result<()> {
+    use base64::Engine;
+    let target = if host.contains(':') {
+        format!("[{host}]:{port}")
+    } else {
+        format!("{host}:{port}")
+    };
+    let mut ask = format!("CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n");
+    if !user.is_empty() {
+        let login = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{password}"));
+        ask.push_str(&format!("Proxy-Authorization: Basic {login}\r\n"));
+    }
+    ask.push_str("\r\n");
+    wire.write_all(ask.as_bytes()).await?;
+    wire.flush().await?;
+    let mut answer = Vec::new();
+    while !answer.ends_with(b"\r\n\r\n") {
+        if answer.len() >= PROXY_ANSWER {
+            bail!("the proxy sent an answer that is too long");
+        }
+        answer.push(wire.read_u8().await?);
+    }
+    let first = String::from_utf8_lossy(&answer);
+    let status = first.split_whitespace().nth(1).unwrap_or_default();
+    if status != "200" {
+        bail!("the proxy refused the connection (HTTP {status})");
+    }
+    Ok(())
+}
+
+fn short(text: &str) -> Result<u8> {
+    u8::try_from(text.len()).map_err(|_| anyhow!("a name for the proxy is too long"))
+}
+
+async fn socks4(wire: &mut Box<dyn Wire>, host: &str, port: u16, user: &str) -> Result<()> {
+    if user.contains('\0') || host.contains('\0') {
+        bail!("a name for the proxy is not valid");
+    }
+    let mut ask = vec![4, 1];
+    ask.extend(port.to_be_bytes());
+    let literal = host.parse::<std::net::Ipv4Addr>().ok();
+    ask.extend(literal.map_or([0, 0, 0, 1], |ip| ip.octets()));
+    ask.extend(user.as_bytes());
+    ask.push(0);
+    if literal.is_none() {
+        ask.extend(host.as_bytes());
+        ask.push(0);
+    }
+    wire.write_all(&ask).await?;
+    wire.flush().await?;
+    let mut answer = [0u8; 8];
+    wire.read_exact(&mut answer).await?;
+    if answer[1] != 0x5a {
+        bail!(
+            "the proxy refused the connection (SOCKS4 code {})",
+            answer[1]
+        );
+    }
+    Ok(())
+}
+
+async fn socks5(
+    wire: &mut Box<dyn Wire>,
+    host: &str,
+    port: u16,
+    user: &str,
+    password: &str,
+) -> Result<()> {
+    let ways: &[u8] = if user.is_empty() {
+        &[5, 1, 0]
+    } else {
+        &[5, 2, 0, 2]
+    };
+    wire.write_all(ways).await?;
+    wire.flush().await?;
+    let mut chosen = [0u8; 2];
+    wire.read_exact(&mut chosen).await?;
+    match chosen {
+        [5, 0] => {}
+        [5, 2] if !user.is_empty() => {
+            let mut login = vec![1, short(user)?];
+            login.extend(user.as_bytes());
+            login.push(short(password)?);
+            login.extend(password.as_bytes());
+            wire.write_all(&login).await?;
+            wire.flush().await?;
+            let mut answer = [0u8; 2];
+            wire.read_exact(&mut answer).await?;
+            if answer[1] != 0 {
+                bail!("the proxy did not accept the user name and password");
+            }
+        }
+        _ => bail!("the proxy asks for a login that is not supported"),
+    }
+    let mut ask = vec![5, 1, 0];
+    match host.parse::<IpAddr>() {
+        Ok(IpAddr::V4(ip)) => {
+            ask.push(1);
+            ask.extend(ip.octets());
+        }
+        Ok(IpAddr::V6(ip)) => {
+            ask.push(4);
+            ask.extend(ip.octets());
+        }
+        Err(_) => {
+            ask.extend([3, short(host)?]);
+            ask.extend(host.as_bytes());
+        }
+    }
+    ask.extend(port.to_be_bytes());
+    wire.write_all(&ask).await?;
+    wire.flush().await?;
+    let mut answer = [0u8; 4];
+    wire.read_exact(&mut answer).await?;
+    if answer[1] != 0 {
+        bail!(
+            "the proxy could not open the connection (SOCKS5 code {})",
+            answer[1]
+        );
+    }
+    let rest = match answer[3] {
+        1 => 4,
+        4 => 16,
+        3 => usize::from(wire.read_u8().await?),
+        other => bail!("the proxy sent an unknown address type {other}"),
+    };
+    let mut skip = vec![0u8; rest + 2];
+    wire.read_exact(&mut skip).await?;
+    Ok(())
 }
 
 pub fn has_address(ip: IpAddr) -> bool {
@@ -401,74 +645,4 @@ pub async fn test_proxy(client: reqwest::Client) -> Result<ProxyCheck> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn lists_adapters_without_loopback() {
-        for a in adapters() {
-            let ip: std::net::IpAddr = a.ip.parse().unwrap();
-            assert!(!ip.is_loopback());
-            assert!(!a.name.is_empty());
-        }
-    }
-
-    #[test]
-    fn builds_a_standard_query() {
-        let q = encode_query(0x1234, "github.com", 1).unwrap();
-        assert_eq!(&q[..4], &[0x12, 0x34, 0x01, 0x00]);
-        assert_eq!(&q[12..], b"\x06github\x03com\x00\x00\x01\x00\x01");
-        assert!(encode_query(1, "a..b", 1).is_err());
-    }
-
-    #[test]
-    fn reads_addresses_and_follows_name_pointers() {
-        let mut m = vec![0x12, 0x34, 0x81, 0x80, 0, 1, 0, 3, 0, 0, 0, 0];
-        m.extend_from_slice(b"\x03www\x07example\x03com\x00\x00\x01\x00\x01");
-        m.extend_from_slice(&[0xC0, 12, 0, 5, 0, 1, 0, 0, 0, 60, 0, 2, 0xC0, 16]);
-        m.extend_from_slice(&[0xC0, 16, 0, 1, 0, 1, 0, 0, 1, 0, 0, 4, 93, 184, 216, 34]);
-        m.extend_from_slice(&[0xC0, 16, 0, 1, 0, 1, 0, 0, 0, 5, 0, 4, 1, 2, 3, 4]);
-        assert_eq!(
-            decode_answer(&m, 0x1234),
-            Some(Answer::Found(
-                vec![IpAddr::from([93, 184, 216, 34]), IpAddr::from([1, 2, 3, 4])],
-                MIN_TTL
-            ))
-        );
-        assert_eq!(decode_answer(&m, 0x9999), None);
-        let mut missing = m[..12].to_vec();
-        missing[3] = 0x83;
-        assert_eq!(decode_answer(&missing, 0x1234), Some(Answer::Missing));
-        assert_eq!(decode_answer(&m[..40], 0x1234), None);
-    }
-
-    #[test]
-    fn parses_server_lists() {
-        assert_eq!(
-            parse_servers("1.1.1.1, 1.0.0.1;1.1.1.1 [2606:4700:4700::1111] nope"),
-            vec![
-                "1.1.1.1".parse::<IpAddr>().unwrap(),
-                "1.0.0.1".parse().unwrap(),
-                "2606:4700:4700::1111".parse().unwrap()
-            ]
-        );
-        assert_eq!(preset_servers("google").unwrap().len(), 2);
-        assert!(preset_servers("nope").is_none());
-    }
-
-    #[tokio::test]
-    #[ignore = "needs network access"]
-    async fn net_resolves_through_public_dns() {
-        let servers = preset_servers("cloudflare").unwrap();
-        let addrs = lookup("github.com", &servers).await.unwrap();
-        println!("{addrs:?}");
-        assert!(!addrs.is_empty());
-        let results = test_dns(vec![DnsTestTarget {
-            id: "cloudflare".into(),
-            servers: "1.1.1.1 1.0.0.1".into(),
-        }])
-        .await;
-        println!("{:?} ms", results[0].ms);
-        assert!(results[0].ms.is_some());
-    }
-}
+mod tests;

@@ -818,6 +818,25 @@ def check_i18n(r):
     r.info(f"{len(langs)} language files")
 
 
+def check_wiring(r):
+    r.start("Interface, commands and connections")
+    if not shutil.which("node"):
+        r.skip("node is not installed")
+        return
+    for script, args, good in (
+        ("command-check.mjs", [], "every call from the interface matches its Rust command"),
+        ("type-check.mjs", [], "interface types match what the Rust commands send"),
+        ("route-check.mjs", [], "every connection follows the proxy and Tor settings"),
+        ("splash-dance.mjs", ["--check"], "the loading screen matches its script"),
+        ("quality-check.mjs", [], "no unused files, leftovers or overlong files"),
+    ):
+        p = run(["node", f"scripts/{script}", *args], timeout=300)
+        if p.returncode == 0:
+            r.ok(good)
+        else:
+            r.fail(f"scripts/{script} failed", tail(p.stdout + p.stderr))
+
+
 def shipped_crates():
     p = run(
         [
@@ -926,6 +945,25 @@ def check_notices(r, fix):
     if js_wrong:
         r.fail("JavaScript packages differ from frontend/package-lock.json", js_wrong)
     r.info("run with --fix-notices to rewrite both tables from cargo tree, cargo metadata and the lock file")
+
+
+def patched_crates(path):
+    text = path.read_text(encoding="utf-8")
+    part = re.search(r"^\[patch\.crates-io\]\n(.*?)(?=^\[|\Z)", text, re.M | re.S)
+    return set(re.findall(r"^([\w-]+)\s*=", part.group(1), re.M)) if part else set()
+
+
+def check_patches(r):
+    r.start("Changed libraries")
+    app = patched_crates(ROOT / "src-tauri" / "Cargo.toml")
+    fuzz = patched_crates(ROOT / "src-tauri" / "fuzz" / "Cargo.toml")
+    folders = {p.name for p in (ROOT / "src-tauri" / "patches").iterdir() if (p / "Cargo.toml").is_file()}
+    wrong = [f"src-tauri/Cargo.toml: {n}" for n in sorted(app ^ folders)]
+    wrong += [f"src-tauri/fuzz/Cargo.toml: {n}" for n in sorted(fuzz ^ folders)]
+    if wrong:
+        r.fail("a changed library is not used everywhere; the build or the fuzz tests would fail", wrong)
+    else:
+        r.ok(f"the app and the fuzz tests use the same {len(folders)} changed libraries")
 
 
 def check_workflows(r):
@@ -1142,7 +1180,9 @@ def main():
     check_keys(r)
     check_extension(r, version)
     check_i18n(r)
+    check_wiring(r)
     check_notices(r, args.fix_notices)
+    check_patches(r)
     check_workflows(r)
     if args.full:
         check_full(r, args.skip_tests)

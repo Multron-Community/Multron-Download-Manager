@@ -41,6 +41,7 @@ impl Manager {
         let Some(size) = probe.total.filter(|_| probe.resumable) else {
             bail!("this server does not allow partial downloads, so single files cannot be taken out of the archive. Download the whole archive instead");
         };
+        let headers = engine::headers_after_redirect(headers, &resolved.url, &probe.final_url);
         let src = HttpSource {
             client,
             url: probe.final_url.clone(),
@@ -131,11 +132,7 @@ impl Manager {
         };
         std::fs::create_dir_all(&dir)
             .with_context(|| format!("could not create the folder {}", dir.display()))?;
-        let path = util::unique_path(&dir, &name);
-        rec.name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or(name);
+        rec.name = name;
         rec.dir = dir.to_string_lossy().into_owned();
         rec.total = Some(entry.size);
         rec.resumable = true;
@@ -162,12 +159,18 @@ impl Manager {
         }
         let src = Arc::new(src);
         let entry = pick.entry.clone();
+        let rec = self.settle_place(id)?;
+        if !self.place_is_clear(&rec, &cancel).await {
+            return Ok(false);
+        }
         let final_path = rec.path();
         let packed = packed_path(&final_path);
 
         if entry.size == 0 {
-            std::fs::write(&final_path, b"")
-                .with_context(|| format!("could not create {}", final_path.display()))?;
+            let empty = util::part_path(&final_path);
+            std::fs::write(&empty, b"")
+                .with_context(|| format!("could not create {}", empty.display()))?;
+            self.put_in_place(id, &rec, &empty).await?;
             self.with_entry(id, |e| {
                 e.rec.total = Some(0);
                 e.rec.downloaded = 0;
@@ -247,16 +250,11 @@ impl Manager {
             return Ok(false);
         }
 
-        let target = if final_path.exists() {
-            util::unique_path(final_path.parent().unwrap_or(Path::new(".")), &rec.name)
-        } else {
-            final_path
-        };
         if entry.method != Method::Stored {
             self.with_entry(id, |e| e.live.phase = Some("unpacking".into()));
             self.emit_now();
         }
-        let out = util::part_path(&target);
+        let out = util::part_path(&final_path);
         {
             let src = src.clone();
             let pick = pick.clone();
@@ -267,9 +265,7 @@ impl Manager {
             })
             .await??;
         }
-        tokio::fs::rename(&out, &target)
-            .await
-            .with_context(|| format!("could not move the file into {}", target.display()))?;
+        let target = self.put_in_place(id, &rec, &out).await?;
         let name = target.file_name().map(|n| n.to_string_lossy().into_owned());
         self.with_entry(id, |e| {
             if let Some(n) = name {

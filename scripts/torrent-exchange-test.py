@@ -21,7 +21,10 @@ PIECE = 1 << 20
 READY = b"Initial check results"
 ENCRYPTION = {"required": 1, "off": 2}
 PROTOCOL = {"TCP": 1, "uTP": 2}
-CASES = [(way, protocol, encryption) for way, protocol in (("we connect", "TCP"), ("we connect", "uTP"), ("it connects", "TCP"), ("it connects", "uTP")) for encryption in ENCRYPTION]
+SEEDED = b"seeding ready"
+WAYS = (("we connect", "TCP"), ("we connect", "uTP"), ("it connects", "TCP"), ("it connects", "uTP"), ("it downloads from us", "TCP"),
+        ("it downloads from us", "uTP"), ("magnet only", "TCP"), ("magnet only", "uTP"))
+CASES = [(way, protocol, encryption) for way, protocol in WAYS for encryption in ENCRYPTION]
 
 
 def free_port():
@@ -112,8 +115,130 @@ def build():
     raise SystemExit("the tests of the app could not be built")
 
 
+def file_sha1(path):
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def upload(binary, program, folder, torrent, info_hash, protocol, encryption, seconds, keep):
+    base = Path(tempfile.mkdtemp(prefix="exchange-"))
+    other = QBittorrent(program, base)
+    ours = None
+    stop = base / "stop"
+    target = base / "received"
+    target.mkdir()
+    try:
+        other.wait("starting", lambda: other.read("app/preferences"))
+        wanted = {"encryption": ENCRYPTION[encryption], "bittorrent_protocol": PROTOCOL[protocol], "dht": False, "lsd": False, "pex": False}
+        other.ask("app/setPreferences", {"json": json.dumps(wanted)})
+        port = free_port()
+        env = {**os.environ, "MULTRON_TORRENT_FILE": str(torrent), "MULTRON_TORRENT_SEED_DIR": str(folder), "MULTRON_TORRENT_STOP": str(stop),
+               "MULTRON_TORRENT_PORT": str(port), "RUST_LOG": "librqbit=debug", "TMPDIR": str(base), "TEMP": str(base), "TMP": str(base)}
+        if protocol == "uTP":
+            env["MULTRON_TORRENT_UTP"] = "1"
+        log = base / "ours.log"
+        with open(log, "wb") as out:
+            ours = subprocess.Popen([binary, "--ignored", "--exact", "--nocapture", TEST], env=env, stdout=out, stderr=subprocess.STDOUT)
+            end = time.time() + 60
+            while SEEDED not in log.read_bytes():
+                if ours.poll() is not None or time.time() > end:
+                    raise RuntimeError("the app did not start seeding")
+                time.sleep(0.2)
+            begin = time.time()
+            other.ask("torrents/add", {"savepath": str(target), "paused": "false"}, torrent)
+            other.wait("adding the torrent", lambda: len(other.read("torrents/info")) == 1)
+            end, done, asked, seen = time.time() + seconds, False, 0, set()
+            while time.time() < end and ours.poll() is None:
+                if time.time() - asked > 3:
+                    other.ask("torrents/addPeers", {"hashes": info_hash, "peers": f"127.0.0.1:{port}"})
+                    asked = time.time()
+                for peer in other.read(f"sync/torrentPeers?hash={info_hash}").get("peers", {}).values():
+                    if peer.get("connection"):
+                        seen.add(("uTP" if "TP" in peer["connection"] else "TCP", "E" in peer.get("flags", "").split()))
+                info = other.read("torrents/info")[0]
+                if info["progress"] >= 1 and "checking" not in info["state"]:
+                    done = True
+                    break
+                time.sleep(0.3)
+            took = time.time() - begin
+            stop.touch()
+            try:
+                ours.wait(30)
+            except subprocess.TimeoutExpired:
+                pass
+        text = re.sub(r"\x1b\[[0-9;]*m", "", log.read_text(encoding="utf-8", errors="replace"))
+        if keep:
+            keep.write_text(text, encoding="utf-8")
+        problems = []
+        if not done:
+            problems.append(f"qBittorrent did not get the whole file from us within {seconds} s")
+        else:
+            got = [p for p in target.rglob("*") if p.is_file() and not p.name.endswith(".!qB")]
+            want = [p for p in folder.iterdir() if p.is_file() and p.suffix != ".torrent"]
+            if len(got) != 1 or not want or file_sha1(got[0]) != file_sha1(want[0]):
+                problems.append("the file qBittorrent received is not the same as ours")
+        if seen and (protocol, encryption == "required") not in seen:
+            problems.append(f"expected {protocol}, encryption {encryption}, but qBittorrent saw {sorted(seen)}")
+        if done and not seen:
+            problems.append("qBittorrent never listed the app as a connected peer")
+        sent = re.search(r"seeded (\d+) bytes", text)
+        if done and (not sent or int(sent[1]) == 0):
+            problems.append("the app says it sent nothing")
+        if problems:
+            print("\n".join(text.splitlines()[-40:]))
+        return took, problems
+    finally:
+        if ours and ours.poll() is None:
+            ours.kill()
+            ours.wait(10)
+        other.stop()
+        shutil.rmtree(base, ignore_errors=True)
+
+
+def qbittorrent_download(program, folder, torrent, info_hash, protocol, encryption, seconds):
+    base = Path(tempfile.mkdtemp(prefix="exchange-"))
+    seed_base, get_base = base / "seed", base / "get"
+    seed_base.mkdir()
+    get_base.mkdir()
+    target = base / "received"
+    target.mkdir()
+    seed = get = None
+    try:
+        seed, get = QBittorrent(program, seed_base), QBittorrent(program, get_base)
+        wanted = {"encryption": ENCRYPTION[encryption], "bittorrent_protocol": PROTOCOL[protocol], "dht": False, "lsd": False, "pex": False}
+        for q in (seed, get):
+            q.wait("starting", lambda q=q: q.read("app/preferences"))
+            q.ask("app/setPreferences", {"json": json.dumps(wanted)})
+        seed.ask("torrents/add", {"savepath": str(folder)}, torrent)
+        seed.wait("checking the file", lambda: seed.read("torrents/info")[0]["progress"] == 1 and "checking" not in seed.read("torrents/info")[0]["state"])
+        time.sleep(3)
+        begin = time.time()
+        get.ask("torrents/add", {"savepath": str(target)}, torrent)
+        get.wait("adding the torrent", lambda: len(get.read("torrents/info")) == 1)
+        end, asked = begin + seconds, 0
+        while time.time() < end:
+            if time.time() - asked > 0.3 and not get.read(f"sync/torrentPeers?hash={info_hash}").get("peers"):
+                get.ask("torrents/addPeers", {"hashes": info_hash, "peers": f"127.0.0.1:{seed.bt}"})
+                asked = time.time()
+            info = get.read("torrents/info")[0]
+            if info["progress"] >= 1 and "checking" not in info["state"]:
+                return time.time() - begin
+            time.sleep(0.1)
+        return None
+    finally:
+        for q in (seed, get):
+            if q:
+                q.stop()
+        shutil.rmtree(base, ignore_errors=True)
+
+
 def exchange(case, binary, program, folder, torrent, info_hash, seconds, keep):
     way, protocol, encryption = case
+    if way == "it downloads from us":
+        return upload(binary, program, folder, torrent, info_hash, protocol, encryption, seconds, keep)
     base = Path(tempfile.mkdtemp(prefix="exchange-"))
     other = QBittorrent(program, base)
     ours = None
@@ -132,8 +257,10 @@ def exchange(case, binary, program, folder, torrent, info_hash, seconds, keep):
         env["MULTRON_TORRENT_PORT"] = str(port)
         if protocol == "uTP":
             env["MULTRON_TORRENT_UTP"] = "1"
-        if way == "we connect":
+        if way in ("we connect", "magnet only"):
             env["MULTRON_TORRENT_PEER"] = f"127.0.0.1:{other.bt}"
+        if way == "magnet only":
+            env["MULTRON_TORRENT_MAGNET"] = f"magnet:?xt=urn:btih:{info_hash}"
         log = base / "ours.log"
         seen = set()
         with open(log, "wb") as out:
@@ -166,9 +293,20 @@ def exchange(case, binary, program, folder, torrent, info_hash, seconds, keep):
         shutil.rmtree(base, ignore_errors=True)
 
 
+def one_run(took, seconds):
+    return f"{took:.1f} s" if took else f"not finished in {seconds} s"
+
+
+def middle(times, seconds):
+    done = sum(t is not None for t in times)
+    took = sorted(t or float("inf") for t in times)[len(times) // 2]
+    return f"{f'{took:.1f} s' if took < float('inf') else f'more than {seconds} s'} ({done} of {len(times)} finished)"
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Downloads a file from a real qBittorrent on this computer: over TCP and uTP, with encryption required and "
-                                 "turned off, and with either side opening the connection. Nothing leaves the computer.")
+    ap = argparse.ArgumentParser(description="Swaps a file with a real qBittorrent on this computer: the app downloads from it and seeds to it, over "
+                                 "TCP and uTP, with encryption required and turned off, with either side opening the connection, and from a bare "
+                                 "magnet link whose file list comes from qBittorrent. Nothing leaves the computer.")
     ap.add_argument("--qbittorrent", default="qbittorrent-nox", help="qBittorrent program (default qbittorrent-nox)")
     ap.add_argument("--test-binary", help="built unit tests of the app (default: build them)")
     ap.add_argument("--size", type=int, default=64, help="size of the file in MB (default 64)")
@@ -176,6 +314,8 @@ def main():
     ap.add_argument("--attempts", type=int, default=2, help="tries for each case (default 2)")
     ap.add_argument("--only", default="", metavar="TEXT", help="run only the cases with this text in their name, such as uTP")
     ap.add_argument("--logs", metavar="DIR", help="keep the log of every download in this folder")
+    ap.add_argument("--compare", type=int, default=0, metavar="N", help="instead of the cases, time N downloads from one qBittorrent "
+                    "seed by the app and by a second qBittorrent, over TCP and uTP, and print the median of each")
     args = ap.parse_args()
     if args.logs:
         Path(args.logs).mkdir(parents=True, exist_ok=True)
@@ -187,6 +327,32 @@ def main():
     failed = 0
     try:
         torrent, info_hash = make_torrent(folder, args.size << 20)
+        if args.compare:
+            rows = []
+            for protocol in [p for p in ("TCP", "uTP") if args.only in p or args.only not in ("TCP", "uTP")]:
+                ours, theirs = [], []
+                for _ in range(args.compare):
+                    took = None
+                    try:
+                        took, problems = exchange(("we connect", protocol, "required"), binary, program, folder, torrent, info_hash, args.seconds, None)
+                        took = None if problems else took
+                    except (RuntimeError, OSError, LookupError, ValueError) as e:
+                        print(f"  app, {protocol}: {e}", flush=True)
+                    ours.append(took)
+                    took = None
+                    try:
+                        took = qbittorrent_download(program, folder, torrent, info_hash, protocol, "required", args.seconds)
+                    except (RuntimeError, OSError, LookupError, ValueError) as e:
+                        print(f"  qBittorrent, {protocol}: {e}", flush=True)
+                    theirs.append(took)
+                    print(f"  {protocol}: app {one_run(ours[-1], args.seconds)}, qBittorrent {one_run(theirs[-1], args.seconds)}", flush=True)
+                rows.append((protocol, ours, theirs))
+            print(f"\n{args.size} MB from one qBittorrent seed on this computer, encryption on, median of {args.compare}:")
+            for protocol, a, b in rows:
+                print(f"  {protocol}: Multron {middle(a, args.seconds)}, qBittorrent {middle(b, args.seconds)}")
+            if any(all(t is None for t in a) for _, a, _ in rows):
+                sys.exit("the app did not finish a comparison download")
+            return
         for label, case in cases.items():
             for attempt in range(1, args.attempts + 1):
                 try:

@@ -1,6 +1,6 @@
 [package]
 name = "multron-download-manager"
-version = "1.3.1"
+version = "1.4.0"
 description = "Multron Download Manager - fast multi-connection, media and torrent downloader"
 authors = ["Multron Community"]
 license = "GPL-3.0-or-later"
@@ -15,7 +15,7 @@ exclude = ["fuzz", "patches"]
 
 [lib]
 name = "multron_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [features]
 default = ["rar"]
@@ -37,6 +37,9 @@ tauri-plugin-single-instance = "2"
 
 tokio = { version = "1", features = ["full"] }
 tokio-util = { version = "0.7", features = ["io"] }
+socket2 = { version = "0.6", features = ["all"] }
+librqbit-upnp = "9.1.0"
+librqbit-tracker-comms = "9.1.0"
 futures-util = "0.3"
 brotli = "9"
 bytes = "1"
@@ -90,6 +93,7 @@ qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
 [dev-dependencies]
 librqbit-dualstack-sockets = "0.7"
 lzma-rust2 = { version = "0.19", default-features = false, features = ["std", "xz", "lzip", "encoder"] }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "crypto"] }
 sevenz-rust2 = { version = "0.21", default-features = false, features = ["aes256", "compress", "util"] }
 
 [profile.dev]
@@ -98,18 +102,34 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+[profile.dev.package.atoi]
+overflow-checks = false
+
 [profile.release]
-codegen-units = 16
+codegen-units = 4
 lto = "thin"
 opt-level = 3
 strip = true
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+dirs = "6"
+gtk = "0.19"
+png = "0.18"
+webkit2gtk = { version = "3", features = ["v2_38"] }
+
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
 windows-core = "0.62"
-windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Activation", "Win32_Foundation", "Win32_System_Com", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Activation", "Win32_Foundation", "Win32_System_Com", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_IO", "Win32_System_Ioctl", "Win32_Graphics_Dwm", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Power", "Win32_Storage_Packaging_Appx"] }
 
 [patch.crates-io]
 librqbit = { path = "patches/librqbit" }
+librqbit-core = { path = "patches/librqbit-core" }
+librqbit-dht = { path = "patches/librqbit-dht" }
 librqbit-dualstack-sockets = { path = "patches/librqbit-dualstack-sockets" }
+librqbit-tracker-comms = { path = "patches/librqbit-tracker-comms" }
+librqbit-utp = { path = "patches/librqbit-utp" }

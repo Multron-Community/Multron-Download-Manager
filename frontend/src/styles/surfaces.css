@@ -1,0 +1,160 @@
+@keyframes stripes {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 24px 0;
+  }
+}
+.progress-live {
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.18) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(255, 255, 255, 0.18) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 24px 24px;
+  animation: stripes 1s linear infinite var(--loops, running);
+}
+
+.sidebar-tile {
+  background-color: color-mix(in srgb, var(--color-hover) 60%, transparent);
+  border: 1px solid var(--color-line);
+}
+.sidebar-tile:hover {
+  background-color: var(--color-hover);
+}
+.sidebar-tile-on {
+  color: var(--color-accent);
+  background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.sidebar-tile-on .text-dim {
+  color: var(--color-muted);
+}
+
+:root.glass .sidebar-tile,
+:root.glass .download-card,
+:root.glass .bg-menu,
+:root.glass .btn,
+:root.glass .field {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, rgb(255 255 255 / 0.012) 45%, rgb(255 255 255 / 0) 46%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 4px 14px rgb(0 0 0 / 0.18);
+}
+:root.glass select.field {
+  background-image: var(--chevron), linear-gradient(180deg, rgb(255 255 255 / 0.045) 0%, rgb(255 255 255 / 0.012) 45%, rgb(255 255 255 / 0) 46%);
+}
+:root.glass .btn:hover {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.08) 0%, rgb(255 255 255 / 0.02) 100%);
+}
+:root.glass .btn-accent,
+:root.glass .btn-primary {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.03) 50%, rgb(0 0 0 / 0.06) 100%);
+}
+:root.glass[data-theme='light'] .sidebar-tile,
+:root.glass[data-theme='light'] .download-card,
+:root.glass[data-theme='light'] .bg-menu,
+:root.glass[data-theme='light'] .btn,
+:root.glass[data-theme='light'] .field {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.7) 0%, rgb(255 255 255 / 0.25) 45%, rgb(255 255 255 / 0) 46%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(0 0 0 / 0.06), 0 3px 10px rgb(0 0 0 / 0.07);
+}
+:root.glass[data-theme='light'] select.field {
+  background-image: var(--chevron), linear-gradient(180deg, rgb(255 255 255 / 0.7) 0%, rgb(255 255 255 / 0.25) 45%, rgb(255 255 255 / 0) 46%);
+}
+
+:root.rounded .app-root {
+  padding: 8px;
+  gap: 8px;
+  background: color-mix(in srgb, var(--color-bg) 78%, #000);
+}
+:root.rounded .app-shell {
+  gap: 8px;
+}
+:root.rounded .app-shell > *:not(.fixed),
+:root.rounded .app-root > footer {
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+}
+:root.rounded .app-root > footer {
+  height: 28px;
+  border-radius: 10px;
+}
+:root.rounded.glass .app-shell > *:not(.fixed),
+:root.rounded.glass .app-root > footer {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 18px rgb(0 0 0 / 0.28);
+}
+:root.wallpaper html,
+:root.wallpaper body,
+:root.wallpaper .app-root,
+:root.wallpaper.rounded .app-root,
+:root.wallpaper.rounded[data-theme='light'] .app-root {
+  background: transparent;
+}
+:root.rounded[data-theme='light'] .app-root {
+  background: color-mix(in srgb, var(--color-bg) 92%, #000);
+}
+:root.rounded[data-theme='light'] .app-shell > *:not(.fixed),
+:root.rounded[data-theme='light'] .app-root > footer {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
+}
+:root.rounded.glass[data-theme='light'] .app-shell > *:not(.fixed),
+:root.rounded.glass[data-theme='light'] .app-root > footer {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 12px rgb(0 0 0 / 0.08);
+}
+
+:root.glow :is(.sidebar-tile, .download-card, .bg-menu, .btn, .glow-target):not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+:root.glow :is(.sidebar-tile, .download-card, .btn, .glow-target)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%);
+}
+:root.glow :is(.sidebar-tile, .download-card, .btn, .glow-target)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-accent) 38%, transparent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+:root.glow :is(.sidebar-tile, .download-card, .glow-target):hover::before,
+:root.glow .btn:hover:not(:disabled)::before {
+  opacity: 1;
+}
+:root.glow :is(.sidebar-tile, .download-card, .glow-target):hover::after,
+:root.glow .btn:hover:not(:disabled)::after {
+  opacity: 0.7;
+}
+:root.glow .glow-target:hover::after {
+  opacity: 0.4;
+}
+:root.glow .field:focus,
+:root.glow .field:hover {
+  background-image: radial-gradient(140px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-accent) 6%, transparent), transparent 70%);
+}
+:root.glow select.field:focus,
+:root.glow select.field:hover {
+  background-image: var(--chevron), radial-gradient(140px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-accent) 6%, transparent), transparent 70%);
+}
+:root.glow[data-theme='light'] :is(.sidebar-tile, .download-card, .btn, .glow-target)::before {
+  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 70%);
+}

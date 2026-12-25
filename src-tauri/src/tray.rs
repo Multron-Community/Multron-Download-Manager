@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager as _, Wry};
 
 use crate::i18n::t;
@@ -39,7 +39,7 @@ pub fn create(app: &AppHandle, lang: &str) -> tauri::Result<()> {
                 "resume_all" => {
                     tauri::async_runtime::spawn(async move { mgr.resume_all().await });
                 }
-                "quit" => app.exit(0),
+                "quit" => crate::closing::ask(app, 0),
                 _ => {}
             }
         })
@@ -60,10 +60,29 @@ pub fn create(app: &AppHandle, lang: &str) -> tauri::Result<()> {
     Ok(())
 }
 
-pub fn refresh(app: &AppHandle, lang: &str) {
-    if let (Some(tray), Ok(menu)) = (app.tray_by_id(TRAY_ID), build_menu(app, lang)) {
-        let _ = tray.set_menu(Some(menu));
+pub fn remove(app: &AppHandle) {
+    if let Some(tray) = app.remove_tray_by_id(TRAY_ID) {
+        let _ = tray.set_visible(false);
     }
+    #[cfg(target_os = "linux")]
+    crate::tray_files::leave();
+}
+
+pub fn refresh(app: &AppHandle, lang: &str) {
+    let lang = lang.to_string();
+    on_main(app, move |app, tray| {
+        if let Ok(menu) = build_menu(app, &lang) {
+            let _ = tray.set_menu(Some(menu));
+        }
+    });
+}
+
+fn on_main(app: &AppHandle, work: impl FnOnce(&AppHandle, &TrayIcon) + Send + 'static) -> bool {
+    crate::window_work::later(app, move |app| {
+        if let Some(tray) = app.tray_by_id(TRAY_ID) {
+            work(app, &tray);
+        }
+    })
 }
 
 fn human_speed(bps: u64) -> String {
@@ -81,6 +100,53 @@ struct Frames {
     accent: String,
     overlay: Vec<Vec<u8>>,
     tray: Vec<Vec<u8>>,
+    #[cfg(target_os = "linux")]
+    files: Option<crate::tray_files::Folder>,
+}
+
+impl Frames {
+    fn show(&self, tray: &TrayIcon, frame: usize) {
+        #[cfg(target_os = "linux")]
+        if let Some(files) = &self.files {
+            files.show(tray, Some(frame));
+            return;
+        }
+        let picture = tauri::image::Image::new(&self.tray[frame], TRAY_SIZE, TRAY_SIZE);
+        let _ = tray.set_icon(Some(picture));
+    }
+
+    fn rest(&self, app: &AppHandle, tray: &TrayIcon) {
+        #[cfg(target_os = "linux")]
+        if let Some(files) = &self.files {
+            files.show(tray, None);
+            return;
+        }
+        if let Some(icon) = app.default_window_icon() {
+            let _ = tray.set_icon(Some(icon.clone()));
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn files_of(app: &AppHandle, tray: &[Vec<u8>]) -> Option<crate::tray_files::Folder> {
+    use crate::tray_files::{Folder, Picture};
+    let icon = app.default_window_icon()?;
+    let idle = Picture {
+        rgba: icon.rgba(),
+        width: icon.width(),
+        height: icon.height(),
+    };
+    let frames: Vec<Picture> = tray
+        .iter()
+        .map(|rgba| Picture {
+            rgba,
+            width: TRAY_SIZE,
+            height: TRAY_SIZE,
+        })
+        .collect();
+    Folder::write(&crate::tray_files::parent(), idle, &frames)
+        .inspect_err(|e| tracing::warn!("could not write the pictures of the tray icon: {e}"))
+        .ok()
 }
 
 const TRAY_SIZE: u32 = 32;
@@ -131,13 +197,15 @@ fn build_frames(app: &AppHandle, accent: &str) -> Frames {
         .default_window_icon()
         .map(|i| crate::spinner::downscale(i.rgba(), i.width(), i.height(), TRAY_SIZE))
         .unwrap_or_else(|| vec![0u8; (TRAY_SIZE * TRAY_SIZE * 4) as usize]);
-    let tray = (0..crate::spinner::FRAMES)
+    let tray: Vec<Vec<u8>> = (0..crate::spinner::FRAMES)
         .map(|f| {
             let badge = crate::spinner::badge(TRAY_BADGE, f, color);
             crate::spinner::overlay_bottom_right(&base, TRAY_SIZE, &badge, TRAY_BADGE)
         })
         .collect();
     Frames {
+        #[cfg(target_os = "linux")]
+        files: files_of(app, &tray),
         accent: accent.to_string(),
         overlay: overlay::frames(color),
         tray,
@@ -151,22 +219,25 @@ fn wake() -> &'static tokio::sync::Notify {
 
 pub fn start_animation(app: &AppHandle) {
     use std::sync::atomic::Ordering;
-    use tauri::image::Image;
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let mut frames: Option<Frames> = None;
+        #[cfg(target_os = "linux")]
+        crate::tray_files::left_by_others();
+        let mut frames: Option<Arc<Frames>> = None;
+        let mut before: Option<Arc<Frames>> = None;
         let mut frame = 0usize;
         let mut shown = false;
         let mut tick = tokio::time::interval(std::time::Duration::from_millis(90));
         loop {
             tick.tick().await;
-            let tray = app.tray_by_id(TRAY_ID);
             if !BUSY.load(Ordering::Relaxed) {
-                if shown {
-                    shown = false;
-                    overlay::clear(&app);
-                    if let (Some(t), Some(icon)) = (&tray, app.default_window_icon()) {
-                        let _ = t.set_icon(Some(icon.clone()));
+                if let Some(set) = frames.clone().filter(|_| shown) {
+                    shown = !on_main(&app, move |app, tray| {
+                        overlay::clear(app);
+                        set.rest(app, tray);
+                    });
+                    if shown {
+                        continue;
                     }
                 }
                 wake().notified().await;
@@ -185,18 +256,19 @@ pub fn start_animation(app: &AppHandle) {
                 })
                 .unwrap_or_default();
             if frames.as_ref().map(|f| f.accent != accent).unwrap_or(true) {
-                frames = Some(build_frames(&app, &accent));
+                before = frames.replace(Arc::new(build_frames(&app, &accent)));
             }
             let Some(set) = &frames else { continue };
             frame = (frame + 1) % crate::spinner::FRAMES;
-            if let Some(rgba) = set.overlay.get(frame) {
-                overlay::show(&app, rgba);
-            }
-            if let Some(t) = &tray {
-                let img = Image::new(&set.tray[frame], TRAY_SIZE, TRAY_SIZE);
-                let _ = t.set_icon(Some(img));
-            }
-            shown = true;
+            let set = set.clone();
+            let replaced = before.take();
+            shown |= on_main(&app, move |app, tray| {
+                if let Some(rgba) = set.overlay.get(frame) {
+                    overlay::show(app, rgba);
+                }
+                set.show(tray, frame);
+                drop(replaced);
+            });
         }
     });
 }
@@ -243,27 +315,30 @@ pub fn set_progress(app: &AppHandle, progress: OverallProgress) {
 }
 
 pub fn set_tooltip(app: &AppHandle, stats: &GlobalStats) {
-    if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let text = if stats.active == 0 && stats.download_speed == 0 && stats.upload_speed == 0 {
-            "Multron Download Manager".to_string()
-        } else {
-            let pct = stats
-                .progress
-                .percent()
-                .map(|p| format!("{p}% · "))
-                .unwrap_or_default();
-            format!(
-                "Multron Download Manager · {pct}↓ {} · ↑ {} · {} active",
-                human_speed(stats.download_speed),
-                human_speed(stats.upload_speed),
-                stats.active
-            )
-        };
-        static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
-        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
-        if *last != text {
-            let _ = tray.set_tooltip(Some(text.as_str()));
-            *last = text;
-        }
+    let text = if stats.active == 0 && stats.download_speed == 0 && stats.upload_speed == 0 {
+        "Multron Download Manager".to_string()
+    } else {
+        let pct = stats
+            .progress
+            .percent()
+            .map(|p| format!("{p}% · "))
+            .unwrap_or_default();
+        format!(
+            "Multron Download Manager · {pct}↓ {} · ↑ {} · {} active",
+            human_speed(stats.download_speed),
+            human_speed(stats.upload_speed),
+            stats.active
+        )
+    };
+    static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if *last == text {
+        return;
+    }
+    let shown = text.clone();
+    if on_main(app, move |_, tray| {
+        let _ = tray.set_tooltip(Some(shown.as_str()));
+    }) {
+        *last = text;
     }
 }

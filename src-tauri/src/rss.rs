@@ -251,6 +251,35 @@ pub fn parse(xml: &str) -> (Option<String>, Vec<RssItem>) {
     (feed_title, items)
 }
 
+pub fn with_safe_links(feed_url: &str, items: Vec<RssItem>) -> Vec<RssItem> {
+    let base = url::Url::parse(feed_url).ok();
+    let whole = |link: &str| -> Option<String> {
+        if link.starts_with("magnet:?") {
+            return Some(link.to_string());
+        }
+        let url = match url::Url::parse(link) {
+            Ok(url) => url,
+            Err(url::ParseError::RelativeUrlWithoutBase) => base.as_ref()?.join(link).ok()?,
+            Err(_) => return None,
+        };
+        matches!(url.scheme(), "http" | "https").then(|| url.to_string())
+    };
+    items
+        .into_iter()
+        .filter_map(|mut item| {
+            item.download = whole(item.download.trim())?;
+            item.page = item.page.as_deref().and_then(whole);
+            Some(item)
+        })
+        .collect()
+}
+
+pub fn only_once(mut items: Vec<RssItem>) -> Vec<RssItem> {
+    let mut ids = std::collections::HashSet::new();
+    items.retain(|i| ids.insert(i.id.clone()));
+    items
+}
+
 pub fn matches(rule: &RssRule, feed_url: &str, title: &str) -> bool {
     if !rule.enabled {
         return false;
@@ -343,6 +372,65 @@ mod tests {
         assert_eq!(items[0].page.as_deref(), Some("https://example.org/ubuntu"));
         assert_eq!(items[1].download, "https://example.org/fedora.torrent");
         assert_eq!(items[1].size, Some(2048));
+    }
+
+    #[test]
+    fn only_web_links_and_magnets_of_a_feed_are_used() {
+        let item = |download: &str| RssItem {
+            id: download.into(),
+            download: download.into(),
+            page: Some("javascript:alert(1)".into()),
+            ..Default::default()
+        };
+        let links: Vec<String> = with_safe_links(
+            "https://example.com/feeds/all.xml",
+            [
+                "file:///etc/passwd",
+                "javascript:alert(1)",
+                "ftp://example.com/x",
+                "C:\\Windows\\x.torrent",
+                "/etc/x.torrent",
+                "x.torrent?a=1",
+                "//cdn.example.com/y",
+                "https://example.com/z z",
+                "magnet:?xt=urn:btih:00",
+            ]
+            .map(item)
+            .to_vec(),
+        )
+        .into_iter()
+        .map(|i| {
+            assert_eq!(i.page, None);
+            i.download
+        })
+        .collect();
+        assert_eq!(
+            links,
+            [
+                "https://example.com/etc/x.torrent",
+                "https://example.com/feeds/x.torrent?a=1",
+                "https://cdn.example.com/y",
+                "https://example.com/z%20z",
+                "magnet:?xt=urn:btih:00",
+            ]
+        );
+    }
+
+    #[test]
+    fn an_item_that_is_listed_twice_counts_once() {
+        let item =
+            "<item><title>a</title><guid>g</guid><link>https://e.com/a.torrent</link></item>";
+        let other =
+            "<item><title>b</title><guid>h</guid><link>https://e.com/b.torrent</link></item>";
+        let xml = format!(
+            "<rss><channel><title>T</title>{}{other}{item}</channel></rss>",
+            item.repeat(50)
+        );
+        let titles: Vec<String> = only_once(parse(&xml).1)
+            .into_iter()
+            .map(|i| i.title)
+            .collect();
+        assert_eq!(titles, ["a", "b"]);
     }
 
     #[test]

@@ -283,7 +283,7 @@ select option {
 .btn.accent {
   border-color: transparent;
   color: var(--on-accent, #fff);
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  background: var(--accent-strong);
   box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--accent) 85%, transparent);
 }
 .btn.primary:hover,
@@ -528,11 +528,12 @@ footer.show {
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 11px;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--accent) 22%, var(--line));
+  min-height: 32px;
+  background: color-mix(in srgb, var(--accent) 22%, var(--muted));
   border-radius: 999px;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   background-clip: padding-box;
 }

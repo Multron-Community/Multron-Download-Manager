@@ -93,6 +93,23 @@ pub(crate) struct ManagedTorrentLocked {
     pub(crate) only_files: Option<Vec<usize>>,
 }
 
+#[derive(Default, Debug)]
+pub struct OutputFolder(parking_lot::RwLock<PathBuf>);
+
+impl OutputFolder {
+    pub fn new(path: PathBuf) -> Self {
+        Self(parking_lot::RwLock::new(path))
+    }
+
+    pub fn get(&self) -> PathBuf {
+        self.0.read().clone()
+    }
+
+    pub fn set(&self, path: PathBuf) {
+        *self.0.write() = path;
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct ManagedTorrentOptions {
     pub force_tracker_interval: Option<Duration>,
@@ -100,7 +117,7 @@ pub(crate) struct ManagedTorrentOptions {
     pub peer_read_write_timeout: Option<Duration>,
     pub peer_max_request_window: Option<usize>,
     pub allow_overwrite: bool,
-    pub output_folder: PathBuf,
+    pub output_folder: OutputFolder,
     pub ratelimits: LimitsConfig,
     pub initial_peers: Vec<SocketAddr>,
     pub peer_limit: Option<usize>,
@@ -174,7 +191,21 @@ pub struct ManagedTorrentShared {
     pub(crate) magnet_name: Option<String>,
 
     pub(crate) client_name_and_version: String,
+
+    pub piece_order: std::sync::atomic::AtomicU8,
+
+    pub(crate) piece_ranks: parking_lot::RwLock<Arc<Vec<u8>>>,
+
+    pub(crate) file_ranks: parking_lot::RwLock<Vec<u8>>,
+
+    pub(crate) upload_slots: std::sync::atomic::AtomicU32,
+
+    pub(crate) super_seed: std::sync::atomic::AtomicBool,
+    pub(crate) skipped_trackers: RwLock<HashSet<url::Url>>,
 }
+
+pub const PIECE_ORDER_SEQUENTIAL: u8 = 1;
+pub const PIECE_ORDER_FIRST_LAST: u8 = 2;
 
 impl ManagedTorrentShared {
     pub(crate) fn client_name_and_version(&self) -> &str {
@@ -209,8 +240,51 @@ impl ManagedTorrent {
         &self.shared
     }
 
-    pub fn output_folder(&self) -> &Path {
-        &self.shared.options.output_folder
+    pub fn output_folder(&self) -> PathBuf {
+        self.shared.options.output_folder.get()
+    }
+
+    pub fn set_upload_slots(&self, slots: u32) {
+        self.shared
+            .upload_slots
+            .store(slots, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub fn set_skipped_trackers(&self, list: HashSet<url::Url>) -> bool {
+        let mut cur = self.shared.skipped_trackers.write();
+        if *cur == list {
+            return false;
+        }
+        *cur = list;
+        true
+    }
+
+    pub fn announced_trackers(&self) -> Vec<url::Url> {
+        let skipped = self.shared.skipped_trackers.read();
+        self.shared
+            .trackers
+            .iter()
+            .filter(|t| !skipped.contains(*t))
+            .cloned()
+            .collect()
+    }
+
+    pub fn set_super_seed(&self, on: bool) {
+        self.shared
+            .super_seed
+            .store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub fn set_file_ranks(&self, ranks: &[u8]) -> bool {
+        if *self.shared.file_ranks.read() == ranks {
+            return false;
+        }
+        let Ok(pieces) = self.with_metadata(|m| piece_ranks_of(&m.file_infos, ranks)) else {
+            return false;
+        };
+        *self.shared.file_ranks.write() = ranks.to_vec();
+        *self.shared.piece_ranks.write() = Arc::new(pieces);
+        true
     }
 
     pub fn with_metadata<R>(
@@ -329,6 +403,7 @@ impl ManagedTorrent {
                 ManagedTorrentState::Initializing(init) => {
                     let init = init.clone();
                     init.clear_pause_request();
+                    init.keep_peers(peer_rx);
                     if !init.try_start_check() {
                         return Ok(());
                     }
@@ -349,35 +424,50 @@ impl ManagedTorrent {
                                 .await
                                 .context("bug: concurrent init semaphore was closed")?;
 
-                            let check_result = init.check().await;
-                            init.finish_check();
-
-                            match check_result {
-                                Ok(paused) => {
-                                    let mut g = t.locked.write();
-                                    if let ManagedTorrentState::Initializing(_) = &g.state {
-                                    } else {
-                                        debug!(
-                                            "no need to start torrent anymore, as it switched state from initializing"
-                                        );
-                                        return Ok(());
-                                    }
-
-                                    g.state = ManagedTorrentState::Paused(paused);
-                                    t.state_change_notify.notify_waiters();
-                                    _start(&t, peer_rx, start_paused, session, Some(g), token)
+                            loop {
+                                let check_result = init.check().await;
+                                let mut g = t.locked.write();
+                                if !matches!(&g.state, ManagedTorrentState::Initializing(now) if Arc::ptr_eq(now, &init))
+                                {
+                                    init.finish_check();
+                                    debug!(
+                                        "no need to start torrent anymore, as it switched state from initializing"
+                                    );
+                                    return Ok(());
                                 }
-                                Err(err) => {
-                                    if init.is_pause_requested() {
-                                        debug!("initial check paused");
+                                match check_result {
+                                    Ok(paused) => {
+                                        init.finish_check();
+                                        let start_paused = g.paused;
+                                        g.state = ManagedTorrentState::Paused(paused);
                                         t.state_change_notify.notify_waiters();
-                                        return Ok(());
+                                        return _start(
+                                            &t,
+                                            init.take_peers(),
+                                            start_paused,
+                                            session,
+                                            Some(g),
+                                            token,
+                                        );
                                     }
-
-                                    let result = anyhow::anyhow!("{:?}", err);
-                                    t.locked.write().state = ManagedTorrentState::Error(err);
-                                    t.state_change_notify.notify_waiters();
-                                    Err(result)
+                                    Err(err) if err.is::<crate::file_ops::CheckStopped>() => {
+                                        if g.paused {
+                                            init.finish_check();
+                                            debug!("initial check paused");
+                                            t.state_change_notify.notify_waiters();
+                                            return Ok(());
+                                        }
+                                        debug!(
+                                            "resumed while the check was stopping, checking again"
+                                        );
+                                    }
+                                    Err(err) => {
+                                        init.finish_check();
+                                        let result = anyhow::anyhow!("{:#}", err);
+                                        g.state = ManagedTorrentState::Error(err);
+                                        t.state_change_notify.notify_waiters();
+                                        return Err(result);
+                                    }
                                 }
                             }
                         },
@@ -400,7 +490,8 @@ impl ManagedTorrent {
                     }
                     Ok(())
                 }
-                ManagedTorrentState::Error(_) => {
+                ManagedTorrentState::Error(e) => {
+                    let check_everything = !e.is::<initializing::FolderMissing>();
                     let metadata = t.metadata.load_full().expect("TODO");
                     let initializing = Arc::new(TorrentStateInitializing::new(
                         t.shared.clone(),
@@ -409,7 +500,7 @@ impl ManagedTorrent {
                         t.shared
                             .storage_factory
                             .create_and_init(t.shared(), &metadata)?,
-                        true,
+                        check_everything,
                     ));
                     g.state = ManagedTorrentState::Initializing(initializing.clone());
                     t.state_change_notify.notify_waiters();
@@ -483,6 +574,7 @@ impl ManagedTorrent {
             state: S::Error,
             error: None,
             progress_bytes: 0,
+            partial_bytes: 0,
             uploaded_bytes: 0,
             finished: false,
             live: None,
@@ -500,6 +592,7 @@ impl ManagedTorrent {
                     let hns = p.hns();
                     resp.total_bytes = hns.total();
                     resp.progress_bytes = hns.progress();
+                    resp.partial_bytes = p.chunk_tracker.partial_bytes();
                     resp.finished = hns.finished();
                     resp.file_progress = p.chunk_tracker.per_file_have_bytes().to_owned();
                 }
@@ -511,17 +604,17 @@ impl ManagedTorrent {
                     resp.progress_bytes = hns.progress();
                     resp.finished = hns.finished();
                     resp.uploaded_bytes = l.get_uploaded_bytes();
-                    resp.file_progress = l
+                    (resp.file_progress, resp.partial_bytes) = l
                         .lock_read("file_progress")
                         .get_chunks()
                         .ok()
-                        .map(|c| c.per_file_have_bytes().to_owned())
+                        .map(|c| (c.per_file_have_bytes().to_owned(), c.partial_bytes()))
                         .unwrap_or_default();
                     resp.live = Some(live_stats);
                 }
                 ManagedTorrentState::Error(e) => {
                     resp.state = S::Error;
-                    resp.error = Some(format!("{e:?}"))
+                    resp.error = Some(format!("{e:#}"))
                 }
                 ManagedTorrentState::None => {
                     resp.state = S::Error;
@@ -589,7 +682,6 @@ impl ManagedTorrent {
                 anyhow::bail!("only_files contains invalid value {f}")
             }
         }
-
 
         let mut g = self.locked.write();
         match &mut g.state {
@@ -680,4 +772,25 @@ fn spawn_peer_adder(live: &Arc<TorrentStateLive>, mut peer_rx: PeerStream) {
             }
         },
     );
+}
+
+pub(crate) fn piece_ranks_of(files: &crate::type_aliases::FileInfos, ranks: &[u8]) -> Vec<u8> {
+    if ranks.iter().all(|r| *r <= 1) {
+        return Vec::new();
+    }
+    let pieces = files.iter().map(|f| f.piece_range.end).max().unwrap_or(0) as usize;
+    let mut out = vec![0u8; pieces];
+    for (file, rank) in files
+        .iter()
+        .zip(ranks.iter().copied().chain(std::iter::repeat(1)))
+    {
+        if file.len == 0 {
+            continue;
+        }
+        for p in file.piece_range.clone() {
+            let slot = &mut out[p as usize];
+            *slot = (*slot).max(rank);
+        }
+    }
+    out
 }

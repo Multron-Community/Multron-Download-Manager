@@ -6,6 +6,9 @@ use std::str::FromStr;
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
 
+const LARGEST: u64 = 512 * 1024 * 1024;
+const STILL_ALLOWED: u32 = 128;
+
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct FilterStatus {
@@ -32,8 +35,7 @@ pub async fn build(
                 .await?
                 .to_vec()
         } else {
-            tokio::fs::read(src.trim_start_matches("file://"))
-                .await
+            crate::util::read_chosen(src.trim_start_matches("file://"), LARGEST)
                 .with_context(|| format!("could not read {src}"))?
         };
         let text = tokio::task::spawn_blocking(move || decode(raw)).await??;
@@ -47,31 +49,41 @@ pub async fn build(
     if let Some(parent) = out.parent() {
         tokio::fs::create_dir_all(parent).await?;
     }
-    tokio::fs::write(out, lines.join("\n")).await?;
-    Ok(lines.len())
+    let (out, rules) = (out.to_path_buf(), lines.len());
+    tokio::task::spawn_blocking(move || {
+        crate::util::write_safely(&out, lines.join("\n").as_bytes())
+    })
+    .await??;
+    Ok(rules)
 }
 
 fn decode(raw: Vec<u8>) -> Result<String> {
     if raw.starts_with(&[0x1f, 0x8b]) {
-        let mut s = String::new();
-        flate2::read::GzDecoder::new(&raw[..]).read_to_string(&mut s)?;
-        return Ok(s);
+        let mut text = Vec::new();
+        unpack(flate2::read::MultiGzDecoder::new(&raw[..]), &mut text)?;
+        return Ok(String::from_utf8_lossy(&text).into_owned());
     }
     if raw.starts_with(b"PK") {
         let mut zip = zip::ZipArchive::new(std::io::Cursor::new(raw))?;
-        let mut out = String::new();
+        let mut text = Vec::new();
         for i in 0..zip.len() {
-            let mut entry = zip.by_index(i)?;
+            let entry = zip.by_index(i)?;
             if entry.is_file() {
-                let mut buf = Vec::new();
-                entry.read_to_end(&mut buf)?;
-                out.push_str(&String::from_utf8_lossy(&buf));
-                out.push('\n');
+                unpack(entry, &mut text)?;
+                text.push(b'\n');
             }
         }
-        return Ok(out);
+        return Ok(String::from_utf8_lossy(&text).into_owned());
     }
     Ok(String::from_utf8_lossy(&raw).into_owned())
+}
+
+fn unpack(from: impl Read, text: &mut Vec<u8>) -> Result<()> {
+    from.take(LARGEST + 1).read_to_end(text)?;
+    if text.len() as u64 > LARGEST {
+        bail!("the list is too large");
+    }
+    Ok(())
 }
 
 fn append_ranges(text: &str, out: &mut Vec<String>) {
@@ -109,8 +121,10 @@ pub fn parse_line(line: &str) -> Option<(IpAddr, IpAddr)> {
         }
     }
     if line.contains(',') {
-        if let Some(found) = line.split(',').next().and_then(parse_core) {
-            return Some(found);
+        let mut fields = line.split(',');
+        if let Some(found) = fields.next().and_then(parse_core) {
+            let level = fields.next().and_then(|f| f.trim().parse::<u32>().ok());
+            return level.is_none_or(|l| l < STILL_ALLOWED).then_some(found);
         }
     }
     parse_core(line)
@@ -126,7 +140,7 @@ fn parse_core(core: &str) -> Option<(IpAddr, IpAddr)> {
                 .filter(|(_, c)| *c == ':')
                 .find_map(|(i, _)| parse_ip(&left[i + 1..]))
         })?;
-        return (start.is_ipv4() == end.is_ipv4()).then_some((start, end));
+        return (start.is_ipv4() == end.is_ipv4() && start <= end).then_some((start, end));
     }
     if let Some((addr, len)) = core.split_once('/') {
         let len: u32 = len.trim().parse().ok()?;
@@ -203,5 +217,36 @@ mod tests {
             Some(("2001:db8::1".into(), "2001:db8::ff".into()))
         );
         assert_eq!(r("# comment"), None);
+    }
+
+    #[test]
+    fn a_range_that_is_allowed_or_backwards_blocks_nobody() {
+        assert_eq!(r("1.2.4.0 - 1.2.4.255 , 200 , Allowed"), None);
+        assert_eq!(r("9.9.9.9-1.1.1.1"), None);
+        assert!(r("1.2.4.0 - 1.2.4.255 , 127 , Blocked").is_some());
+        assert!(r("1.2.4.0 - 1.2.4.255 , Some name").is_some());
+    }
+
+    #[test]
+    fn a_packed_list_may_have_letters_of_any_kind_and_several_parts() {
+        use std::io::Write;
+        let pack = |text: &[u8]| {
+            let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+            gz.write_all(text).unwrap();
+            gz.finish().unwrap()
+        };
+        let mut both = pack(b"Caf\xe9:1.1.1.0-1.1.1.255\n");
+        both.extend(pack(b"B\xfcro:2.2.2.0-2.2.2.255\n"));
+        let mut found = Vec::new();
+        append_ranges(&decode(both).unwrap(), &mut found);
+        assert_eq!(found, ["mdm:1.1.1.0-1.1.1.255", "mdm:2.2.2.0-2.2.2.255"]);
+        assert!(decode(b"\x1f\x8bbroken".to_vec()).is_err());
+        assert!(decode(b"PKbroken".to_vec()).is_err());
+    }
+
+    #[test]
+    fn a_list_that_unpacks_without_end_is_refused() {
+        let mut text = Vec::new();
+        assert!(unpack(std::io::repeat(b'1'), &mut text).is_err());
     }
 }

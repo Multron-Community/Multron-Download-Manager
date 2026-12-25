@@ -30,8 +30,8 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-downloads/
-temp/
+/downloads/
+/temp/
 *.part
 *.crdownload
 *.tmp

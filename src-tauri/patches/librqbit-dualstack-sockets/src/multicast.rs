@@ -198,7 +198,6 @@ impl MulticastUdpSocket {
             let bind_is_ipv6 = self.sock.bind_addr().is_ipv6();
             let is_linux = cfg!(target_os = "linux");
 
-
             match (opts.mcast_addr(), opts.iface_ip(), bind_is_ipv6, is_linux) {
                 (SocketAddr::V4(_), IpAddr::V4(addr), _, true)
                 | (SocketAddr::V4(_), IpAddr::V4(addr), false, false) => {

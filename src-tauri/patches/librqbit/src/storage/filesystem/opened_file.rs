@@ -21,7 +21,9 @@ impl OurFileExt for File {
     fn pwrite_all_vectored(&self, offset: u64, bufs: [IoSlice<'_>; 2]) -> anyhow::Result<usize> {
         match nix::libc::off_t::try_from(offset) {
             Ok(offset) => {
-                nix::sys::uio::pwritev(self, &bufs, offset).context("error calling pwritev")
+                let written =
+                    nix::sys::uio::pwritev(self, &bufs, offset).context("error calling pwritev")?;
+                write_rest(self, offset.cast_unsigned(), &bufs, written)
             }
             Err(_) => pwrite_all_unvectored(self, offset, bufs),
         }
@@ -118,6 +120,27 @@ fn pwrite_all_unvectored(
     for buf in &bufs {
         file.pwrite_all(offset, buf)?;
         offset += buf.len() as u64;
+    }
+    Ok(bufs[0].len() + bufs[1].len())
+}
+
+#[cfg(unix)]
+fn write_rest(
+    file: &File,
+    offset: u64,
+    bufs: &[IoSlice<'_>; 2],
+    written: usize,
+) -> anyhow::Result<usize> {
+    let mut skip = written;
+    let mut at = offset + written as u64;
+    for buf in bufs {
+        let done = skip.min(buf.len());
+        skip -= done;
+        let rest = &buf[done..];
+        if !rest.is_empty() {
+            file.pwrite_all(at, rest)?;
+            at += rest.len() as u64;
+        }
     }
     Ok(bufs[0].len() + bufs[1].len())
 }
@@ -271,6 +294,18 @@ mod tests {
             1u64 << 31,
             |f, offset, bufs| f.pwrite_all_vectored(offset, bufs),
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_write_that_stopped_early_is_finished() {
+        for stopped_after in [0usize, 1, 4999, 5000, 5001, 9999] {
+            check_pwrite_all_vectored("stopped_early", 7, |f, offset, bufs| {
+                let part: Vec<u8> = bufs.iter().flat_map(|b| b.iter().copied()).collect();
+                f.pwrite_all(offset, &part[..stopped_after])?;
+                super::write_rest(f, offset, &bufs, stopped_after)
+            });
+        }
     }
 
     #[cfg(unix)]

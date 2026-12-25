@@ -267,6 +267,8 @@ pub(crate) struct LivePeerState {
     pub connection_kind: ConnectionKind,
 }
 
+const MOST_LATE_CHUNKS: u32 = 2048;
+
 impl LivePeerState {
     pub fn new(
         peer_id: Id20,
@@ -316,6 +318,19 @@ impl LivePeerState {
         } else {
             RemoveInflightRequestResult::Unexpected
         }
+    }
+
+    pub fn forget_inflight_requests(&mut self) {
+        let many = u32::try_from(self.inflight_requests.len()).unwrap_or(u32::MAX);
+        if many == 0 {
+            return;
+        }
+        self.inflight_requests.clear();
+        self.late_cancelled_request_tolerance = self
+            .late_cancelled_request_tolerance
+            .saturating_add(many)
+            .min(MOST_LATE_CHUNKS);
+        self.request_slots_changed.notify_waiters();
     }
 
     pub fn cancel_inflight_requests_for_piece(&mut self, piece: ValidPieceIndex) {

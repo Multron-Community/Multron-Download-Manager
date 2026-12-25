@@ -30,6 +30,9 @@ VARIANTS = {
     "still": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": STILL},
     "as-shipped": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {}},
     "dmabuf-on": {"env": {}, "settings": {}},
+    "shared-memory": {"env": {"WEBKIT_DMABUF_RENDERER_FORCE_SHM": "1"}, "settings": {"drawQuality": "auto"}},
+    "shared-memory-full": {"env": {"WEBKIT_DMABUF_RENDERER_FORCE_SHM": "1"}, "settings": {"drawQuality": "full"}},
+    "shared-memory-cpu": {"env": {"WEBKIT_DMABUF_RENDERER_FORCE_SHM": "1", "WEBKIT_SKIA_ENABLE_CPU_RENDERING": "1"}, "settings": {"drawQuality": "auto"}},
     "no-aurora": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"effectsOff": ["aurora"]}},
     "no-glass": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"glassEffect": False, "hoverGlow": False}},
     "motion-off": {"env": {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}, "settings": {"motion": "off"}},
@@ -110,6 +113,14 @@ HARNESS = r"""
     const result = {};
     let noPointer = false;
     if (wanted('list idle')) result['list idle'] = await frames(SECONDS * 1000);
+    if (wanted('protected idle')) {
+      const before = [app.settings.cloudScan, app.settings.cloudScanAccepted, app.stats.active];
+      [app.settings.cloudScan, app.settings.cloudScanAccepted, app.stats.active] = [true, true, 9];
+      await sleep(500);
+      if (!document.querySelector('.rain')) throw new Error('there is no rain on the umbrella in the status bar');
+      result['protected idle'] = await frames(SECONDS * 1000);
+      [app.settings.cloudScan, app.settings.cloudScanAccepted, app.stats.active] = before;
+    }
     if (wanted('list scroll')) result['list scroll'] = await frames(SECONDS * 1000, swing(scroller()));
     const respond = async (name) => {
       if (!wanted(name)) return;
@@ -158,6 +169,53 @@ HARNESS = r"""
     await respond('sidebar response');
     await hover('sidebar hover', sidebar);
     await hover('list hover', scroller);
+    const loading = async (name, light) => {
+      if (!wanted(name)) return;
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '/splash.css';
+      const loaded = new Promise((done, fail) => { link.onload = done; link.onerror = () => fail(new Error('splash.css did not load')); });
+      document.head.append(link);
+      await loaded;
+      const cover = document.createElement('div');
+      cover.className = `splash sheet cover fixed inset-0 flex items-center justify-center ${light ? 'light ' : ''}moves`;
+      cover.style.zIndex = 100000;
+      const root = document.querySelector('.app-root');
+      root.classList.add('covered');
+      const picture = document.createElement('div');
+      cover.append(picture);
+      document.body.append(cover);
+      window.multronScene(picture, light);
+      await sleep(4000);
+      result[name] = await frames(SECONDS * 1000);
+      cover.remove();
+      link.remove();
+      root.classList.remove('covered');
+      await sleep(200);
+    };
+    await loading('loading dark', false);
+    await loading('loading light', true);
+    if (wanted('page change')) {
+      const pages = ['settings', 'downloads'];
+      let turn = 0;
+      const timer = setInterval(() => { app.view = pages[turn++ % 2]; }, 700);
+      result['page change'] = await frames(SECONDS * 1000);
+      clearInterval(timer);
+    }
+    const turns = async (name, ms, step) => {
+      if (!wanted(name)) return;
+      let turn = 0;
+      const timer = setInterval(() => step(turn++ % 2 === 0), ms);
+      result[name] = await frames(SECONDS * 1000);
+      clearInterval(timer);
+      step(false);
+      await sleep(500);
+    };
+    await turns('section change', 700, (on) => { app.section = on ? 'torrents' : 'downloads'; });
+    await turns('dialog', 800, (on) => { app.addOpen = on; });
+    app.view = 'settings'; app.settingsSection = 'cloud';
+    await sleep(1200);
+    if (wanted('cloud page')) result['cloud page'] = await frames(SECONDS * 1000);
     app.view = 'settings'; app.settingsSection = 'appearance';
     await sleep(1200);
     await hover('settings menu', () => document.querySelector('aside nav'));
@@ -382,7 +440,17 @@ def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool, s
             pointer["move"] = message["move"]
             return
         outcome.update(message)
+        outcome["colours"] = colours_on_screen()
         Gtk.main_quit()
+
+    def colours_on_screen():
+        surface = win.get_window()
+        picture = Gdk.pixbuf_get_from_window(surface, 0, 0, surface.get_width(), surface.get_height())
+        if picture is None:
+            return 0
+        small = picture.scale_simple(64, 40, 0)
+        data, row, step = small.get_pixels(), small.get_rowstride(), small.get_n_channels()
+        return len({data[y * row + x * step:y * row + x * step + 3] for y in range(40) for x in range(64)})
 
     manager.connect("script-message-received::lag", received)
     view = WebKit2.WebView.new_with_user_content_manager(manager)
@@ -393,6 +461,7 @@ def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool, s
     w, h = (int(x) for x in size.split("x"))
     win.set_default_size(w, h)
     win.add(view)
+    win.set_focus_on_map(False)
     win.connect("destroy", lambda *_: Gtk.main_quit())
     win.show_all()
     if maximize:

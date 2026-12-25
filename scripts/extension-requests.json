@@ -16,7 +16,8 @@
         "secure": false,
         "httpOnly": false
       }
-    ]
+    ],
+    "requestId": "one-request"
   },
   "download attribute": {
     "userAgent": "Mozilla/5.0 (test)",
@@ -35,15 +36,17 @@
         "secure": false,
         "httpOnly": false
       }
-    ]
+    ],
+    "requestId": "one-request"
   },
   "magnet click": {
     "userAgent": "Mozilla/5.0 (test)",
     "referrer": "http://localhost:8000/page.html",
     "url": "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=test",
     "kind": "torrent",
-    "pageTitle": "magnet",
-    "cookies": []
+    "pageTitle": "test",
+    "cookies": [],
+    "requestId": "one-request"
   },
   "browser download": {
     "userAgent": "Mozilla/5.0 (test)",
@@ -62,7 +65,8 @@
         "secure": false,
         "httpOnly": false
       }
-    ]
+    ],
+    "requestId": "one-request"
   },
   "download all": {
     "pageUrl": "http://localhost:8000/page.html",
@@ -95,7 +99,14 @@
         "url": "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=test",
         "kind": "torrent",
         "mediaType": "file",
-        "name": "magnet"
+        "name": "test"
+      },
+      {
+        "referrer": "http://localhost:8000/page.html",
+        "url": "magnet:?xt=urn:btih:d4a1b2c3e5f60718293a4b5c6d7e8f9012345678&dn=split.iso&tr=udp%3A%2F%2Ftracker.example.org%3A80",
+        "kind": "torrent",
+        "mediaType": "file",
+        "name": "split.iso"
       }
     ],
     "userAgent": "Mozilla/5.0 (test)",
@@ -108,7 +119,8 @@
         "secure": false,
         "httpOnly": false
       }
-    ]
+    ],
+    "requestId": "one-request"
   },
   "firefox link click": {
     "userAgent": "Mozilla/5.0 (test)",
@@ -127,7 +139,8 @@
         "secure": false,
         "httpOnly": false
       }
-    ]
+    ],
+    "requestId": "one-request"
   },
   "firefox download attribute": {
     "userAgent": "Mozilla/5.0 (test)",
@@ -146,15 +159,17 @@
         "secure": false,
         "httpOnly": false
       }
-    ]
+    ],
+    "requestId": "one-request"
   },
   "firefox magnet click": {
     "userAgent": "Mozilla/5.0 (test)",
     "referrer": "http://localhost:8000/page.html",
     "url": "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=test",
     "kind": "torrent",
-    "pageTitle": "magnet",
-    "cookies": []
+    "pageTitle": "test",
+    "cookies": [],
+    "requestId": "one-request"
   },
   "firefox browser download": {
     "userAgent": "Mozilla/5.0 (test)",
@@ -173,7 +188,8 @@
         "secure": false,
         "httpOnly": false
       }
-    ]
+    ],
+    "requestId": "one-request"
   },
   "firefox download all": {
     "pageUrl": "http://localhost:8000/page.html",
@@ -206,7 +222,14 @@
         "url": "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=test",
         "kind": "torrent",
         "mediaType": "file",
-        "name": "magnet"
+        "name": "test"
+      },
+      {
+        "referrer": "http://localhost:8000/page.html",
+        "url": "magnet:?xt=urn:btih:d4a1b2c3e5f60718293a4b5c6d7e8f9012345678&dn=split.iso&tr=udp%3A%2F%2Ftracker.example.org%3A80",
+        "kind": "torrent",
+        "mediaType": "file",
+        "name": "split.iso"
       }
     ],
     "userAgent": "Mozilla/5.0 (test)",
@@ -219,6 +242,7 @@
         "secure": false,
         "httpOnly": false
       }
-    ]
+    ],
+    "requestId": "one-request"
   }
 }

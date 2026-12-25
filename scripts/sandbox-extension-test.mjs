@@ -60,7 +60,7 @@ const flatpakId = readdirSync(join(root, 'flatpak')).find((f) => f.endsWith('.ym
 const snapcraft = readFileSync(join(root, 'snap', 'snapcraft.yaml'), 'utf8');
 const snapName = snapcraft.match(/^name:\s*(\S+)/m)[1];
 const snapPlug = snapcraft.match(/^ {2}([\w-]+):\s*\n {4}interface: personal-files\s*$/m)?.[1] ?? '';
-const settingsVersion = Number(readFileSync(join(root, 'src-tauri', 'src', 'settings.rs'), 'utf8').match(/pub const SETTINGS_VERSION: u32 = (\d+);/)[1]);
+const settingsVersion = Number(readFileSync(join(root, 'src-tauri', 'src', 'settings', 'normalize.rs'), 'utf8').match(/pub const SETTINGS_VERSION: u32 = (\d+);/)[1]);
 const chromiumVendors = ['google-chrome', 'chromium', 'microsoft-edge', 'BraveSoftware/Brave-Browser', 'vivaldi'];
 const flatpakRs = readFileSync(join(root, 'src-tauri', 'src', 'flatpak.rs'), 'utf8');
 const wrapperDir = flatpakRs.match(/\.join\("data\/([^"]+)"\)/)?.[1] ?? 'multron-download-manager';

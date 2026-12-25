@@ -126,9 +126,13 @@ async fn serve(mgr: Arc<Manager>, port: u16, lan: bool, cancel: CancellationToke
         .route("/", get(page))
         .route("/app.js", get(script))
         .route("/api/login", post(login))
-        .merge(api)
-        .layer(middleware::from_fn(guard))
-        .with_state(mgr);
+        .merge(api);
+    let app = if mgr.settings().remote_local_only {
+        app.layer(middleware::from_fn(only_near))
+    } else {
+        app
+    };
+    let app = app.layer(middleware::from_fn(guard)).with_state(mgr);
     let shutdown = cancel.clone();
     let result = axum::serve(
         listener,
@@ -235,6 +239,46 @@ fn same(a: &str, b: &str) -> bool {
         == 0
 }
 
+fn attempt(
+    failures: &mut HashMap<IpAddr, (u32, Instant)>,
+    ip: IpAddr,
+    now: Instant,
+) -> Result<(), u64> {
+    failures.retain(|_, (_, since)| now.duration_since(*since) < LOCKOUT);
+    let (count, since) = failures.entry(ip).or_insert((0, now));
+    if *count >= MAX_FAILURES {
+        return Err((LOCKOUT - now.duration_since(*since)).as_secs() / 60 + 1);
+    }
+    *count += 1;
+    Ok(())
+}
+
+fn near(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(v4) => crate::util::private_v4(v4),
+        IpAddr::V6(v6) => crate::util::private_v6(v6),
+    }
+}
+
+async fn only_near(
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    req: Request,
+    next: Next,
+) -> Response {
+    if !near(peer.ip()) {
+        tracing::warn!(
+            "remote control: refused {} from outside this network",
+            peer.ip()
+        );
+        return (
+            StatusCode::FORBIDDEN,
+            "remote control only answers devices in your own network",
+        )
+            .into_response();
+    }
+    next.run(req).await
+}
+
 #[derive(Deserialize)]
 struct Login {
     password: String,
@@ -246,27 +290,16 @@ async fn login(
     Json(body): Json<Login>,
 ) -> Response {
     let ip = peer.ip();
-    {
-        let mut shared = SHARED.lock();
-        if let Some((count, since)) = shared.failures.get(&ip).copied() {
-            if since.elapsed() >= LOCKOUT {
-                shared.failures.remove(&ip);
-            } else if count >= MAX_FAILURES {
-                let wait = (LOCKOUT - since.elapsed()).as_secs() / 60 + 1;
-                return (
-                    StatusCode::TOO_MANY_REQUESTS,
-                    Json(json!({ "error": format!("too many wrong passwords; try again in {wait} min") })),
-                )
-                    .into_response();
-            }
-        }
+    if let Err(wait) = attempt(&mut SHARED.lock().failures, ip, Instant::now()) {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({ "error": format!("too many wrong passwords; try again in {wait} min") })),
+        )
+            .into_response();
     }
     let password = mgr.settings().remote_password.clone();
     if password.chars().count() < 8 || !same(&body.password, &password) {
         tokio::time::sleep(Duration::from_millis(600)).await;
-        let mut shared = SHARED.lock();
-        let entry = shared.failures.entry(ip).or_insert((0, Instant::now()));
-        entry.0 += 1;
         tracing::warn!("remote control: wrong password from {ip}");
         return (
             StatusCode::UNAUTHORIZED,
@@ -396,6 +429,9 @@ async fn add(State(mgr): State<Arc<Manager>>, Json(body): Json<AddBody>) -> Resp
             Err(e) => failed.push(json!({ "url": url, "error": format!("{e:#}") })),
         }
     }
+    if added > 0 {
+        mgr.persisted().await;
+    }
     Json(json!({ "added": added, "failed": failed })).into_response()
 }
 
@@ -414,21 +450,19 @@ async fn action(State(mgr): State<Arc<Manager>>, Json(body): Json<ActionBody>) -
         )
             .into_response();
     }
-    let mut done = 0;
-    let mut errors = Vec::new();
-    for id in body.ids.iter().take(1000) {
-        let result = match body.action.as_str() {
-            "pause" => mgr.pause(id).await,
-            "resume" => mgr.resume(id).await,
-            "remove" => mgr.remove(id, false).await,
-            "delete" => mgr.remove(id, true).await,
-            other => Err(anyhow::anyhow!("unknown action {other}")),
-        };
-        match result {
-            Ok(()) => done += 1,
-            Err(e) => errors.push(format!("{e:#}")),
+    let ids = &body.ids[..body.ids.len().min(1000)];
+    let (done, errors) = match body.action.as_str() {
+        "pause" | "resume" => mgr.switch_many(ids, body.action == "resume").await,
+        action if delete => mgr.remove_many(ids, action == "delete", None, false).await,
+        _ => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": "unknown action" })),
+            )
+                .into_response()
         }
-    }
+    };
+    let errors: Vec<String> = errors.iter().map(|(_, e)| format!("{e:#}")).collect();
     Json(json!({ "done": done, "errors": errors })).into_response()
 }
 
@@ -458,9 +492,8 @@ struct LimitBody {
 }
 
 async fn limit(State(mgr): State<Arc<Manager>>, Json(body): Json<LimitBody>) -> Response {
-    let mut s = (*mgr.settings()).clone();
-    s.speed_limit = body.kb.min(10_000_000);
-    match mgr.save_settings(s).await {
+    let wanted = body.kb.min(10_000_000);
+    match mgr.change_settings(move |s| s.speed_limit = wanted).await {
         Ok(saved) => Json(json!({ "limitKb": saved.speed_limit })).into_response(),
         Err(e) => (
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -488,6 +521,46 @@ mod tests {
         assert!(!with("evil.example.com:6810"));
         assert!(!with("evil.example.com"));
         assert!(!host_allowed(&HeaderMap::new()));
+    }
+
+    #[test]
+    fn passwords_tried_at_the_same_time_are_all_counted() {
+        let mut failures = HashMap::new();
+        let ip = IpAddr::from([192, 168, 1, 9]);
+        let now = Instant::now();
+        let passed = (0..500)
+            .filter(|_| attempt(&mut failures, ip, now).is_ok())
+            .count();
+        assert_eq!(passed as u32, MAX_FAILURES);
+        assert_eq!(attempt(&mut failures, ip, now), Err(11));
+        assert!(attempt(&mut failures, IpAddr::from([192, 168, 1, 10]), now).is_ok());
+        assert!(attempt(&mut failures, ip, now + LOCKOUT).is_ok());
+        assert_eq!(failures.len(), 1);
+    }
+
+    #[test]
+    fn only_devices_nearby_reach_the_remote_control() {
+        for ip in [
+            "127.0.0.1",
+            "192.168.1.4",
+            "10.1.2.3",
+            "172.20.0.5",
+            "100.101.1.1",
+            "::ffff:192.168.1.4",
+            "fe80::1",
+            "fd00::2",
+        ] {
+            assert!(near(ip.parse().unwrap()), "{ip}");
+        }
+        for ip in [
+            "8.8.8.8",
+            "172.32.0.1",
+            "100.128.0.1",
+            "2001:4860:4860::8888",
+            "::ffff:8.8.8.8",
+        ] {
+            assert!(!near(ip.parse().unwrap()), "{ip}");
+        }
     }
 
     #[test]

@@ -17,7 +17,21 @@ pub fn archive(data: &[u8]) {
 
 pub fn torrent(data: &[u8]) {
     let _ = crate::trackers::read_metainfo(data);
-    let _ = crate::trackers::web_seed_files(data);
+    crate::torrent::read_web_sources(data);
+}
+
+pub fn network(data: &[u8]) {
+    librqbit::read_untrusted(data);
+    librqbit_tracker_comms::read_untrusted(data);
+    let text = String::from_utf8_lossy(data);
+    if let Ok(a) = crate::tracker_server::parse_announce(&text) {
+        assert_ne!(a.port, 0);
+    }
+    let _ = crate::trackers::magnet_info_hash(&text);
+    let _ = crate::trackers::magnet_trackers(&text);
+    let _ = crate::trackers::magnet_web_sources(&text);
+    let _ = crate::trackers::parse_list(&text);
+    let _ = crate::trackers::parse_web_seeds(&[text.into_owned()]);
 }
 
 pub fn names(data: &[u8]) {
@@ -70,4 +84,5 @@ pub fn pages(data: &[u8]) {
     let _ = crate::crawl::extract(&page, &text);
     let _ = crate::feeds::feeds_in_page(&page, &text);
     let _ = crate::crawl::decode_entities(&text);
+    crate::measure::read_untrusted(&text);
 }

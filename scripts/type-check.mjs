@@ -232,6 +232,18 @@ for (const file of walk(rustDir, ['.rs'])) {
   }
 }
 
+function withParents(file) {
+  const chain = [];
+  let info = rustFiles.get(file);
+  while (info) {
+    chain.push(info);
+    if (!/^use super::\*;/m.test(info.text)) break;
+    const above = info.mod.split('::').slice(0, -1).join('::');
+    info = [...rustFiles.values()].find((f) => f.mod === above);
+  }
+  return chain;
+}
+
 function resolveRust(ref, file) {
   const list = rustTypes.get(ref.name) ?? [];
   const info = rustFiles.get(file);
@@ -244,10 +256,10 @@ function resolveRust(ref, file) {
   }
   const local = list.filter((t) => t.file === file);
   if (local.length === 1) return local[0];
-  const used = info?.uses.get(ref.name);
-  if (used) {
-    let path = used.replace(/^self::/, `${fromMod}::`);
-    if (path.startsWith('super::') && fromMod) path = `${fromMod.split('::').slice(0, -1).join('::')}::${path.slice(7)}`;
+  const user = withParents(file).find((f) => f.uses.has(ref.name));
+  if (user) {
+    let path = user.uses.get(ref.name).replace(/^self::/, `${user.mod}::`);
+    if (path.startsWith('super::')) path = `${user.mod.split('::').slice(0, -1).join('::')}::${path.slice(7)}`;
     const want = path.split('::').slice(0, -1).join('::').replace(/^crate::/, '');
     const hit = list.filter((t) => t.mod === `crate::${want}` || t.mod.replace(/^crate::/, '') === want || t.mod.endsWith(`::${want}`));
     if (hit.length === 1) return hit[0];
@@ -260,8 +272,7 @@ function resolveRust(ref, file) {
 
 function expandAlias(t, file) {
   if (t.k !== 'ref') return t;
-  const mod = rustFiles.get(file)?.mod;
-  const alias = aliases.get(`${mod}::${t.name}`);
+  const alias = withParents(file).map((f) => aliases.get(`${f.mod}::${t.name}`)).find(Boolean);
   if (!alias) return t;
   let body = alias.body;
   alias.params.forEach((p, i) => {
@@ -297,7 +308,7 @@ function typeText(t) {
 }
 
 const tsDecls = new Map();
-const sharedTypes = join(root, 'frontend', 'src', 'types.ts');
+const sharedTypes = join(root, 'frontend', 'src', 'types');
 
 function declare(name, decl) {
   if (!tsDecls.has(name)) tsDecls.set(name, []);
@@ -306,7 +317,7 @@ function declare(name, decl) {
 
 function tsDecl(name, from) {
   const list = tsDecls.get(name) ?? [];
-  return list.find((d) => d.file === from) ?? list.find((d) => d.file === sharedTypes) ?? (list.length === 1 ? list[0] : undefined);
+  return list.find((d) => d.file === from) ?? list.find((d) => d.file.startsWith(sharedTypes)) ?? (list.length === 1 ? list[0] : undefined);
 }
 
 function parseTsType(s, from) {

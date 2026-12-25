@@ -200,8 +200,21 @@ class Grabber {
     }, 1500);
   }
 
+  forgetAll() {
+    this.links = [];
+    this.forgetSaved();
+  }
+
+  private forgetSaved() {
+    try {
+      localStorage.removeItem(STORE_KEY);
+    } catch {
+      return;
+    }
+  }
+
   private save() {
-    if (app.settings?.privacyForgetLinkgrabber) return;
+    if (app.settings?.privacyForgetLinkgrabber) return this.forgetSaved();
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(this.links.map((l) => ({ ...l, cookies: [], opts: l.opts ? { ...l.opts, loginPassword: '', extractPassword: '' } : null }))));
     } catch {

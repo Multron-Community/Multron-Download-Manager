@@ -383,7 +383,7 @@ fn env_plan(env: &Environment, p: &Plan) -> Vec<(&'static str, String)> {
                 out.push(("WEBKIT_DISABLE_COMPOSITING_MODE", "1".to_string()));
             }
             if !p.backend.is_empty() {
-                out.push(("GDK_BACKEND", p.backend.clone()));
+                out.push(("GDK_BACKEND", format!("{},*", p.backend)));
             }
             if p.nvidia_sync {
                 out.push(("__NV_DISABLE_EXPLICIT_SYNC", "1".to_string()));
@@ -508,14 +508,23 @@ pub fn shown(app: &AppHandle) {
 
 pub fn restart(app: &AppHandle) {
     RESTART.store(true, Ordering::SeqCst);
-    app.exit(0);
+    crate::closing::ask(app, 0);
+}
+
+pub fn will_relaunch() -> bool {
+    RESTART.load(Ordering::SeqCst) || crate::closing::reopens()
 }
 
 pub fn relaunch_if_asked() {
-    if !RESTART.load(Ordering::SeqCst) {
+    let reopen = crate::closing::take_reopen();
+    if !RESTART.load(Ordering::SeqCst) && reopen.is_none() {
         return;
     }
-    if let Err(e) = relaunch() {
+    relaunch_with(&reopen.unwrap_or_default());
+}
+
+pub fn relaunch_with(args: &[String]) {
+    if let Err(e) = relaunch(args) {
         tracing::warn!("could not start Multron Download Manager again: {e:#}");
     }
 }
@@ -532,21 +541,27 @@ fn sh_quote(s: &str) -> String {
 }
 
 #[cfg(windows)]
-fn relaunch() -> anyhow::Result<()> {
+fn relaunch(args: &[String]) -> anyhow::Result<()> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let exe = std::env::current_exe()?;
+    let exe = crate::util::own_exe()?;
     let path = exe.to_string_lossy();
     let path = path
         .strip_prefix(r"\\?\")
         .unwrap_or(&path)
         .replace('\'', "''");
     let script = format!(
-        "Wait-Process -Id {} -Timeout 120 -ErrorAction SilentlyContinue; Start-Process -FilePath '{path}'",
+        "Wait-Process -Id {} -Timeout 120 -ErrorAction SilentlyContinue; $a = @($env:MULTRON_REOPEN -split [char]10 | Where-Object {{ $_ }} | ForEach-Object {{ [char]34 + $_ + [char]34 }}); Remove-Item Env:MULTRON_REOPEN -ErrorAction SilentlyContinue; if ($a.Count) {{ Start-Process -FilePath '{path}' -ArgumentList $a }} else {{ Start-Process -FilePath '{path}' }}",
         std::process::id()
     );
-    let mut cmd = std::process::Command::new("powershell");
+    let mut cmd = std::process::Command::new(crate::util::system_tool("powershell.exe"));
     without_own_env(&mut cmd);
+    let args: Vec<&str> = args
+        .iter()
+        .map(String::as_str)
+        .filter(|a| !a.contains(['"', '\n', '\r', '\0']) && !a.ends_with('\\'))
+        .collect();
+    cmd.env("MULTRON_REOPEN", args.join("\n"));
     cmd.args([
         "-NoProfile",
         "-NonInteractive",
@@ -564,9 +579,9 @@ fn relaunch() -> anyhow::Result<()> {
 }
 
 #[cfg(not(windows))]
-fn relaunch() -> anyhow::Result<()> {
+fn relaunch(args: &[String]) -> anyhow::Result<()> {
     let start = if cfg!(target_os = "macos") {
-        let exe = std::env::current_exe()?;
+        let exe = crate::util::own_exe()?;
         match exe
             .ancestors()
             .find(|p| p.extension().is_some_and(|e| e == "app"))
@@ -582,15 +597,20 @@ fn relaunch() -> anyhow::Result<()> {
             .map_or_else(std::env::current_exe, Ok)?;
         format!("exec {}", sh_quote(&exe.to_string_lossy()))
     };
-    let script = format!(
-        "while kill -0 {} 2>/dev/null; do sleep 0.2; done; {start}",
-        std::process::id()
-    );
+    let args: String = args
+        .iter()
+        .filter(|a| !a.contains('\0'))
+        .map(|a| format!(" {}", sh_quote(a)))
+        .collect();
+    let args = match args.is_empty() || !cfg!(target_os = "macos") {
+        true => args,
+        false => format!(" --args{args}"),
+    };
     let mut cmd = std::process::Command::new("/bin/sh");
     without_own_env(&mut cmd);
     cmd.arg("-c")
-        .arg(script)
-        .stdin(std::process::Stdio::null())
+        .arg(after_this_process(&format!("{start}{args}")))
+        .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     #[cfg(unix)]
@@ -598,13 +618,37 @@ fn relaunch() -> anyhow::Result<()> {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
     }
-    cmd.spawn()?;
+    let mut child = cmd.spawn()?;
+    std::mem::forget(child.stdin.take());
     Ok(())
+}
+
+#[cfg(not(windows))]
+fn after_this_process(command: &str) -> String {
+    format!("read -r _; {command} < /dev/null")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn the_next_start_waits_for_the_end_of_this_process() {
+        use std::process::{Command, Stdio};
+        let mut child = Command::new("/bin/sh")
+            .args(["-c", &after_this_process("exec echo started")])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let held = child.stdin.take();
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(child.try_wait().unwrap().is_none());
+        drop(held);
+        let out = child.wait_with_output().unwrap();
+        assert_eq!(out.stdout, b"started\n");
+    }
 
     fn linux(vendor: &str, driver: &str, session: &str) -> Environment {
         Environment {
@@ -665,7 +709,7 @@ mod tests {
         assert!(p.dmabuf && !p.compositing && p.backend == "x11" && !p.nvidia_sync);
         let vars = env_plan(&env, &p);
         assert!(vars.contains(&("WEBKIT_DISABLE_COMPOSITING_MODE", "1".into())));
-        assert!(vars.contains(&("GDK_BACKEND", "x11".into())));
+        assert!(vars.contains(&("GDK_BACKEND", "x11,*".into())));
         assert!(!vars
             .iter()
             .any(|(k, _)| *k == "WEBKIT_DISABLE_DMABUF_RENDERER"));

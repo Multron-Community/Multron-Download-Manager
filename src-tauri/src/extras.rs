@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::{bail, Context, Result};
 use parking_lot::Mutex;
@@ -25,6 +26,8 @@ pub struct HistoryItem {
 pub struct History {
     file: PathBuf,
     items: Mutex<Vec<HistoryItem>>,
+    changed: AtomicBool,
+    writing: Mutex<()>,
 }
 
 fn host_of(url: &str) -> String {
@@ -40,22 +43,24 @@ fn host_of(url: &str) -> String {
 impl History {
     pub fn open(data: &Path) -> Self {
         let file = data.join("download-history.json");
-        let items = std::fs::read(&file)
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
+        let items = crate::util::read_list_or_keep(&file).unwrap_or_default();
         History {
             file,
             items: Mutex::new(items),
+            changed: AtomicBool::new(false),
+            writing: Mutex::new(()),
         }
     }
 
-    fn save(&self, items: &[HistoryItem]) {
-        let tmp = self.file.with_extension("json.tmp");
-        let res = serde_json::to_vec(items)
+    pub fn flush(&self) {
+        let _turn = self.writing.lock();
+        if !self.changed.swap(false, Ordering::SeqCst) {
+            return;
+        }
+        let bytes = serde_json::to_vec(&*self.items.lock());
+        let res = bytes
             .map_err(anyhow::Error::from)
-            .and_then(|b| std::fs::write(&tmp, b).map_err(Into::into))
-            .and_then(|_| std::fs::rename(&tmp, &self.file).map_err(Into::into));
+            .and_then(|b| crate::util::write_safely(&self.file, &b).map_err(Into::into));
         if let Err(e) = res {
             tracing::warn!("could not save the download history: {e:#}");
         }
@@ -78,7 +83,14 @@ impl History {
         if extra > 0 {
             items.drain(..extra);
         }
-        self.save(&items);
+        self.changed.store(true, Ordering::SeqCst);
+    }
+
+    fn change<T>(&self, change: impl FnOnce(&mut Vec<HistoryItem>) -> T) -> T {
+        let result = change(&mut self.items.lock());
+        self.changed.store(true, Ordering::SeqCst);
+        self.flush();
+        result
     }
 
     pub fn list(&self) -> Vec<HistoryItem> {
@@ -100,15 +112,25 @@ impl History {
     }
 
     pub fn remove(&self, id: &str) {
-        let mut items = self.items.lock();
-        items.retain(|i| i.id != id);
-        self.save(&items);
+        self.change(|items| items.retain(|i| i.id != id));
+    }
+
+    pub fn forget_before(&self, limit: i64) -> usize {
+        if !self.items.lock().iter().any(|i| i.at < limit) {
+            return 0;
+        }
+        let gone = self.change(|items| {
+            let before = items.len();
+            items.retain(|i| i.at >= limit);
+            before - items.len()
+        });
+        crate::util::forget_copies(&self.file);
+        gone
     }
 
     pub fn clear(&self) {
-        let mut items = self.items.lock();
-        items.clear();
-        self.save(&items);
+        self.change(Vec::clear);
+        crate::util::forget_copies(&self.file);
     }
 }
 
@@ -188,33 +210,7 @@ pub fn render_name(template: &str, name: &str, url: &str, category: &str) -> Str
     crate::util::sanitize_filename(out.trim())
 }
 
-fn free_path(path: PathBuf) -> PathBuf {
-    if !path.exists() {
-        return path;
-    }
-    let stem = path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("file")
-        .to_string();
-    let ext = path
-        .extension()
-        .and_then(|s| s.to_str())
-        .map(str::to_string);
-    for i in 1..1000 {
-        let n = match &ext {
-            Some(e) => format!("{stem} ({i}).{e}"),
-            None => format!("{stem} ({i})"),
-        };
-        let c = path.with_file_name(n);
-        if !c.exists() {
-            return c;
-        }
-    }
-    path
-}
-
-pub fn apply_rule(rule: &FileRule, file: &Path, url: &str, category: &str) -> Result<PathBuf> {
+pub fn rule_target(rule: &FileRule, file: &Path, url: &str, category: &str) -> Result<PathBuf> {
     let name = file
         .file_name()
         .and_then(|n| n.to_str())
@@ -239,18 +235,18 @@ pub fn apply_rule(rule: &FileRule, file: &Path, url: &str, category: &str) -> Re
     if target == file {
         return Ok(target);
     }
-    let target = free_path(target);
-    if std::fs::rename(file, &target).is_err() {
-        std::fs::copy(file, &target).context("could not copy the file")?;
-        std::fs::remove_file(file).context("could not remove the original file")?;
-    }
-    Ok(target)
+    let (Some(dir), Some(name)) = (target.parent(), target.file_name()) else {
+        bail!("the new place is not a file");
+    };
+    Ok(crate::util::free_path(dir, &name.to_string_lossy(), |_| {
+        false
+    }))
 }
 
 #[cfg(windows)]
 pub fn signature(path: &Path) -> String {
     use std::os::windows::process::CommandExt;
-    let out = std::process::Command::new("powershell.exe")
+    let out = std::process::Command::new(crate::util::system_tool("powershell.exe"))
         .args([
             "-NoProfile",
             "-NonInteractive",
@@ -327,6 +323,14 @@ pub fn keep_secrets(imported: &mut Settings, current: &Settings) {
 mod tests {
     use super::*;
 
+    fn apply_rule(rule: &FileRule, file: &Path, url: &str, category: &str) -> Result<PathBuf> {
+        let target = rule_target(rule, file, url, category)?;
+        if target != file {
+            crate::util::move_file(file, &target)?;
+        }
+        Ok(target)
+    }
+
     fn rule(field: &str, pattern: &str, action: &str, target: &str) -> FileRule {
         FileRule {
             enabled: true,
@@ -334,7 +338,40 @@ mod tests {
             pattern: pattern.into(),
             action: action.into(),
             target: target.into(),
+            ..Default::default()
         }
+    }
+
+    #[test]
+    fn old_downloads_leave_the_history_and_stay_gone_after_a_restart() {
+        let root = std::env::temp_dir().join(format!("mdm-history-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let item = |id: &str, at: i64| HistoryItem {
+            id: id.into(),
+            name: format!("{id}.zip"),
+            url: format!("https://example.com/{id}.zip"),
+            size: Some(1),
+            kind: "http".into(),
+            host: "example.com".into(),
+            dir: "x".into(),
+            at,
+        };
+        let items = vec![item("old", 1_000), item("edge", 2_000), item("new", 3_000)];
+        std::fs::write(
+            root.join("download-history.json"),
+            serde_json::to_vec(&items).unwrap(),
+        )
+        .unwrap();
+        let names = |h: &History| h.list().into_iter().map(|i| i.id).collect::<Vec<_>>();
+        let history = History::open(&root);
+        assert_eq!(history.forget_before(500), 0);
+        assert_eq!(names(&history), ["new", "edge", "old"]);
+        assert_eq!(history.forget_before(2_000), 1);
+        assert_eq!(names(&history), ["new", "edge"]);
+        assert_eq!(names(&History::open(&root)), ["new", "edge"]);
+        history.clear();
+        assert!(names(&History::open(&root)).is_empty());
+        std::fs::remove_dir_all(&root).ok();
     }
 
     #[test]
@@ -421,6 +458,8 @@ mod tests {
         };
         h.record(&rec, 5);
         assert_eq!(h.find("https://a.example/f.zip").map(|i| i.at), Some(5));
+        assert!(History::open(&root).list().is_empty());
+        h.flush();
         assert!(History::open(&root)
             .find("https://a.example/f.zip")
             .is_some());
@@ -476,7 +515,7 @@ pub fn auto_backups(dir: &Path) -> Vec<BackupFile> {
             })
         })
         .collect();
-    out.sort_by_key(|b| std::cmp::Reverse(b.created));
+    out.sort_by(|a, b| (b.created, &b.name).cmp(&(a.created, &a.name)));
     out
 }
 

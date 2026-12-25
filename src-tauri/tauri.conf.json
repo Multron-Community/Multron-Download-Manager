@@ -2,13 +2,14 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Multron Download Manager",
   "mainBinaryName": "multron-download-manager",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "identifier": "com.multron.downloadmanager",
   "build": {
     "beforeDevCommand": "node scripts/extension-builds.mjs && npm --prefix frontend run dev",
     "devUrl": "http://localhost:5173",
     "beforeBuildCommand": "node scripts/extension-builds.mjs && node scripts/build-frontend.mjs",
-    "frontendDist": "../frontend/dist"
+    "frontendDist": "../frontend/dist",
+    "removeUnusedCommands": true
   },
   "app": {
     "windows": [
@@ -25,7 +26,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
     },
     "macOSPrivateApi": true
   },

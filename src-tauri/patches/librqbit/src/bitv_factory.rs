@@ -9,6 +9,14 @@ pub trait BitVFactory: Send + Sync {
         id: TorrentIdOrHash,
         b: BF,
     ) -> anyhow::Result<Box<dyn BitV>>;
+
+    async fn load_parts(&self, _id: TorrentIdOrHash) -> Vec<u8> {
+        Vec::new()
+    }
+
+    async fn store_parts(&self, _id: TorrentIdOrHash, _parts: Vec<u8>) -> anyhow::Result<()> {
+        Ok(())
+    }
 }
 
 pub struct NonPersistentBitVFactory {}
