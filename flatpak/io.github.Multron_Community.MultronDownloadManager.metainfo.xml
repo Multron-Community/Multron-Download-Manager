@@ -62,6 +62,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.1" date="2026-12-25">
+      <description>
+        <p>Hundreds of small downloads that finish at almost the same time no longer slow the app down on a slow disk.</p>
+      </description>
+    </release>
     <release version="1.4.0" date="2026-12-25">
       <description>
         <p>A big update for torrents: they now have their own section in the main window, laid out like a full torrent client, with filters for seeding, stalled and other states, sortable columns, trackers, categories and tags. Torrents also no longer choke your internet line, and pausing or closing the app keeps the parts that were not finished yet. Downloads can be sorted, grouped, prioritised and planned for every hour of the week, you choose which updates you get, and there are new privacy and security options.</p>

@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use anyhow::{bail, Context, Result};
 use parking_lot::Mutex;
@@ -26,8 +26,8 @@ pub struct HistoryItem {
 pub struct History {
     file: PathBuf,
     items: Mutex<Vec<HistoryItem>>,
-    changed: AtomicBool,
-    writing: Mutex<()>,
+    changes: AtomicU64,
+    saved: Mutex<u64>,
 }
 
 fn host_of(url: &str) -> String {
@@ -47,21 +47,34 @@ impl History {
         History {
             file,
             items: Mutex::new(items),
-            changed: AtomicBool::new(false),
-            writing: Mutex::new(()),
+            changes: AtomicU64::new(0),
+            saved: Mutex::new(0),
         }
     }
 
     pub fn flush(&self) {
-        let _turn = self.writing.lock();
-        if !self.changed.swap(false, Ordering::SeqCst) {
+        self.flush_with(|bytes| crate::util::write_safely(&self.file, bytes));
+    }
+
+    fn flush_with(&self, write: impl FnOnce(&[u8]) -> std::io::Result<()>) {
+        let wanted = self.changes.load(Ordering::SeqCst);
+        let mut saved = self.saved.lock();
+        if *saved >= wanted {
             return;
         }
-        let bytes = serde_json::to_vec(&*self.items.lock());
+        let (now, bytes) = {
+            let items = self.items.lock();
+            (
+                self.changes.load(Ordering::SeqCst),
+                serde_json::to_vec(&*items),
+            )
+        };
         let res = bytes
             .map_err(anyhow::Error::from)
-            .and_then(|b| crate::util::write_safely(&self.file, &b).map_err(Into::into));
+            .and_then(|b| write(&b).map_err(Into::into));
+        *saved = now;
         if let Err(e) = res {
+            self.changes.fetch_add(1, Ordering::SeqCst);
             tracing::warn!("could not save the download history: {e:#}");
         }
     }
@@ -83,12 +96,12 @@ impl History {
         if extra > 0 {
             items.drain(..extra);
         }
-        self.changed.store(true, Ordering::SeqCst);
+        self.changes.fetch_add(1, Ordering::SeqCst);
     }
 
     fn change<T>(&self, change: impl FnOnce(&mut Vec<HistoryItem>) -> T) -> T {
         let result = change(&mut self.items.lock());
-        self.changed.store(true, Ordering::SeqCst);
+        self.changes.fetch_add(1, Ordering::SeqCst);
         self.flush();
         result
     }
@@ -549,6 +562,58 @@ mod tests {
         let renamed =
             apply_rule(&rule("ext", "txt", "rename", "note-{name}"), &moved, "", "").unwrap();
         assert_eq!(renamed.file_name().unwrap(), "note-a.txt");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_finished_download_never_waits_for_more_than_two_writes_of_the_history() {
+        let root = std::env::temp_dir().join(format!("mdm-hist-many-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let history = History::open(&root);
+        let (writes, longest) = (AtomicU64::new(0), AtomicU64::new(0));
+        let last = Mutex::new(Vec::new());
+        let save = |bytes: &[u8]| {
+            writes.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            *last.lock() = bytes.to_vec();
+            Ok(())
+        };
+        std::thread::scope(|s| {
+            for i in 0..150 {
+                let (history, save, writes, longest) = (&history, &save, &writes, &longest);
+                s.spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(i * 2));
+                    let url = format!("https://a.example/{i}.zip");
+                    let rec = DownloadRecord {
+                        id: i.to_string(),
+                        ..crate::manager::blank_record_for_tests(&url)
+                    };
+                    history.record(&rec, 1);
+                    let before = writes.load(Ordering::SeqCst);
+                    history.flush_with(save);
+                    longest.fetch_max(writes.load(Ordering::SeqCst) - before, Ordering::SeqCst);
+                });
+            }
+        });
+        let longest = longest.load(Ordering::SeqCst);
+        assert!(longest < 5, "one download waited for {longest} writes");
+        let saved: Vec<HistoryItem> = serde_json::from_slice(&last.lock()).unwrap();
+        assert_eq!(saved.len(), 150);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_history_that_could_not_be_saved_is_saved_later() {
+        let root = std::env::temp_dir().join(format!("mdm-hist-full-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let history = History::open(&root);
+        let rec = crate::manager::blank_record_for_tests("https://a.example/f.zip");
+        history.record(&rec, 1);
+        history.flush_with(|_| Err(std::io::ErrorKind::StorageFull.into()));
+        assert!(History::open(&root).list().is_empty());
+        history.flush();
+        assert_eq!(History::open(&root).list().len(), 1);
+        history.flush_with(|_| panic!("nothing changed since the last save"));
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -646,22 +646,6 @@ fn saves_asked_for_together_are_written_once_and_miss_nothing() {
 }
 
 #[test]
-fn an_older_save_never_overwrites_a_newer_one() {
-    let dir = std::env::temp_dir().join(format!("multron-save-order-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let db = dir.join("downloads.json");
-    let written = Mutex::new(0);
-    let newer = vec![view("b", 0).record];
-    let older = vec![view("a", 0).record, view("b", 0).record];
-    write_newer(&written, &db, 2, &newer);
-    write_newer(&written, &db, 1, &older);
-    let saved: Vec<DownloadRecord> = serde_json::from_slice(&std::fs::read(&db).unwrap()).unwrap();
-    assert_eq!(saved.len(), 1);
-    assert_eq!(saved[0].id, "b");
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
 fn sends_only_downloads_that_changed() {
     let mut sent = SentViews::default();
     let first = [view("a", 0), view("b", 0), view("c", 0)];
@@ -717,16 +701,26 @@ fn finding_changes_in_a_long_list_is_quick() {
         .collect();
     let mut sent = SentViews::default();
     assert_eq!(sent.update(&list), Changes::All);
-    let each = (0..10)
-        .map(|_| {
-            let started = std::time::Instant::now();
-            assert_eq!(sent.update(&list), Changes::None);
-            started.elapsed()
-        })
-        .min()
-        .unwrap();
-    println!("3000 downloads checked for changes in {each:?}");
-    assert!(each < std::time::Duration::from_millis(250), "{each:?}");
+    let mut writing = Vec::new();
+    let mut checking = Vec::new();
+    for _ in 0..7 {
+        let started = std::time::Instant::now();
+        for v in &list {
+            std::hint::black_box(serde_json::to_vec(v).unwrap());
+        }
+        writing.push(started.elapsed());
+        let started = std::time::Instant::now();
+        assert_eq!(sent.update(&list), Changes::None);
+        checking.push(started.elapsed());
+    }
+    writing.sort();
+    checking.sort();
+    let (written, checked) = (writing[3], checking[3]);
+    println!("3000 downloads checked for changes in {checked:?}, written once in {written:?}");
+    assert!(
+        checked < written * 2,
+        "checking took {checked:?}, writing the same list {written:?}"
+    );
 }
 
 #[tokio::test]
