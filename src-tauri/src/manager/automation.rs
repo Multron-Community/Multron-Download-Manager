@@ -949,11 +949,13 @@ impl Manager {
                 .file_stem()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
+            let silent = s.hide_add_download_window;
             tauri::async_runtime::spawn(async move {
                 let req = AddRequest {
                     kind: Some("torrent".into()),
                     torrent_file: Some(copy.to_string_lossy().into_owned()),
                     page_title: Some(name),
+                    silent,
                     ..Default::default()
                 };
                 if let Err(e) = this.add(req).await {
@@ -2478,7 +2480,7 @@ impl Manager {
         }
         self.save_rss();
         self.auto.lock().rss_busy = false;
-        if added > 0 {
+        if added > 0 && !s.hide_add_download_window {
             self.toast("info", format!("RSS: {added} new downloads"));
         }
         let _ = self.app.emit("rss://changed", ());
@@ -2493,6 +2495,7 @@ impl Manager {
                 dir: (!dir.trim().is_empty()).then(|| dir.trim().to_string()),
                 page_title: Some(item.title.clone()),
                 start_paused: paused,
+                silent: self.settings().hide_add_download_window,
                 ..Default::default()
             })
             .await?;

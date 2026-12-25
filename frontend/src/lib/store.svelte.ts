@@ -471,7 +471,7 @@ class AppState {
     for (const d of next) {
       const o = old.get(d.id);
       if (!o) {
-        if (this.settings?.downloadNotices !== false) this.notice('started', d);
+        if (!d.silent && this.settings?.downloadNotices !== false) this.notice('started', d);
         this.log(d.id, 'Added: ' + (d.url || d.name));
         continue;
       }

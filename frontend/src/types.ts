@@ -105,6 +105,7 @@ export interface Download {
   extractEta?: number | null;
   extractIndex?: number;
   extractCount?: number;
+  silent?: boolean;
 }
 
 export interface Settings {
@@ -227,6 +228,7 @@ export interface Settings {
   askOpenFolder: boolean;
   askCloseWindow: boolean;
   progressWindow: boolean;
+  hideAddDownloadWindow: boolean;
   siteOptions: boolean;
   siteRules: SiteRule[];
   autoBackup: boolean;
@@ -526,6 +528,7 @@ export interface AddRequest {
   extractPassword?: string | null;
   archive?: ArchivePick | null;
   archiveFolders?: boolean;
+  silent?: boolean;
 }
 
 export type ArchiveFormat = 'zip' | 'iso' | 'udf' | 'tar' | 'rar' | 'sevenzip';

@@ -5,6 +5,7 @@
   import { t } from '../lib/i18n.svelte';
   import { cloudView } from '../lib/cloud';
   import { signatureView } from '../lib/tags';
+  import { defaultFocus } from '../lib/focus';
   import type { Download } from '../types';
   import Icon from './Icon.svelte';
 
@@ -108,8 +109,8 @@
       <button class="btn" onclick={onScanFirst}><Icon name="scan" size={13} />{t('Scan first')}</button>
     {/if}
     <div class="flex gap-2 ms-auto">
-      <button class="btn" onclick={onCancel}>{t('Cancel')}</button>
-      <button class="btn {danger ? 'btn-danger' : 'btn-accent'}" onclick={onConfirm}>{danger ? (program ? t('Start anyway') : t('Open anyway')) : program ? t('Start') : t('Open')}</button>
+      <button class="btn" use:defaultFocus={danger || app.disguised(d)} onclick={onCancel}>{t('Cancel')}</button>
+      <button class="btn {danger ? 'btn-danger' : 'btn-accent'}" use:defaultFocus={!danger && !app.disguised(d)} onclick={onConfirm}>{danger ? (program ? t('Start anyway') : t('Open anyway')) : program ? t('Start') : t('Open')}</button>
     </div>
   </div>
 </div>

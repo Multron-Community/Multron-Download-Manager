@@ -145,6 +145,7 @@
   "fullscreenVideoButton": true,
   "glassEffect": true,
   "headingColor": "accent",
+  "hideAddDownloadWindow": false,
   "historyEnabled": true,
   "historyWarn": true,
   "hoverGlow": true,

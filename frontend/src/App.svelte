@@ -3,6 +3,7 @@
   import { getCurrentWebview } from '@tauri-apps/api/webview';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { startZoom } from './lib/zoom';
+  import { defaultFocus } from './lib/focus';
   import { listen } from '@tauri-apps/api/event';
   import { app } from './lib/store.svelte';
   import { t } from './lib/i18n.svelte';
@@ -317,7 +318,7 @@
         {#if u.error}<p class="text-[11.5px] text-bad break-words">{u.error}</p>{/if}
         <div class="flex gap-2">
           <button class="btn" onclick={() => (app.mandatoryUpdate = null)}>{t('Continue')}</button>
-          <button class="btn btn-accent" onclick={retryUpdate}><Icon name="refresh" size={13} />{t('Retry')}</button>
+          <button class="btn btn-accent" use:defaultFocus onclick={retryUpdate}><Icon name="refresh" size={13} />{t('Retry')}</button>
         </div>
       {:else}
         <h2 class="text-[16px] font-semibold">{t('Updating Multron Download Manager to {version}', { version: u.version })}</h2>

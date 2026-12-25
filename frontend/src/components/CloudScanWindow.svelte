@@ -7,6 +7,7 @@
   import type { CloudFinding } from '../types';
   import Icon from './Icon.svelte';
   import { cloudReason } from '../lib/cloud';
+  import { defaultFocus } from '../lib/focus';
 
   let showFiles = $state(false);
   type Filter = 'clean' | 'unknown' | 'threat' | 'suspicious' | 'other';
@@ -262,9 +263,9 @@
       <div class="flex justify-end gap-2 px-5 py-3 border-t border-line">
         {#if report?.running}
           <button class="btn btn-danger" disabled={stopping === report.id} onclick={stop}>{stopping === report.id ? t('Stopping…') : t('Stop scan')}</button>
-          <button class="btn btn-accent" onclick={close}>{t('Keep scanning in the background')}</button>
+          <button class="btn btn-accent" use:defaultFocus onclick={close}>{t('Keep scanning in the background')}</button>
         {:else}
-          <button class="btn btn-accent" onclick={close}>{t('Close')}</button>
+          <button class="btn btn-accent" use:defaultFocus onclick={close}>{t('Close')}</button>
         {/if}
       </div>
     </div>

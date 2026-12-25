@@ -8,10 +8,7 @@
   import { api, errorText } from '../lib/api';
   import { t } from '../lib/i18n.svelte';
   import { bytes, duration } from '../lib/format';
-
-  function focusOnMount(node: HTMLElement) {
-    node.focus();
-  }
+  import { defaultFocus } from '../lib/focus';
   import type { AddRequest, ArchiveEntry, ArchiveListing, MediaInfo, ProbeInfo, TorrentPreview } from '../types';
   import ArchiveBrowser from './ArchiveBrowser.svelte';
   import Icon from './Icon.svelte';
@@ -426,7 +423,7 @@
           <div class="space-y-1.5">
             <label for="url" class="label">{mode === 'torrent' ? t('Magnet link or .torrent URL') : t('Download link')}</label>
             <div class="flex gap-2">
-              <input id="url" class="field" use:focusOnMount placeholder={mode === 'torrent' ? 'magnet:?xt=urn:btih:…' : mode === 'media' ? 'https://www.youtube.com/watch?v=…' : 'https://example.com/file.zip'} bind:value={url} oninput={onUrlInput} />
+              <input id="url" class="field" use:defaultFocus placeholder={mode === 'torrent' ? 'magnet:?xt=urn:btih:…' : mode === 'media' ? 'https://www.youtube.com/watch?v=…' : 'https://example.com/file.zip'} bind:value={url} oninput={onUrlInput} />
               {#if mode === 'media'}
                 <button type="button" class="btn" onclick={fetchMedia} disabled={mediaLoading}>{mediaLoading ? '…' : t('Fetch info')}</button>
               {:else if mode === 'torrent'}

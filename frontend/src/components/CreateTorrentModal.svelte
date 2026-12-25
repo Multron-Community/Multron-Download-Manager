@@ -3,6 +3,7 @@
   import { app } from '../lib/store.svelte';
   import { api, errorText } from '../lib/api';
   import { t } from '../lib/i18n.svelte';
+  import { defaultFocus } from '../lib/focus';
   import Icon from './Icon.svelte';
 
   const PIECES: [number, string][] = [
@@ -79,7 +80,7 @@
       <label class="flex flex-col gap-1">
         <span class="label">{t('File or folder to share')}</span>
         <div class="flex gap-2">
-          <input class="field" bind:value={source} />
+          <input class="field" bind:value={source} use:defaultFocus />
           <button class="btn" onclick={() => pick(false)}><Icon name="file" size={13} />{t('File')}</button>
           <button class="btn" onclick={() => pick(true)}><Icon name="folder" size={13} />{t('Folder')}</button>
         </div>

@@ -3,6 +3,7 @@
   import { api, errorText } from '../lib/api';
   import { t } from '../lib/i18n.svelte';
   import type { Browser } from '../types';
+  import { defaultFocus } from '../lib/focus';
   import Icon from './Icon.svelte';
 
   let browsers = $state<Browser[] | null>(null);
@@ -167,7 +168,7 @@
             <div class="text-muted">{t('Downloads from your browser now go to Multron Download Manager. Look for the Multron Download Manager button next to videos.')}</div>
           </div>
         </div>
-        <div class="flex justify-end"><button class="btn btn-accent" onclick={close}>{t('Done')}</button></div>
+        <div class="flex justify-end"><button class="btn btn-accent" use:defaultFocus onclick={close}>{t('Done')}</button></div>
       {:else if allResults}
         <section class="space-y-2">
           <h3 class="text-[11px] font-semibold text-dim uppercase tracking-wider">{t('All browsers')}</h3>
@@ -199,7 +200,7 @@
           </div>
           <div class="flex justify-end gap-2">
             <button class="btn" onclick={() => (allResults = null)}>{t('One browser at a time')}</button>
-            <button class="btn" onclick={close}>{t('Close')}</button>
+            <button class="btn" use:defaultFocus onclick={close}>{t('Close')}</button>
           </div>
         </section>
       {:else}
@@ -245,7 +246,7 @@
           {#if firefox}
             <section class="space-y-2">
               <h3 class="text-[11px] font-semibold text-dim uppercase tracking-wider">2 · {t('Install from Firefox Add-ons')}</h3>
-              <button class="btn btn-accent w-full justify-center" disabled={busy} onclick={() => start(true)}>
+              <button class="btn btn-accent w-full justify-center" use:defaultFocus disabled={busy} onclick={() => start(true)}>
                 <Icon name="puzzle" size={13} />
                 {busy ? t('Preparing…') : t('Open Firefox Add-ons in {name}', { name: browser.name })}
               </button>
@@ -264,7 +265,7 @@
           {:else}
             <section class="space-y-2">
               <h3 class="text-[11px] font-semibold text-dim uppercase tracking-wider">2 · {t('Install from the Chrome Web Store')}</h3>
-              <button class="btn btn-accent w-full justify-center" disabled={busy} onclick={() => start(true)}>
+              <button class="btn btn-accent w-full justify-center" use:defaultFocus disabled={busy} onclick={() => start(true)}>
                 <Icon name="puzzle" size={13} />
                 {busy ? t('Preparing…') : t('Open the Chrome Web Store in {name}', { name: browser.name })}
               </button>

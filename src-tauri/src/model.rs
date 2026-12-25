@@ -236,6 +236,8 @@ pub struct Live {
     pub extract_eta: Option<u64>,
     pub extract_index: u32,
     pub extract_count: u32,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub silent: bool,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -307,6 +309,7 @@ pub struct AddRequest {
     pub archive: Option<crate::remote_archive::Pick>,
     pub archive_folders: bool,
     pub browser_fallback: bool,
+    pub silent: bool,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
