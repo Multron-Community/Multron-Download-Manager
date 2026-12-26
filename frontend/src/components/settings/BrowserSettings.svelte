@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ask } from '@tauri-apps/plugin-dialog';
+  import { ask } from '../../lib/dialogs';
   import { app } from '../../lib/store.svelte';
   import { api, errorText } from '../../lib/api';
   import { t } from '../../lib/i18n.svelte';
@@ -77,6 +77,8 @@
 {@render toggle('Ask before every download', 'On by default. Every download the browser extension sends opens its own small window, separate from the main window, where you can change the folder, the file name, the quality or the SHA-256. The download then starts in that window with its progress and details, and also appears in the main list.', draft.confirmBrowserDownloads, (v) => (draft!.confirmBrowserDownloads = v))}
 {@render toggle('Show only the options the site needs', 'On by default. On sites that only have sound, such as SoundCloud or Bandcamp, the extension menu and the new download window show only the audio formats, without video qualities or video formats.', draft.siteOptions, (v) => (draft!.siteOptions = v))}
 {@render toggle('Show the download icon in fullscreen videos', 'On by default. When a video plays in fullscreen, the browser extension shows a small download icon in the top-left corner. Its × button hides it on that page only; turn this off to hide it everywhere.', draft.fullscreenVideoButton, (v) => (draft!.fullscreenVideoButton = v))}
+{@render row('Ignore files smaller than (KB)', 'Smaller files stay in the browser. 1024 KB is 1 MB, and 0 takes every file.')}
+<input aria-label={t('Ignore files smaller than (KB)')} type="number" min="0" class="field !w-[120px] mt-1" data-min-size bind:value={draft.browserMinSizeKb} />
 {@render group('Download window')}
 {@render toggle('Remember the folder I choose', 'The new download window opens with the folder you saved to last time. Turn this off to forget it and use the default download folder again.', draft.rememberDir, (v) => { draft!.rememberDir = v; if (!v) draft!.rememberedDir = ''; })}
 {#if draft.rememberDir && draft.rememberedDir}

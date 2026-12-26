@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { sleep, startBrowser, startVite } from './ui/browser.mjs';
 import { shortcutChecks } from './ui/shortcuts.mjs';
+import { updatePageChecks } from './ui/updates.mjs';
 import { loadingScreen } from './ui/loading-screen.mjs';
 import { downloads, languages, MB, responses, sectionIds, settings, stats, stub } from './ui/sample-app.mjs';
 
@@ -823,27 +824,7 @@ async function run() {
       await step('settings ip filter page', `app.settingsSection = 'ipfilters'`);
       await new Promise((r) => setTimeout(r, 150));
       if (!(await evaluate(`!!document.querySelector('[data-banned-peers]')`))) report('banned peers settings', 'the banned peers list is missing');
-      const updateAnswer = (app) => `window.__smokeAnswers = { ...window.__smokeAnswers, check_updates: ${JSON.stringify({ app: { current: '0.0.0', latest: null, hasUpdate: false, url: 'https://example.com', notes: null, publishedAt: null, error: null, ...app }, appManagedBy: null, components: [], checkedAt: Date.now() })} }; document.querySelector('[data-check-updates]').click()`;
-      const updatePage = () => evaluate(`JSON.stringify({ tone: document.querySelector('[data-update-panel]')?.dataset.updatePanel, kind: document.querySelector('[data-update-kind]')?.dataset.updateKind ?? '', held: document.querySelector('[data-held-update]')?.dataset.heldUpdate ?? '', now: !!document.querySelector('[data-update-now]'), picked: document.querySelector('[data-choices=update-kinds] [aria-checked=true]')?.dataset.choice, choices: document.querySelectorAll('[data-choices=update-kinds] [role=radio]').length, notes: document.querySelectorAll('[data-notes-list] > *').length })`).then(JSON.parse);
-      await step('updates page', `app.settingsSection = 'about'`);
-      const first = await updatePage();
-      if (first.picked !== 'all' || first.choices !== 3) report('updates page', `${first.choices} choices, "${first.picked}" is selected`);
-      await step('updates: big version found', updateAnswer({ latest: '9.9.9', hasUpdate: true, kind: 'big', notes: '## News\n- **One** [link](https://example.com)\n- Two', publishedAt: '2026-12-20T10:00:00Z', asset: { name: 'a.exe', size: 12000000 } }));
-      await step('updates: what is new', `document.querySelector('[data-update-notes]')?.click()`);
-      const found = await updatePage();
-      if (found.tone !== 'warn' || found.kind !== 'big' || !found.now || found.notes !== 3) report('updates: big version found', JSON.stringify(found));
-      await step('updates: small only', `document.querySelector('[data-choices=update-kinds] [data-choice=small]').click()`);
-      if ((await updatePage()).picked !== 'small') report('updates: small only', 'the choice was not taken');
-      for (const [why, kind] of [['kind', 'big'], ['kind', 'small'], ['skipped', 'big'], ['new', 'small']]) {
-        await step(`updates: held back (${why}, ${kind})`, updateAnswer({ latest: '0.0.0', held: { version: '9.9.9', kind, why, until: Date.now() + 86400000, url: 'https://example.com' } }));
-        const page = await updatePage();
-        if (page.held !== why || page.now || page.tone !== 'ok') report(`updates: held back (${why}, ${kind})`, JSON.stringify(page));
-      }
-      await step('updates: check failed', updateAnswer({ error: 'error sending request' }));
-      if ((await updatePage()).tone !== 'bad') report('updates: check failed', 'the failed check looks fine');
-      await step('updates: no automatic check', `document.querySelector('[data-auto-check]').click()`);
-      if (!(await evaluate(`document.querySelector('[data-auto-install]').disabled`))) report('updates: no automatic check', 'automatic installing can still be changed');
-      await step('updates: all again', `document.querySelector('[data-auto-check]').click(); document.querySelector('[data-choices=update-kinds] [data-choice=all]').click()`);
+      await updatePageChecks({ step, evaluate, report });
       await step('privacy page', `app.settingsSection = 'anonymity'`);
       const privacy = () => evaluate(`document.querySelector('[data-choices=privacy-level] [aria-checked=true]')?.dataset.choice + '|' + document.querySelector('[data-referrer]').value`);
       if ((await privacy()) !== 'standard|full') report('privacy page', `starts with ${await privacy()}`);

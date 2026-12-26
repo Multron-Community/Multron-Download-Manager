@@ -44,6 +44,43 @@ describe('a download that the browser started', () => {
     }
   }
 
+  test('Firefox tells the size of a file a moment later', async () => {
+    for (const [sizeLater, where] of [[99 * 1024, 'browser'], [100 * 1024, 'app']] as const) {
+      const w = world({ firefox: true, sizeLater, local: { minSizeKB: 100 } });
+      assert.equal(await w.download({ url: FILE, totalBytes: -1 }), where);
+    }
+  });
+
+  test('the limit set in the app counts too, and the larger one wins', async () => {
+    const app = (path: string) => (path === 'ping' ? { data: { ...PING, minSizeKB: 100 } } : undefined);
+    for (const [minSizeKB, kb, where] of [[0, 99, 'browser'], [0, 100, 'app'], [200, 199, 'browser'], [50, 99, 'browser']] as const) {
+      const w = world({ app, local: { minSizeKB } });
+      await w.ask({ type: 'ping', force: true });
+      await w.until('the limit of the app', () => w.local.content.appMinSizeKB === 100);
+      assert.equal(await w.download({ url: FILE, totalBytes: kb * 1024 }), where, `${minSizeKB} ${kb}`);
+      assert.equal(w.local.content.minSizeKB, minSizeKB);
+    }
+  });
+
+  test('a clicked link is asked for its size first, but only with a limit', async () => {
+    const asked: any[] = [];
+    const web = (size: number) => (url: string, options: any) => (asked.push({ url, ...options }), { size });
+    const click = (w: any, payload = {}, tab = {}) => w.ask({ type: 'link-download', payload: { url: FILE, kind: 'auto', ...payload } }, { tab: { id: 1, ...tab } });
+    assert.equal(await click(world({ web: web(9) })), true);
+    assert.equal(asked.length, 0);
+    const local = { minSizeKB: 100 };
+    const small = world({ local, web: web(99 * 1024) });
+    assert.equal(await click(small), 'navigate');
+    assert.equal(small.to('download').length, 0);
+    assert.deepEqual([asked[0].url, asked[0].method, asked[0].credentials], [FILE, 'HEAD', 'include']);
+    assert.equal(await click(small, {}, { incognito: true }), 'navigate');
+    assert.equal(asked[1].credentials, 'omit');
+    assert.equal(await click(small, { kind: 'torrent' }), true);
+    assert.equal(await click(world({ local, web: web(100 * 1024) })), true);
+    assert.equal(await click(world({ local, web: () => ({ status: 405, size: 5 }) })), true);
+    assert.equal(await click(world({ local })), true);
+  });
+
   test('nothing is asked twice and the request says where it came from', async () => {
     const w = world({ cookies: [{ url: FILE, name: 'login' }] });
     await w.download({ url: FILE, filename: '/home/me/setup.zip', referrer: 'https://example.org/page', totalBytes: 5000 });

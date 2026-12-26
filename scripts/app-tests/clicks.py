@@ -72,9 +72,12 @@ def buttons():
             fresh = False
         t = time.time()
         try:
+            window.stay()
             got = window.ask(f'/session/{window.session}/execute/async', {'script': PAGE, 'args': [R.randrange(2**31), EACH]})
         except (RuntimeError, OSError) as e:
-            closed = 'closing: saved after' in open('/tmp/app.log', errors='replace').read()[-3000:]
+            log = open('/tmp/app.log', errors='replace').read()[-3000:]
+            closed = 'closing: saved after' in log
+            print('  the last words of the app:', *log.splitlines()[-12:], sep='\n     ', flush=True)
             why = f'the app is gone{", it closed by itself" if closed else ""}' if len(pids()) != 1 else f'the page stopped: {type(e).__name__} {str(e)[:300]}'
             miss(why, i, crashes()[-2:] + told())
             fresh = True

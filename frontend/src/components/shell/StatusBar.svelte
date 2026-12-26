@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { app } from '../../lib/store.svelte';
   import { api } from '../../lib/api';
-  import { speed } from '../../lib/format';
+  import { percent, speed } from '../../lib/format';
   import { rain, type Drop } from '../../lib/rain';
   import Icon from '../Icon.svelte';
   import type { BridgeStatus } from '../../types';
@@ -72,15 +72,19 @@
     </span>
     {#if app.toolProgress}
       <span class="text-accent truncate">
-        {app.toolProgress.tool.startsWith('Multron Download Manager') ? t('Downloading') : t('Installing')} {app.toolProgress.tool}… {app.toolProgress.total ? Math.round((app.toolProgress.downloaded / app.toolProgress.total) * 100) + '%' : ''}
+        {t('Installing')} {app.toolProgress.tool}… {app.toolProgress.total ? Math.round((app.toolProgress.downloaded / app.toolProgress.total) * 100) + '%' : ''}
       </span>
     {/if}
-    {#if app.updateReady}
-      <button class="text-ok hover:underline cursor-pointer" onclick={() => app.installUpdate()}>
+    {#if app.updateLoading}
+      <span class="text-accent truncate" data-update-loading>
+        {t('Downloading {name}', { name: app.appUpdateProgress?.tool ?? 'Multron Download Manager' })}{app.appUpdateProgress?.total ? ` · ${Math.floor(percent(app.appUpdateProgress.downloaded, app.appUpdateProgress.total))}%` : '…'}
+      </span>
+    {:else if app.updateReady}
+      <button class="text-ok hover:underline cursor-pointer" data-update-offer onclick={() => app.installUpdate()}>
         {t('Restart to update to {version}', { version: app.updateReady.version })}
       </button>
     {:else if app.appUpdate?.hasUpdate && !app.toolProgress}
-      <button class="text-warn hover:underline cursor-pointer" onclick={() => app.downloadUpdate()}>
+      <button class="text-warn hover:underline cursor-pointer" data-update-offer onclick={() => app.downloadUpdate()}>
         {t('Update {version} available', { version: app.appUpdate.latest ?? '' })}
       </button>
     {/if}

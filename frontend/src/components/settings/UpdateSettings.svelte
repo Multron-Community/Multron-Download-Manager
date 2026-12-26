@@ -21,8 +21,7 @@
     const m = app.mandatoryUpdate;
     if (m?.phase === 'installing') return { text: t('Installing Multron Download Manager {version}. The app restarts by itself.', { version: m.version }), tone: 'muted', busy: true };
     if (m?.phase === 'failed') return { text: t('The update to {version} could not be installed: {error}', { version: m.version, error: m.error ?? '' }), tone: 'bad', busy: false };
-    if (updateProgress) return { text: t('Downloading {name}', { name: updateProgress.tool }), tone: 'muted', busy: true };
-    if (app.updateBusy || m?.phase === 'downloading') return { text: app.appUpdateProgress?.done ? t('Checking the signature and SHA-256 of the download…') : t('Starting the download…'), tone: 'muted', busy: true };
+    if (app.updateLoading) return { text: app.appUpdateProgress?.done ? t('Checking the signature and SHA-256 of the download…') : t('Starting the download…'), tone: 'muted', busy: true };
     if (app.updateReady) return { text: t('Multron Download Manager {version} is downloaded and ready.', { version: app.updateReady.version }), tone: 'ok', busy: false };
     return null;
   });

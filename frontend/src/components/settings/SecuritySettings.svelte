@@ -228,7 +228,7 @@
 {@render row('Blocked file types', 'Files with these endings are never downloaded, no matter where they come from. Torrents are not affected.')}
 <div class="flex items-start gap-2 mt-1.5 mb-2 flex-wrap">
   <TagInput name="types" label={t('Blocked file types')} placeholder="exe, scr, …" values={draft.blockedExtensions} clean={(x) => x.toLowerCase().replace(/^[*.]+/, '')} set={(v) => (draft!.blockedExtensions = v)} />
-  <button type="button" class="btn !h-[36px]" data-block-programs disabled={RISKY_TYPES.every((x) => draft!.blockedExtensions.includes(x))} onclick={() => (draft!.blockedExtensions = [...new Set([...draft!.blockedExtensions, ...RISKY_TYPES])].sort())}><Icon name="plus" size={12} />{t('Script types often used by malware')}</button>
+  <button type="button" class="btn !h-auto min-h-[36px] max-w-full whitespace-normal py-1 text-start" data-block-programs disabled={RISKY_TYPES.every((x) => draft!.blockedExtensions.includes(x))} onclick={() => (draft!.blockedExtensions = [...new Set([...draft!.blockedExtensions, ...RISKY_TYPES])].sort())}><Icon name="plus" size={12} />{t('Script types often used by malware')}</button>
 </div>
 {@render row('Sites', 'Choose which sites downloads may come from. A name also covers everything under it: example.com includes cdn.example.com.')}
 <select class="field !w-auto max-w-full mt-1.5 mb-2" data-site-mode aria-label={t('Sites')} bind:value={draft.siteListMode}>

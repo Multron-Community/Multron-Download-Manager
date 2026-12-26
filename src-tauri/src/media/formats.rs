@@ -33,6 +33,25 @@ pub(super) const AUDIO_FORMATS: &[&str] = &["m4a", "opus", "aac", "flac", "wav",
 pub(super) const HEIGHT_TIERS: &[u32] =
     &[6480, 4320, 2880, 2160, 1440, 1080, 720, 480, 360, 240, 144];
 
+pub const EVERYWHERE: &str = "mp4-h264";
+const EVERYWHERE_TOP: u32 = 1080;
+
+pub(super) fn picked_height(quality: &str) -> Option<u32> {
+    quality.trim_end_matches('p').parse().ok()
+}
+
+pub(super) fn too_tall_for_h264(height: Option<u32>) -> bool {
+    height.is_some_and(|h| h > EVERYWHERE_TOP)
+}
+
+pub fn container_for(quality: &str, container: &str) -> String {
+    if container == EVERYWHERE && too_tall_for_h264(picked_height(quality)) {
+        "mp4".into()
+    } else {
+        container.into()
+    }
+}
+
 pub(super) fn merge_format(container: &str) -> String {
     match container.to_ascii_lowercase().as_str() {
         "mp4-h264" | "mp4" => "mp4".into(),
@@ -121,7 +140,7 @@ pub(super) fn format_args(quality: &str, has_ffmpeg: bool, container: &str) -> V
             }
         }
         q => {
-            let height: Option<u32> = q.trim_end_matches('p').parse().ok();
+            let height = picked_height(q);
             if !has_ffmpeg {
                 return match height {
                     Some(h) => vec!["-f".into(), format!("b[height<={h}]/b")],

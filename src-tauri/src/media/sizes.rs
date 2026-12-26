@@ -25,6 +25,14 @@ pub(super) fn codec_rank(vcodec: &str) -> u8 {
     }
 }
 
+pub(super) const BEST_H264: &str = "best-h264";
+
+pub(super) fn plays_everywhere(f: &Value) -> bool {
+    f.get("vcodec")
+        .and_then(Value::as_str)
+        .is_some_and(|c| c.starts_with("avc"))
+}
+
 pub(super) fn quality_sizes(v: &Value) -> std::collections::BTreeMap<String, QualitySize> {
     let mut out = std::collections::BTreeMap::new();
     let Some(formats) = v.get("formats").and_then(Value::as_array) else {
@@ -66,7 +74,12 @@ pub(super) fn quality_sizes(v: &Value) -> std::collections::BTreeMap<String, Qua
         )
     };
     let best_audio = |codec: &str| audios.iter().copied().max_by_key(|f| rank(f, codec));
-    let pick_video = |cap: Option<u32>| {
+    let pick_video = |everywhere: bool, cap: Option<u32>| {
+        let videos: Vec<&Value> = videos
+            .iter()
+            .copied()
+            .filter(|f| !everywhere || plays_everywhere(f))
+            .collect();
         let within: Vec<&Value> = videos
             .iter()
             .copied()
@@ -74,7 +87,7 @@ pub(super) fn quality_sizes(v: &Value) -> std::collections::BTreeMap<String, Qua
             .collect();
         let (pool, top) = if within.is_empty() {
             let low = videos.iter().map(|f| height(f)).min()?;
-            (videos.clone(), low)
+            (videos, low)
         } else {
             let high = within.iter().map(|f| height(f)).max()?;
             (within, high)
@@ -94,8 +107,10 @@ pub(super) fn quality_sizes(v: &Value) -> std::collections::BTreeMap<String, Qua
             })
     };
     let aac = best_audio("mp4a");
-    let mut add = |id: &str, cap: Option<u32>| {
-        let Some(video) = pick_video(cap) else { return };
+    let mut add = |id: &str, everywhere: bool, cap: Option<u32>| {
+        let Some(video) = pick_video(everywhere, cap) else {
+            return;
+        };
         let Some(vs) = format_size(video) else { return };
         let total = if text(video, "acodec") == "none" && !audios.is_empty() {
             match aac.and_then(format_size).or_else(|| guess(AUDIO_RATE)) {
@@ -110,10 +125,11 @@ pub(super) fn quality_sizes(v: &Value) -> std::collections::BTreeMap<String, Qua
         };
         out.insert(id.to_string(), total);
     };
-    add("best", None);
+    add("best", false, None);
     for h in HEIGHT_TIERS {
-        add(&h.to_string(), Some(*h));
+        add(&h.to_string(), false, Some(*h));
     }
+    add(BEST_H264, true, None);
     let mut tell = |id: &str, size: Option<QualitySize>| {
         if let Some(size) = size {
             out.insert(id.to_string(), size);

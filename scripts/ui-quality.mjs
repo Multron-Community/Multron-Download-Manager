@@ -204,7 +204,7 @@ async function run() {
       }
     }
     if (wanted('scroll')) {
-      for (const code of option('--lang') ? chosen : ['en', 'de', 'ar']) {
+      for (const code of option('--lang') ? chosen : ['en', 'de', 'ru', 'ar']) {
         for (const [width, height, theme] of [...SIZES.map((x) => [...x, 'dark']), ...(code === 'en' ? [[...SIZES.at(-1), 'light']] : [])]) {
           await open(code, theme, width, {}, { hash: '', height, ready: READY });
           for (const [name, step] of [...VIEWS, ...DIALOGS]) {

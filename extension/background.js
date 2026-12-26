@@ -1,12 +1,15 @@
 if (typeof importScripts === 'function') {
   importScripts('sites.js');
   importScripts('jobs.js');
+  importScripts('sizes.js');
 }
 
 const DEFAULTS = {
   port: 6801,
   intercept: true,
   minSizeKB: 0,
+  appMinSizeKB: 0,
+  videoContainer: '',
   sendCookies: true,
   mediaButton: true,
   fullscreenButton: true,
@@ -144,10 +147,20 @@ async function askApp() {
       chrome.storage.local.get({ [key]: true }).then((s) => s[key] !== value[key] && chrome.storage.local.set({ [key]: value[key] })).catch(() => {});
     }
   }
+  const told = {};
+  if (value?.minSizeKB >= 0) told.appMinSizeKB = Number(value.minSizeKB);
+  if (typeof value?.videoContainer === 'string') told.videoContainer = value.videoContainer;
+  keepTold(told).catch(() => {});
   if (value?.language) syncLanguage(value.language);
   syncDesktopAppearance(value);
   syncBrowserJobs(value);
   return value;
+}
+
+async function keepTold(told) {
+  const old = await settings();
+  const fresh = Object.fromEntries(Object.entries(told).filter(([key, value]) => old[key] !== value));
+  if (Object.keys(fresh).length) await chrome.storage.local.set(fresh);
 }
 
 async function syncFullscreenButton(on) {
@@ -320,7 +333,7 @@ const hasSizes = (info) => Object.keys(info?.sizes || {}).length > 0;
 async function askSizes(url, more) {
   try {
     const r = await insist(() => call('sizes', { url, ...more }, 100000), 4);
-    if (r.ok && r.data?.sizes) return { sizes: r.data.sizes, heights: r.data.heights || [], audioOnly: r.data.audioOnly === true };
+    if (r.ok && r.data?.sizes) return { sizes: r.data.sizes, heights: r.data.heights || [], h264Height: r.data.h264Height || 0, audioOnly: r.data.audioOnly === true };
     return { error: failureReason(r.data?.error), refused: r.status === 401 || r.status === 403 };
   } catch {
     return { error: '', refused: true };
@@ -352,82 +365,12 @@ function cached(store, url, look) {
 const qualitySizes = (url, tab) => (url ? cached(sizeCache, url, () => findSizes(url, tab)) : Promise.resolve(null));
 
 const pageSizeCache = new Map();
-const SIZE_HEIGHTS = [6480, 4320, 2880, 2160, 1440, 1080, 720, 480, 360, 240, 144];
 
 function youtubeVideo(url) {
   if (!isOn(url, 'youtube.com') && !isOn(url, 'youtu.be')) return null;
   const u = new URL(url);
   const id = u.searchParams.get('v') || u.pathname.split('/').filter(Boolean).pop() || '';
   return /^[\w-]{11}$/.test(id) ? id : null;
-}
-
-function objectAt(text, start) {
-  let depth = 0;
-  let quoted = false;
-  for (let i = start; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '\\') i++;
-      else if (c === '"') quoted = false;
-    } else if (c === '"') quoted = true;
-    else if (c === '{') depth++;
-    else if (c === '}' && --depth === 0) return JSON.parse(text.slice(start, i + 1));
-  }
-  return null;
-}
-
-function playerSizes(player) {
-  const data = player?.streamingData;
-  if (!data || player.videoDetails?.isLive) return null;
-  const seconds = Number(player.videoDetails?.lengthSeconds) || 0;
-  const formats = [...(data.adaptiveFormats || []), ...(data.formats || [])].map((f) => {
-    const codecs = /codecs="([^"]*)"/.exec(f.mimeType || '')?.[1] || '';
-    const bytes = Number(f.contentLength) || 0;
-    const rate = Number(f.averageBitrate || f.bitrate) || 0;
-    return {
-      height: Number(f.height) || 0,
-      codecs,
-      both: codecs.includes(','),
-      size: bytes || Math.round(((Number(f.approxDurationMs) / 1000 || seconds) * rate) / 8),
-      exact: bytes > 0,
-      rate,
-      fps: Number(f.fps) || 0,
-      channels: Number(f.audioChannels) || 0,
-      plain: !/HDR/.test(f.qualityLabel || ''),
-      own: f.audioTrack ? f.audioTrack.audioIsDefault === true : true,
-      even: f.isDrc !== true
-    };
-  }).filter((f) => f.size > 0 && f.channels <= 2);
-  const best = (list, rank) => list.reduce((a, b) => {
-    if (!a) return b;
-    const [x, y] = [rank(a), rank(b)];
-    const at = x.findIndex((v, i) => v !== y[i]);
-    return at >= 0 && y[at] > x[at] ? b : a;
-  }, null);
-  const videos = formats.filter((f) => f.height > 0);
-  const sound = (codec) => best(formats.filter((f) => !f.height), (f) => [+f.codecs.startsWith(codec), +f.own, +f.even, f.rate]);
-  const codecRank = (f) => (/^avc1/.test(f.codecs) ? 3 : /^vp0?9/.test(f.codecs) ? 2 : /^av01/.test(f.codecs) ? 1 : 0);
-  const aac = sound('mp4a');
-  const opus = sound('opus');
-  const sizes = {};
-  const tell = (id, cap) => {
-    const within = videos.filter((f) => f.height <= cap);
-    const pool = within.length ? within : videos;
-    if (!pool.length) return;
-    const top = within.length ? Math.max(...pool.map((f) => f.height)) : Math.min(...pool.map((f) => f.height));
-    const video = best(pool.filter((f) => f.height === top), (f) => [+f.plain, codecRank(f), f.fps, f.rate]);
-    if (!video.both && !aac) return;
-    sizes[id] = video.both ? { size: video.size, exact: video.exact } : { size: video.size + aac.size, exact: video.exact && aac.exact };
-  };
-  tell('best', Infinity);
-  for (const h of SIZE_HEIGHTS) tell(String(h), h);
-  if (aac) {
-    sizes['audio-m4a'] = { size: aac.size, exact: aac.exact };
-    sizes['audio-aac'] = { size: aac.size, exact: false };
-  }
-  if (opus) sizes['audio-opus'] = { size: opus.size, exact: false };
-  if (seconds) for (const [id, rate] of [['mp3', 30625], ['vorbis', 48000], ['wav', 192000], ['flac', 200000], ['alac', 200000]]) sizes[`audio-${id}`] = { size: seconds * rate, exact: false };
-  return videos.length || aac ? { sizes, heights: [...new Set(videos.map((f) => f.height))].sort((a, b) => b - a), audioOnly: false } : null;
 }
 
 async function readPageSizes(url, tab) {
@@ -938,6 +881,29 @@ async function dropFromBrowser(id) {
   } catch {}
 }
 
+const smallestTaken = (s) => Math.max(s.minSizeKB || 0, s.appMinSizeKB || 0) * 1024;
+const tooSmall = (s, size) => size > 0 && size < smallestTaken(s);
+
+async function downloadSize(item) {
+  const sizeOf = (d) => Math.max(0, d?.totalBytes || 0, d?.fileSize || 0);
+  let size = sizeOf(item);
+  if (decidesFilename) return size;
+  for (let i = 0; !size && i < 5; i++) {
+    await sleep(200);
+    size = sizeOf((await chrome.downloads.search({ id: item.id }).catch(() => []))[0]);
+  }
+  return size || linkSize(item.finalUrl || item.url, item);
+}
+
+async function linkSize(url, from) {
+  try {
+    const r = await fetch(url, { method: 'HEAD', credentials: ownLogin(from) ? 'omit' : 'include', signal: AbortSignal.timeout(4000) });
+    return r.ok && !r.headers.get('content-encoding') ? Number(r.headers.get('content-length')) || 0 : 0;
+  } catch {
+    return 0;
+  }
+}
+
 async function takeOver(item, url, giveBack) {
   if (isOwnStream(url) || (await formsSent()).has(url)) return giveBack();
   const s = await settings();
@@ -946,8 +912,7 @@ async function takeOver(item, url, giveBack) {
   if (!s.intercept && !(torrent && s.interceptMagnets)) return giveBack();
   if (MultronSites.skippedSite(s.skipDomains, url)) return giveBack();
   if (MultronSites.skippedType(s.skipExtensions, extensionOf(item.filename) || extensionOf(item.finalUrl || url))) return giveBack();
-  const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize;
-  if (!torrent && s.minSizeKB > 0 && size > 0 && size < s.minSizeKB * 1024) return giveBack();
+  if (!torrent && tooSmall(s, smallestTaken(s) && (await downloadSize(item)))) return giveBack();
 
   const info = await ensureRunning();
   if (!info) return giveBack();
@@ -1135,6 +1100,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           break;
         }
         const payload = { referrer: sender?.tab?.url ?? null, ...msg.payload, browserFallback: true };
+        const rules = await settings();
+        if (payload.kind !== 'torrent' && tooSmall(rules, smallestTaken(rules) && (await linkSize(payload.url, sender?.tab)))) {
+          reply('navigate');
+          break;
+        }
         if (!(await ensureRunning())) {
           if (ownLogin(sender?.tab)) {
             reply('navigate');

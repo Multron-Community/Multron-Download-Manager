@@ -3621,7 +3621,7 @@ dependencies = [
 
 [[package]]
 name = "multron-download-manager"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "aes 0.8.4",
  "anyhow",
@@ -3693,6 +3693,7 @@ dependencies = [
  "webview2-com",
  "windows",
  "windows-core",
+ "windows-registry",
  "windows-sys 0.60.2",
  "zip",
 ]

@@ -159,7 +159,7 @@ impl Manager {
             });
         }
 
-        let mut ffmpeg = self.tools.ffmpeg_location();
+        let mut ffmpeg = self.tools.working_ffmpeg().await;
         if ffmpeg.is_none() && crate::media::ffmpeg_auto_install() {
             self.tool_notice(id, "need_ffmpeg");
             self.with_entry(id, |e| e.live.phase = Some("installing FFmpeg".into()));
@@ -173,7 +173,7 @@ impl Manager {
                 return Ok(false);
             }
             match installed {
-                Ok(()) => ffmpeg = self.tools.ffmpeg_location(),
+                Ok(()) => ffmpeg = self.tools.working_ffmpeg().await,
                 Err(e) => {
                     tracing::warn!("FFmpeg install failed: {e:#}");
                     self.toast(
@@ -213,6 +213,10 @@ impl Manager {
             }
         }
         let has_ffmpeg = ffmpeg.is_some();
+        let container = media
+            .container
+            .clone()
+            .unwrap_or_else(|| settings.media_container.clone());
 
         if let Some(audio) = media.audio_url.clone() {
             let Some(ffmpeg) = ffmpeg else {
@@ -223,11 +227,7 @@ impl Manager {
             let this = self.clone();
             let id2 = id.to_string();
             let mut meter = media::SpeedMeter::default();
-            let wants_h264 = media
-                .container
-                .clone()
-                .unwrap_or_else(|| settings.media_container.clone())
-                == "mp4-h264";
+            let wants_h264 = container == media::EVERYWHERE;
             let merged = media::merge(
                 &ffmpeg,
                 &rec.url,
@@ -263,7 +263,8 @@ impl Manager {
             )
             .await;
             if matches!(merged, Ok(true)) && wants_h264 {
-                self.ensure_h264(id, &ffmpeg, &cancel).await?;
+                self.ensure_h264(id, &ffmpeg, &media.quality, &cancel)
+                    .await?;
             }
             return merged;
         }
@@ -273,10 +274,7 @@ impl Manager {
             url: rec.url.clone(),
             dir: PathBuf::from(&rec.dir),
             quality: media.quality.clone(),
-            container: media
-                .container
-                .clone()
-                .unwrap_or_else(|| settings.media_container.clone()),
+            container: media::container_for(&media.quality, &container),
             playlist: media.playlist,
             fragments: rec.threads,
             rate_limit: if rec.speed_limit > 0 {
@@ -602,10 +600,10 @@ impl Manager {
         }
         if matches!(result, Ok(true))
             && !media.quality.starts_with("audio")
-            && base.container == "mp4-h264"
+            && container == media::EVERYWHERE
         {
             if let Some(ff) = base.ffmpeg.clone() {
-                self.ensure_h264(id, &ff, &cancel).await?;
+                self.ensure_h264(id, &ff, &media.quality, &cancel).await?;
             }
         }
         match result {
@@ -634,6 +632,7 @@ impl Manager {
         self: &Arc<Self>,
         id: &str,
         ffmpeg: &Path,
+        quality: &str,
         cancel: &CancellationToken,
     ) -> Result<()> {
         let files: Vec<PathBuf> = self
@@ -652,11 +651,13 @@ impl Manager {
                 e.live.eta = None;
             });
             self.dirty.store(true, Ordering::Relaxed);
-            let converted = media::to_h264(ffmpeg, &file, cancel).await.map_err(|e| {
-                anyhow!(
+            let converted = media::to_h264(ffmpeg, &file, quality, cancel)
+                .await
+                .map_err(|e| {
+                    anyhow!(
                     "the video could not be converted to H.264 (Settings → Media → Format): {e:#}"
                 )
-            })?;
+                })?;
             let Some(new) = converted else {
                 continue;
             };

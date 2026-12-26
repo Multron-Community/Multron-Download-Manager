@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { ask } from '@tauri-apps/plugin-dialog';
+  import { ask } from '../../lib/dialogs';
   import { app } from '../../lib/store.svelte';
   import { t } from '../../lib/i18n.svelte';
   import { bytes, speed } from '../../lib/format';

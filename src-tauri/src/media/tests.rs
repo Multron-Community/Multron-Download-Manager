@@ -116,6 +116,17 @@ fn a_refused_certificate_is_named_and_not_taken_for_a_lost_connection() {
 }
 
 #[test]
+fn a_missing_ffmpeg_does_not_throw_the_download_away() {
+    for error in [
+        "Postprocessing: ffmpeg not found. Please install or provide the path using --ffmpeg-location",
+        "ERROR: Postprocessing: ffprobe and ffmpeg not found. Please install or provide the path using --ffmpeg-location",
+        "ERROR: Postprocessing: ffprobe not found. Please install",
+    ] {
+        assert_eq!(classify_failure(error), Failure::Helper, "{error}");
+    }
+}
+
+#[test]
 fn classifies_failures() {
     assert_eq!(
         classify_failure(
@@ -861,7 +872,11 @@ async fn updating_ffmpeg_by_hand_never_pretends_that_it_worked() {
     std::fs::write(tools.managed_ffmpeg(), b"old").unwrap();
     tools.write_ffmpeg_stamp("2026-12-01");
     let cancel = CancellationToken::new();
-    tools.install_ffmpeg(|_| {}, &cancel).await.unwrap();
+    assert_eq!(
+        tools.working_ffmpeg().await,
+        util::which("ffmpeg").and_then(|p| p.parent().map(Path::to_path_buf))
+    );
+    tools.install_ffmpeg(|_| {}, &cancel).await.unwrap_err();
     tools.renew_ffmpeg(|_| {}, &cancel).await.unwrap_err();
     assert_eq!(std::fs::read(tools.managed_ffmpeg()).unwrap(), b"old");
     assert_eq!(tools.read_ffmpeg_stamp().unwrap().0, "2026-12-01");
@@ -1187,6 +1202,9 @@ fn works_out_the_size_of_every_quality() {
         }
     );
     assert_eq!(sizes["4320"], sizes["best"]);
+    assert_eq!(sizes[BEST_H264], sizes["1080"]);
+    let told = parse_info(&info);
+    assert_eq!((told.heights[0], told.h264_height), (2160, Some(1080)));
     assert_eq!(
         sizes["1080"],
         QualitySize {
@@ -1253,6 +1271,8 @@ fn leaves_no_size_empty_that_can_be_worked_out() {
         { "format_id": "sb0", "vcodec": "none", "acodec": "none", "height": 90, "filesize": 1 }
     ]));
     assert!(!picture.contains_key("best"));
+    assert!(!picture.contains_key(BEST_H264));
+    assert!(!plain.contains_key(BEST_H264));
 }
 
 #[test]
@@ -1298,6 +1318,77 @@ fn plays_everywhere_mp4_takes_only_h264_and_aac() {
     assert_eq!(args[at + 1], "mp4");
     assert!(format_args("1080", true, "mp4")
         .contains(&"res:1080,vcodec:h264,fps,acodec:aac".to_string()));
+}
+
+#[test]
+fn a_picked_4k_is_not_turned_into_1080p() {
+    for (quality, container, want) in [
+        ("2160", "mp4-h264", "mp4"),
+        ("1440p", "mp4-h264", "mp4"),
+        ("1080", "mp4-h264", "mp4-h264"),
+        ("best", "mp4-h264", "mp4-h264"),
+        ("audio-mp3", "mp4-h264", "mp4-h264"),
+        ("2160", "webm", "webm"),
+    ] {
+        assert_eq!(container_for(quality, container), want, "{quality}");
+    }
+    let args = format_args("2160", true, &container_for("2160", "mp4-h264"));
+    assert!(!args[1].contains("avc"), "{}", args[1]);
+    assert!(args.contains(&"res:2160,vcodec:h264,fps,acodec:aac".to_string()));
+}
+
+#[test]
+fn reads_the_height_of_a_picture() {
+    let line = |size: &str| {
+        format!("  Stream #0:0[0x1](und): Video: vp9 (Profile 0) (vp09 / 0x39307076), yuv420p(tv, bt709), {size} [SAR 1:1 DAR 16:9], 60 fps\n")
+    };
+    assert_eq!(picture_height(&line("3840x2160")), Some(2160));
+    assert_eq!(picture_height(&line("640x360,")), Some(360));
+    assert_eq!(
+        picture_height("  Stream #0:1: Audio: aac, 44100 Hz\n"),
+        None
+    );
+}
+
+#[tokio::test]
+async fn a_checked_ffmpeg_is_not_started_again() {
+    let dir = std::env::temp_dir().join(format!("multron-ran-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let tools = Tools::new(dir.clone(), reqwest::Client::new());
+    let file = dir.join("ffmpeg");
+    std::fs::write(&file, b"no program").unwrap();
+    assert!(!tools.ffmpeg_runs(&file).await);
+    assert!(!tools.ffmpeg_runs(&dir.join("missing")).await);
+    let meta = std::fs::metadata(&file).unwrap();
+    *tools.ffmpeg_ran.lock() = Some((file.clone(), meta.len(), meta.modified().ok()));
+    assert!(tools.ffmpeg_runs(&file).await);
+    std::fs::write(&file, b"another program").unwrap();
+    assert!(!tools.ffmpeg_runs(&file).await);
+    *tools.ffmpeg_ran.lock() = Some((file.clone(), meta.len(), meta.modified().ok()));
+    tools.check_ffmpeg_again();
+    assert!(tools.ffmpeg_ran.lock().is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn a_slow_ffmpeg_does_not_count_as_broken() {
+    let me = std::env::current_exe().unwrap();
+    assert!(matches!(
+        start_ffmpeg(&me, Duration::ZERO).await,
+        Start::Slow
+    ));
+    assert!(matches!(
+        start_ffmpeg(&me, Duration::from_secs(60)).await,
+        Start::Broken
+    ));
+    assert!(matches!(
+        start_ffmpeg(
+            &me.with_file_name("missing-ffmpeg"),
+            Duration::from_secs(60)
+        )
+        .await,
+        Start::Broken
+    ));
 }
 
 #[test]

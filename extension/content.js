@@ -47,7 +47,7 @@
   const mediaPage = () => MultronSites.mediaPage(location.href);
   const filePage = () => MultronSites.filePage(location.href);
 
-  const { VIDEO_EXT, AUDIO_EXT, IMAGE_EXT, FILE_EXT, absolute, pathOf } = MultronSites;
+  const { VIDEO_EXT, AUDIO_EXT, IMAGE_EXT, FILE_EXT, absolute, pathOf, sizeText } = MultronSites;
 
   const linkAt = (e, fits) => e.composedPath().find((n) => n instanceof Element && n.matches('a[*|href], area[href]') && fits(n));
   const addressOf = (a) => (typeof a.href === 'string' ? a.href : absolute(a.href?.baseVal)?.href || '');
@@ -582,6 +582,7 @@
     .then((v) => {
       videoFormat = v?.videoFormat || 'default';
       formatPickers.forEach((paint) => paint());
+      qualityShapers.forEach((f) => f());
     })
     .catch(() => {});
 
@@ -605,6 +606,7 @@
         videoFormat = id;
         chrome.storage.local.set({ videoFormat: id }).catch(() => {});
         formatPickers.forEach((paint) => paint());
+        qualityShapers.forEach((f) => f());
       });
       row.appendChild(chip);
       return [id, chip];
@@ -635,14 +637,11 @@
     });
   }
 
-  function sizeText(s) {
-    if (!s?.size) return '';
-    const gb = s.size / 1073741824;
-    const text = gb >= 1 ? `${gb.toFixed(gb >= 10 ? 0 : 1)} GB` : `${Math.max(0.1, s.size / 1048576).toFixed(1)} MB`;
-    return (s.exact ? '' : '~') + text;
-  }
-
   const hasSizes = (info) => Object.keys(info?.sizes || {}).length > 0;
+
+  let appFormat = '';
+  const everywhere = () => MultronSites.everywhere(videoFormat, appFormat);
+  const sizeOf = (sizes, id) => MultronSites.sizeOf(sizes, id, everywhere());
 
   let onlyAvailable = true;
   let siteOptions = true;
@@ -681,14 +680,16 @@
       lastInfo = info;
       const audio = siteOptions && (info?.audioOnly === true || audioSite());
       const heights = onlyAvailable && Array.isArray(info?.heights) ? info.heights.filter((h) => h > 0) : [];
-      const top = heights.length ? Math.max(...heights) : 0;
+      const tallest = heights.length ? Math.max(...heights) : 0;
+      const top = tallest && ((everywhere() && info.h264Height) || tallest);
       formats.hidden = audio;
       for (const [id, row] of rows) {
         const height = /^\d+$/.test(id) ? Number(id) : 0;
         const video = id === 'best' || height > 0;
-        row.hidden = (audio && video) || (top > 0 && height > top);
+        row.hidden = (audio && video) || (tallest > 0 && height > tallest);
         if (id === 'best') row.firstChild.textContent = top && !audio ? `${tr('Best quality')} (${top}p)` : tr('Best quality');
       }
+      if (hasSizes(info)) sizeCells.get('best').textContent = sizeText(sizeOf(info.sizes, 'best')) || '?';
     };
     const reshape = () => shape(lastInfo);
     qualityShapers.add(reshape);
@@ -700,7 +701,7 @@
     const fill = (sizes) => {
       for (const [id, cell] of sizeCells) {
         cell.classList.remove('loading');
-        cell.textContent = sizeText(sizes?.[id]) || '?';
+        cell.textContent = sizeText(sizeOf(sizes, id)) || '?';
       }
     };
     const loadSizes = () => {
@@ -1485,13 +1486,14 @@
     rules.types = s?.skipExtensions;
   }
 
-  const PAGE_SETTINGS = ['mediaButton', 'fullscreenButton', 'availableQualities', 'preloadSizes', 'siteOptions', 'skipDomains', 'skipExtensions', 'intercept', 'interceptMagnets'];
+  const PAGE_SETTINGS = ['mediaButton', 'fullscreenButton', 'availableQualities', 'preloadSizes', 'siteOptions', 'skipDomains', 'skipExtensions', 'intercept', 'interceptMagnets', 'videoContainer'];
   chrome.storage.local.get(PAGE_SETTINGS).catch(() => ({})).then((s) => {
     enabled = s?.mediaButton !== false;
     fullscreenEnabled = s?.fullscreenButton !== false;
     onlyAvailable = s?.availableQualities !== false;
     preloadSizes = s?.preloadSizes !== false;
     siteOptions = s?.siteOptions !== false;
+    appFormat = s?.videoContainer || '';
     const current = { ...s };
     readRules(current);
     qualityShapers.forEach((f) => f());
@@ -1505,7 +1507,8 @@
       if (changes.availableQualities) onlyAvailable = changes.availableQualities.newValue !== false;
       if (changes.preloadSizes) preloadSizes = changes.preloadSizes.newValue !== false;
       if (changes.siteOptions) siteOptions = changes.siteOptions.newValue !== false;
-      if (changes.availableQualities || changes.siteOptions) qualityShapers.forEach((f) => f());
+      if (changes.videoContainer) appFormat = changes.videoContainer.newValue || '';
+      if (changes.availableQualities || changes.siteOptions || changes.videoContainer) qualityShapers.forEach((f) => f());
       if (changes.mediaButton || changes.fullscreenButton) refresh();
     });
     ticker = setInterval(() => {
@@ -1534,6 +1537,13 @@
           .catch(() => 'navigate')
           .then((r) => {
             if (r === 'navigate') {
+              if (a.hasAttribute('download')) {
+                const own = document.createElement('a');
+                own.href = url;
+                own.download = a.getAttribute('download');
+                own.click();
+                return;
+              }
               if (a.getAttribute('target') === '_blank' && window.open(url, '_blank', 'noopener')) return;
               location.assign(url);
               return;

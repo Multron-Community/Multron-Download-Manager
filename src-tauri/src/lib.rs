@@ -3,6 +3,7 @@ mod appearance;
 mod archive;
 mod asked_once;
 mod askwin;
+mod autostart;
 mod bridge;
 mod browserjobs;
 mod browsers;
@@ -244,7 +245,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
-            Some(vec!["--minimized"]),
+            Some(vec![autostart::QUIETLY]),
         ))
         .setup(|app| {
             #[cfg(target_os = "linux")]
@@ -259,13 +260,8 @@ pub fn run() {
             selfupdate::init(&mgr.paths.data);
             let settings = mgr.settings_copy();
             if portable::dir().is_none() {
-                use tauri_plugin_autostart::ManagerExt;
-                let enabled = if msix::packaged() {
-                    Ok(msix::autostart_enabled().unwrap_or(settings.launch_at_startup))
-                } else {
-                    handle.autolaunch().is_enabled()
-                };
-                if let Ok(on) = enabled {
+                autostart::repair(&handle);
+                if let Some(on) = autostart::is_on(&handle) {
                     if on != settings.launch_at_startup {
                         let m = mgr.clone();
                         tauri::async_runtime::spawn(async move {
@@ -289,7 +285,7 @@ pub fn run() {
                 window_geometry::restore(&w, &mgr.paths.data);
             }
 
-            let minimized = std::env::args().any(|a| a == "--minimized")
+            let minimized = std::env::args().any(|a| a == autostart::QUIETLY)
                 || settings.start_minimized
                 || msix::started_by_windows();
             if minimized {
@@ -373,6 +369,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_bootstrap,
+            commands::choose_paths,
+            commands::choose_save_path,
+            commands::show_message,
             commands::get_downloads,
             commands::get_global_stats,
             commands::probe_url,
@@ -622,6 +621,9 @@ fn started_again(app: &tauri::AppHandle, args: Vec<String>) {
         return;
     }
     cli_server::show_again();
+    if autostart::quietly(&args) {
+        return;
+    }
     show_main_window(app);
     handle_args(app, args);
 }

@@ -3,7 +3,7 @@
   import { edges } from '../../lib/edges';
   import { VirtualList } from '../../lib/virtual.svelte';
   import { failureText } from '../../lib/failure-text';
-  import { save as saveDialog } from '@tauri-apps/plugin-dialog';
+  import { save as saveDialog } from '../../lib/dialogs';
   import { app } from '../../lib/store.svelte';
   import { api } from '../../lib/api';
   import { t, i18n } from '../../lib/i18n.svelte';
