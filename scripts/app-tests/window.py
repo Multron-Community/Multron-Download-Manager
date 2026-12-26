@@ -57,6 +57,17 @@ def launch(env=None):
 def run(script, *args):
     return ask(f'/session/{session}/execute/sync', {'script': script, 'args': list(args)})
 
+def inside(part, script):
+    at = f'/session/{session}/window'
+    here = ask(at)
+    try:
+        for handle in ask(at + '/handles'):
+            ask(at, {'handle': handle})
+            if run('return location.hash').startswith(part):
+                return run(script)
+    finally:
+        ask(at, {'handle': here})
+
 STAY = '''
 for (const o of document.querySelectorAll('option')) if (['quit', 'shutdown', 'sleep'].includes(o.value)) o.disabled = true;
 if (window.__stays) return;

@@ -135,15 +135,19 @@ with open(args[-1], 'wb') as f:
     f.write(b'h264' + open(source, 'rb').read())
 '''
 
+def whole(path, data, mode=0o644):
+    with open(path + '.new', 'wb') as f:
+        f.write(data)
+    os.chmod(path + '.new', mode)
+    os.replace(path + '.new', path)
+
 def tools(body=FAKE):
     os.makedirs(os.path.dirname(TOOL), exist_ok=True)
-    open('/tmp/film.bin', 'wb').write(FILM)
+    whole('/tmp/film.bin', FILM)
     for f in os.listdir('/tmp'):
         f.startswith('tries-') and os.remove('/tmp/' + f)
     for path, text in ((TOOL, body), ('/usr/local/bin/ffmpeg', CONVERTER), ('/usr/local/bin/ffprobe', CONVERTER), ('/usr/local/bin/deno', '#!/bin/sh\necho deno 9.9.9\n')):
-        with open(path, 'w') as f:
-            f.write(text)
-        os.chmod(path, 0o755)
+        whole(path, text.encode(), 0o755)
 
 def film(kind, *extra, quality='720', prepare=tools):
     prepare()
