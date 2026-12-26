@@ -95,7 +95,7 @@ const SKINS = [['dark', 'on'], ['dark', 'off'], ['light', 'on'], ['light', 'off'
 const POPUP = [
   ['port', '', 6801], ['port', 'abc', 6801], ['port', '0', 6801], ['port', '80', 6801], ['port', '-6801', 6801], ['port', '70000', 6801], ['port', '6801.5', 6801],
   ['port', '1024', 1024], ['port', '65535', 65535],
-  ['minSizeKB', '', 0], ['minSizeKB', '-5', 0], ['minSizeKB', '1.9', 1], ['minSizeKB', 'x', 0], ['minSizeKB', '512', 512]
+  ['minSizeKB', '', 0], ['minSizeKB', '-5', 0], ['minSizeKB', '1.9', 1], ['minSizeKB', 'x', 0], ['minSizeKB', '512', 512], ['minSizeKB', '0', 0]
 ];
 
 const PAGES = {

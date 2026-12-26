@@ -131,12 +131,33 @@ def key_own():
     change(shortcutKeys={'new': 'Ctrl+J', 'bad id!': 'x', 'palette': 'y' * 90})
     return None if call('get_settings')['shortcutKeys'] == {'new': 'Ctrl+J'} else f'{call("get_settings")["shortcutKeys"]}'
 
+@case('downloads go on while a folder window is open', **QUIET)
+def key_browse():
+    kill()
+    os.environ['TOKIO_WORKER_THREADS'] = '1'
+    try:
+        window.launch()
+    finally:
+        del os.environ['TOKIO_WORKER_THREADS']
+    i = get('big.bin', 80 * MB, MB // 2)
+    trouble = at_ease()
+    if trouble:
+        return trouble
+    tap('Ctrl+n', pause=0.4)
+    if not run('const b = [...document.querySelectorAll(".fixed.inset-0 button")].find((x) => x.textContent.trim() === "Browse"); b?.click(); return !!b'):
+        return 'no button for the folder'
+    time.sleep(1)
+    if by_id(i)['status'] == 'completed':
+        return 'the download ended before the folder window was open'
+    return None if done(i, 40) else f'the download waits for the folder window: {by_id(i)["downloaded"]} bytes'
+
 @case('five hundred shortcuts in a hurry', **QUIET)
 def key_storm():
     [get(f's{k}.bin', 6 * MB, 2 * MB) for k in range(6)]
     trouble = at_ease()
     if trouble:
         return trouble
+    window.stay()
     dice = random.Random(int(os.environ.get('SEED') or 7))
     keys = ['Down', 'Up', 'Home', 'End', 'Shift+Down', 'Shift+Up', 'Space', 'Escape', 'Enter', 'Tab', 'Ctrl+a', 'Delete', 'F1', 'F2', 'Ctrl+1', 'Ctrl+2', 'Ctrl+3', 'Ctrl+4', 'Ctrl+5', 'Ctrl+h', 'Ctrl+l', 'Ctrl+,', 'Ctrl+f', 'Ctrl+k', 'Ctrl+n', 'Ctrl+Up', 'Ctrl+Shift+Down', 'Ctrl+Shift+p', 'Ctrl+Shift+r', 'Ctrl+Shift+l']
     for n in range(500):

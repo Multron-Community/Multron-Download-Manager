@@ -89,6 +89,7 @@ pub struct Settings {
     pub confirm_browser_downloads: bool,
     pub progress_window: bool,
     pub site_options: bool,
+    pub browser_min_size_kb: u64,
     pub fullscreen_video_button: bool,
 
     pub ytdlp_auto_update: bool,

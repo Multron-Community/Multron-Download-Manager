@@ -253,6 +253,7 @@ export interface MediaInfo {
   uploader: string | null;
   site: string | null;
   heights: number[];
+  h264Height?: number | null;
   audioOnly?: boolean;
   isPlaylist: boolean;
   entries: number | null;

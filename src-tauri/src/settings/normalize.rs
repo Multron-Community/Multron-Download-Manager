@@ -291,6 +291,7 @@ impl Settings {
         self.fast_start_min_mb = self.fast_start_min_mb.clamp(1, 102_400);
         self.auto_clear_days = self.auto_clear_days.min(3650);
         self.min_free_gb = self.min_free_gb.min(10_000);
+        self.browser_min_size_kb = self.browser_min_size_kb.min(100 << 20);
         self.torrent_dir = self.torrent_dir.trim().to_string();
         self.torrent_copy_dir = self.torrent_copy_dir.trim().chars().take(1024).collect();
         self.background_opacity = self.background_opacity.clamp(20, 98);

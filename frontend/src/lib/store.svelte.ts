@@ -4,7 +4,7 @@ import { ADVICE } from './advice';
 import { listen } from '@tauri-apps/api/event';
 import { api, errorText } from './api';
 import { i18n, setLanguage, t } from './i18n.svelte';
-import { ask, message, open as openDialog } from '@tauri-apps/plugin-dialog';
+import { ask, message, open as openDialog } from './dialogs';
 import { applyAppearance, resolveTheme, type Appearance } from './theme';
 import { splashDone } from './splash';
 import type { PlaybackRequest, PlaybackView, VtResult, CaptchaRequest, Duplicate, CloudReport, AddRequest, AppUpdate, CategoryFilter, Download, GlobalStats, PageBatch, ReadyUpdate, MandatoryUpdate, KindFilter, Settings, StatusFilter, ToolProgress, CategoryLanguage } from '../types';
@@ -927,7 +927,12 @@ class AppState {
     }
   }
 
+  get updateLoading() {
+    return this.updateBusy || this.mandatoryUpdate?.phase === 'downloading' || (!!this.appUpdateProgress && !this.appUpdateProgress.done);
+  }
+
   async downloadUpdate(anyKind = false) {
+    if (this.updateLoading) return;
     this.updateBusy = true;
     try {
       const r = await api.downloadAppUpdate(anyKind);

@@ -346,7 +346,10 @@ export function stub(data) {
       if (cmd === 'language_list') return data.languages.map(({ strings, ...info }) => ({ ...info, strings: Object.keys(strings).length }));
       if (cmd === 'language_strings') return clone(data.languages.find((l) => l.code === args?.code)?.strings ?? {});
       if (cmd === 'bridge_status') return { running: true, port: 6801, error: null };
-      if (window.__smokeAnswers && cmd in window.__smokeAnswers) return clone(window.__smokeAnswers[cmd]);
+      if (window.__smokeAnswers && cmd in window.__smokeAnswers) {
+        const given = window.__smokeAnswers[cmd];
+        return given instanceof Promise ? given : clone(given);
+      }
       return clone(data.responses[cmd] ?? null);
     }
   };

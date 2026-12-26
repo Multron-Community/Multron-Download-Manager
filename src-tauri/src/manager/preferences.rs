@@ -105,16 +105,8 @@ impl Manager {
         crate::wallpaper::cleanup(&self.paths.data, &new.background_image);
         self.reset_applied_limits();
         self.apply_effective_limits();
-        if old.launch_at_startup != new.launch_at_startup && crate::msix::packaged() {
-            crate::msix::set_autostart(new.launch_at_startup);
-        } else if old.launch_at_startup != new.launch_at_startup {
-            use tauri_plugin_autostart::ManagerExt;
-            let auto = self.app.autolaunch();
-            let _ = if new.launch_at_startup {
-                auto.enable()
-            } else {
-                auto.disable()
-            };
+        if old.launch_at_startup != new.launch_at_startup {
+            crate::autostart::turn(&self.app, new.launch_at_startup);
         }
         if old.trusted_extensions != new.trusted_extensions {
             let data = self.paths.data.clone();

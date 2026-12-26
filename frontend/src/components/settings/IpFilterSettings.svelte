@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { open as openDialog } from '@tauri-apps/plugin-dialog';
+  import { open as openDialog } from '../../lib/dialogs';
   import { t, i18n } from '../../lib/i18n.svelte';
   import { date } from '../../lib/format';
   import Icon from '../Icon.svelte';

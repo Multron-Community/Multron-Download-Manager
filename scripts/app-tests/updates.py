@@ -143,6 +143,39 @@ if which == 'quitdown':
     t = wait(lambda: version() == NEW and items() is not None and (len(pids()) == 1), 120)
     ok('the next start updates', t is not None, t)
 
+if which == 'later':
+    import window
+    pkexec('exec "$@"')
+    s = server(RATE=1500000.0)
+    settings(autoUpdate=True, language='en', extensionSetupDone=True)
+    look = 'const q = (s) => document.querySelector(s); return { now: q("[data-update-now]")?.disabled ?? null, check: q("[data-check-updates]")?.disabled ?? null, title: q("[data-update-panel] h3")?.textContent ?? "", skip: !!q("[data-skip-update]"), bar: q("[data-update-loading]")?.textContent.trim() ?? "", restart: document.body.innerText.includes("Restart to update") }'
+    def put_off():
+        window.launch(ENV)
+        return wait(lambda: window.run('const b = document.querySelector("[data-update-later]"); if (b) b.click(); return !!b'), 30, 0.1)
+    ok('an update can be put off while it is downloading', put_off() is not None)
+    wait(lambda: window.press('Settings'), 10)
+    wait(lambda: window.press('Updates & About'), 10)
+    seen = []
+    for _ in range(12):
+        seen.append(window.run(look))
+        time.sleep(0.25)
+    ok('no second download can be started', all(x['now'] is True or x['now'] is None for x in seen) and seen[-1]['now'] is True, seen[-1])
+    ok('it does not say that it is still looking', all(x['title'].startswith('Downloading') and x['check'] for x in seen), sorted({x['title'] for x in seen}))
+    ok('the bar at the bottom shows how far it is', all('%' in x['bar'] for x in seen), seen[-1]['bar'])
+    ok('it cannot be skipped halfway', not any(x['skip'] for x in seen))
+    done = wait(lambda: window.run(look)['restart'], 60)
+    end = window.run(look)
+    ok('it is offered once it is there', done is not None and not end['bar'] and end['check'] is False, end)
+    h = json.loads(urllib.request.urlopen(B + '/hits').read())
+    ok('the package was downloaded once', sum((v for k, v in h.items() if k.endswith('.rpm'))) == 1, h)
+    back()
+    put_off()
+    wait(lambda: glob.glob(CACHE + '/update/*.part'), 30, 0.05)
+    window.call('save_settings_changes', base={'skippedUpdate': ''}, next={'skippedUpdate': NEW})
+    wait(lambda: not glob.glob(CACHE + '/update/*.part'), 60)
+    time.sleep(1)
+    ok('a version skipped during its download is not installed', window.call('app_update_ready') is None and version() == OLD)
+
 if which == 'nodisk':
     pkexec('exec "$@"')
     s = server()

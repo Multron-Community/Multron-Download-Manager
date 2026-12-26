@@ -1,4 +1,4 @@
-import { open as openDialog } from '@tauri-apps/plugin-dialog';
+import { open as openDialog } from './dialogs';
 import { api, errorText } from './api';
 import { i18n, t } from './i18n.svelte';
 import { app } from './store.svelte';
@@ -112,6 +112,7 @@ class SettingsPage {
       awayMinutes: Math.min(240, Math.max(1, Number(this.draft.awayMinutes) || 5)),
       fastStartMinMb: Math.min(102400, Math.max(1, Math.round(Number(this.draft.fastStartMinMb)) || 32)),
       bridgePort: Number(this.draft.bridgePort),
+      browserMinSizeKb: whole(this.draft.browserMinSizeKb, 0, 0, 104857600),
       proxyPort: Number(this.draft.proxyPort) || 8080,
       remotePort: Number(this.draft.remotePort) || 6810,
       serverExceptions: this.draft.serverExceptions.map((e) => ({ ...e, connections: Number(e.connections) || 8 })),

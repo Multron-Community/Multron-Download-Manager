@@ -9,6 +9,7 @@ pub struct MediaInfo {
     pub uploader: Option<String>,
     pub site: Option<String>,
     pub heights: Vec<u32>,
+    pub h264_height: Option<u32>,
     pub audio_only: bool,
     pub is_playlist: bool,
     pub entries: Option<u32>,
@@ -76,6 +77,17 @@ pub(super) fn apply_cookies(cmd: &mut Command, cookies: Option<&Path>, browser: 
 
 pub(super) fn parse_info(v: &Value) -> MediaInfo {
     let is_playlist = v.get("_type").and_then(Value::as_str) == Some("playlist");
+    let height = |f: &Value| f.get("height").and_then(Value::as_u64).map(|h| h as u32);
+    let h264_height = v
+        .get("formats")
+        .and_then(Value::as_array)
+        .and_then(|formats| {
+            formats
+                .iter()
+                .filter(|f| plays_everywhere(f))
+                .filter_map(height)
+                .max()
+        });
     let mut heights: Vec<u32> = v
         .get("formats")
         .and_then(Value::as_array)
@@ -83,8 +95,7 @@ pub(super) fn parse_info(v: &Value) -> MediaInfo {
             formats
                 .iter()
                 .filter(|f| f.get("vcodec").and_then(Value::as_str) != Some("none"))
-                .filter_map(|f| f.get("height").and_then(Value::as_u64))
-                .map(|h| h as u32)
+                .filter_map(height)
                 .collect()
         })
         .unwrap_or_default();
@@ -131,6 +142,7 @@ pub(super) fn parse_info(v: &Value) -> MediaInfo {
             .and_then(Value::as_str)
             .map(str::to_string),
         heights,
+        h264_height,
         audio_only,
         is_playlist,
         entries: v

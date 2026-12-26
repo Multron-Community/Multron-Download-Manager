@@ -57,6 +57,18 @@ def launch(env=None):
 def run(script, *args):
     return ask(f'/session/{session}/execute/sync', {'script': script, 'args': list(args)})
 
+STAY = '''
+for (const o of document.querySelectorAll('option')) if (['quit', 'shutdown', 'sleep'].includes(o.value)) o.disabled = true;
+if (window.__stays) return;
+window.__stays = true;
+const ask = window.fetch;
+const done = () => new Response('null', { headers: { 'Tauri-Response': 'ok', 'Content-Type': 'application/json' } });
+window.fetch = (to, ...more) => (/[/]quit_app$/.test(String(to)) ? Promise.resolve(done()) : ask(to, ...more));
+'''
+
+def stay():
+    run(STAY)
+
 def together(*calls):
     return ask(f'/session/{session}/execute/async', {'script': INVOKE, 'args': [[[n, a] for n, a in calls]]})
 

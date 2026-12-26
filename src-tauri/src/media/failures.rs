@@ -44,6 +44,7 @@ pub enum Failure {
     Expired,
     Network,
     Corrupt,
+    Helper,
     Other,
 }
 
@@ -71,6 +72,9 @@ pub fn classify_failure(error: &str) -> Failure {
     ];
     if EXPIRED.iter().any(|k| e.contains(k)) {
         return Failure::Expired;
+    }
+    if e.contains("ffmpeg not found") || e.contains("ffprobe not found") {
+        return Failure::Helper;
     }
     const CORRUPT: [&str; 7] = [
         "invalid data found",

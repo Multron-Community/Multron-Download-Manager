@@ -25,6 +25,7 @@ struct Web {
     url: String,
     asked: Arc<AtomicU32>,
     sent: Arc<AtomicU64>,
+    sent_whole: Arc<AtomicU64>,
     most: Arc<AtomicU32>,
     task: tokio::task::JoinHandle<()>,
 }
@@ -118,16 +119,19 @@ async fn web(files: &Files, way: Way) -> Web {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/files/", listener.local_addr().unwrap());
     let (asked, sent) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU64::new(0)));
+    let sent_whole = Arc::new(AtomicU64::new(0));
     let most = Arc::new(AtomicU32::new(0));
     let open = Arc::new(AtomicU32::new(0));
     let files = Arc::new(files.clone());
     let task = {
         let (asked, sent, most) = (asked.clone(), sent.clone(), most.clone());
+        let sent_whole = sent_whole.clone();
         tokio::spawn(async move {
             loop {
                 let (mut stream, _) = listener.accept().await.unwrap();
                 let (files, way, open) = (files.clone(), way.clone(), open.clone());
                 let (asked, sent, most) = (asked.clone(), sent.clone(), most.clone());
+                let sent_whole = sent_whole.clone();
                 tokio::spawn(async move {
                     let mut held = Vec::new();
                     loop {
@@ -163,6 +167,9 @@ async fn web(files: &Files, way: Way) -> Web {
                         match done {
                             Ok((n, stay)) => {
                                 sent.fetch_add(n, Ordering::SeqCst);
+                                if range.is_none() {
+                                    sent_whole.fetch_add(n, Ordering::SeqCst);
+                                }
                                 if !stay {
                                     let _ = stream.shutdown().await;
                                     return;
@@ -179,6 +186,7 @@ async fn web(files: &Files, way: Way) -> Web {
         url,
         asked,
         sent,
+        sent_whole,
         most,
         task,
     }
@@ -454,12 +462,12 @@ async fn only_the_chosen_files_are_fetched_and_a_pause_holds() {
             "{way:?} {:?}",
             case.state()
         );
-        let sent = site.sent.load(Ordering::SeqCst);
-        let most = if way == Way::Right {
-            900_000
-        } else {
-            6_000_000
+        let (sent, most) = match way {
+            Way::Right => (&site.sent, 900_000),
+            _ => (&site.sent_whole, 2_700_000),
         };
+        let sent = sent.load(Ordering::SeqCst);
+        println!("{way:?}: {sent} bytes, at most {most}");
         assert!(sent < most, "{way:?}: {sent} bytes for a file of 700001");
         let (rel, bytes) = &case.data[7];
         let got = std::fs::read(case.base.join("fetched").join(rel)).unwrap();

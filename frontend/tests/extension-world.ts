@@ -33,7 +33,7 @@ function store(content: Json) {
 
 export type Options = {
   app?: (path: string, body: any) => Answer | undefined;
-  web?: (url: string, options: any) => { status?: number; text?: string } | undefined;
+  web?: (url: string, options: any) => { status?: number; text?: string; size?: number } | undefined;
   local?: Json;
   session?: Json;
   cookies?: { url: string; store?: string; name: string }[];
@@ -42,6 +42,7 @@ export type Options = {
   firefox?: boolean;
   id?: string;
   language?: string;
+  sizeLater?: number;
   tabs?: Json[];
 };
 
@@ -94,7 +95,7 @@ export function world(options: Options = {}) {
         const found = options.web?.(url, init);
         if (!found) throw new TypeError('Failed to fetch');
         const status = found.status ?? 200;
-        return { ok: status < 400, status, text: async () => found.text ?? '', json: async () => JSON.parse(found.text ?? 'null') };
+        return { ok: status < 400, status, headers: new Headers(found.size ? { 'content-length': String(found.size) } : {}), text: async () => found.text ?? '', json: async () => JSON.parse(found.text ?? 'null') };
       }
       const body = init.body ? JSON.parse(init.body) : null;
       requests.push({ path: own[2], body });
@@ -146,6 +147,7 @@ export function world(options: Options = {}) {
         erase: async ({ id }: any) => void browser.push({ id, did: 'erase' }),
         pause: async (id: number) => void browser.push({ id, did: 'pause' }),
         resume: async (id: number) => void browser.push({ id, did: 'resume' }),
+        search: async ({ id }: any) => [{ id, totalBytes: options.sizeLater ?? -1, fileSize: -1 }],
         download: async ({ url }: any) => void browser.push({ id: 0, did: `download ${url}` })
       },
       tabs: {

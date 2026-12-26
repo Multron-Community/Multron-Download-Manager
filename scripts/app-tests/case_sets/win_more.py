@@ -388,3 +388,20 @@ def win_sizes():
     if code != 502 or time.time() - at > 130:
         return f'silent: {code} after {time.time() - at:.0f} s'
     return None if wait(lambda: not media.helpers(), 10) else f'still runs: {media.helpers()}'
+
+@case('a second quiet start leaves the window hidden')
+def win_quiet():
+    seen = lambda: call('plugin:window|is_visible', label='main')
+    call('plugin:window|hide', label='main')
+    if wait(lambda: not seen(), 10) is None:
+        return 'the window does not hide'
+    for _ in range(3):
+        start(None, '--minimized').wait(20)
+        time.sleep(1)
+        if seen():
+            return 'a start with the system opened the window'
+    os.remove(DATA + '/cli.json')
+    if cli('list')[0] != 0 or seen():
+        return f'the command line: window open {seen()}'
+    start().wait(20)
+    return None if wait(seen, 10) is not None else 'a normal start does not open it'

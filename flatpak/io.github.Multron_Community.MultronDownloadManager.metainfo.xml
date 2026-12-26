@@ -62,6 +62,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.2" date="2026-12-26">
+      <description>
+        <p>This version fixes the problems with Windows startup and YouTube downloads that were reported for 1.4.0, and small files can now stay in the browser.</p>
+      </description>
+    </release>
     <release version="1.4.1" date="2026-12-25">
       <description>
         <p>Hundreds of small downloads that finish at almost the same time no longer slow the app down on a slow disk.</p>

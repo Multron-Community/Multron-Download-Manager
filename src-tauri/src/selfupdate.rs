@@ -338,7 +338,12 @@ pub async fn fetch_latest(
     client: &reqwest::Client,
     choice: &crate::updates::Choice,
 ) -> Result<Option<ReadyUpdate>> {
-    use tauri::Emitter;
+    use tauri::{Emitter, Manager as _};
+    let wanted = || {
+        let mgr = app.state::<std::sync::Arc<Manager>>();
+        crate::updates::Choice::from_settings(&mgr.settings())
+    };
+    let asked = wanted();
     let info = crate::updates::check_app(client, choice).await;
     if let Some(r) =
         ready().filter(|r| info.has_update && info.latest.as_deref() == Some(r.version.as_str()))
@@ -373,12 +378,21 @@ pub async fn fetch_latest(
             },
         );
     };
+    emit(0, info.asset.as_ref().map(|a| a.size), 0, false);
     let result = prepare(client, info, &policy, &dir, |d, t, s| emit(d, t, s, false)).await;
     emit(0, None, 0, true);
     drop(busy);
     let Some(update) = result? else {
         return Ok(None);
     };
+    let now = wanted();
+    if now != asked && !now.allows(&update.version, policy.current) {
+        tracing::info!(
+            "{} is no longer wanted, so it is not installed",
+            update.version
+        );
+        return Ok(None);
+    }
     if let Ok(mut r) = READY.lock() {
         *r = Some(update.clone());
     }

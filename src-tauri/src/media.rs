@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -35,8 +36,8 @@ pub use failures::*;
 pub use family::end_helpers;
 use family::*;
 pub use ffmpeg::*;
-pub use formats::output_exists;
 use formats::*;
+pub use formats::{container_for, output_exists, EVERYWHERE};
 pub use job::*;
 use lines::*;
 pub use lookup::*;
@@ -52,6 +53,8 @@ pub struct Tools {
         parking_lot::Mutex<std::collections::HashMap<String, (std::time::Instant, Arc<Value>)>>,
     probing: ProbeGates,
     verify: std::sync::atomic::AtomicBool,
+    ffmpeg_ran: parking_lot::Mutex<Option<ffmpeg::Seen>>,
+    ffmpeg_blocked: std::sync::atomic::AtomicBool,
 }
 
 pub fn hide_console(cmd: &mut Command) {
@@ -77,6 +80,8 @@ impl Tools {
             info_cache: parking_lot::Mutex::new(std::collections::HashMap::new()),
             probing: parking_lot::Mutex::new(std::collections::HashMap::new()),
             verify: std::sync::atomic::AtomicBool::new(true),
+            ffmpeg_ran: parking_lot::Mutex::new(None),
+            ffmpeg_blocked: std::sync::atomic::AtomicBool::new(false),
         }
     }
 

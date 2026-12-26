@@ -3,7 +3,7 @@
   import { linkBatch, linksFromText } from '../../lib/links';
   import { grabber } from '../../lib/grabber.svelte';
   import { untrack } from 'svelte';
-  import { open as openDialog } from '@tauri-apps/plugin-dialog';
+  import { open as openDialog } from '../../lib/dialogs';
   import { app, PROGRAM_FILE } from '../../lib/store.svelte';
   import { api, errorText } from '../../lib/api';
   import { t } from '../../lib/i18n.svelte';
@@ -382,6 +382,9 @@
   }
 
   let topHeight = $derived(media?.heights.length ? Math.max(...media.heights) : 0);
+  let everywhere = $derived(container === 'mp4-h264');
+  let bestHeight = $derived((everywhere && media?.h264Height) || topHeight);
+  const sizeOf = (id: string) => (id === 'best' && everywhere && media?.sizes?.['best-h264']) || media?.sizes?.[id];
   let audioOnly = $derived(app.settings?.siteOptions !== false && media?.audioOnly === true);
   let qualities = $derived(
     audioOnly
@@ -506,7 +509,7 @@
             <div class="space-y-1.5 flex-auto min-w-0 max-w-full">
               <label for="q" class="label">{t('Quality')}</label>
               <select id="q" class="field" bind:value={quality}>
-                {#each qualities as q}{@const s = media?.sizes?.[q.id]}<option value={q.id}>{t(q.label)}{q.id === 'best' && topHeight ? ` (${topHeight}p)` : ''}{s ? ` · ${s.exact ? '' : '~'}${bytes(s.size)}` : ''}</option>{/each}
+                {#each qualities as q}{@const s = sizeOf(q.id)}<option value={q.id}>{t(q.label)}{q.id === 'best' && bestHeight ? ` (${bestHeight}p)` : ''}{s ? ` · ${s.exact ? '' : '~'}${bytes(s.size)}` : ''}</option>{/each}
               </select>
             </div>
             <div class="space-y-1.5 flex-auto min-w-0 max-w-full">

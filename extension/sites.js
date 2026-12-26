@@ -81,7 +81,20 @@
     }
   };
 
+  function sizeText(s) {
+    if (!s?.size) return '';
+    const gb = s.size / 1073741824;
+    const text = gb >= 1 ? `${gb.toFixed(gb >= 10 ? 0 : 1)} GB` : `${Math.max(0.1, s.size / 1048576).toFixed(1)} MB`;
+    return (s.exact ? '' : '~') + text;
+  }
+
+  const everywhere = (format, appFormat) => (!format || format === 'default' ? appFormat : format) === 'mp4-h264';
+  const sizeOf = (sizes, quality, h264) => (quality === 'best' && h264 && sizes?.['best-h264']) || sizes?.[quality];
+
   globalThis.MultronSites = {
+    sizeText,
+    sizeOf,
+    everywhere,
     VIDEO_EXT,
     AUDIO_EXT,
     IMAGE_EXT,

@@ -64,18 +64,41 @@ pub fn ffmpeg_auto_install() -> bool {
     !SYSTEM_TOOLS && (cfg!(target_os = "macos") || ffmpeg_build_asset().is_some())
 }
 
-pub(super) async fn ffmpeg_version_of(path: &Path) -> Option<String> {
+pub(super) type Seen = (PathBuf, u64, Option<std::time::SystemTime>);
+
+pub(super) const START_LIMIT: Duration = Duration::from_secs(20);
+
+pub(super) const BLOCKED: &str = "FFmpeg was downloaded but does not start on this computer. An antivirus program or a security policy may be blocking it";
+
+pub(super) enum Start {
+    Runs(String),
+    Slow,
+    Broken,
+}
+
+pub(super) async fn start_ffmpeg(path: &Path, limit: Duration) -> Start {
     let mut cmd = Command::new(path);
-    cmd.arg("-version").stdin(Stdio::null());
+    cmd.arg("-version").stdin(Stdio::null()).kill_on_drop(true);
     hide_console(&mut cmd);
-    let out = tokio::time::timeout(Duration::from_secs(20), cmd.output())
-        .await
-        .ok()?
-        .ok()?;
+    let out = match tokio::time::timeout(limit, cmd.output()).await {
+        Err(_) => return Start::Slow,
+        Ok(Err(_)) => return Start::Broken,
+        Ok(Ok(out)) => out,
+    };
     if !out.status.success() {
-        return None;
+        return Start::Broken;
     }
-    parse_ffmpeg_version(&String::from_utf8_lossy(&out.stdout))
+    match parse_ffmpeg_version(&String::from_utf8_lossy(&out.stdout)) {
+        Some(version) => Start::Runs(version),
+        None => Start::Broken,
+    }
+}
+
+pub(super) async fn ffmpeg_version_of(path: &Path) -> Option<String> {
+    match start_ffmpeg(path, START_LIMIT).await {
+        Start::Runs(version) => Some(version),
+        _ => None,
+    }
 }
 
 pub(super) fn parse_ffmpeg_version(text: &str) -> Option<String> {
@@ -198,6 +221,46 @@ impl Tools {
         util::which("ffmpeg").and_then(|p| p.parent().map(Path::to_path_buf))
     }
 
+    pub async fn working_ffmpeg(&self) -> Option<PathBuf> {
+        if !SYSTEM_TOOLS && self.ffmpeg_runs(&self.managed_ffmpeg()).await {
+            return Some(self.ffmpeg_dir());
+        }
+        let other = util::which("ffmpeg")?;
+        if self.ffmpeg_runs(&other).await {
+            other.parent().map(Path::to_path_buf)
+        } else {
+            None
+        }
+    }
+
+    pub(super) async fn ffmpeg_runs(&self, path: &Path) -> bool {
+        let Ok(meta) = std::fs::metadata(path) else {
+            return false;
+        };
+        let seen = (path.to_path_buf(), meta.len(), meta.modified().ok());
+        if self.ffmpeg_ran.lock().as_ref() == Some(&seen) {
+            return true;
+        }
+        match start_ffmpeg(path, START_LIMIT).await {
+            Start::Runs(_) => {
+                *self.ffmpeg_ran.lock() = Some(seen);
+                true
+            }
+            Start::Slow => {
+                tracing::warn!("{} starts very slowly", path.display());
+                true
+            }
+            Start::Broken => {
+                tracing::warn!("{} does not run", path.display());
+                false
+            }
+        }
+    }
+
+    pub fn check_ffmpeg_again(&self) {
+        *self.ffmpeg_ran.lock() = None;
+    }
+
     pub async fn ffmpeg_update(&self) -> ComponentUpdate {
         let location = self.ffmpeg_location();
         let managed = !SYSTEM_TOOLS && self.managed_ffmpeg().is_file();
@@ -239,8 +302,11 @@ impl Tools {
             g = self.install_lock.lock() => g,
             _ = cancel.cancelled() => bail!("cancelled"),
         };
-        if self.managed_ffmpeg().is_file() {
+        if self.ffmpeg_runs(&self.managed_ffmpeg()).await {
             return Ok(());
+        }
+        if self.ffmpeg_blocked.load(Ordering::Relaxed) {
+            bail!(BLOCKED);
         }
         self.fetch_ffmpeg_with_retries(&on_progress, cancel).await
     }
@@ -254,6 +320,7 @@ impl Tools {
             return self.install_ffmpeg(on_progress, cancel).await;
         }
         let latest = self.latest_ffmpeg_source().await?;
+        self.ffmpeg_blocked.store(false, Ordering::Relaxed);
         let _guard = tokio::select! {
             g = self.install_lock.lock() => g,
             _ = cancel.cancelled() => bail!("cancelled"),
@@ -272,7 +339,11 @@ impl Tools {
         loop {
             match self.fetch_ffmpeg(on_progress, cancel).await {
                 Ok(()) => return Ok(()),
-                Err(e) if attempt < INSTALL_ATTEMPTS && !cancel.is_cancelled() => {
+                Err(e)
+                    if attempt < INSTALL_ATTEMPTS
+                        && !cancel.is_cancelled()
+                        && !self.ffmpeg_blocked.load(Ordering::Relaxed) =>
+                {
                     tracing::warn!("FFmpeg install attempt {attempt} failed: {e:#}");
                     retry_pause(attempt, cancel).await?;
                     attempt += 1;
@@ -451,6 +522,12 @@ impl Tools {
         if !staging.join(exe("ffmpeg")).is_file() {
             let _ = tokio::fs::remove_dir_all(&staging).await;
             bail!("ffmpeg was not found in the downloaded archive");
+        }
+        let staged = start_ffmpeg(&staging.join(exe("ffmpeg")), START_LIMIT).await;
+        if matches!(staged, Start::Broken) {
+            let _ = tokio::fs::remove_dir_all(&staging).await;
+            self.ffmpeg_blocked.store(true, Ordering::Relaxed);
+            bail!(BLOCKED);
         }
         tokio::fs::create_dir_all(self.ffmpeg_dir()).await?;
         for name in [exe("ffmpeg"), exe("ffprobe")] {

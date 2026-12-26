@@ -16,7 +16,7 @@ case "$script" in
   torrents) all=(basic tkills tdamage tmany tfull tpeers tasleep tsame tagain tmixed tfolder) ;;
   sections) all=(rss remote bridge clitest saved starts resumes plan lists long) ;;
   upgrade) all=(quit crash running stuck) ;;
-  updates) all=(works denied badsign killed busyclose quitdown nodisk) ;;
+  updates) all=(works denied badsign killed busyclose quitdown later nodisk) ;;
   stability) all=(signals fewfiles names huge closing frozen helpers notices tray readonly nospace) ;;
   budget) all=(idle limit cost leaks quiet waiting leftovers exposed) ;;
   situations) all=(asleep together weak samename folders language home ports offline webcrash screen chaos) ;;

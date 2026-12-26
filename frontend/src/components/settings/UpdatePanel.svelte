@@ -41,9 +41,12 @@
   let offered = $derived(own && info?.hasUpdate ? info.latest : null);
   let notes = $derived(offered ? noteLines(info?.notes) : []);
   let next = $derived(nextVersions(app.version));
-  let tone = $derived(checking || !updates ? 'muted' : pending ? 'warn' : failed ? 'bad' : 'ok');
+  let loading = $derived(own && app.updateLoading);
+  let looking = $derived(checking && !loading);
+  let tone = $derived(loading ? 'warn' : checking || !updates ? 'muted' : pending ? 'warn' : failed ? 'bad' : 'ok');
   let title = $derived(
-    checking ? t('Checking for updates…')
+    loading ? t('Downloading {name}', { name: progress?.tool ?? `Multron Download Manager ${offered ?? ''}`.trim() })
+    : checking ? t('Checking for updates…')
     : !updates ? t('Not checked yet')
     : app.updateReady && own ? t('Multron Download Manager {version} is downloaded and ready.', { version: app.updateReady.version })
     : offered ? t('Version {version} is available', { version: offered })
@@ -69,20 +72,22 @@
 
 <section class="update-hero rounded-[16px] border p-5 mb-3 {tone}" data-update-panel={tone}>
   <div class="flex items-center gap-4 flex-wrap">
-    <span class="update-badge relative w-[58px] h-[58px] rounded-full flex items-center justify-center flex-shrink-0 {checking ? 'checking' : ''}">
+    <span class="update-badge relative w-[58px] h-[58px] rounded-full flex items-center justify-center flex-shrink-0 {looking ? 'checking' : ''}">
       <img src="/logo.png" alt="" class="w-11 h-11 rounded-full" />
-      <span class="update-mark absolute -bottom-0.5 -end-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center"><Icon name={checking ? 'refresh' : tone === 'warn' ? 'down' : tone === 'bad' ? 'alert' : tone === 'ok' ? 'check' : 'clock'} size={12} class={checking ? 'animate-spin' : ''} /></span>
+      <span class="update-mark absolute -bottom-0.5 -end-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center"><Icon name={looking ? 'refresh' : tone === 'warn' ? 'down' : tone === 'bad' ? 'alert' : tone === 'ok' ? 'check' : 'clock'} size={12} class={looking ? 'animate-spin' : ''} /></span>
     </span>
     <div class="flex-1 min-w-[200px]" aria-live="polite">
       <h3 class="text-[16px] font-semibold leading-snug break-words">{title}</h3>
       <p class="text-[12px] text-muted mt-1 break-words">{t('Installed')} <span class="mono">{app.version}</span>{updates ? ` · ${t('Last checked {time}', { time: date(updates.checkedAt, i18n.lang) })}` : ''}</p>
     </div>
     <div class="flex items-center gap-2 flex-wrap ms-auto">
-      <button class="btn" data-check-updates disabled={checking} onclick={onCheck}><Icon name="refresh" size={13} class={checking ? 'animate-spin' : ''} />{t('Check now')}</button>
-      {#if app.updateReady && own}
+      <button class="btn" data-check-updates disabled={checking || loading} onclick={onCheck}><Icon name="refresh" size={13} class={looking ? 'animate-spin' : ''} />{t('Check now')}</button>
+      {#if loading}
+        <button class="btn btn-primary" data-update-now disabled><Icon name="down" size={13} />{t('Downloading…')}</button>
+      {:else if app.updateReady && own}
         <button class="btn btn-primary" onclick={() => app.installUpdate()}>{t('Restart and update')}</button>
       {:else if offered}
-        <button class="btn btn-primary" data-update-now disabled={app.updateBusy} onclick={() => app.downloadUpdate()}><Icon name="down" size={13} />{app.updateBusy ? t('Downloading…') : t('Update now')}</button>
+        <button class="btn btn-primary" data-update-now onclick={() => app.downloadUpdate()}><Icon name="down" size={13} />{t('Update now')}</button>
       {/if}
     </div>
   </div>
@@ -99,9 +104,8 @@
   {#if progress}
     {@const pct = progress.total ? percent(progress.downloaded, progress.total) : null}
     <div class="mt-4 space-y-1.5 text-[11.5px]">
-      <div class="flex justify-between gap-3"><span class="truncate">{t('Downloading {name}', { name: progress.tool })}</span><span class="mono font-semibold">{pct !== null ? `${Math.floor(pct)}%` : ''}</span></div>
       <div class="w-full h-[8px] bg-line rounded-full overflow-hidden"><div class="h-full bg-accent rounded-full transition-[width] duration-300 {pct === null ? 'progress-live w-full' : ''}" style={pct !== null ? `width: ${pct}%` : ''}></div></div>
-      <div class="flex justify-between gap-3 mono text-muted"><span>{bytes(progress.downloaded)}{progress.total ? ` / ${bytes(progress.total)}` : ''}</span><span>{bytes(progress.speed)}/s</span></div>
+      <div class="flex justify-between gap-3 mono text-muted"><span>{bytes(progress.downloaded)}{progress.total ? ` / ${bytes(progress.total)}` : ''}</span><span>{bytes(progress.speed)}/s</span><span class="font-semibold text-fg">{pct !== null ? `${Math.floor(pct)}%` : ''}</span></div>
     </div>
   {:else if status}
     <div class="flex items-center gap-2 text-[11.5px] rounded-[8px] px-2.5 py-2 mt-4 {status.tone === 'ok' ? 'bg-ok/10 text-ok' : status.tone === 'bad' ? 'bg-bad/10 text-bad' : 'bg-subtle/60 text-muted'}">
@@ -115,7 +119,7 @@
     <div class="flex items-center gap-x-4 gap-y-1.5 flex-wrap mt-4 text-[12px]">
       {#if notes.length}<button class="text-accent hover:underline inline-flex items-center gap-1" aria-expanded={open} data-update-notes onclick={() => (open = !open)}><Icon name={open ? 'chevronUp' : 'chevronDown'} size={12} />{t('What is new')}</button>{/if}
       <button class="text-accent hover:underline inline-flex items-center gap-1" onclick={() => api.openUrl(info!.url)}><Icon name="globe" size={12} />{t('Release page')}</button>
-      <button class="text-muted hover:underline" data-skip-update onclick={() => onSkip(offered!)}>{t('Skip this version')}</button>
+      {#if !loading}<button class="text-muted hover:underline" data-skip-update onclick={() => onSkip(offered!)}>{t('Skip this version')}</button>{/if}
     </div>
     {#if open && notes.length}
       <div class="mt-3 rounded-[10px] border border-line bg-panel p-3.5 max-h-[300px] overflow-y-auto text-[12px] leading-relaxed" dir="auto" data-notes-list>
@@ -135,7 +139,7 @@
       <span class="flex items-center gap-2 flex-wrap">
         <button class="btn !h-[28px] !text-[11.5px]" onclick={() => api.openUrl(held!.url)}>{t('What is new')}</button>
         {#if held.why === 'skipped'}<button class="btn !h-[28px] !text-[11.5px]" data-unskip onclick={() => onSkip('')}>{t('Do not skip it')}</button>{/if}
-        <button class="btn !h-[28px] !text-[11.5px]" data-install-held disabled={app.updateBusy} onclick={() => app.downloadUpdate(true)}>{t('Install it anyway')}</button>
+        <button class="btn !h-[28px] !text-[11.5px]" data-install-held disabled={loading} onclick={() => app.downloadUpdate(true)}>{t('Install it anyway')}</button>
       </span>
     </div>
   {/if}

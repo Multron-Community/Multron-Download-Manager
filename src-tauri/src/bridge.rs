@@ -180,6 +180,8 @@ async fn ping(State(mgr): State<Arc<Manager>>, headers: HeaderMap) -> Json<Value
         "availableQualities": s.media_available_qualities,
         "preloadSizes": s.media_preload_sizes,
         "siteOptions": s.site_options,
+        "videoContainer": s.media_container,
+        "minSizeKB": s.browser_min_size_kb,
         "language": crate::i18n::resolve(&s.language),
         "theme": s.theme,
         "browserJobs": s.search_enabled.iter().any(|id| crate::providers::get(id).is_some_and(|p| p.protected)),
@@ -525,6 +527,7 @@ async fn sizes(
             Json(json!({
                 "sizes": info.sizes,
                 "heights": info.heights,
+                "h264Height": info.h264_height,
                 "audioOnly": info.audio_only,
             })),
         ),

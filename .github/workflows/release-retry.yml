@@ -19,7 +19,7 @@ jobs:
     if: >-
       (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
       && github.event.workflow_run.event != 'pull_request'
-      && github.event.workflow_run.run_attempt < 4
+      && github.event.workflow_run.run_attempt < 6
     runs-on: ubuntu-latest
     steps:
       - name: Re-run the failed jobs when they had no runner or hit a passing network error
@@ -101,8 +101,9 @@ jobs:
               core.notice(`No job of run ${run_id} failed for a passing reason; nothing to re-run.`);
               return;
             }
-            core.info(`Failed for a passing reason: ${missing.join(', ')}. Waiting 5 minutes before re-running.`);
-            await new Promise((r) => setTimeout(r, 5 * 60 * 1000));
+            const minutes = [5, 15, 30, 60, 120][attempt_number - 1] ?? 120;
+            core.info(`Failed for a passing reason: ${missing.join(', ')}. Waiting ${minutes} minutes before re-running.`);
+            await new Promise((r) => setTimeout(r, minutes * 60 * 1000));
             const later = await supersededBy();
             if (later && later.id !== newer?.id) {
               core.notice(`The newer run ${later.id} started while waiting, so run ${run_id} is not re-run.`);

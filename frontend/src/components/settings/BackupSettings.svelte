@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { open as openDialog, ask } from '@tauri-apps/plugin-dialog';
+  import { open as openDialog, ask } from '../../lib/dialogs';
   import { app } from '../../lib/store.svelte';
   import { api, errorText } from '../../lib/api';
   import { i18n, t, setLanguage } from '../../lib/i18n.svelte';
@@ -34,7 +34,7 @@
   }
 
   async function exportBackup() {
-    const { save: saveDialog } = await import('@tauri-apps/plugin-dialog');
+    const { save: saveDialog } = await import('../../lib/dialogs');
     const path = await saveDialog({ defaultPath: `multron-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
     if (!path) return;
     own.backupBusy = true;

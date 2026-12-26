@@ -308,6 +308,9 @@ def pointer_path(move, step):
     return x + step % 7, top + (at if at < span else 2 * span - at)
 
 
+UNSEEN = "macOS never showed the window"
+
+
 def mac_child(bundle: Path, variant: str, seconds: int, size: str, scenes: str):
     import AppKit
     import Foundation
@@ -319,6 +322,8 @@ def mac_child(bundle: Path, variant: str, seconds: int, size: str, scenes: str):
     outcome, pointer = {}, {"move": None, "step": 0}
     app = AppKit.NSApplication.sharedApplication()
     app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyRegular)
+    awake = Foundation.NSProcessInfo.processInfo().beginActivityWithOptions_reason_(
+        Foundation.NSActivityUserInitiated | Foundation.NSActivityLatencyCritical | Foundation.NSActivityIdleDisplaySleepDisabled, "measuring")
 
     def finish():
         app.stop_(None)
@@ -355,7 +360,8 @@ def mac_child(bundle: Path, variant: str, seconds: int, size: str, scenes: str):
                 point(*pointer_path(pointer["move"], pointer["step"]))
 
         def late_(self, _timer):
-            outcome.setdefault("error", "timed out")
+            shown = bool(window.occlusionState() & AppKit.NSWindowOcclusionStateVisible)
+            outcome.setdefault("error", "timed out" if shown else UNSEEN)
             finish()
 
     receiver = Receiver.alloc().init()
@@ -370,6 +376,7 @@ def mac_child(bundle: Path, variant: str, seconds: int, size: str, scenes: str):
     window.setContentView_(view)
     window.setAcceptsMouseMovedEvents_(True)
     window.setTitle_(f"Multron lag test: {variant}")
+    window.setLevel_(AppKit.NSScreenSaverWindowLevel)
     window.makeKeyAndOrderFront_(None)
     window.makeFirstResponder_(view)
     app.activateIgnoringOtherApps_(True)
@@ -379,6 +386,7 @@ def mac_child(bundle: Path, variant: str, seconds: int, size: str, scenes: str):
     url = Foundation.NSURL.URLWithString_(f"http://127.0.0.1:{server.server_address[1]}/index.html")
     view.loadRequest_(Foundation.NSURLRequest.requestWithURL_(url))
     app.run()
+    Foundation.NSProcessInfo.processInfo().endActivity_(awake)
     server.shutdown()
     print(json.dumps(outcome))
 
@@ -617,9 +625,13 @@ HOVER_SCENES = ("sidebar hover", "list hover")
 SMOOTH_FPS = 55
 
 
+def never_shown(rows, errors):
+    return bool(errors) and not rows and all(e.endswith(UNSEEN) for e in errors)
+
+
 def check(rows, errors, unreached, min_fps, hover_gain=0, response_ratio=0):
     failures = list(errors)
-    if response_ratio and not unreached:
+    if response_ratio and not unreached and rows:
         failures += response_failures(rows, response_ratio)
     fps = averages(rows)
     lighter = [n for n in ("quality-auto", "quality-balanced", "quality-light") if any(k[0] == n for k in fps)]
@@ -692,6 +704,9 @@ def run(args):
     report(args, rows)
     if unreached:
         print(f"::warning title=Sidebar not measured::macOS gave the test window no pointer moves ({', '.join(sorted(set(unreached)))}), so only scrolling was checked")
+    if failures and never_shown(rows, errors):
+        print("::warning title=Drawing not measured::macOS never showed the test window on this machine, so nothing could be measured")
+        return
     if failures:
         print("\nThe smoothness check failed:")
         for f in failures:

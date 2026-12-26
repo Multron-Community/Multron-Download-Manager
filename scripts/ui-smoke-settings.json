@@ -290,6 +290,7 @@
   "siteListMode": "off",
   "siteLogins": [],
   "siteOptions": true,
+  "browserMinSizeKb": 0,
   "siteRules": [],
   "skipTorrentPrograms": true,
   "skippedUpdate": "",

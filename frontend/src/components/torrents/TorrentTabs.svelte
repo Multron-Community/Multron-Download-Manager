@@ -3,12 +3,12 @@
   import { countryName } from '../../lib/server';
   import { unique } from '../../lib/patch';
   import { onMount } from 'svelte';
-  import { save as saveDialog } from '@tauri-apps/plugin-dialog';
+  import { save as saveDialog } from '../../lib/dialogs';
   import { app } from '../../lib/store.svelte';
   import { api, errorText } from '../../lib/api';
   import { t, i18n } from '../../lib/i18n.svelte';
   import { ADVICE } from '../../lib/advice';
-  import { open as openDialog } from '@tauri-apps/plugin-dialog';
+  import { open as openDialog } from '../../lib/dialogs';
   import { bytes, date, decodeBits, duration, percent, speed } from '../../lib/format';
   import { ratioText, torrentState } from '../../lib/torrents';
   import { stateText } from '../../lib/state-text';

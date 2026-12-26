@@ -49,7 +49,8 @@ test('the YouTube page tells the size of every quality', async () => {
   assert.deepEqual(info.sizes['audio-m4a'], { size: 1000, exact: true });
   assert.equal(info.sizes['audio-opus'].size, 1100);
   assert.deepEqual(info.heights, [2160, 1080, 720]);
-  const names = ['best', 6480, 4320, 2880, 2160, 1440, 1080, 720, 480, 360, 240, 144, ...['mp3', 'm4a', 'aac', 'opus', 'vorbis', 'flac', 'wav', 'alac'].map((f) => `audio-${f}`)].map(String);
+  assert.deepEqual([info.h264Height, info.sizes['best-h264']], [1080, info.sizes['1080']]);
+  const names = ['best', 'best-h264', 6480, 4320, 2880, 2160, 1440, 1080, 720, 480, 360, 240, 144, ...['mp3', 'm4a', 'aac', 'opus', 'vorbis', 'flac', 'wav', 'alac'].map((f) => `audio-${f}`)].map(String);
   assert.deepEqual(Object.keys(info.sizes).sort(), names.sort());
   assert.deepEqual(asked().map((a) => a.url), ['https://www.youtube.com/watch?v=aqz-KE-bpKQ']);
 });

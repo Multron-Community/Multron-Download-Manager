@@ -150,13 +150,6 @@ async function refreshStatus(force = false) {
   return info;
 }
 
-function sizeText(s) {
-  if (!s?.size) return '';
-  const gb = s.size / 1073741824;
-  const text = gb >= 1 ? `${gb.toFixed(gb >= 10 ? 0 : 1)} GB` : `${Math.max(0.1, s.size / 1048576).toFixed(1)} MB`;
-  return (s.exact ? '' : '~') + text;
-}
-
 async function showSizes(url) {
   const options = [...$('quality').options];
   const names = options.map((o) => o.textContent);
@@ -164,14 +157,20 @@ async function showSizes(url) {
   status.hidden = false;
   status.classList.add('busy');
   status.textContent = tr('Checking sizes…');
-  let shown = false;
-  const show = (info) => {
-    if (!Object.keys(info?.sizes || {}).length) return;
-    shown = true;
+  const { videoContainer } = (await ask({ type: 'settings' })) ?? {};
+  let shown = null;
+  const paint = () => {
+    if (!shown) return;
     options.forEach((o, i) => {
-      const size = sizeText(info.sizes[o.value]);
+      const size = MultronSites.sizeText(MultronSites.sizeOf(shown, o.value, MultronSites.everywhere($('container').value, videoContainer)));
       o.textContent = size ? `${names[i]} · ${size}` : names[i];
     });
+  };
+  $('container').addEventListener('change', paint);
+  const show = (info) => {
+    if (!Object.keys(info?.sizes || {}).length) return;
+    shown = info.sizes;
+    paint();
     status.classList.remove('busy');
     status.textContent = '';
     status.hidden = true;
@@ -193,9 +192,11 @@ async function loadOptions() {
     $(key).checked = !!s[key];
     $(key).addEventListener('change', () => chrome.storage.local.set({ [key]: $(key).checked }));
   }
-  $('minSizeKB').value = s.minSizeKB || 0;
+  const least = s.appMinSizeKB || 0;
+  $('minSizeKB').min = least;
+  $('minSizeKB').value = Math.max(least, s.minSizeKB || 0);
   $('minSizeKB').addEventListener('change', () => {
-    const size = Math.max(0, Math.floor(Number($('minSizeKB').value)) || 0);
+    const size = Math.max(least, Math.floor(Number($('minSizeKB').value)) || 0);
     $('minSizeKB').value = size;
     chrome.storage.local.set({ minSizeKB: size });
   });

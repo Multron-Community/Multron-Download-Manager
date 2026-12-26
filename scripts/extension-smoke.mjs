@@ -71,7 +71,7 @@ const bridgeServer = await listen((req, res) => {
       case '/api/ping':
         return answer(200, {
           name: 'multron', version: '0.0.0', uninstall: false, paired: bridge.paired, askSha256: false, mediaEnabled: true,
-          torrentEnabled: true, fullscreenButton: true, availableQualities: true, preloadSizes: false, siteOptions: true,
+          torrentEnabled: true, fullscreenButton: true, availableQualities: true, preloadSizes: false, siteOptions: true, minSizeKB: bridge.minSizeKB ?? 0, videoContainer: 'mp4-h264',
           language: 'en', theme: 'dark', browserJobs: false,
           appearance: { theme: 'dark', accent: '#2f8cf0', revision: 'dark:#2f8cf0' }, extensionBuild: null, canStart: bridge.canStart
         });
@@ -467,6 +467,38 @@ try {
     if (r.body.filename !== 'data.bin') throw new Error(`filename is ${r.body.filename}`);
     if (r.body.total !== BIN.length && !(firefox && r.body.total === null)) throw new Error(`total is ${r.body.total}`);
     await driver.close(tab);
+  });
+
+  await step('files under the size limit stay in the browser', async () => {
+    const popup = await driver.open(`${base}/popup.html`);
+    const limit = async (own, app) => {
+      bridge.minSizeKB = app;
+      await driver.eval(popup, `chrome.storage.local.set({ minSizeKB: ${own} }).then(() => chrome.runtime.sendMessage({ type: 'ping', force: true }))`);
+      await waitFor('the size limit', async () => (await driver.eval(popup, `chrome.storage.local.get('appMinSizeKB').then((s) => s.appMinSizeKB)`)) === app, 15000);
+    };
+    const taken = () => requestsTo('/api/download').length;
+    const page = await driver.open(pageUrl);
+    await waitFor('the page', async () => (await driver.eval(page, 'document.readyState').catch(() => '')) === 'complete');
+    await sleep(800);
+    for (const [own, app] of [[0, 3], [3, 0]]) {
+      await limit(own, app);
+      const before = taken();
+      const tab = await driver.open(`${siteUrl}/files/data.bin`, { download: true });
+      await sleep(firefox ? 3500 : 1500);
+      if (taken() !== before) throw new Error(`a file of 2 KB was sent to the app with the limits ${own} and ${app}`);
+      await driver.close(tab);
+    }
+    await limit(0, 5);
+    const before = taken();
+    await driver.eval(page, `document.getElementById('iso').click()`, { gesture: true });
+    await sleep(firefox ? 3500 : 1500);
+    if (taken() !== before) throw new Error('a clicked file of 4 KB was sent to the app with a limit of 5 KB');
+    await limit(0, 4);
+    await driver.eval(page, `document.getElementById('iso').click()`, { gesture: true });
+    await waitFor('the download request', async () => requestsTo('/api/download')[before], 15000);
+    await limit(0, 0);
+    await driver.close(page);
+    await driver.close(popup);
   });
 
   await step('"Download all" sends the page links', async () => {

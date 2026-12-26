@@ -15,8 +15,9 @@ if (args.includes('--help')) {
 A change the tests do not notice ("survived") shows a place where a real bug would slip through.
 Only copies in the temporary folder are changed, never the files of the project.
 
-  node scripts/mutation-check.mjs [--file frontend/src/lib/torrents.ts] [--test 'node --test "frontend/tests/*.test.ts"'] [--min 90] [--limit N] [--jobs N]
+  node scripts/mutation-check.mjs [--file frontend/src/lib/torrents.ts] [--first 'node --test frontend/tests/torrents.test.ts'] [--test 'node --test "frontend/tests/*.test.ts"'] [--min 90] [--limit N] [--jobs N]
 
+--first    quick tests that run before --test; only a change they do not notice goes on to --test
 --min      lowest share of changes the tests must catch, in percent (default 90)
 --limit    try at most this many changes (default: all)
 --jobs     copies that are tested at the same time (default: a quarter of the processor cores, 1 to 4)`);
@@ -24,6 +25,7 @@ Only copies in the temporary folder are changed, never the files of the project.
 }
 const file = resolve(root, opt('--file', 'frontend/src/lib/torrents.ts'));
 const testCmd = opt('--test', 'node --test "frontend/tests/*.test.ts"');
+const firstCmd = opt('--first', '');
 const min = Number(opt('--min', '90'));
 const limit = Number(opt('--limit', '0')) || Infinity;
 const jobs = Math.max(1, Number(opt('--jobs', '0')) || Math.min(4, Math.floor(availableParallelism() / 4)));
@@ -99,16 +101,18 @@ function mutants(text) {
 
 const NEEDED = ['frontend', 'extension', 'lang', 'package.json'];
 const SKIPPED = ['node_modules', 'dist'];
+const PACKAGES = 'frontend/node_modules/@tauri-apps';
 
 function copyOfProject() {
   const home = mkdtempSync(join(tmpdir(), 'mutation-'));
   for (const name of NEEDED) cpSync(join(root, name), join(home, name), { recursive: true, filter: (from) => !SKIPPED.includes(relative(join(root, 'frontend'), from)) });
+  cpSync(join(root, PACKAGES), join(home, PACKAGES), { recursive: true });
   return home;
 }
 
-function run(home) {
+function run(home, command = testCmd) {
   return new Promise((done) => {
-    const child = spawn(testCmd, { cwd: home, shell: true, stdio: 'ignore', timeout: 300_000 });
+    const child = spawn(command, { cwd: home, shell: true, stdio: 'ignore', timeout: 300_000 });
     child.on('error', () => done(false));
     child.on('exit', (code) => done(code === 0));
   });
@@ -124,7 +128,7 @@ const name = relative(root, file);
 const homes = Array.from({ length: Math.min(jobs, Math.max(1, all.length)) }, copyOfProject);
 
 try {
-  if (!(await run(homes[0]))) {
+  if ((firstCmd && !(await run(homes[0], firstCmd))) || !(await run(homes[0]))) {
     console.error('The tests fail before anything is changed; fix them first.');
     process.exitCode = 2;
   } else {
@@ -138,7 +142,7 @@ try {
         const line = lines[m.line];
         lines[m.line] = line.slice(0, m.pos) + m.to + line.slice(m.pos + m.from.length);
         writeFileSync(join(home, name), lines.join(nl));
-        if (await run(home)) {
+        if ((!firstCmd || (await run(home, firstCmd))) && (await run(home))) {
           survived.push(m);
           console.log(`  survived ${m.line + 1}: ${m.from} -> ${m.to}   ${line.trim().slice(0, 110)}`);
         }

@@ -79,6 +79,7 @@ impl Default for Settings {
             confirm_browser_downloads: true,
             progress_window: true,
             site_options: true,
+            browser_min_size_kb: 0,
             fullscreen_video_button: true,
 
             ytdlp_auto_update: true,

@@ -43,6 +43,7 @@ name = args[args.index('-o') + 1].replace('%(title).180B', title.replace('/', '_
 target = os.path.join(folder, name)
 film = open('/tmp/film.bin', 'rb').read()
 say('MDMTITLE:' + title)
+open('/tmp/asked.json', 'w').write(json.dumps({'ffmpeg': args[args.index('--ffmpeg-location') + 1] if '--ffmpeg-location' in args else '', 'format': args[args.index('-f') + 1]}))
 if kind == 'list':
     say('[download] Downloading playlist: nothing')
     sys.exit()
@@ -63,6 +64,15 @@ if kind == 'silent':
 if known and known.get('requested_formats'):
     film = b''.join(open(f['url'][7:] if f['url'].startswith('file://') else f['url'], 'rb').read() for f in known['requested_formats'])
 say('[download] Destination: ' + target)
+if kind == 'lostff':
+    one = target + '.f1'
+    if not os.path.exists(one):
+        open('/tmp/fetched', 'a').write('1 ')
+        say('[download] Destination: ' + one)
+        open(one, 'wb').write(film)
+    if tries() < 3:
+        fail('Postprocessing: ffmpeg not found. Please install or provide the path using --ffmpeg-location')
+    os.remove(one)
 if kind == 'bytes':
     say(b'\xff\xfe\x80 broken \xc3\n')
     for i in range(6000):
@@ -114,7 +124,8 @@ if '-version' in args:
 source = args[args.index('-i') + 1]
 if args[-1] == source:
     codec = 'vp9' if 'vp9' in source and open(source, 'rb').read(4) != b'h264' else 'h264'
-    sys.stderr.write(f'  Stream #0:0: Video: {codec}, yuv420p\n  Stream #0:1: Audio: aac\n')
+    size = '3840x2160' if 'tall' in source else '1280x720'
+    sys.stderr.write(f'  Stream #0:0: Video: {codec}, yuv420p, {size}, 30 fps\n  Stream #0:1: Audio: aac\n')
     sys.exit(1)
 sys.stderr.write('[h264 @ 0x55] a small fault in the picture\n' * 8000)
 sys.stderr.flush()
@@ -134,11 +145,11 @@ def tools(body=FAKE):
             f.write(text)
         os.chmod(path, 0o755)
 
-def film(kind, *extra):
-    tools()
+def film(kind, *extra, quality='720', prepare=tools):
+    prepare()
     Web.routes.setdefault('ok', lambda h: h.send(bits(h.where.rsplit('/', 1)[1], int(h.where.split('/')[2]))))
     Web.routes['v'] = lambda h: h.send(b'<!doctype html><html><title>A page</title></html>', content_type='text/html')
-    c = cli('add', '--quality', '720', *extra, f'{W}/v/{kind}', t=60)
+    c = cli('add', '--quality', quality, *extra, f'{W}/v/{kind}', t=60)
     return None if c[0] == 0 else f'not accepted: {(c[1] + c[2])[:200]}'
 
 def helpers(*words):
@@ -156,8 +167,11 @@ def helpers(*words):
 def pieces():
     return [f for f in os.listdir(DOWN) if not f.endswith('.mp4')]
 
-def came(kind, want=FILM, s=40):
-    trouble = film(kind)
+def asked(what):
+    return json.load(open('/tmp/asked.json'))[what]
+
+def came(kind, want=FILM, s=40, **more):
+    trouble = film(kind, **more)
     if trouble:
         return trouble
     got = end(1, s)
@@ -268,6 +282,46 @@ def med_vp9bad():
     trouble = refused_with_reason('vp9bad', 60)
     left = [f for f in os.listdir(DOWN) if 'mdmpart' in f]
     return trouble or (f'left behind: {left}' if left else None)
+
+@case('a picked 4K film stays as it is', **{**MEDIA, 'mediaContainer': 'mp4-h264'})
+def med_vp9tall():
+    trouble = came('vp9tall', quality='2160')
+    return trouble or (f'only H.264 was asked for: {asked("format")[:90]}' if 'avc' in asked('format') else None)
+
+@case('4K was picked but the film is small', **{**MEDIA, 'mediaContainer': 'mp4-h264'})
+def med_vp9low():
+    return came('vp9low', b'h264' + FILM, quality='2160')
+
+def own_ffmpeg_broken():
+    tools()
+    folder = DATA + '/tools/ffmpeg/'
+    os.makedirs(folder, exist_ok=True)
+    for name in ('ffmpeg', 'ffprobe'):
+        open(folder + name, 'w').write('#!/bin/sh\nexit 1\n')
+        os.chmod(folder + name, 0o755)
+
+def no_ffmpeg_runs():
+    own_ffmpeg_broken()
+    for name in ('ffmpeg', 'ffprobe'):
+        os.remove('/usr/local/bin/' + name)
+
+@case('the own FFmpeg does not start, another one does', **MEDIA)
+def med_ffbroken():
+    trouble = came('plain', prepare=own_ffmpeg_broken)
+    return trouble or (None if os.path.realpath(asked('ffmpeg')) == os.path.realpath('/usr/local/bin') else f'used {asked("ffmpeg")!r}')
+
+@case('no FFmpeg starts at all', **MEDIA)
+def med_ffnone():
+    trouble = came('plain', s=110, prepare=no_ffmpeg_runs)
+    return trouble or (f'used {asked("ffmpeg")!r}' if asked('ffmpeg') else None)
+
+@case('FFmpeg is lost at the end, the film is not fetched again', **MEDIA)
+def med_lostff():
+    if os.path.exists('/tmp/fetched'):
+        os.remove('/tmp/fetched')
+    trouble = came('lostff', s=60)
+    count = open('/tmp/fetched').read().split()
+    return trouble or (f'fetched {len(count)} times' if len(count) != 1 else None)
 
 @case('the line breaks off again and again', **MEDIA)
 def med_breaks():
