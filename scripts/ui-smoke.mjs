@@ -12,6 +12,7 @@ const option = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const onlyLanguages = option('--lang')?.split(',');
+const [part, parts] = (option('--part') ?? '1/1').split('/').map(Number);
 const turn = Number(option('--turn') ?? 0);
 const pause = Number(option('--wait') ?? 150);
 const verbose = args.includes('--verbose');
@@ -115,8 +116,8 @@ function chaos(seed) {
 }
 
 async function run() {
-  const cases = languages.filter((l) => !onlyLanguages || onlyLanguages.includes(l.code));
-  if (!cases.length) throw new Error('no language matches --lang');
+  const cases = languages.filter((l) => !onlyLanguages || onlyLanguages.includes(l.code)).filter((_, i) => i % parts === part - 1);
+  if (!cases.length) throw new Error('no language matches --lang and --part');
   console.log(`UI smoke test: ${cases.length} language(s), ${sectionIds.length} settings sections, ${Object.keys(responses).length} backend commands stubbed`);
   const vite = await startVite();
   const browser = await startBrowser();

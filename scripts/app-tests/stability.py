@@ -225,7 +225,7 @@ wait
         return not os.listdir(BOX) and not sleepers()
     s = server()
     E = 'chrome-extension://' + 'a' * 32
-    settings(**{**BASE, 'mediaEnabled': True, 'autoUpdate': False, 'trustedExtensions': [E], 'confirmBrowserDownloads': False})
+    settings(**{**BASE, 'mediaEnabled': True, 'ytdlpAutoUpdate': False, 'autoUpdate': False, 'trustedExtensions': [E], 'confirmBrowserDownloads': False})
     start()
     up()
     P = json.load(open(CONF + '/settings.json')).get('bridgePort', 6801)

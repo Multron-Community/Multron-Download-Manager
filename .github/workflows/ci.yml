@@ -111,8 +111,8 @@ jobs:
       - name: Unused files, leftovers, file length and interface size
         run: node scripts/quality-check.mjs --bundle
 
-  ui-smoke:
-    name: Interface and extension tests
+  interface-units:
+    name: Interface unit tests
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -127,27 +127,71 @@ jobs:
       - name: Interface unit tests
         run: node --test "frontend/tests/*.test.ts"
       - name: The unit tests notice when the torrent list code breaks
-        run: node scripts/mutation-check.mjs --file frontend/src/lib/torrents.ts --first "node --test frontend/tests/torrents.test.ts frontend/tests/edges.test.ts" --min 95
+        run: node scripts/mutation-check.mjs --jobs 3 --file frontend/src/lib/torrents.ts --first "node --test frontend/tests/torrents.test.ts frontend/tests/edges.test.ts" --min 95
       - name: The unit tests notice when the lazy list code breaks
-        run: node scripts/mutation-check.mjs --file frontend/src/lib/windowed.ts --test "node --test frontend/tests/windowed.test.ts" --min 90
+        run: node scripts/mutation-check.mjs --jobs 3 --file frontend/src/lib/windowed.ts --test "node --test frontend/tests/windowed.test.ts" --min 90
       - name: The unit tests notice when the schedule code breaks
-        run: node scripts/mutation-check.mjs --file frontend/src/lib/schedule.ts --test "node --test frontend/tests/schedule.test.ts" --min 90
+        run: node scripts/mutation-check.mjs --jobs 3 --file frontend/src/lib/schedule.ts --test "node --test frontend/tests/schedule.test.ts" --min 90
+
+  interface:
+    name: Every view in all languages (${{ matrix.part }} of 6)
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
       - name: Every view, dialog and settings section in all languages
-        run: node scripts/ui-smoke.mjs
+        run: node scripts/ui-smoke.mjs --part ${{ matrix.part }}/6
+
+  interface-quality:
+    name: Look and random clicks of the interface
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
       - name: Readable colours, named controls, keyboard use, cut texts and speed
         run: node scripts/ui-quality.mjs
       - name: Thousands of random clicks and keys on every page
         env:
           SEED: ${{ github.run_number }}
         run: node scripts/ui-monkey.mjs --seed "$SEED" --rounds 120
+
+  extension-tests:
+    name: Browser extension tests
+    needs: changes
+    if: needs.changes.outputs.extension == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
       - name: Browser extension against a stand-in app
-        if: needs.changes.outputs.extension == 'true'
         run: node scripts/extension-smoke.mjs
       - name: Firefox extension against a stand-in app
-        if: needs.changes.outputs.extension == 'true'
         run: node scripts/extension-smoke.mjs --firefox
       - name: Thousands of random links in the browser extension
-        if: needs.changes.outputs.extension == 'true'
         env:
           SEED: ${{ github.run_number }}
         run: |
