@@ -659,7 +659,6 @@ async fn pausing_keeps_the_unfinished_pieces() {
     .await;
     let after = leecher.snapshot(&hash).map_or(0, |s| s.progress);
     assert!(after >= kept, "{after} of {kept} bytes were kept");
-    let kept = after;
     leecher
         .handle(&hash)
         .and_then(|h| h.live())

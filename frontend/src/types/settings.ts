@@ -204,6 +204,7 @@ export interface Settings {
   askCloseWindow: boolean;
   progressWindow: boolean;
   siteOptions: boolean;
+  browserMinSizeKb: number;
   siteRules: SiteRule[];
   autoBackup: boolean;
   autoBackupCount: number;

@@ -199,12 +199,14 @@ impl Manager {
         const MAX_RECOVERIES: u32 = 8;
         const MAX_HOST_WAITS: u32 = 20;
         const MAX_DAMAGED: u32 = 2;
+        const MAX_HELPER_REPAIRS: u32 = 2;
         const REAL_PROGRESS: u64 = 1 << 20;
         let mut recoveries = 0u32;
         let mut waits = 0u32;
         let mut refreshes = 0u32;
         let mut restarts = 0u32;
         let mut damaged = 0u32;
+        let mut repairs = 0u32;
         let mut furthest = self.record(id)?.downloaded;
         tokio::select! {
             _ = cancel.cancelled() => return Ok(false),
@@ -282,6 +284,13 @@ impl Manager {
                 if damaged > MAX_DAMAGED {
                     return Err(err);
                 }
+            }
+            if failure == media::Failure::Helper {
+                repairs += 1;
+                if repairs > MAX_HELPER_REPAIRS {
+                    return Err(err);
+                }
+                self.tools.check_ffmpeg_again();
             }
             if failure == media::Failure::Other
                 || (failure == media::Failure::Corrupt && rec.kind != Kind::Media)

@@ -434,6 +434,8 @@ Root: HKA; Subkey: "Software\Classes\magnet\DefaultIcon"; ValueType: string; Val
 Root: HKA; Subkey: "Software\Classes\magnet\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: magnetassoc
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"" --minimized"; Flags: uninsdeletevalue; Tasks: autostart
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "{#AppName}"; Flags: uninsdeletevalue dontcreatekey
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"" --minimized"; Check: StartsForEveryone
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "{#AppName}"; Flags: deletevalue dontcreatekey; Check: StartsForEveryone
 Root: HKCU; Subkey: "Software\Google\Chrome\NativeMessagingHosts\com.multron.downloadmanager"; Flags: uninsdeletekey dontcreatekey
 Root: HKCU; Subkey: "Software\Chromium\NativeMessagingHosts\com.multron.downloadmanager"; Flags: uninsdeletekey dontcreatekey
 Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\com.multron.downloadmanager"; Flags: uninsdeletekey dontcreatekey
@@ -447,7 +449,7 @@ Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"
 #endif
 Filename: "{app}\{#AppExe}"; Parameters: "--setup-extensions"; Tasks: extensionall; Flags: nowait skipifsilent runasoriginaluser
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec
-Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WizardSilent and RelaunchRequested
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: WizardSilent and RelaunchRequested
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#AppExe} /F"; Flags: runhidden; RunOnceId: "StopMultron"
@@ -460,6 +462,11 @@ Type: filesandordirs; Name: "{localappdata}\{#AppDataId}"
 Type: dirifempty; Name: "{app}"
 
 [Code]
+function StartsForEveryone: Boolean;
+begin
+  Result := IsAdminInstallMode and RegValueExists(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}');
+end;
+
 function RelaunchRequested: Boolean;
 begin
   Result := ExpandConstant('{param:relaunch|0}') = '1';

@@ -54,9 +54,22 @@ pub(super) fn codec_of(ffmpeg_output: &str, kind: &str) -> Option<String> {
         })
 }
 
+pub(super) fn picture_height(ffmpeg_output: &str) -> Option<u32> {
+    ffmpeg_output
+        .lines()
+        .filter(|l| l.contains("Stream #") && l.contains("Video: ") && !l.contains("attached pic"))
+        .flat_map(|l| l.split([' ', ',']))
+        .find_map(|word| {
+            let (width, height) = word.split_once('x')?;
+            width.parse::<u32>().ok().filter(|w| *w > 0)?;
+            height.parse().ok()
+        })
+}
+
 pub async fn to_h264(
     ffmpeg_dir: &Path,
     file: &Path,
+    quality: &str,
     cancel: &CancellationToken,
 ) -> Result<Option<PathBuf>> {
     let (dir, f) = (ffmpeg_dir.to_path_buf(), file.to_path_buf());
@@ -66,6 +79,9 @@ pub async fn to_h264(
     match codec_of(&text, "Video") {
         Some(c) if c != "h264" => {}
         _ => return Ok(None),
+    }
+    if too_tall_for_h264(picked_height(quality)) && too_tall_for_h264(picture_height(&text)) {
+        return Ok(None);
     }
     let aac = codec_of(&text, "Audio").is_some_and(|c| c == "aac");
     let stem = file

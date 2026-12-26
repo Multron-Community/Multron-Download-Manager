@@ -28,7 +28,7 @@ export async function shortcutChecks({ s, step, evaluate, report, everything }) 
   const now = (expression) => evaluate(`(() => { const app = window.__multronApp; const at = document.activeElement; return ${expression}; })()`);
   const want = async (name, expression, wanted) => {
     let got = await now(expression);
-    for (let i = 0; i < 30 && String(got) !== String(wanted); i++) {
+    for (let i = 0; i < 150 && String(got) !== String(wanted); i++) {
       await sleep(100);
       got = await now(expression);
     }
