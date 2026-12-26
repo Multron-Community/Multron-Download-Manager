@@ -48,7 +48,7 @@ one() {
     badsign) files='files-bad' ;;
     nodisk) extra+=(--tmpfs /root/.cache/com.multron.downloadmanager:size=6m) ;;
     weak) cpus=0.5 extra+=(--memory 900m --memory-swap 900m) ;;
-    offline | commands | buttons) extra+=(--network none) ;;
+    offline | commands | buttons | med1 | med2) extra+=(--network none) ;;
     nospace) extra+=(--tmpfs /root/.local/share/com.multron.downloadmanager:size=4m) ;;
     readonly) extra+=(--tmpfs /root/.config/com.multron.downloadmanager:ro,size=1m) ;;
     disk | tfull) extra+=(--tmpfs '/small:size=85m' --tmpfs '/ro:ro,size=5m') ;;

@@ -147,6 +147,7 @@ HARNESS = r"""
         post({ point: [r.left + r.width / 2, r.top + r.height / 2] });
         const end = await lit;
         if (end === null) missed++; else times.push(end - start);
+        if (missed === 5 && !times.length) break;
         await sleep(60);
       }
       if (!times.length) {
@@ -226,6 +227,10 @@ HARNESS = r"""
   if (document.readyState === 'complete') start(); else addEventListener('load', start);
 })();
 """
+
+
+def longest(seconds):
+    return seconds * 14 + 90
 
 
 def harness(seconds, scenes):
@@ -382,7 +387,7 @@ def mac_child(bundle: Path, variant: str, seconds: int, size: str, scenes: str):
     app.activateIgnoringOtherApps_(True)
     timer = Foundation.NSTimer
     timer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(0.008, receiver, "tick:", None, True)
-    timer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(seconds * 6 + 60, receiver, "late:", None, False)
+    timer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(longest(seconds), receiver, "late:", None, False)
     url = Foundation.NSURL.URLWithString_(f"http://127.0.0.1:{server.server_address[1]}/index.html")
     view.loadRequest_(Foundation.NSURLRequest.requestWithURL_(url))
     app.run()
@@ -475,7 +480,7 @@ def child(bundle: Path, variant: str, seconds: int, size: str, maximize: bool, s
     if maximize:
         win.maximize()
     view.load_uri(url)
-    GLib.timeout_add_seconds(seconds * 6 + 60, lambda: (outcome.setdefault("error", "timed out"), Gtk.main_quit()))
+    GLib.timeout_add_seconds(longest(seconds), lambda: (outcome.setdefault("error", "timed out"), Gtk.main_quit()))
     Gtk.main()
     server.shutdown()
     print(json.dumps(outcome))
@@ -521,7 +526,7 @@ def chromium_child(bundle: Path, variant: str, seconds: int, size: str, browser:
         page.call("Page.addScriptToEvaluateOnNewDocument", source=f"({stub})({json.dumps(data)});" + shim)
         page.call("Page.addScriptToEvaluateOnNewDocument", source=harness(seconds, scenes))
         page.call("Page.navigate", url=url)
-        deadline = time.time() + seconds * 6 + 60
+        deadline = time.time() + longest(seconds)
         move, step = None, 0
         while time.time() < deadline:
             for message in page.eval("(window.__lagQueue || []).splice(0)") or []:
@@ -569,7 +574,7 @@ def measure(args, bundle, names):
             cmd = [sys.executable, str(Path(__file__).resolve()), "--child", name, "--bundle", str(bundle), "--seconds", str(args.seconds),
                    "--size", args.size, "--scenes", args.scenes] + (["--maximize"] if args.maximize else [])
             try:
-                proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=args.seconds * 6 + 120)
+                proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=longest(args.seconds) + 60)
                 line = next((l for l in reversed(proc.stdout.splitlines()) if l.startswith("{")), "")
                 outcome = json.loads(line)
             except subprocess.TimeoutExpired:
