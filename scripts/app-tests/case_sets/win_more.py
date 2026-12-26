@@ -1,6 +1,6 @@
 from case_sets.kit import *
 from case_sets import doors, media
-from case_sets.win import OTHER, again, bt_get, done, get, good, moving, tree
+from case_sets.win import OTHER, again, bt_get, done, get, good, moving, slow, tree
 import gzip
 import window
 from window import by_id, call, refused, request, shown, together
@@ -405,3 +405,27 @@ def win_quiet():
         return f'the command line: window open {seen()}'
     start().wait(20)
     return None if wait(seen, 10) is not None else 'a normal start does not open it'
+
+SMALL = "const bar = document.querySelector('.progress-track > div'); return [parseFloat(bar?.style.width) || 0, document.body.innerText]"
+
+@case('the small download window keeps counting while the main window is in the tray', **{**doors.KNOWN, 'progressWindow': True, 'closeToTray': True})
+def win_watched():
+    Web.routes['s'] = slow(400000)
+    port = doors.bridge()
+    if not doors.open_door(port, '/api/ping', origin=doors.E):
+        return 'no answer'
+    refused('plugin:window|close', label='main')
+    if wait(lambda: not call('plugin:window|is_visible', label='main'), 10) is None:
+        return 'the window does not go to the tray'
+    code, answer = doors.ask(port, '/api/download', {'url': f'{W}/s/{24 * MB}/film.bin', 'filename': 'film.bin'}, origin=doors.E)
+    if code != 200:
+        return code, answer[:90]
+    widths, end = set(), time.time() + 60
+    while time.time() < end:
+        width, text = window.inside('#ask', SMALL) or (0, '')
+        widths.add(width)
+        if 'Completed' in text:
+            break
+        time.sleep(0.4)
+    between = [x for x in widths if 0 < x < 100]
+    return None if len(between) >= 3 and 'Completed' in text else (sorted(widths), text[:200])

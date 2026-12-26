@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use parking_lot::Mutex;
 use tauri::window::Color;
-use tauri::{AppHandle, Manager, WebviewUrl, WindowEvent};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WindowEvent};
 
 use crate::model::AddRequest;
 
@@ -21,6 +21,7 @@ static QUESTIONS: Mutex<Questions> = Mutex::new(Questions {
 });
 static REQUESTS: Mutex<Option<HashMap<u64, AddRequest>>> = Mutex::new(None);
 static PROGRESS: Mutex<Option<HashMap<u64, String>>> = Mutex::new(None);
+static OPEN: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
 
 struct Questions {
     open: BTreeSet<u64>,
@@ -46,6 +47,20 @@ impl Questions {
         self.open.insert(next);
         Some(next)
     }
+}
+
+pub fn any_open() -> bool {
+    !OPEN.lock().is_empty()
+}
+
+fn follow(window: &WebviewWindow, key: u64, closed: impl Fn() + Send + 'static) {
+    OPEN.lock().insert(key);
+    window.on_window_event(move |e| {
+        if let WindowEvent::Destroyed = e {
+            OPEN.lock().remove(&key);
+            closed();
+        }
+    });
 }
 
 fn backdrop(app: &AppHandle, see_through: bool) -> Color {
@@ -92,13 +107,7 @@ pub fn open_progress(app: &AppHandle, id: &str) {
         .visible(true)
         .build();
         match built {
-            Ok(window) => {
-                window.on_window_event(move |e| {
-                    if let WindowEvent::Destroyed = e {
-                        forget(key);
-                    }
-                });
-            }
+            Ok(window) => follow(&window, key, move || forget(key)),
             Err(e) => {
                 forget(key);
                 tracing::warn!("could not open the progress window: {e}");
@@ -151,11 +160,7 @@ pub fn open_confirm(app: &AppHandle, id: &str) {
         match built {
             Ok(window) => {
                 let _ = window.set_focus();
-                window.on_window_event(move |e| {
-                    if let WindowEvent::Destroyed = e {
-                        forget(key);
-                    }
-                });
+                follow(&window, key, move || forget(key));
             }
             Err(e) => {
                 let id = confirm(key);
@@ -247,11 +252,7 @@ fn show_question(app: &AppHandle, key: u64) {
         match built {
             Ok(window) => {
                 let _ = window.set_focus();
-                window.on_window_event(move |e| {
-                    if let WindowEvent::Destroyed = e {
-                        question_closed(&app, key);
-                    }
-                });
+                follow(&window, key, move || question_closed(&app, key));
             }
             Err(e) => {
                 let req = request(key);

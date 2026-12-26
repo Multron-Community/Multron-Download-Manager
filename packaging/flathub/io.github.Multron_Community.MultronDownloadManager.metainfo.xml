@@ -49,6 +49,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.4.3" date="2026-12-26">
+      <description>
+        <p>The small download window shows the progress again while the main window is hidden.</p>
+      </description>
+    </release>
     <release version="1.4.2" date="2026-12-26">
       <description>
         <p>This version fixes the problems with Windows startup and YouTube downloads that were reported for 1.4.0, and small files can now stay in the browser.</p>

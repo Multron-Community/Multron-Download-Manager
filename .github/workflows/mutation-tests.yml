@@ -75,7 +75,7 @@ jobs:
           args=()
           for f in $files; do args+=(--file "$f"); done
           cd src-tauri
-          cargo mutants "${args[@]}" --timeout 600 --no-shuffle -- --lib || true
+          timeout --signal INT --kill-after 5m 270m cargo mutants --in-place "${args[@]}" --timeout 600 --no-shuffle -- --lib || true
       - name: Summary
         if: always()
         env:

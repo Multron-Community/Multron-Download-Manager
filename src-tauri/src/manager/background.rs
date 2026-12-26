@@ -78,7 +78,7 @@ impl Manager {
             let stats = self.compute_global();
             let any_active = stats.active > 0 || stats.download_speed > 0 || stats.upload_speed > 0;
             let changed = self.dirty.swap(false, Ordering::Relaxed) || any_active;
-            if !crate::main_window_shown() {
+            if !crate::main_window_shown() && !crate::askwin::any_open() {
                 held_back |= changed;
             } else if changed || std::mem::take(&mut held_back) {
                 held_back = false;

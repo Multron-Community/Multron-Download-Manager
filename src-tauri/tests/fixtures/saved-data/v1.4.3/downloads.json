@@ -1,0 +1,996 @@
+[
+  {
+    "archive": {
+      "archiveSize": 1000000,
+      "entry": {
+        "block": 3,
+        "crc": 123456,
+        "dir": false,
+        "fetch": 1800,
+        "index": 7,
+        "localHeader": true,
+        "method": "deflate",
+        "modified": 1765000000,
+        "offset": 512,
+        "path": "Kitap/bölüm 1.pdf",
+        "problem": "şifreli",
+        "shared": 1,
+        "size": 2048
+      },
+      "format": "zip"
+    },
+    "autoExtract": true,
+    "category": "archives",
+    "categoryOverride": "Oyunlar",
+    "cloudBefore": [
+      "scanning",
+      "detail"
+    ],
+    "cloudDetail": "0/70",
+    "cloudScannedAt": 1765000700000,
+    "cloudState": "clean",
+    "completedAt": 1765000600000,
+    "cookieHeader": "session=abc",
+    "createdAt": 1765000000000,
+    "dir": "/home/ayse/İndirilenler",
+    "downloaded": 6000000000,
+    "error": "bağlantı koptu",
+    "extractDetail": "3 files",
+    "extractState": "done",
+    "extractWith": [
+      "7z"
+    ],
+    "hashState": "ok",
+    "id": "rec-0",
+    "kind": "http",
+    "later": true,
+    "linkCheck": "",
+    "loginSecret": "enc:sample",
+    "loginUser": "ayse",
+    "media": {
+      "audioUrl": "https://media.example.org/a.m4a",
+      "container": "mp4-h264",
+      "cookiesFile": "/home/ayse/cookies.txt",
+      "filename": "Klip",
+      "files": [
+        "Klip.mp4"
+      ],
+      "partials": [
+        "Klip.f137.mp4.part"
+      ],
+      "playlist": false,
+      "quality": "1080",
+      "stream": true,
+      "thumbnail": "https://i.example.org/t.jpg"
+    },
+    "mirrorTries": 1,
+    "mirrors": [
+      "https://mirror.example.org/u.iso"
+    ],
+    "name": "Ubuntu 26.04.iso",
+    "note": "kurulum için",
+    "quarantined": true,
+    "queueOrder": 5,
+    "referrer": "https://files.example.org/",
+    "resumable": true,
+    "scanDetail": "Microsoft Defender",
+    "scanState": "clean",
+    "segments": [
+      {
+        "end": 2999999999,
+        "pos": 3000000000,
+        "start": 0
+      },
+      {
+        "end": 5999999999,
+        "pos": 6000000000,
+        "start": 3000000000
+      }
+    ],
+    "sha256Actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sha256Expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "Canonical Ltd.",
+    "speedLimit": 512,
+    "status": "completed",
+    "tags": [
+      "iso",
+      "linux"
+    ],
+    "threads": 8,
+    "torrent": {
+      "files": [
+        {
+          "included": true,
+          "length": 1000,
+          "name": "Disc 1/a.iso"
+        },
+        {
+          "included": false,
+          "length": 10,
+          "name": "b.txt"
+        },
+        {
+          "included": true,
+          "length": 5,
+          "name": "c.nfo"
+        }
+      ],
+      "firstLast": false,
+      "forced": false,
+      "infoHash": "0123456789abcdef0123456789abcdef01234567",
+      "onlyFiles": [
+        0,
+        2
+      ],
+      "queued": true,
+      "seedDone": true,
+      "seedOverride": true,
+      "sequential": false,
+      "source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+      "torrentFile": "/home/ayse/.local/share/multron/torrents/a.torrent",
+      "trackers": [
+        "udp://tracker.example.org:1337/announce"
+      ],
+      "uploadLimit": 0,
+      "uploaded": 4096,
+      "userPaused": true
+    },
+    "total": 6000000000,
+    "typeMismatch": true,
+    "url": "https://files.example.org/Ubuntu 26.04.iso",
+    "userAgent": "Mozilla/5.0",
+    "validator": "\"etag-1\""
+  },
+  {
+    "archive": {
+      "archiveSize": 1000000,
+      "entry": {
+        "block": 3,
+        "crc": 123456,
+        "dir": false,
+        "fetch": 1800,
+        "index": 7,
+        "localHeader": true,
+        "method": "deflate",
+        "modified": 1765000000,
+        "offset": 512,
+        "path": "Kitap/bölüm 1.pdf",
+        "problem": "şifreli",
+        "shared": 1,
+        "size": 2048
+      },
+      "format": "sevenzip"
+    },
+    "autoExtract": true,
+    "category": "video",
+    "categoryOverride": "Oyunlar",
+    "cloudBefore": [
+      "scanning",
+      "detail"
+    ],
+    "cloudDetail": "0/70",
+    "cloudScannedAt": 1765000700000,
+    "cloudState": "clean",
+    "completedAt": 1765000600000,
+    "cookieHeader": "session=abc",
+    "createdAt": 1765000000001,
+    "dir": "/home/ayse/İndirilenler",
+    "downloaded": 6000000000,
+    "error": "bağlantı koptu",
+    "extractDetail": "3 files",
+    "extractState": "done",
+    "extractWith": [
+      "7z"
+    ],
+    "hashState": "mismatch",
+    "id": "rec-1",
+    "kind": "media",
+    "later": true,
+    "linkCheck": "",
+    "loginSecret": "enc:sample",
+    "loginUser": "ayse",
+    "media": {
+      "audioUrl": "https://media.example.org/a.m4a",
+      "container": "mp4-h264",
+      "cookiesFile": "/home/ayse/cookies.txt",
+      "filename": "Klip",
+      "files": [
+        "Klip.mp4"
+      ],
+      "partials": [
+        "Klip.f137.mp4.part"
+      ],
+      "playlist": false,
+      "quality": "1080",
+      "stream": true,
+      "thumbnail": "https://i.example.org/t.jpg"
+    },
+    "mirrorTries": 1,
+    "mirrors": [
+      "https://mirror.example.org/u.iso"
+    ],
+    "name": "Ubuntu 26.04.iso",
+    "note": "kurulum için",
+    "quarantined": true,
+    "queueOrder": 5,
+    "referrer": "https://files.example.org/",
+    "resumable": true,
+    "scanDetail": "Microsoft Defender",
+    "scanState": "clean",
+    "segments": [
+      {
+        "end": 2999999999,
+        "pos": 3000000000,
+        "start": 0
+      },
+      {
+        "end": 5999999999,
+        "pos": 6000000000,
+        "start": 3000000000
+      }
+    ],
+    "sha256Actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sha256Expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "Canonical Ltd.",
+    "speedLimit": 512,
+    "status": "failed",
+    "tags": [
+      "iso",
+      "linux"
+    ],
+    "threads": 8,
+    "torrent": {
+      "files": [
+        {
+          "included": true,
+          "length": 1000,
+          "name": "Disc 1/a.iso"
+        },
+        {
+          "included": false,
+          "length": 10,
+          "name": "b.txt"
+        },
+        {
+          "included": true,
+          "length": 5,
+          "name": "c.nfo"
+        }
+      ],
+      "firstLast": false,
+      "forced": false,
+      "infoHash": "0123456789abcdef0123456789abcdef01234567",
+      "onlyFiles": [
+        0,
+        2
+      ],
+      "queued": true,
+      "seedDone": true,
+      "seedOverride": true,
+      "sequential": false,
+      "source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+      "torrentFile": "/home/ayse/.local/share/multron/torrents/a.torrent",
+      "trackers": [
+        "udp://tracker.example.org:1337/announce"
+      ],
+      "uploadLimit": 0,
+      "uploaded": 4096,
+      "userPaused": true
+    },
+    "total": 6000000000,
+    "typeMismatch": true,
+    "url": "https://files.example.org/Ubuntu 26.04.iso",
+    "userAgent": "Mozilla/5.0",
+    "validator": "\"etag-1\""
+  },
+  {
+    "archive": {
+      "archiveSize": 1000000,
+      "entry": {
+        "block": 3,
+        "crc": 123456,
+        "dir": false,
+        "fetch": 1800,
+        "index": 7,
+        "localHeader": true,
+        "method": "deflate",
+        "modified": 1765000000,
+        "offset": 512,
+        "path": "Kitap/bölüm 1.pdf",
+        "problem": "şifreli",
+        "shared": 1,
+        "size": 2048
+      },
+      "format": "rar"
+    },
+    "autoExtract": true,
+    "category": "music",
+    "categoryOverride": "Oyunlar",
+    "cloudBefore": [
+      "scanning",
+      "detail"
+    ],
+    "cloudDetail": "0/70",
+    "cloudScannedAt": 1765000700000,
+    "cloudState": "clean",
+    "completedAt": 1765000600000,
+    "cookieHeader": "session=abc",
+    "createdAt": 1765000000002,
+    "dir": "/home/ayse/İndirilenler",
+    "downloaded": 6000000000,
+    "error": "bağlantı koptu",
+    "extractDetail": "3 files",
+    "extractState": "done",
+    "extractWith": [
+      "7z"
+    ],
+    "hashState": "computed",
+    "id": "rec-2",
+    "kind": "torrent",
+    "later": true,
+    "linkCheck": "",
+    "loginSecret": "enc:sample",
+    "loginUser": "ayse",
+    "media": {
+      "audioUrl": "https://media.example.org/a.m4a",
+      "container": "mp4-h264",
+      "cookiesFile": "/home/ayse/cookies.txt",
+      "filename": "Klip",
+      "files": [
+        "Klip.mp4"
+      ],
+      "partials": [
+        "Klip.f137.mp4.part"
+      ],
+      "playlist": false,
+      "quality": "1080",
+      "stream": true,
+      "thumbnail": "https://i.example.org/t.jpg"
+    },
+    "mirrorTries": 1,
+    "mirrors": [
+      "https://mirror.example.org/u.iso"
+    ],
+    "name": "Ubuntu 26.04.iso",
+    "note": "kurulum için",
+    "quarantined": true,
+    "queueOrder": 5,
+    "referrer": "https://files.example.org/",
+    "resumable": true,
+    "scanDetail": "Microsoft Defender",
+    "scanState": "clean",
+    "segments": [
+      {
+        "end": 2999999999,
+        "pos": 3000000000,
+        "start": 0
+      },
+      {
+        "end": 5999999999,
+        "pos": 6000000000,
+        "start": 3000000000
+      }
+    ],
+    "sha256Actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sha256Expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "Canonical Ltd.",
+    "speedLimit": 512,
+    "status": "paused",
+    "tags": [
+      "iso",
+      "linux"
+    ],
+    "threads": 8,
+    "torrent": {
+      "files": [
+        {
+          "included": true,
+          "length": 1000,
+          "name": "Disc 1/a.iso"
+        },
+        {
+          "included": false,
+          "length": 10,
+          "name": "b.txt"
+        },
+        {
+          "included": true,
+          "length": 5,
+          "name": "c.nfo"
+        }
+      ],
+      "firstLast": false,
+      "forced": false,
+      "infoHash": "0123456789abcdef0123456789abcdef01234567",
+      "onlyFiles": [
+        0,
+        2
+      ],
+      "queued": true,
+      "seedDone": true,
+      "seedOverride": true,
+      "sequential": false,
+      "source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+      "torrentFile": "/home/ayse/.local/share/multron/torrents/a.torrent",
+      "trackers": [
+        "udp://tracker.example.org:1337/announce"
+      ],
+      "uploadLimit": 0,
+      "uploaded": 4096,
+      "userPaused": true
+    },
+    "total": 6000000000,
+    "typeMismatch": true,
+    "url": "https://files.example.org/Ubuntu 26.04.iso",
+    "userAgent": "Mozilla/5.0",
+    "validator": "\"etag-1\""
+  },
+  {
+    "archive": {
+      "archiveSize": 1000000,
+      "entry": {
+        "block": 3,
+        "crc": 123456,
+        "dir": false,
+        "fetch": 1800,
+        "index": 7,
+        "localHeader": true,
+        "method": "deflate",
+        "modified": 1765000000,
+        "offset": 512,
+        "path": "Kitap/bölüm 1.pdf",
+        "problem": "şifreli",
+        "shared": 1,
+        "size": 2048
+      },
+      "format": "tar"
+    },
+    "autoExtract": true,
+    "category": "documents",
+    "categoryOverride": "Oyunlar",
+    "cloudBefore": [
+      "scanning",
+      "detail"
+    ],
+    "cloudDetail": "0/70",
+    "cloudScannedAt": 1765000700000,
+    "cloudState": "clean",
+    "completedAt": 1765000600000,
+    "cookieHeader": "session=abc",
+    "createdAt": 1765000000003,
+    "dir": "/home/ayse/İndirilenler",
+    "downloaded": 6000000000,
+    "error": "bağlantı koptu",
+    "extractDetail": "3 files",
+    "extractState": "done",
+    "extractWith": [
+      "7z"
+    ],
+    "hashState": "pending",
+    "id": "rec-3",
+    "kind": "http",
+    "later": true,
+    "linkCheck": "",
+    "loginSecret": "enc:sample",
+    "loginUser": "ayse",
+    "media": {
+      "audioUrl": "https://media.example.org/a.m4a",
+      "container": "mp4-h264",
+      "cookiesFile": "/home/ayse/cookies.txt",
+      "filename": "Klip",
+      "files": [
+        "Klip.mp4"
+      ],
+      "partials": [
+        "Klip.f137.mp4.part"
+      ],
+      "playlist": false,
+      "quality": "1080",
+      "stream": true,
+      "thumbnail": "https://i.example.org/t.jpg"
+    },
+    "mirrorTries": 1,
+    "mirrors": [
+      "https://mirror.example.org/u.iso"
+    ],
+    "name": "Ubuntu 26.04.iso",
+    "note": "kurulum için",
+    "quarantined": true,
+    "queueOrder": 5,
+    "referrer": "https://files.example.org/",
+    "resumable": true,
+    "scanDetail": "Microsoft Defender",
+    "scanState": "clean",
+    "segments": [
+      {
+        "end": 2999999999,
+        "pos": 3000000000,
+        "start": 0
+      },
+      {
+        "end": 5999999999,
+        "pos": 6000000000,
+        "start": 3000000000
+      }
+    ],
+    "sha256Actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sha256Expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "Canonical Ltd.",
+    "speedLimit": 512,
+    "status": "queued",
+    "tags": [
+      "iso",
+      "linux"
+    ],
+    "threads": 8,
+    "torrent": {
+      "files": [
+        {
+          "included": true,
+          "length": 1000,
+          "name": "Disc 1/a.iso"
+        },
+        {
+          "included": false,
+          "length": 10,
+          "name": "b.txt"
+        },
+        {
+          "included": true,
+          "length": 5,
+          "name": "c.nfo"
+        }
+      ],
+      "firstLast": false,
+      "forced": false,
+      "infoHash": "0123456789abcdef0123456789abcdef01234567",
+      "onlyFiles": [
+        0,
+        2
+      ],
+      "queued": true,
+      "seedDone": true,
+      "seedOverride": true,
+      "sequential": false,
+      "source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+      "torrentFile": "/home/ayse/.local/share/multron/torrents/a.torrent",
+      "trackers": [
+        "udp://tracker.example.org:1337/announce"
+      ],
+      "uploadLimit": 0,
+      "uploaded": 4096,
+      "userPaused": true
+    },
+    "total": 6000000000,
+    "typeMismatch": true,
+    "url": "https://files.example.org/Ubuntu 26.04.iso",
+    "userAgent": "Mozilla/5.0",
+    "validator": "\"etag-1\""
+  },
+  {
+    "archive": {
+      "archiveSize": 1000000,
+      "entry": {
+        "block": 3,
+        "crc": 123456,
+        "dir": false,
+        "fetch": 1800,
+        "index": 7,
+        "localHeader": true,
+        "method": "deflate",
+        "modified": 1765000000,
+        "offset": 512,
+        "path": "Kitap/bölüm 1.pdf",
+        "problem": "şifreli",
+        "shared": 1,
+        "size": 2048
+      },
+      "format": "iso"
+    },
+    "autoExtract": true,
+    "category": "programs",
+    "categoryOverride": "Oyunlar",
+    "cloudBefore": [
+      "scanning",
+      "detail"
+    ],
+    "cloudDetail": "0/70",
+    "cloudScannedAt": 1765000700000,
+    "cloudState": "clean",
+    "completedAt": 1765000600000,
+    "cookieHeader": "session=abc",
+    "createdAt": 1765000000004,
+    "dir": "/home/ayse/İndirilenler",
+    "downloaded": 6000000000,
+    "error": "bağlantı koptu",
+    "extractDetail": "3 files",
+    "extractState": "done",
+    "extractWith": [
+      "7z"
+    ],
+    "hashState": "verifying",
+    "id": "rec-4",
+    "kind": "http",
+    "later": true,
+    "linkCheck": "",
+    "loginSecret": "enc:sample",
+    "loginUser": "ayse",
+    "media": {
+      "audioUrl": "https://media.example.org/a.m4a",
+      "container": "mp4-h264",
+      "cookiesFile": "/home/ayse/cookies.txt",
+      "filename": "Klip",
+      "files": [
+        "Klip.mp4"
+      ],
+      "partials": [
+        "Klip.f137.mp4.part"
+      ],
+      "playlist": false,
+      "quality": "1080",
+      "stream": true,
+      "thumbnail": "https://i.example.org/t.jpg"
+    },
+    "mirrorTries": 1,
+    "mirrors": [
+      "https://mirror.example.org/u.iso"
+    ],
+    "name": "Ubuntu 26.04.iso",
+    "note": "kurulum için",
+    "quarantined": true,
+    "queueOrder": 5,
+    "referrer": "https://files.example.org/",
+    "resumable": true,
+    "scanDetail": "Microsoft Defender",
+    "scanState": "clean",
+    "segments": [
+      {
+        "end": 2999999999,
+        "pos": 3000000000,
+        "start": 0
+      },
+      {
+        "end": 5999999999,
+        "pos": 6000000000,
+        "start": 3000000000
+      }
+    ],
+    "sha256Actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sha256Expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "Canonical Ltd.",
+    "speedLimit": 512,
+    "status": "active",
+    "tags": [
+      "iso",
+      "linux"
+    ],
+    "threads": 8,
+    "torrent": {
+      "files": [
+        {
+          "included": true,
+          "length": 1000,
+          "name": "Disc 1/a.iso"
+        },
+        {
+          "included": false,
+          "length": 10,
+          "name": "b.txt"
+        },
+        {
+          "included": true,
+          "length": 5,
+          "name": "c.nfo"
+        }
+      ],
+      "firstLast": false,
+      "forced": false,
+      "infoHash": "0123456789abcdef0123456789abcdef01234567",
+      "onlyFiles": [
+        0,
+        2
+      ],
+      "queued": true,
+      "seedDone": true,
+      "seedOverride": true,
+      "sequential": false,
+      "source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+      "torrentFile": "/home/ayse/.local/share/multron/torrents/a.torrent",
+      "trackers": [
+        "udp://tracker.example.org:1337/announce"
+      ],
+      "uploadLimit": 0,
+      "uploaded": 4096,
+      "userPaused": true
+    },
+    "total": 6000000000,
+    "typeMismatch": true,
+    "url": "https://files.example.org/Ubuntu 26.04.iso",
+    "userAgent": "Mozilla/5.0",
+    "validator": "\"etag-1\""
+  },
+  {
+    "archive": {
+      "archiveSize": 1000000,
+      "entry": {
+        "block": 3,
+        "crc": 123456,
+        "dir": false,
+        "fetch": 1800,
+        "index": 7,
+        "localHeader": true,
+        "method": "deflate",
+        "modified": 1765000000,
+        "offset": 512,
+        "path": "Kitap/bölüm 1.pdf",
+        "problem": "şifreli",
+        "shared": 1,
+        "size": 2048
+      },
+      "format": "udf"
+    },
+    "autoExtract": true,
+    "category": "images",
+    "categoryOverride": "Oyunlar",
+    "cloudBefore": [
+      "scanning",
+      "detail"
+    ],
+    "cloudDetail": "0/70",
+    "cloudScannedAt": 1765000700000,
+    "cloudState": "clean",
+    "completedAt": 1765000600000,
+    "cookieHeader": "session=abc",
+    "createdAt": 1765000000005,
+    "dir": "/home/ayse/İndirilenler",
+    "downloaded": 6000000000,
+    "error": "bağlantı koptu",
+    "extractDetail": "3 files",
+    "extractState": "done",
+    "extractWith": [
+      "7z"
+    ],
+    "hashState": "none",
+    "id": "rec-5",
+    "kind": "http",
+    "later": true,
+    "linkCheck": "",
+    "loginSecret": "enc:sample",
+    "loginUser": "ayse",
+    "media": {
+      "audioUrl": "https://media.example.org/a.m4a",
+      "container": "mp4-h264",
+      "cookiesFile": "/home/ayse/cookies.txt",
+      "filename": "Klip",
+      "files": [
+        "Klip.mp4"
+      ],
+      "partials": [
+        "Klip.f137.mp4.part"
+      ],
+      "playlist": false,
+      "quality": "1080",
+      "stream": true,
+      "thumbnail": "https://i.example.org/t.jpg"
+    },
+    "mirrorTries": 1,
+    "mirrors": [
+      "https://mirror.example.org/u.iso"
+    ],
+    "name": "Ubuntu 26.04.iso",
+    "note": "kurulum için",
+    "quarantined": true,
+    "queueOrder": 5,
+    "referrer": "https://files.example.org/",
+    "resumable": true,
+    "scanDetail": "Microsoft Defender",
+    "scanState": "clean",
+    "segments": [
+      {
+        "end": 2999999999,
+        "pos": 3000000000,
+        "start": 0
+      },
+      {
+        "end": 5999999999,
+        "pos": 6000000000,
+        "start": 3000000000
+      }
+    ],
+    "sha256Actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sha256Expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "Canonical Ltd.",
+    "speedLimit": 512,
+    "status": "paused",
+    "tags": [
+      "iso",
+      "linux"
+    ],
+    "threads": 8,
+    "torrent": {
+      "files": [
+        {
+          "included": true,
+          "length": 1000,
+          "name": "Disc 1/a.iso"
+        },
+        {
+          "included": false,
+          "length": 10,
+          "name": "b.txt"
+        },
+        {
+          "included": true,
+          "length": 5,
+          "name": "c.nfo"
+        }
+      ],
+      "firstLast": false,
+      "forced": false,
+      "infoHash": "0123456789abcdef0123456789abcdef01234567",
+      "onlyFiles": [
+        0,
+        2
+      ],
+      "queued": true,
+      "seedDone": true,
+      "seedOverride": true,
+      "sequential": false,
+      "source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+      "torrentFile": "/home/ayse/.local/share/multron/torrents/a.torrent",
+      "trackers": [
+        "udp://tracker.example.org:1337/announce"
+      ],
+      "uploadLimit": 0,
+      "uploaded": 4096,
+      "userPaused": true
+    },
+    "total": 6000000000,
+    "typeMismatch": true,
+    "url": "https://files.example.org/Ubuntu 26.04.iso",
+    "userAgent": "Mozilla/5.0",
+    "validator": "\"etag-1\""
+  },
+  {
+    "archive": {
+      "archiveSize": 1000000,
+      "entry": {
+        "block": 3,
+        "crc": 123456,
+        "dir": false,
+        "fetch": 1800,
+        "index": 7,
+        "localHeader": true,
+        "method": "stored",
+        "modified": 1765000000,
+        "offset": 512,
+        "path": "Kitap/bölüm 1.pdf",
+        "problem": "şifreli",
+        "shared": 1,
+        "size": 2048
+      },
+      "format": "zip"
+    },
+    "autoExtract": true,
+    "category": "other",
+    "categoryOverride": "Oyunlar",
+    "cloudBefore": [
+      "scanning",
+      "detail"
+    ],
+    "cloudDetail": "0/70",
+    "cloudScannedAt": 1765000700000,
+    "cloudState": "clean",
+    "completedAt": 1765000600000,
+    "cookieHeader": "session=abc",
+    "createdAt": 1765000000006,
+    "dir": "/home/ayse/İndirilenler",
+    "downloaded": 6000000000,
+    "error": "bağlantı koptu",
+    "extractDetail": "3 files",
+    "extractState": "done",
+    "extractWith": [
+      "7z"
+    ],
+    "hashState": "none",
+    "id": "rec-6",
+    "kind": "http",
+    "later": true,
+    "linkCheck": "",
+    "loginSecret": "enc:sample",
+    "loginUser": "ayse",
+    "media": {
+      "audioUrl": "https://media.example.org/a.m4a",
+      "container": "mp4-h264",
+      "cookiesFile": "/home/ayse/cookies.txt",
+      "filename": "Klip",
+      "files": [
+        "Klip.mp4"
+      ],
+      "partials": [
+        "Klip.f137.mp4.part"
+      ],
+      "playlist": false,
+      "quality": "1080",
+      "stream": true,
+      "thumbnail": "https://i.example.org/t.jpg"
+    },
+    "mirrorTries": 1,
+    "mirrors": [
+      "https://mirror.example.org/u.iso"
+    ],
+    "name": "Ubuntu 26.04.iso",
+    "note": "kurulum için",
+    "quarantined": true,
+    "queueOrder": 5,
+    "referrer": "https://files.example.org/",
+    "resumable": true,
+    "scanDetail": "Microsoft Defender",
+    "scanState": "clean",
+    "segments": [
+      {
+        "end": 2999999999,
+        "pos": 3000000000,
+        "start": 0
+      },
+      {
+        "end": 5999999999,
+        "pos": 6000000000,
+        "start": 3000000000
+      }
+    ],
+    "sha256Actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sha256Expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "signature": "Canonical Ltd.",
+    "speedLimit": 512,
+    "status": "failed",
+    "tags": [
+      "iso",
+      "linux"
+    ],
+    "threads": 8,
+    "torrent": {
+      "files": [
+        {
+          "included": true,
+          "length": 1000,
+          "name": "Disc 1/a.iso"
+        },
+        {
+          "included": false,
+          "length": 10,
+          "name": "b.txt"
+        },
+        {
+          "included": true,
+          "length": 5,
+          "name": "c.nfo"
+        }
+      ],
+      "firstLast": false,
+      "forced": false,
+      "infoHash": "0123456789abcdef0123456789abcdef01234567",
+      "onlyFiles": [
+        0,
+        2
+      ],
+      "queued": true,
+      "seedDone": true,
+      "seedOverride": true,
+      "sequential": false,
+      "source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+      "torrentFile": "/home/ayse/.local/share/multron/torrents/a.torrent",
+      "trackers": [
+        "udp://tracker.example.org:1337/announce"
+      ],
+      "uploadLimit": 0,
+      "uploaded": 4096,
+      "userPaused": true
+    },
+    "total": 6000000000,
+    "typeMismatch": true,
+    "url": "https://files.example.org/Ubuntu 26.04.iso",
+    "userAgent": "Mozilla/5.0",
+    "validator": "\"etag-1\""
+  }
+]
