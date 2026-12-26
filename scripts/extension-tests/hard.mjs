@@ -125,9 +125,20 @@ export async function hardTests({ driver, step, bridge, requestsTo, siteUrl, ext
     const tab = await openPage('/big.html');
     await sleep(1500);
     const at = await driver.eval(tab, MEASURE(4000));
-    console.log(`         20,000 links, 40 videos: longest pause ${at.longest} ms, busy ${(at.busy * 100).toFixed(1)} %`);
-    if (at.longest > LIMITS.pause) throw new Error(`the page stood still for ${at.longest} ms`);
-    if (at.busy > LIMITS.busyShare) throw new Error(`the extension keeps the page busy for ${(at.busy * 100).toFixed(1)} % of the time`);
+    const plain = await driver.open(`${extensionBase}/popup.html`);
+    await driver.eval(plain, `(async () => {
+      const page = await (await fetch('${siteUrl}/big.html')).text();
+      document.documentElement.innerHTML = '<base href="${siteUrl}/">' + page;
+      return document.querySelectorAll('video').length;
+    })()`);
+    await sleep(1900);
+    const alone = await driver.eval(plain, MEASURE(4000));
+    await driver.close(plain);
+    const share = at.busy - alone.busy;
+    const percent = (part) => (part * 100).toFixed(1);
+    console.log(`         20,000 links, 40 videos: longest pause ${at.longest} ms, busy ${percent(at.busy)} %, without the extension ${alone.longest} ms, ${percent(alone.busy)} %`);
+    if (at.longest > LIMITS.pause + alone.longest) throw new Error(`the page stood still for ${at.longest} ms, ${alone.longest} ms without the extension`);
+    if (share > LIMITS.busyShare) throw new Error(`the extension keeps the page busy for ${percent(share)} % of the time`);
     const nodes = await driver.eval(tab, OWN_NODES);
     if (nodes > LIMITS.nodes) throw new Error(`the extension added ${nodes} elements`);
     await driver.close(tab);
