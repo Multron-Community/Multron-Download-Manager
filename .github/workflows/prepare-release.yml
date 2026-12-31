@@ -86,8 +86,8 @@ jobs:
             echo "::notice::Every file already says version $VERSION with today's date; nothing to commit."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git config user.name "Ibrahim Emir Akman"
+          git config user.email "236213740+iemirakman@users.noreply.github.com"
           git switch -C "$branch"
           git add -A -- . ':!check.txt' ':!body.md'
           git commit -m "Prepare release $VERSION"
