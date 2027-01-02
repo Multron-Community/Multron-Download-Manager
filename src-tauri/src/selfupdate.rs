@@ -226,6 +226,9 @@ fn installable(force: bool) -> Result<bool> {
         }
         return Err(e);
     }
+    if update.kind == PackageKind::Dmg {
+        install::mac_bundle(&crate::util::own_exe()?)?;
+    }
     Ok(true)
 }
 

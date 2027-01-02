@@ -50,7 +50,7 @@ const bridgeServer = await listen((req, res) => {
     } catch {
       fail(`bridge ${path}`, `the body is not JSON: ${body.slice(0, 80)}`);
     }
-    if (req.method !== 'OPTIONS') bridge.requests.push({ method: req.method, path, origin, body: json });
+    if (req.method !== 'OPTIONS') bridge.requests.push({ method: req.method, path, origin, body: json, browser: firefox ? req.headers['user-agent'] : new URL(req.url, 'http://app').searchParams.get('browser') ?? '' });
     log('bridge', req.method, path, body.slice(0, 160));
     const headers = { 'content-type': 'application/json' };
     if (origin) {
@@ -233,6 +233,8 @@ try {
   await step('the extension loads', async () => {
     base = await driver.install(extDir);
     await waitFor('the first ping', async () => requestsTo('/api/ping').length > 0, 15000);
+    const named = requestsTo('/api/ping')[0].browser;
+    if (!(firefox ? /Firefox\// : /Chrom/).test(named)) throw new Error(`the app cannot tell which browser this is: ${named}`);
   });
 
   await step('requests come from the extension origin', async () => {

@@ -57,8 +57,29 @@
     }
   }
 
+  const STATES = {
+    ok: { label: 'Connected', box: 'border-ok/30 bg-ok/2', color: 'text-ok', icon: 'check' },
+    attention: { label: 'Needs attention', box: 'border-warn/40 bg-warn/2', color: 'text-warn', icon: 'alert' },
+    missing: { label: 'Not connected', box: 'border-bad/30 bg-bad/2', color: 'text-bad', icon: 'x' },
+    unknown: { label: 'Installed', box: 'border-line bg-subtle/40', color: 'text-dim', icon: 'globe' }
+  } as const;
+
+  async function look() {
+    try {
+      own.installedBrowsers = await api.browserList();
+    } catch {
+      own.installedBrowsers ??= [];
+    }
+  }
+
+  $effect(() => {
+    void app.settings?.trustedExtensions;
+    void look();
+  });
+
   onMount(() => {
-    if (own.installedBrowsers === null) api.browserList().then((l) => (own.installedBrowsers = l)).catch(() => (own.installedBrowsers = []));
+    const again = setInterval(() => document.hidden || look(), 10000);
+    return () => clearInterval(again);
   });
 </script>
 
@@ -114,13 +135,14 @@
 {:else}
   <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,310px),1fr))] gap-2 mt-1">
     {#each own.installedBrowsers as b (b.id)}
-      <div class="flex items-center gap-2 p-2 rounded-[9px] border border-ok/30 bg-ok/5 text-[12px]">
-        <Icon name="globe" size={15} class="text-ok flex-shrink-0" />
+      {@const state = STATES[b.extension ?? 'unknown']}
+      <div class="flex items-center gap-2 p-2 rounded-[9px] border {state.box} text-[12px]" data-extension={b.extension ?? 'unknown'}>
+        <Icon name={state.icon} size={15} class="{state.color} flex-shrink-0" />
         <div class="min-w-0 flex-1 leading-tight">
           <div class="font-medium truncate" title={b.path}>{b.name}</div>
-          <div class="text-[10.5px] text-dim">{b.engine === 'firefox' ? 'Firefox' : 'Chromium'} · {t('Installed')}</div>
+          <div class="text-[10.5px] text-dim">{b.engine === 'firefox' ? 'Firefox' : 'Chromium'} · <span class={state.color}>{t(state.label)}</span></div>
         </div>
-        <button class="btn !h-[26px]" onclick={() => setupFor(b.id)}><Icon name="puzzle" size={12} />{t('Install extension')}</button>
+        <button class="btn !h-[26px]" onclick={() => setupFor(b.id)}><Icon name="puzzle" size={12} />{t(b.extension === 'ok' ? 'Reinstall' : 'Install extension')}</button>
       </div>
     {/each}
   </div>

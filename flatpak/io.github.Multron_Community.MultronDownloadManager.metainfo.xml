@@ -62,6 +62,11 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.4" date="2027-01-02">
+      <description>
+        <p>Updates install on macOS again, and the browser list shows at a glance where the extension is connected.</p>
+      </description>
+    </release>
     <release version="1.4.3" date="2026-12-26">
       <description>
         <p>The small download window shows the progress again while the main window is hidden.</p>

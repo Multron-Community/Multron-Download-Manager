@@ -20,6 +20,7 @@ pub mod display;
 mod dragout;
 mod endings;
 mod engine;
+mod extension_seen;
 mod extras;
 mod feeds;
 mod flatpak;

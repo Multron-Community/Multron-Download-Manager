@@ -188,6 +188,13 @@ for (const text of sources) {
   }
 }
 
+responses.browser_list = [
+  ['chrome', 'Google Chrome', 'chromium', 'ok'],
+  ['edge', 'Microsoft Edge', 'chromium', 'attention'],
+  ['brave', 'Brave', 'chromium', 'missing'],
+  ['firefox', 'Firefox', 'firefox', null]
+].map(([id, name, engine, extension]) => ({ id, name, engine, extension, path: `/usr/bin/${id}`, extensionsPage: 'chrome://extensions', flatpak: null, flatpakAutostart: false, flatpakGrant: null }));
+
 function unescape(s) {
   return s.replace(/\\(.)?/g, (_, c) => (c === 'n' ? '\n' : c === 't' ? '\t' : c === 's' ? ' ' : c ?? '\\'));
 }

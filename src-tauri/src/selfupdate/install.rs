@@ -42,45 +42,15 @@ pub fn install(update: &ReadyUpdate, relaunch: bool) -> Result<()> {
             }
         }
         PackageKind::Dmg => {
-            let exe = crate::util::own_exe()?;
-            let bundle = exe
-                .ancestors()
-                .find(|p| p.extension().is_some_and(|e| e == "app"))
-                .ok_or_else(|| anyhow!("not running from an .app bundle"))?
-                .to_path_buf();
+            let bundle = mac_bundle(&crate::util::own_exe()?)?;
             #[cfg(target_os = "macos")]
             remove_quarantine(&update.path);
-            let script = format!(
-                r#"{wait}
-mnt=$(mktemp -d)
-hdiutil attach -nobrowse -quiet -mountpoint "$mnt" {dmg}
-app=$(ls -d "$mnt"/*.app 2>/dev/null | head -n 1)
-if [ -n "$app" ]; then
-  rm -rf {bundle}.old
-  if mv {bundle} {bundle}.old; then
-    if ditto "$app" {bundle}; then
-      rm -rf {bundle}.old
-    else
-      rm -rf {bundle}
-      mv {bundle}.old {bundle}
-    fi
-  fi
-fi
-hdiutil detach -quiet "$mnt"
-xattr -rd com.apple.quarantine {bundle} 2>/dev/null || true
-xattr -cr {bundle} 2>/dev/null || true
-codesign --verify --deep --strict {bundle} 2>/dev/null || codesign --force --deep --sign - {bundle} 2>/dev/null || true
-{relaunch}"#,
-                wait = wait_for_exit(std::process::id()),
-                dmg = sh_quote(&pkg),
-                bundle = sh_quote(&bundle.to_string_lossy()),
-                relaunch = if relaunch {
-                    format!("open {}", sh_quote(&bundle.to_string_lossy()))
-                } else {
-                    String::new()
-                },
-            );
-            spawn_sh(&script)?;
+            spawn_sh(&mac_script(
+                &wait_for_exit(std::process::id()),
+                &update.path,
+                &bundle,
+                relaunch,
+            ))?;
         }
         PackageKind::AppImage => {
             if !running_as_appimage() {
@@ -116,6 +86,52 @@ codesign --verify --deep --strict {bundle} 2>/dev/null || codesign --force --dee
         }
     }
     Ok(())
+}
+
+pub(super) fn mac_bundle(exe: &Path) -> Result<PathBuf> {
+    let bundle = exe
+        .ancestors()
+        .find(|p| p.extension().is_some_and(|e| e == "app"))
+        .ok_or_else(|| anyhow!("not running from an .app bundle"))?;
+    if bundle
+        .components()
+        .any(|c| c.as_os_str() == "AppTranslocation")
+    {
+        bail!("macOS runs this copy from a read-only place. Move Multron Download Manager to the Applications folder with Finder, open it from there and update again.");
+    }
+    Ok(bundle.to_path_buf())
+}
+
+pub(super) fn mac_script(wait: &str, dmg: &Path, bundle: &Path, relaunch: bool) -> String {
+    let bundle = sh_quote(&bundle.to_string_lossy());
+    format!(
+        r#"{wait}
+mnt=$(mktemp -d)
+yes 2>/dev/null | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$mnt" {dmg} >/dev/null 2>&1
+app=$(ls -d "$mnt"/*.app 2>/dev/null | head -n 1)
+if [ -n "$app" ]; then
+  rm -rf {bundle}.old
+  if mv {bundle} {bundle}.old; then
+    if ditto "$app" {bundle}; then
+      rm -rf {bundle}.old
+    else
+      rm -rf {bundle}
+      mv {bundle}.old {bundle}
+    fi
+  fi
+fi
+hdiutil detach -quiet "$mnt" || hdiutil detach -quiet -force "$mnt"
+xattr -rd com.apple.quarantine {bundle} 2>/dev/null || true
+xattr -cr {bundle} 2>/dev/null || true
+codesign --verify --deep --strict {bundle} 2>/dev/null || codesign --force --deep --sign - {bundle} 2>/dev/null || true
+{relaunch}"#,
+        dmg = sh_quote(&dmg.to_string_lossy()),
+        relaunch = if relaunch {
+            format!("open {bundle} || {{ sleep 3; open -n {bundle}; }}")
+        } else {
+            String::new()
+        },
+    )
 }
 
 #[cfg(windows)]

@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { sleep, startBrowser, startVite } from './ui/browser.mjs';
 import { shortcutChecks } from './ui/shortcuts.mjs';
+import { browserStateChecks } from './ui/browser-states.mjs';
 import { updatePageChecks } from './ui/updates.mjs';
 import { loadingScreen } from './ui/loading-screen.mjs';
 import { downloads, languages, MB, responses, sectionIds, settings, stats, stub } from './ui/sample-app.mjs';
@@ -825,6 +826,7 @@ async function run() {
       await step('settings ip filter page', `app.settingsSection = 'ipfilters'`);
       await new Promise((r) => setTimeout(r, 150));
       if (!(await evaluate(`!!document.querySelector('[data-banned-peers]')`))) report('banned peers settings', 'the banned peers list is missing');
+      await browserStateChecks({ step, evaluate, report });
       await updatePageChecks({ step, evaluate, report });
       await step('privacy page', `app.settingsSection = 'anonymity'`);
       const privacy = () => evaluate(`document.querySelector('[data-choices=privacy-level] [aria-checked=true]')?.dataset.choice + '|' + document.querySelector('[data-referrer]').value`);

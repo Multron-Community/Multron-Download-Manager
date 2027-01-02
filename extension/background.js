@@ -100,6 +100,7 @@ let appSeen = 0;
 let pingRunning = null;
 let pingSeq = 0;
 let lastPingText = '';
+const BROWSER = encodeURIComponent((navigator.userAgentData?.brands ?? []).map((b) => b.brand).join().slice(0, 200));
 
 async function ping(force = false) {
   if (!force && Date.now() - pingCache.at < 4000) return pingCache.value;
@@ -122,7 +123,7 @@ async function askApp() {
   const seq = ++pingSeq;
   let value = null;
   try {
-    const r = await call('ping', {}, PING_PATIENCE);
+    const r = await call(BROWSER ? `ping?browser=${BROWSER}` : 'ping', {}, PING_PATIENCE);
     value = r.ok ? r.data : null;
     if (value) appSeen = Date.now();
   } catch {

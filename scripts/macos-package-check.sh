@@ -5,8 +5,8 @@ dmg=$1
 arch=$2
 mnt=$(mktemp -d)
 work=$(mktemp -d)
-if ! yes | hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null; then
-  echo "::error::$dmg could not be opened with hdiutil attach"
+if ! perl -e 'alarm 120; exec @ARGV' hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" </dev/null >/dev/null; then
+  echo "::error::$dmg could not be opened without a question; the updater of older versions cannot install it"
   exit 1
 fi
 app=

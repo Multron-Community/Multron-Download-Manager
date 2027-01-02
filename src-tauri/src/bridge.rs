@@ -1,12 +1,14 @@
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::extract::{Path as AxPath, Request, State};
+use axum::extract::rejection::QueryRejection;
+use axum::extract::{Path as AxPath, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
@@ -150,7 +152,17 @@ fn paired(mgr: &Manager, origin: Option<&str>) -> bool {
         .unwrap_or(false)
 }
 
-async fn ping(State(mgr): State<Arc<Manager>>, headers: HeaderMap) -> Json<Value> {
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Ping {
+    browser: String,
+}
+
+async fn ping(
+    State(mgr): State<Arc<Manager>>,
+    asked: Result<Query<Ping>, QueryRejection>,
+    headers: HeaderMap,
+) -> Json<Value> {
     let o = origin(&headers);
     let s = mgr.settings();
     let uninstall = o
@@ -158,6 +170,27 @@ async fn ping(State(mgr): State<Arc<Manager>>, headers: HeaderMap) -> Json<Value
         .map(|o| mgr.uninstall_requests.lock().remove(o))
         .unwrap_or(false);
     let is_paired = paired(&mgr, o.as_deref());
+    if let Some(o) = o.as_deref().filter(|o| !uninstall && is_extension(o)) {
+        let text = |name: &str| {
+            headers
+                .get(name)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or_default()
+        };
+        let named = asked.map(|q| q.0.browser).unwrap_or_default();
+        let brands = if named.is_empty() {
+            text("sec-ch-ua")
+        } else {
+            &named
+        };
+        mgr.extensions.seen(
+            o,
+            text("user-agent"),
+            brands,
+            &s.trusted_extensions,
+            crate::util::now_ms(),
+        );
+    }
     if let Some(o) = o
         .as_deref()
         .filter(|o| !is_paired && !uninstall && is_extension(o))

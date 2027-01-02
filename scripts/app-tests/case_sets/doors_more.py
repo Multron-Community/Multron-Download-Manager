@@ -137,6 +137,22 @@ def door_unknown():
     got = {p: ask(bridge(), p, b, origin=E)[0] for p, b in (('/api/sizes', {'url': W + '/x'}), ('/api/play', {'source': W + '/x'}), ('/api/play/x', None), ('/api/play/x/cancel', {}), ('/api/jobs/next', None), ('/api/jobs/result', {'id': 'x'}), ('/api/batch', {'links': []}), ('/api/download', {'url': W + '/x'}))}
     return None if set(got.values()) <= {401, 422} and not items() else got
 
+@case('which browser an extension was seen in', **KNOWN)
+def door_seen():
+    chrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
+    if not open_door(bridge(), '/api/ping?browser=Not%20A%20Brand,Google%20Chrome,Chromium', origin=E, user_agent=chrome):
+        return 'no answer'
+    for i in range(300):
+        ask(bridge(), '/api/ping', origin='chrome-extension://' + ''.join(random.choice('abcdefghijklmnop') for _ in range(32)), user_agent='x' * 3000 + str(i), sec_ch_ua='"Brave";v="1"' * 50)
+    for odd in ('browser=', 'browser=' + 'z' * 6000, 'browser=%00%ff', 'browser=a&browser=b', '&&=', 'x'):
+        if ask(bridge(), '/api/ping?' + odd, origin=E, user_agent=chrome)[0] not in (200, 400, 414):
+            return odd[:40]
+    ask(bridge(), '/api/ping', origin=W, user_agent=chrome, sec_ch_ua='"Opera";v="1"')
+    path = DATA + '/extensions.json'
+    wait(lambda: os.path.exists(path) and {'chrome', 'brave'} <= set(json.load(open(path))), 15)
+    text = os.path.exists(path) and open(path).read()
+    return None if text and {'chrome', 'brave'} <= set(json.loads(text)) <= {'chrome', 'brave', 'chromium'} and W not in text and len(text) < 1000 and os.stat(path).st_mode & 0o077 == 0 else (text or 'nothing was noted')[:300]
+
 @case('answers to questions nobody asked', **KNOWN)
 def door_jobs():
     if not open_door(bridge(), '/api/ping', origin=E):

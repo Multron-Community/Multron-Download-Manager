@@ -16,6 +16,7 @@ pub struct Browser {
     pub flatpak: Option<String>,
     pub flatpak_autostart: bool,
     pub flatpak_grant: Option<String>,
+    pub extension: Option<&'static str>,
 }
 
 #[allow(dead_code)]
@@ -599,6 +600,7 @@ fn flatpak_browsers(home: &Path, roots: &[PathBuf]) -> Vec<Browser> {
                 flatpak: Some(app.id.into()),
                 flatpak_autostart: crate::flatpak::can_start_host(home, roots, app.id),
                 flatpak_grant: Some(crate::flatpak::grant_command(app.id)),
+                extension: None,
             })
         })
         .collect()

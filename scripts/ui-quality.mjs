@@ -26,6 +26,7 @@ const SIZES = asked ?? [
 const WIDTHS = asked?.map(([width]) => width) ?? [1180, 900];
 const MEANING = { ...LOOK_MEANING, ...SCROLL_MEANING };
 const NAMES_OF_THINGS = [
+  ...['Google Chrome', 'Chromium', 'Microsoft Edge', 'Brave', 'Firefox'],
   ...['LinkGrabber', 'SmartScreen', 'VirusTotal', 'DistroWatch', 'Internet Archive', 'yt-dlp', 'FFmpeg', 'Deno', 'WebTorrent', 'BT BlockLists', 'iBlocklist Level 1', 'iBlocklist Level 2', 'Spamhaus DROP'],
   ...['Multron Download Manager', 'GitHub', 'Discord', 'Multron', 'stun.l.google.com:19302', 'GPL-3.0-or-later', 'Linux'],
   ...['udp://tracker.opentrackr.org:1337/announce', 'Multron Download Manager 0.0.0', '+ linux'],

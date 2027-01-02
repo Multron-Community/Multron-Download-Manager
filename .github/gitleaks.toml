@@ -6,7 +6,7 @@ useDefault = true
 [[allowlists]]
 description = "Deleted design export: element ids and a Figma link that expired on 2026-09-27"
 condition = "AND"
-commits = ["b15b904e41feca602abb0698321c6a0377d9f534"]
+commits = ["b15b904e41feca602abb0698321c6a0377d9f534", "ffde69cb478f829af97e5c88c6eadbd230b86d7b"]
 paths = ['''^figma_data\.json$''']
 
 [[allowlists]]

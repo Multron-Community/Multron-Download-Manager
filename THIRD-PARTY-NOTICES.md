@@ -699,8 +699,8 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | yasna | 0.6.0 | MIT OR Apache-2.0 |
 | yoke | 0.8.3 | Unicode-3.0 |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
-| zbus | 5.19.0 | MIT |
-| zbus_macros | 5.19.0 | MIT |
+| zbus | 5.19.3 | MIT |
+| zbus_macros | 5.19.3 | MIT |
 | zbus_names | 4.3.4 | MIT |
 | zcheapstr | 1.1.0 | MIT |
 | zerocopy | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT |
@@ -715,9 +715,9 @@ The five built-in backgrounds in *Settings → Appearance → Background image* 
 | zip | 9.10.0 | MIT |
 | zlib-rs | 0.6.8 | Zlib |
 | zmij | 1.0.23 | MIT |
-| zvariant | 5.15.0 | MIT |
+| zvariant | 5.15.3 | MIT |
 | zvariant_derive | 5.15.0 | MIT |
-| zvariant_utils | 4.2.0 | MIT |
+| zvariant_utils | 4.2.2 | MIT |
 
 ## JavaScript components in the app (2)
 

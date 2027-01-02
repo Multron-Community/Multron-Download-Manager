@@ -109,6 +109,7 @@ export interface Browser {
   flatpak?: string | null;
   flatpakAutostart?: boolean;
   flatpakGrant?: string | null;
+  extension?: 'ok' | 'attention' | 'missing' | null;
 }
 
 export interface ReadyUpdate {

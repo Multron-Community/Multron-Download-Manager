@@ -35,6 +35,7 @@ pub async fn approve_extension(mgr: Mgr<'_>, origin: String, allow: bool) -> R<S
 #[tauri::command]
 pub async fn remove_extension(mgr: Mgr<'_>, origin: String) -> R<Settings> {
     mgr.uninstall_requests.lock().insert(origin.clone());
+    mgr.extensions.forget(Some(&origin));
     mgr.change_settings(move |s| s.trusted_extensions.retain(|o| o != &origin))
         .await
         .map_err(anyhow_err)
@@ -42,6 +43,7 @@ pub async fn remove_extension(mgr: Mgr<'_>, origin: String) -> R<Settings> {
 
 #[tauri::command]
 pub async fn remove_extension_everywhere(mgr: Mgr<'_>) -> R<Settings> {
+    mgr.extensions.forget(None);
     {
         let s = mgr.settings();
         let mut pending = mgr.uninstall_requests.lock();
@@ -65,10 +67,19 @@ pub async fn remove_extension_everywhere(mgr: Mgr<'_>) -> R<Settings> {
 }
 
 #[tauri::command]
-pub async fn browser_list() -> Vec<crate::browsers::Browser> {
-    tauri::async_runtime::spawn_blocking(crate::browsers::detect)
+pub async fn browser_list(mgr: Mgr<'_>) -> R<Vec<crate::browsers::Browser>> {
+    let mut list = tauri::async_runtime::spawn_blocking(crate::browsers::detect)
         .await
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let s = mgr.settings();
+    let trust = crate::extension_seen::Trust {
+        bridge_running: mgr.bridge.lock().running,
+        needs_approval: s.bridge_require_pairing,
+        trusted: &s.trusted_extensions,
+    };
+    mgr.extensions
+        .mark(&mut list, &trust, crate::util::now_ms());
+    Ok(list)
 }
 
 #[tauri::command]

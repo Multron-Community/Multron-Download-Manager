@@ -967,6 +967,95 @@ fn the_installer_waits_until_the_app_has_closed() {
     assert!(reaper.join().unwrap().unwrap().success());
 }
 
+#[cfg(unix)]
+#[test]
+fn a_mac_package_that_asks_about_its_license_is_still_installed() {
+    use std::os::unix::fs::PermissionsExt;
+    for (image_opens, copies, want) in [
+        (true, true, "new"),
+        (true, false, "old"),
+        (false, true, "old"),
+    ] {
+        let dir = std::env::temp_dir().join(format!(
+            "mdm-mac-{}-{image_opens}-{copies}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let bundle = dir.join("it's here/Multron Download Manager.app");
+        let tools = dir.join("tools");
+        std::fs::create_dir_all(&bundle).unwrap();
+        std::fs::create_dir_all(&tools).unwrap();
+        std::fs::write(bundle.join("which"), "old").unwrap();
+        let attach = if image_opens {
+            "read answer; [ \"$answer\" = y ] || exit 1; mkdir \"$mnt/Multron Download Manager.app\"; printf new > \"$mnt/Multron Download Manager.app/which\""
+        } else {
+            "exit 1"
+        };
+        let ditto = if copies {
+            "cp -R \"$1\" \"$2\""
+        } else {
+            "mkdir -p \"$2\"; exit 1"
+        };
+        for (name, body) in [
+            (
+                "hdiutil",
+                format!("if [ \"$1\" = attach ]; then mnt=$5; {attach}; fi"),
+            ),
+            ("ditto", ditto.to_string()),
+            ("xattr", String::new()),
+            ("codesign", String::new()),
+            (
+                "open",
+                format!(
+                    "echo \"$*\" >> {}",
+                    sh_quote(&dir.join("opened").to_string_lossy())
+                ),
+            ),
+        ] {
+            let tool = tools.join(name);
+            std::fs::write(&tool, format!("#!/bin/sh\n{body}\n")).unwrap();
+            std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let path = format!(
+            "{}:{}",
+            tools.display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+        let script = mac_script("true", &dir.join("new.dmg"), &bundle, true);
+        let done = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(&script)
+            .env("PATH", path)
+            .stdin(std::process::Stdio::null())
+            .status()
+            .unwrap();
+        assert!(done.success());
+        assert_eq!(std::fs::read_to_string(bundle.join("which")).unwrap(), want);
+        assert_eq!(
+            std::fs::read_to_string(dir.join("opened")).unwrap().trim(),
+            bundle.to_string_lossy()
+        );
+        assert!(!bundle.with_extension("app.old").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
+fn a_mac_copy_that_cannot_be_replaced_says_so() {
+    let inside = "Multron Download Manager.app/Contents/MacOS/multron-download-manager";
+    let normal = mac_bundle(&Path::new("/Applications").join(inside)).unwrap();
+    assert_eq!(
+        normal,
+        Path::new("/Applications/Multron Download Manager.app")
+    );
+    let moved = Path::new("/private/var/folders/x/T/AppTranslocation/1234/d").join(inside);
+    assert!(mac_bundle(&moved)
+        .unwrap_err()
+        .to_string()
+        .contains("Applications folder"));
+    assert!(mac_bundle(Path::new("/usr/bin/multron")).is_err());
+}
+
 #[test]
 fn relaunch_waits_for_the_old_process() {
     let script = relaunch_script(
