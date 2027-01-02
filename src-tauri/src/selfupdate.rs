@@ -98,6 +98,7 @@ pub struct MandatoryStatus {
     pub phase: String,
     pub error: Option<String>,
     pub asks_password: bool,
+    pub page: String,
 }
 
 static MANDATORY: std::sync::Mutex<Option<MandatoryStatus>> = std::sync::Mutex::new(None);
@@ -141,15 +142,15 @@ pub async fn mandatory_update(app: &tauri::AppHandle, mgr: &std::sync::Arc<Manag
     if install_paused(&version) {
         tracing::warn!("the update to {version} did not install twice; not trying again for now");
         set_mandatory(app, None);
-        mgr.toast(
-            "warning",
-            crate::i18n::t(
-                &mgr.settings().language,
-                "The update to {version} could not be installed: {error}",
-            )
-            .replace("{version}", &version)
-            .replace("{error}", &releases_page()),
-        );
+        let mgr = mgr.clone();
+        tauri::async_runtime::spawn(async move {
+            crate::starting::window_ready().await;
+            let text = mgr
+                .word("The update to {version} could not be installed: {error}")
+                .replace("{version}", &version)
+                .replace("{error}", &releases_page());
+            mgr.toast_with_page("warning", text, &releases_page());
+        });
         return;
     }
     let show = |phase: &str, error: Option<String>| {
@@ -161,6 +162,7 @@ pub async fn mandatory_update(app: &tauri::AppHandle, mgr: &std::sync::Arc<Manag
                     phase: phase.into(),
                     error,
                     asks_password: asks_password(),
+                    page: releases_page(),
                 }),
             );
         }

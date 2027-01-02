@@ -367,7 +367,8 @@
           <h2 class="text-[16px] font-semibold">{t('Multron Download Manager could not update')}</h2>
           <p class="text-[12.5px] text-muted leading-relaxed">{t('The update will be tried again the next time Multron Download Manager starts. You can keep using this version until then.')}</p>
           {#if u.error}<p class="text-[11.5px] text-bad break-words">{u.error}</p>{/if}
-          <div class="flex gap-2">
+          <div class="flex flex-wrap justify-center gap-2">
+            {#if u.page}<button class="btn" data-update-page onclick={() => api.openUrl(u.page!)}><Icon name="globe" size={13} />{t('Open releases page')}</button>{/if}
             <button class="btn" onclick={() => (app.mandatoryUpdate = null)}>{t('Continue')}</button>
             <button class="btn btn-accent" data-default onclick={retryUpdate}><Icon name="refresh" size={13} />{t('Retry')}</button>
           </div>

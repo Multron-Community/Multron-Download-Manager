@@ -136,13 +136,13 @@
   <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,310px),1fr))] gap-2 mt-1">
     {#each own.installedBrowsers as b (b.id)}
       {@const state = STATES[b.extension ?? 'unknown']}
-      <div class="flex items-center gap-2 p-2 rounded-[9px] border {state.box} text-[12px]" data-extension={b.extension ?? 'unknown'}>
+      <div class="flex flex-wrap items-center gap-2 p-2 rounded-[9px] border {state.box} text-[12px]" data-extension={b.extension ?? 'unknown'}>
         <Icon name={state.icon} size={15} class="{state.color} flex-shrink-0" />
-        <div class="min-w-0 flex-1 leading-tight">
+        <div class="min-w-0 flex-auto leading-tight">
           <div class="font-medium truncate" title={b.path}>{b.name}</div>
           <div class="text-[10.5px] text-dim">{b.engine === 'firefox' ? 'Firefox' : 'Chromium'} · <span class={state.color}>{t(state.label)}</span></div>
         </div>
-        <button class="btn !h-[26px]" onclick={() => setupFor(b.id)}><Icon name="puzzle" size={12} />{t(b.extension === 'ok' ? 'Reinstall' : 'Install extension')}</button>
+        <button class="btn !h-[26px] ms-auto" onclick={() => setupFor(b.id)}><Icon name="puzzle" size={12} />{t(b.extension === 'ok' ? 'Reinstall' : 'Install extension')}</button>
       </div>
     {/each}
   </div>

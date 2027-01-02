@@ -151,7 +151,7 @@
           </div>
           <div class="grid grid-cols-2 gap-x-4 gap-y-1.5">
             {#each categories as [c, v], i (c)}
-              <div class="flex items-center gap-2 text-[12px] min-w-0"><span class="w-[9px] h-[9px] rounded-full flex-shrink-0" style="background: hsl({HUES[i % HUES.length]} 65% 55%)"></span><span class="truncate flex-1" title={catLabel(c)}>{catLabel(c)}</span><span class="text-muted">{bytes(v)}</span></div>
+              <div class="flex items-center gap-2 text-[12px] min-w-0"><span class="w-[9px] h-[9px] rounded-full flex-shrink-0" style="background: hsl({HUES[i % HUES.length]} 65% 55%)"></span><span class="flex-1 min-w-0 leading-tight [overflow-wrap:anywhere]">{catLabel(c)}</span><span class="text-muted">{bytes(v)}</span></div>
             {/each}
           </div>
         {:else}

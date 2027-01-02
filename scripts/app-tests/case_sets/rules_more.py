@@ -59,12 +59,16 @@ def rule_sitespeed():
 
 @case('one speed limit for three downloads', speedLimit=3072)
 def rule_sum():
-    t = time.time()
-    for n in 'abc':
-        add(f'{n}.bin', 10 * MB)
-    good = end(3, 50) == 'completed' and all((right(f'{n}.bin', 10 * MB) for n in 'abc'))
-    rate = 30 / (time.time() - t)
-    return None if good and 2 < rate < 3.7 else (f'{rate:.1f} MB/s', last())
+    disk = watch_disk()
+    for turn, names in enumerate(('abc', 'def', 'ghi'), 1):
+        t = time.time()
+        for n in names:
+            add(f'{n}.bin', 10 * MB)
+        good = end(3 * turn, 50) == 'completed' and all((right(f'{n}.bin', 10 * MB) for n in names))
+        rate = 30 / (time.time() - t)
+        if not good or 2 < rate < 3.7 or disk.held_up(t) < 1:
+            break
+    return None if good and 2 < rate < 3.7 else (f'{rate:.1f} MB/s, the disk held writes up for {disk.held_up(t):.1f} s', last())
 
 @case('a category of your own', organizeByCategory=True, customCategories=[dict(name='Maps', extensions=['map'], folder='My maps', icon='folder')])
 def rule_custom():

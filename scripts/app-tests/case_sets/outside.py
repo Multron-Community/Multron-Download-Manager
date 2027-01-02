@@ -37,9 +37,9 @@ def lives(name, change, torrents=True, works=True):
             return f'{name}: the error shows the password'
         for x in items():
             x['status'] == 'failed' and cli('remove', x['id'])
-    t = time.time()
-    if quit_app() is None or time.time() - t > 8:
-        return f'{name}: closing took {time.time() - t:.0f} s'
+    slow = slow_to_close()
+    if slow:
+        return f'{name}: {slow}'
 
 def all_live(table):
     for name, change, *more in table:

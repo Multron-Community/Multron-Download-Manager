@@ -517,7 +517,15 @@
   {#each app.toasts as toast (toast.id)}
     <div class="toast-in pointer-events-auto border {toastStyle[toast.kind]} rounded-[12px] px-3 py-2.5 flex gap-2 items-start text-[12px]">
       <Icon name={toastIcon[toast.kind]} size={14} class="mt-[1px] flex-shrink-0 {toast.kind === 'error' ? 'text-bad' : toast.kind === 'success' ? 'text-ok' : toast.kind === 'warning' ? 'text-warn' : 'text-muted'}" />
-      <span class="break-words min-w-0 select-text">{toast.message}</span>
+      <div class="min-w-0 flex-1">
+        <span class="break-words select-text">{toast.message}</span>
+        {#if toast.page}
+          <div class="mt-2"><button class="btn !h-[26px] !text-[11.5px]" data-toast-page onclick={() => api.openUrl(toast.page!)}><Icon name="globe" size={12} />{t('Open releases page')}</button></div>
+        {/if}
+      </div>
+      {#if toast.page}
+        <button class="icon-btn !w-[22px] !h-[22px]" title={t('Close')} onclick={() => (app.toasts = app.toasts.filter((o) => o.id !== toast.id))}><Icon name="x" size={12} /></button>
+      {/if}
     </div>
   {/each}
 </div>

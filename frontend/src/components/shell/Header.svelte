@@ -89,7 +89,7 @@
   </div>
 
   <div class="flex items-center justify-end gap-2 flex-grow flex-shrink-0">
-    <div class="flex-1 w-0 min-w-[112px] max-w-[140px] xl:max-w-[180px] 2xl:max-w-[220px] h-[30px] px-[10px] bg-panel border border-line rounded-[8px] flex items-center gap-[8px] focus-within:border-muted/60">
+    <div class="flex-1 w-0 min-w-[120px] max-w-[140px] xl:max-w-[180px] 2xl:max-w-[220px] h-[30px] px-[8px] bg-panel border border-line rounded-[8px] flex items-center gap-[6px] focus-within:border-muted/60">
       <Icon name="search" size={12} class="text-muted flex-shrink-0" />
       <input
         type="text"

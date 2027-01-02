@@ -96,9 +96,13 @@ class Disk(threading.Thread):
 
 disk = None
 
-def quit_app(s=40):
+def watch_disk():
     global disk
     disk = disk or Disk()
+    return disk
+
+def quit_app(s=40):
+    watch_disk()
     began = time.time()
     cli('quit')
     took = wait(lambda: not pids(), s, 0.05)
@@ -107,6 +111,10 @@ def quit_app(s=40):
         return took
     print(f'  closing took {took:.1f} s, but the disk held writes up for {held:.1f} s of it')
     return max(0, took - held)
+
+def slow_to_close(limit=8):
+    took = quit_app()
+    return None if took is not None and took <= limit else f'closing took {"more than 40" if took is None else round(took)} s'
 
 def settings(unknown_to_the_app=None, **kw):
     known = json.load(open('/srv/settings.json'))

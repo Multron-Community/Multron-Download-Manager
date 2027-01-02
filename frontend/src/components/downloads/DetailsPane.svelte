@@ -148,7 +148,7 @@
           <div class="flex-1 min-w-0 max-w-[586px] rounded-[10px] border border-line bg-bg p-3">
             <SpeedGraph values={history.down} width={560} height={150} fluid />
           </div>
-          <div class="grid grid-cols-[90px_1fr] gap-y-2 text-[12px]">
+          <div class="grid grid-cols-[minmax(90px,auto)_1fr] gap-x-3 gap-y-2 text-[12px]">
             <span class="text-muted">{t('Current')}</span><span>{speed(item.speed)}</span>
             <span class="text-muted">{t('Average')}</span><span>{speed(avg)}</span>
             <span class="text-muted">{t('Peak')}</span><span>{speed(peak)}</span>

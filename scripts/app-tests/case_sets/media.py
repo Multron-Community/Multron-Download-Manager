@@ -251,9 +251,9 @@ def med_silent():
         return f'pausing does not end it: {helpers()}'
     cli('resume', i)
     wait(helpers, 20)
-    t = time.time()
-    if quit_app() is None or time.time() - t > 10:
-        return f'closing took {time.time() - t:.0f} s'
+    slow = slow_to_close(10)
+    if slow:
+        return slow
     return None if wait(lambda: not helpers(), 10) is not None else f'still runs: {helpers()}'
 
 @case('progress that makes no sense', **MEDIA)

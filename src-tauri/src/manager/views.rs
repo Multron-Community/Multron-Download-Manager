@@ -291,6 +291,13 @@ impl Manager {
         );
     }
 
+    pub fn toast_with_page(&self, kind: &str, message: impl Into<String>, page: &str) {
+        let _ = self.app.emit(
+            EVT_TOAST,
+            serde_json::json!({ "kind": kind, "message": message.into(), "page": page }),
+        );
+    }
+
     pub(crate) fn word(&self, key: &str) -> String {
         crate::i18n::t(&self.settings().language, key)
     }

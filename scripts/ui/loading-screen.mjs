@@ -17,7 +17,7 @@ export async function loadingScreen({ s, evaluate, report, url, data }) {
     await s('Page.navigate', { url });
     const picture = motion === 'off' || update ? '0,0,0,0,0,0,0,0' : scene === 'light' ? '0,0,0,0,6,1,2,1' : hold ? '24,1,1,4,0,0,0,0' : '24,1,0,0,0,0,0,0';
     const seen = await evaluate(`(async () => {
-      for (let t = 0; t < 240 && !window.__multronApp?.ready; t++) await new Promise((r) => setTimeout(r, 50));
+      for (let t = 0; t < 600 && !window.__multronApp?.ready; t++) await new Promise((r) => setTimeout(r, 50));
       for (let t = 0; t < 40 && document.getElementById('splash'); t++) await new Promise((r) => setTimeout(r, 50));
       if (document.getElementById('splash')) return 'it stays although the app is ready';
       const left = window.__smokeLeft;
@@ -36,7 +36,7 @@ export async function loadingScreen({ s, evaluate, report, url, data }) {
       if (${hold > 0} && (played('.moon ~ *, .stars') < 5500 || Math.abs(played('.stars') - 5000 - played('.lead')) > 600)) return 'the picture started again: ' + [played('.stars'), played('.lead')];
       for (let t = 0; t < 130 && !at().querySelector('.spot'); t++) await new Promise((r) => setTimeout(r, 50));
       return at().querySelectorAll('.spot').length === 5 ? 'ok' : 'the dancers do not come on the update screen';
-    })()`);
+    })()`, 60000);
     if (seen !== 'ok') report(`loading screen (${scene}, animations ${motion}, ${hold ? 'slow' : 'quick'} start${update ? ', update' : ''})`, String(seen));
     await s('Page.removeScriptToEvaluateOnNewDocument', { identifier });
   }

@@ -229,7 +229,7 @@ pub fn languages() -> Vec<String> {
     catalog().iter().map(|l| l.info.code.clone()).collect()
 }
 
-fn english(key: &str) -> &'static str {
+fn english(key: &str) -> &str {
     match key {
         "show" => "Show Multron Download Manager",
         "pause_all" => "Pause All",
@@ -255,7 +255,7 @@ fn english(key: &str) -> &'static str {
         "tool_title" => "Getting ready for video downloads",
         "need_ffmpeg" => "FFmpeg is being downloaded once (about 200 MB). It joins video and audio for the best quality. Your download starts right after.",
         "need_deno" => "Deno is being downloaded once (about 40 MB). YouTube needs it to read videos. Your download starts right after.",
-        _ => "",
+        _ => key,
     }
 }
 
@@ -316,6 +316,25 @@ mod tests {
         assert_eq!(t("de", "quit"), "Beenden");
         assert_eq!(t("ja", "quit"), "終了");
         assert_eq!(t("xx", "quit"), "Quit");
+    }
+
+    #[test]
+    fn whole_sentences_are_never_lost() {
+        let moved = "Could not move the torrent to its category folder";
+        assert_eq!(t("en", moved), moved);
+        assert!(t("tr", moved).len() > 10 && t("tr", moved) != moved);
+        let update = "The update to {version} could not be installed: {error}";
+        for code in languages() {
+            let said = t(&code, update);
+            assert!(
+                said.contains("{version}") && said.contains("{error}"),
+                "{code}: {said}"
+            );
+        }
+        assert_eq!(
+            t("tr", "A sentence without a translation"),
+            "A sentence without a translation"
+        );
     }
 
     #[test]

@@ -131,9 +131,9 @@
       </div>
       <div class="max-h-[52vh] overflow-y-auto py-1.5">
         {#each results as r, i (r.id)}
-          <button type="button" class="w-full px-4 h-[36px] flex items-center gap-3 text-start text-[12.5px] {i === index ? 'bg-accent/15 text-white' : 'text-muted hover:bg-hover'}" onmouseenter={() => (index = i)} onclick={() => choose(r)}>
+          <button type="button" class="w-full px-4 min-h-[36px] py-1.5 flex items-center gap-3 text-start text-[12.5px] {i === index ? 'bg-accent/15 text-white' : 'text-muted hover:bg-hover'}" onmouseenter={() => (index = i)} onclick={() => choose(r)}>
             <Icon name={r.icon} size={14} class={i === index ? 'text-accent' : ''} />
-            <span class="flex-1 truncate">{r.label}</span>
+            <span class="flex-1 min-w-0 leading-snug line-clamp-2 [overflow-wrap:anywhere]" title={r.label}>{r.label}</span>
             {#if r.hint}<span class="text-[11px] text-dim">{r.hint}</span>{/if}
             {#if r.keys && signs(r.keys)}<kbd class="text-[10.5px] text-dim border border-line rounded px-1.5 py-[1px]">{signs(r.keys)}</kbd>{/if}
           </button>

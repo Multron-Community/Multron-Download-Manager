@@ -8,6 +8,7 @@
   import CategoryDialog from '../downloads/CategoryDialog.svelte';
   import { tagHue } from '../../lib/tags';
   import { place } from '../../lib/place';
+  import { fitLabels } from '../../lib/fit';
   import { grabber } from '../../lib/grabber.svelte';
   import type { CategoryFilter, KindFilter, SidebarGroup, StatusFilter } from '../../types';
   import { TORRENT_FILTERS, busySections, matchesFilter, torrentState, type TorrentFilter } from '../../lib/torrents';
@@ -556,7 +557,7 @@
 
 <aside class="[contain:size_layout] w-[220px] max-[860px]:w-[168px] bg-panel border-e border-line flex flex-col p-[14px_12px] flex-shrink-0 h-full">
   {#if app.separate && bothSections}
-    <div class="section-switch grid grid-cols-[minmax(0,auto)_minmax(0,auto)] gap-1 p-1 mb-3 rounded-[10px] bg-bg border border-line flex-shrink-0" role="tablist" aria-label={t('Downloads') + ' / ' + t('Torrents')}>
+    <div use:fitLabels class="section-switch grid grid-cols-[minmax(0,auto)_minmax(0,auto)] gap-1 p-1 mb-3 rounded-[10px] bg-bg border border-line flex-shrink-0" role="tablist" aria-label={t('Downloads') + ' / ' + t('Torrents')}>
       {#each [['downloads', 'Downloads', 'down', downloadsCount], ['torrents', 'Torrents', 'magnet', app.torrentList.length]] as [id, label, icon, n] (id)}
         {@const on = app.section === id}
         {@const now = busy[id as 'downloads' | 'torrents']}
@@ -569,7 +570,7 @@
           class="section-tab relative overflow-hidden h-[30px] px-[3px] rounded-[7px] flex items-center justify-center gap-1 text-[11.5px] font-medium cursor-pointer transition-colors min-w-0 {on ? 'bg-line text-white shadow-sm' : now.count ? 'text-white hover:bg-hover' : 'text-muted hover:text-white hover:bg-hover'}"
           onclick={() => switchSection(id as 'downloads' | 'torrents')}
           title={now.count ? `${t(String(label))} · ${t('Downloading')}: ${now.count} · ${speed(now.speed)}` : t(String(label))}
-        ><Icon name={String(icon)} size={12} class="flex-shrink-0 hidden min-[1500px]:block" /><span class="truncate" title={t(String(label))}>{t(String(label))}</span>{#if now.count}<span class="section-busy">{now.count}</span><span class="section-bar" class:is-open={now.progress === null} aria-hidden="true"><span style:width="{now.progress ?? 100}%"></span></span>{:else}<span class="text-[10.5px] tabular-nums max-[860px]:hidden {on ? 'text-white/70' : 'text-dim'}">{n}</span>{/if}</button>
+        ><Icon name={String(icon)} size={12} class="flex-shrink-0 hidden min-[1500px]:block" /><span class="truncate" data-fit title={t(String(label))}>{t(String(label))}</span>{#if now.count}<span class="section-busy">{now.count}</span><span class="section-bar" class:is-open={now.progress === null} aria-hidden="true"><span style:width="{now.progress ?? 100}%"></span></span>{:else}<span class="text-[10.5px] tabular-nums max-[860px]:hidden {on ? 'text-white/70' : 'text-dim'}">{n}</span>{/if}</button>
       {/each}
     </div>
   {/if}
@@ -625,11 +626,11 @@
       {@render torrentGroup('trackers', 'Trackers')}
       {#if torrentOpen.trackers}
         <div class="space-y-[2px]" data-trackers>
-          <button type="button" class="{rowClass(torrentNoneSelected() && app.trackerFilter === null)} !h-[28px]" onclick={() => (app.trackerFilter = null)}>
-            <span class="flex items-center gap-[10px] min-w-0"><Icon name="globe" size={14} /><span class="truncate" title={t('All')}>{t('All')}</span></span><span class="text-[11px] text-muted">{app.torrentList.length}</span>
+          <button type="button" class="{rowClass(torrentNoneSelected() && app.trackerFilter === null)} !h-auto min-h-[28px] py-[3px]" onclick={() => (app.trackerFilter = null)}>
+            <span class="flex items-center gap-[10px] min-w-0"><Icon name="globe" size={14} /><span class="text-start leading-[1.2] [overflow-wrap:anywhere]">{t('All')}</span></span><span class="text-[11px] text-muted">{app.torrentList.length}</span>
           </button>
-          <button type="button" class="{rowClass(torrentNoneSelected() && app.trackerFilter === '')} !h-[28px]" onclick={() => pickTracker('')}>
-            <span class="flex items-center gap-[10px] min-w-0"><Icon name="users" size={14} /><span class="truncate" title={t('Trackerless')}>{t('Trackerless')}</span></span><span class="text-[11px] text-muted">{app.torrentCounts.trackerless}</span>
+          <button type="button" class="{rowClass(torrentNoneSelected() && app.trackerFilter === '')} !h-auto min-h-[28px] py-[3px]" onclick={() => pickTracker('')}>
+            <span class="flex items-center gap-[10px] min-w-0"><Icon name="users" size={14} /><span class="text-start leading-[1.2] [overflow-wrap:anywhere]">{t('Trackerless')}</span></span><span class="text-[11px] text-muted">{app.torrentCounts.trackerless}</span>
           </button>
           {#each app.torrentCounts.trackers as [host, n] (host)}
             <button type="button" class="{rowClass(torrentNoneSelected() && app.trackerFilter === host)} !h-[28px]" title={host} onclick={() => pickTracker(host)}>
@@ -643,11 +644,11 @@
       {@render torrentGroup('tools', 'Tools')}
       {#if torrentOpen.tools}
         <div class="space-y-[2px]">
-          <button type="button" class="{rowClass(app.view === 'search')} !h-[28px]" onclick={() => (app.view = app.view === 'search' ? 'downloads' : 'search')}><span class="flex items-center gap-[10px] min-w-0"><Icon name="search" size={14} /><span class="truncate" title={t('Torrent search')}>{t('Torrent search')}</span></span></button>
-          <button type="button" class="{rowClass(app.view === 'rss')} !h-[28px]" onclick={() => (app.view = app.view === 'rss' ? 'downloads' : 'rss')}><span class="flex items-center gap-[10px] min-w-0"><Icon name="rss" size={14} /><span class="truncate" title={t('RSS Feeds')}>{t('RSS Feeds')}</span></span></button>
-          <button type="button" class="{rowClass(false)} !h-[28px]" onclick={() => (app.createTorrentOpen = true)}><span class="flex items-center gap-[10px] min-w-0"><Icon name="magnet" size={14} /><span class="truncate" title={t('Create torrent')}>{t('Create torrent')}</span></span></button>
+          <button type="button" class="{rowClass(app.view === 'search')} !h-auto min-h-[28px] py-[3px]" onclick={() => (app.view = app.view === 'search' ? 'downloads' : 'search')}><span class="flex items-center gap-[10px] min-w-0"><Icon name="search" size={14} /><span class="text-start leading-[1.2] [overflow-wrap:anywhere]">{t('Torrent search')}</span></span></button>
+          <button type="button" class="{rowClass(app.view === 'rss')} !h-auto min-h-[28px] py-[3px]" onclick={() => (app.view = app.view === 'rss' ? 'downloads' : 'rss')}><span class="flex items-center gap-[10px] min-w-0"><Icon name="rss" size={14} /><span class="text-start leading-[1.2] [overflow-wrap:anywhere]">{t('RSS Feeds')}</span></span></button>
+          <button type="button" class="{rowClass(false)} !h-auto min-h-[28px] py-[3px]" onclick={() => (app.createTorrentOpen = true)}><span class="flex items-center gap-[10px] min-w-0"><Icon name="magnet" size={14} /><span class="text-start leading-[1.2] [overflow-wrap:anywhere]">{t('Create torrent')}</span></span></button>
           {#if app.settings?.showStats !== false}
-            <button type="button" class="{rowClass(app.view === 'stats')} !h-[28px]" onclick={() => (app.view = app.view === 'stats' ? 'downloads' : 'stats')}><span class="flex items-center gap-[10px] min-w-0"><Icon name="gauge" size={14} /><span class="truncate" title={t('Statistics')}>{t('Statistics')}</span></span></button>
+            <button type="button" class="{rowClass(app.view === 'stats')} !h-auto min-h-[28px] py-[3px]" onclick={() => (app.view = app.view === 'stats' ? 'downloads' : 'stats')}><span class="flex items-center gap-[10px] min-w-0"><Icon name="gauge" size={14} /><span class="text-start leading-[1.2] [overflow-wrap:anywhere]">{t('Statistics')}</span></span></button>
           {/if}
         </div>
       {/if}

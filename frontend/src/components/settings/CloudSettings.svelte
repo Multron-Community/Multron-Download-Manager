@@ -221,7 +221,7 @@
     {/each}
   </div>
   <div class="flex gap-2 mt-2 flex-wrap">
-    <input class="field !w-[260px]" placeholder={t('Folder or type, for example *.iso')} bind:value={own.newExclusion} onkeydown={(e) => e.key === 'Enter' && addExclusion(own.newExclusion)} />
+    <input class="field !w-[300px]" placeholder={t('Folder or type, for example *.iso')} bind:value={own.newExclusion} onkeydown={(e) => e.key === 'Enter' && addExclusion(own.newExclusion)} />
     <button class="btn" type="button" disabled={!own.newExclusion.trim()} onclick={() => addExclusion(own.newExclusion)}>{t('Add')}</button>
     <button class="btn" type="button" onclick={excludeFolder}><Icon name="folderOpen" size={13} />{t('Choose a folder')}</button>
   </div>

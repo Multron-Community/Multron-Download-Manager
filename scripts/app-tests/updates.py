@@ -89,6 +89,13 @@ if which == 'denied':
     up()
     time.sleep(6)
     ok('a later start does not try again at once', len(asked()) == 2 and len(pids()) == 1)
+    quit_app()
+    import window
+    window.launch(ENV)
+    notice = 'const b = document.querySelector("[data-toast-page]"); return b ? b.closest(".toast-in").textContent : ""'
+    wait(lambda: window.run(notice), 40, 0.1)
+    said = window.run(notice)
+    ok('the window offers the page with the new version', NEW in said and 'releases/latest' in said, said)
 
 if which == 'badsign':
     pkexec('echo x >> /tmp/asked; exit 0')

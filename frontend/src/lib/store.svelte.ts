@@ -33,6 +33,7 @@ export interface Toast {
   id: number;
   kind: 'info' | 'success' | 'warning' | 'error';
   message: string;
+  page?: string;
 }
 
 const SECTION_KEY = 'multron.section';
@@ -531,9 +532,7 @@ class AppState {
       if (e.payload.tool.startsWith('Multron Download Manager')) this.appUpdateProgress = e.payload;
       else this.toolProgress = e.payload.done ? null : e.payload;
     });
-    await listen<{ kind: Toast['kind']; message: string }>('app://toast', (e) =>
-      this.toast(e.payload.kind, e.payload.message)
-    );
+    await listen<Omit<Toast, 'id'>>('app://toast', (e) => this.toast(e.payload.kind, e.payload.message, e.payload.page));
     await listen<AppUpdate>('app://update', (e) => {
       this.appUpdate = e.payload;
     });
@@ -905,14 +904,14 @@ class AppState {
     if (text && (await copyText(text))) this.toast('success', t(said));
   }
 
-  toast(kind: Toast['kind'], message: string) {
+  toast(kind: Toast['kind'], message: string, page?: string) {
     const id = ++this.toastSeq;
-    this.toasts = [...this.toasts, { id, kind, message: t(message) }];
+    this.toasts = [...this.toasts, { id, kind, message: t(message), page }];
     setTimeout(
       () => {
         this.toasts = this.toasts.filter((t) => t.id !== id);
       },
-      kind === 'error' ? 8000 : 4000
+      page ? 60000 : kind === 'error' ? 8000 : 4000
     );
   }
 

@@ -180,7 +180,7 @@
           {/if}
         {/each}
         <div class="flex-1"></div>
-        <div class="w-[250px] h-[28px] px-[10px] bg-bg border border-line rounded-[8px] flex items-center gap-[8px]">
+        <div class="w-[290px] h-[28px] px-[10px] bg-bg border border-line rounded-[8px] flex items-center gap-[8px]">
           <Icon name="search" size={12} class="text-muted flex-shrink-0" />
           <input class="w-full bg-transparent text-[12px] outline-none" placeholder={t('Filter by name or address')} bind:value={search} />
         </div>

@@ -228,7 +228,7 @@
                 >
                   <Icon name="globe" size={15} class={picked === b.id ? 'text-accent' : 'text-muted'} />
                   <span class="flex flex-col min-w-0 flex-1 leading-tight">
-                    <span class="font-medium truncate" title={b.name}>{b.name}</span>
+                    <span class="font-medium [overflow-wrap:anywhere]">{b.name}</span>
                     <span class="text-[10.5px] text-dim">{b.engine === 'firefox' ? 'Firefox' : 'Chromium'}</span>
                   </span>
                   <span class="flex items-center gap-1 text-[10px] font-semibold text-ok bg-ok/10 border border-ok/30 rounded-full px-1.5 py-[1px] flex-shrink-0"><Icon name="check" size={9} stroke={3} />{t('Installed')}</span>

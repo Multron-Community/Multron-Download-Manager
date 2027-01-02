@@ -338,7 +338,7 @@ export function stub(data) {
         window.__smokeLast = { cmd, args };
         return null;
       }
-      if (cmd === 'set_download_priority' || cmd === 'start_download_now' || cmd === 'pause_download' || cmd === 'resume_download' || cmd === 'set_speed_limit' || cmd === 'clear_traces' || cmd === 'download_app_update') window.__smokeLast = { cmd, args };
+      if (cmd === 'set_download_priority' || cmd === 'start_download_now' || cmd === 'pause_download' || cmd === 'resume_download' || cmd === 'set_speed_limit' || cmd === 'clear_traces' || cmd === 'open_url' || cmd === 'download_app_update') window.__smokeLast = { cmd, args };
       if (cmd === 'virustotal_open' || cmd === 'virustotal_check' || cmd === 'cloud_scan_download' || cmd === 'cloud_report_wrong') window.__smokeLast = { cmd, args };
       if (cmd === 'torrent_force_start' || cmd === 'set_torrent_upload_limit' || cmd === 'torrent_piece_order') {
         const d = data.downloads.find((x) => x.id === args.id);

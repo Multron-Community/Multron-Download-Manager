@@ -216,9 +216,9 @@ def rule_proxies():
         got = end(max(kept, 1), 25 if answer is noise else 4)
         if got == 'completed' or any('p' in x[1] for x in Web.seen):
             return f'{kind}: went around the proxy, {last()}'
-        t = time.time()
-        if quit_app() is None or time.time() - t > 8:
-            return f'{kind}: closing took {time.time() - t:.0f} s'
+        slow = slow_to_close()
+        if slow:
+            return f'{kind}: {slow}'
     settings(proxyMode='none')
     start()
     up()
@@ -242,5 +242,4 @@ def rule_deadlist():
     path = torrent('listed', [('listed.bin', 2 * MB)])
     if cli('add', path)[0] or not bt(5, 60):
         return f'torrents stand still: {last()}'
-    t = time.time()
-    return None if quit_app() is not None and time.time() - t < 8 else f'closing took {time.time() - t:.0f} s'
+    return slow_to_close()

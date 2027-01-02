@@ -5,6 +5,7 @@ import { shortcutChecks } from './ui/shortcuts.mjs';
 import { browserStateChecks } from './ui/browser-states.mjs';
 import { updatePageChecks } from './ui/updates.mjs';
 import { loadingScreen } from './ui/loading-screen.mjs';
+import { cutSectionButtons } from './ui/section-buttons.mjs';
 import { downloads, languages, MB, responses, sectionIds, settings, stats, stub } from './ui/sample-app.mjs';
 
 const args = process.argv.slice(2);
@@ -154,14 +155,14 @@ async function run() {
     await s('Runtime.enable');
     await s('Log.enable');
     await s('Page.enable');
-    const evaluate = async (expression) => {
+    const evaluate = async (expression, limit = 10000) => {
       let timer;
       const r = await Promise.race([
         s('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
-        new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('hang')), 10000)))
+        new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('hang')), limit)))
       ]).catch((e) => {
         if (e.message !== 'hang') throw e;
-        report('hang', 'the page stopped responding for 10 s (an endless loop?)');
+        report('hang', `the page stopped responding for ${limit / 1000} s (an endless loop?)`);
         throw new Error(`the page hung at [${current.lang}] ${current.step}`);
       }).finally(() => clearTimeout(timer));
       if (r.exceptionDetails) report('exception', r.exceptionDetails.exception?.description?.split('\n')[0] ?? r.exceptionDetails.text);
@@ -310,6 +311,8 @@ async function run() {
       const wantBusy = await evaluate(`JSON.stringify(['downloads', 'torrents'].map((s) => window.__multronApp.downloads.filter((d) => d.status === 'active' && d.phase !== 'checking' && (d.kind === 'torrent') === (s === 'torrents')).length))`);
       const gotBusy = await evaluate(`JSON.stringify(['downloads', 'torrents'].map((s) => Number(document.querySelector('[data-section=' + s + '] .section-busy')?.textContent.trim() || 0)))`);
       if (gotBusy !== wantBusy) report('running downloads on the section buttons', `shows ${gotBusy}, expected ${wantBusy}`);
+      const cut = await cutSectionButtons(evaluate);
+      if (cut) report('section buttons', `cut off: ${cut}`);
       await step('open the torrents section', `document.querySelector('[data-section=torrents]').click()`);
       if (!(await evaluate(`!!document.querySelector('[data-torrent-view]') && !!document.querySelector('[data-torrent-sidebar]')`))) report('torrent section', 'the torrent list or its sidebar did not open');
       if ((await shownIds()) !== torrentIds) report('torrent section', `All torrents shows ${await shownIds()}, expected ${torrentIds}`);
@@ -783,7 +786,7 @@ async function run() {
       const limits = await evaluate(`[...document.querySelectorAll('[data-category-limits] input[type=number]')].map((i) => i.value).join(',')`);
       if (limits !== '1.5,30,5') report('category limits', `the limits of the category show as ${limits || 'nothing'}`);
       await step('close the category', `app.categoryDialog = null; app.settings.customCategories = window.__smokeCats`);
-      const updateScreen = (phase, error = null, asksPassword = false) => `window.__smokeEmit('app://mandatory-update', ${phase ? JSON.stringify({ version: '9.9.9', phase, error, asksPassword }) : 'null'})`;
+      const updateScreen = (phase, error = null, asksPassword = false) => `window.__smokeEmit('app://mandatory-update', ${phase ? JSON.stringify({ version: '9.9.9', phase, error, asksPassword, page: 'https://example.com/releases' }) : 'null'})`;
       const updateButtons = () => evaluate(`document.querySelectorAll('[role=alertdialog] button').length + '|' + document.querySelectorAll('[data-update-later]').length`);
       await evaluate(`document.querySelector('link[href$="splash.css"]')?.remove()`);
       await step('update downloading', updateScreen('downloading'));
@@ -818,11 +821,18 @@ async function run() {
       if (await evaluate(`!!document.querySelector('[data-update-scene]') || !document.querySelector('[role=alertdialog]')`)) report('update without animations', 'the picture is still shown although animations are off');
       await step('animations on again', `app.settings.motion = window.__smokeMotion`);
       await step('update failed', updateScreen('failed', 'the connection was closed too early'));
-      if ((await updateButtons()) !== '2|0') report('update failed', 'a failed update does not offer to go on and to try again');
+      if ((await updateButtons()) !== '3|0') report('update failed', 'a failed update does not offer to go on, to try again and to open the page');
+      const openedPage = () => evaluate(`JSON.stringify(window.__smokeLast ?? null)`);
+      await evaluate(`document.querySelector('[data-update-page]')?.click()`);
+      if (!(await openedPage()).includes('https://example.com/releases')) report('update failed', `the page is not opened: ${await openedPage()}`);
       if (await evaluate(`!!document.querySelector('[data-update-scene]')`)) report('update failed', 'the picture is still shown after a failure');
       const thinCard = await seeThrough('[role=alertdialog]');
       if (thinCard) report('update failed', 'the app can be seen through the update screen: ' + thinCard);
       await step('update screen closed', updateScreen(null));
+      await step('update did not install twice', `window.__smokeEmit('app://toast', { kind: 'warning', message: 'The update could not be installed', page: 'https://example.com/again' })`);
+      await evaluate(`document.querySelector('[data-toast-page]')?.click()`);
+      if (!(await openedPage()).includes('https://example.com/again')) report('update did not install twice', `the notice does not open the page: ${await openedPage()}`);
+      await evaluate(`window.__multronApp.toasts = []`);
       await step('settings ip filter page', `app.settingsSection = 'ipfilters'`);
       await new Promise((r) => setTimeout(r, 150));
       if (!(await evaluate(`!!document.querySelector('[data-banned-peers]')`))) report('banned peers settings', 'the banned peers list is missing');

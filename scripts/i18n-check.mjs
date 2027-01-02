@@ -65,6 +65,10 @@ export function collectKeys() {
       }
     }
   }
+  const rust = path.join(root, 'src-tauri', 'src');
+  for (const file of fs.readdirSync(rust, { recursive: true }).filter((f) => f.endsWith('.rs'))) {
+    for (const m of fs.readFileSync(path.join(rust, file), 'utf8').matchAll(/\.word\(\s*"([^"]* [^"]*)"/g)) keys.add(m[1]);
+  }
   const native = fs.readFileSync(path.join(root, 'src-tauri', 'src', 'i18n.rs'), 'utf8');
   for (const m of native.matchAll(/"\w+" => "([^"]+)"/g)) keys.add(m[1]);
   const net = fs.readFileSync(path.join(root, 'src-tauri', 'src', 'net.rs'), 'utf8');

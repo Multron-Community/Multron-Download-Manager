@@ -1,12 +1,16 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter};
+use tokio::sync::Notify;
 
 pub const EVT_STARTING: &str = "app://starting";
 static BEGAN: OnceLock<Instant> = OnceLock::new();
 static RUNNING: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 const FROM_THE_WINDOW: [&str; 3] = ["interface", "list", "ready"];
+static WINDOW_READY: AtomicBool = AtomicBool::new(false);
+static WINDOW_CAME: Notify = Notify::const_new();
 
 pub fn begin() {
     let _ = BEGAN.set(Instant::now());
@@ -21,6 +25,17 @@ pub fn mark(what: &str) {
 pub fn window_reached(what: &str) {
     if FROM_THE_WINDOW.contains(&what) {
         mark(what);
+    }
+    if what == "ready" {
+        WINDOW_READY.store(true, Ordering::SeqCst);
+        WINDOW_CAME.notify_waiters();
+    }
+}
+
+pub async fn window_ready() {
+    let came = WINDOW_CAME.notified();
+    if !WINDOW_READY.load(Ordering::SeqCst) {
+        came.await;
     }
 }
 

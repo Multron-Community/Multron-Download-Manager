@@ -122,4 +122,5 @@ export interface MandatoryUpdate {
   phase: 'downloading' | 'installing' | 'failed';
   error: string | null;
   asksPassword?: boolean;
+  page?: string;
 }
